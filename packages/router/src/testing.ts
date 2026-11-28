@@ -13,6 +13,7 @@ import { Router, type NavigateOptions } from "./lib/router/router.ts";
 import type { AppPath } from "./lib/destination/app-path.ts";
 import type { NavigationOutcome } from "./lib/pipeline/navigation-outcome.ts";
 import { Title } from "./lib/state/title.ts";
+import { VIEWPORT, type Viewport } from "./lib/state/viewport.ts";
 
 export { nested } from "./lib/destination/test-builder.ts";
 
@@ -187,6 +188,29 @@ export class MemoryTitle extends Title {
   }
 }
 
+/** A viewport that records the scroll position, instead of scrolling the page. */
+export class MemoryViewport implements Viewport {
+  private position = 0;
+
+  /**
+   * The scroll position recorded.
+   *
+   * @returns The vertical position, in pixels.
+   */
+  scrollY(): number {
+    return this.position;
+  }
+
+  /**
+   * Records the scroll position, instead of scrolling the page.
+   *
+   * @param y The vertical position, in pixels.
+   */
+  scrollTo(y: number): void {
+    this.position = y;
+  }
+}
+
 /** The options of `provideTestRoutes`. */
 export interface TestRoutesOptions {
   /** The URL the router starts at, relative to the app. The default is `"/"`. */
@@ -208,6 +232,7 @@ export function provideTestRoutes(
   return [
     provide(PLATFORM_LOCATION, { useValue: memoryLocation(options.url ?? "/") }),
     provide(Title, { useValue: new MemoryTitle() }),
+    provide(VIEWPORT, { useValue: new MemoryViewport() }),
     ...provideRouter(routes),
   ];
 }
@@ -251,6 +276,15 @@ export class RouterTestingHarness<T extends object> {
    */
   get title(): Maybe<string> {
     return (this.fixture.get(Title) as MemoryTitle).current;
+  }
+
+  /**
+   * The vertical scroll position of the page, as the router left it. It is recorded, not scrolled.
+   *
+   * @returns The position, in pixels.
+   */
+  get scrollY(): number {
+    return (this.fixture.get(VIEWPORT) as MemoryViewport).scrollY();
   }
 
   /**

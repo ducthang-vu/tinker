@@ -5,6 +5,7 @@ import { computed, inject, type Injector, type ReadonlySignal, runInInjectionCon
 import { NoPreloading, PreloadStrategy } from "./preload.ts";
 import { preloadInBackground } from "./preloader.ts";
 import { Title } from "../state/title.ts";
+import { VIEWPORT, type Viewport } from "../state/viewport.ts";
 import { type Stream } from "@tinker/functional";
 import { type NavigationEvent, finalEventOf } from "./navigation-event.ts";
 import { type AppPath, makeAppPath } from "../destination/app-path.ts";
@@ -103,6 +104,8 @@ export class Router {
   private readonly committedPath = computed(() => this.committedState().destination);
   private nextId = 1;
   private latestId = 0;
+  /** The scroll position of each history entry, by the entry's key, as the router left it. */
+  private readonly scrollPositions = new Map<string, number>();
   /** Counts the starts and the settled navigations: a background run stops when it changes. */
   private runs = 0;
   private readonly injector: Injector;
@@ -138,8 +141,10 @@ export class Router {
     // One navigation at a time: a newer request supersedes the one still running.
     this.stopRouting = run(
       switchMap(this.requests.stream, (request) => {
-        // A navigation that starts stops any background preloading run.
+        // A navigation that starts stops any background preloading run, and saves the scroll
+        // position of the entry it leaves.
         this.runs += 1;
+        this.rememberScroll();
         const started = this.started(request);
         this.navigatingState.set(true);
         this.eventSource.emit({ type: "STARTED", source: "START", payload: started });
@@ -352,9 +357,44 @@ export class Router {
     this.eventSource.emit(finalEventOf(outcome));
     map(fromNullable(this.waiting.get(item.value.id)), (resolve) => resolve(outcome));
     this.waiting.delete(item.value.id);
+    if (outcome.kind === "done") {
+      this.restoreScroll(item.value.arrival);
+    }
     if (item.value.id === this.latestId) {
       this.preloadAfterSettle();
     }
+  }
+
+  /**
+   * The viewport the router saves and restores the scroll position with, or null when none is
+   * provided. It is read on each use, so one provided after the router was created still applies.
+   *
+   * @returns The viewport, or null.
+   */
+  private viewport(): Viewport | null {
+    return runInInjectionContext(this.injector, () => inject(VIEWPORT, { optional: true }));
+  }
+
+  /** Saves the scroll position of the current entry, before a navigation leaves it. */
+  private rememberScroll(): void {
+    const viewport = this.viewport();
+    if (viewport !== null) {
+      this.scrollPositions.set(this.location.key(), viewport.scrollY());
+    }
+  }
+
+  /**
+   * Scrolls to where a navigation lands: a back or forward move returns to the position the entry
+   * was left at, and any other navigation goes to the top of the page.
+   *
+   * @param arrival How the navigation arrived: `pop` for a back or forward move.
+   */
+  private restoreScroll(arrival: "push" | "pop"): void {
+    const viewport = this.viewport();
+    if (viewport === null) {
+      return;
+    }
+    viewport.scrollTo(arrival === "pop" ? this.scrollPositions.get(this.location.key()) ?? 0 : 0);
   }
 
   /**

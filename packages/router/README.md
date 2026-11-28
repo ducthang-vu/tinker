@@ -360,6 +360,19 @@ const routes: Route[] = [
 - The router sets the title through the `Title` service, which writes `document.title`. An app
   can provide its own `Title` before `provideRouter`, to use another way to set it.
 
+## Scroll restoration
+
+When a navigation leaves a history entry, the router saves the page's scroll position with that
+entry. A back or forward move returns to the position the entry it lands on was left at. Any other
+navigation scrolls to the top of the page.
+
+- The position is kept by the router's `Location`, with the entry's key. The app sees its own
+  state, as before.
+- The page is scrolled through the `VIEWPORT` token. The default is the browser's window. An app
+  whose page scrolls inside an element can provide its own `Viewport` before `provideRouter`.
+- The scroll happens when the navigation commits, so the page may not have rendered its new
+  content yet. A page that is shorter than before can clamp the position.
+
 ## Navigation events
 
 `Router.events` is a stream of the navigations. Each navigation publishes
