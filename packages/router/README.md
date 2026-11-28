@@ -265,7 +265,8 @@ A route can load the routes under it when a navigation first reaches it:
   the load have all been superseded. A loader that passes it to `fetch` stops
   its download. A loader using `import()` cannot be stopped once it has started,
   and its children are still kept for the next navigation.
-- A failed load is not kept, so a later navigation tries again.
+- A failed load is not kept, so a later navigation tries again. The navigation
+  that hit the failure is rejected with reason `FAILED`.
 - `canMatch` runs before the load. A `STOP` skips the route, so its children
   are not downloaded. A `REDIRECT` sends the navigation elsewhere.
 - The route with `loadChildren` shows its own component, if it has one, and the
@@ -352,7 +353,8 @@ to replace it.
 
 - There are no resolvers: data is not loaded before a route is shown.
 - Lazy routes have no preloading and no retry policy. A failed load is retried
-  only by the next navigation to it.
+  only by the next navigation to it. To retry in place, the app catches the
+  `FAILED` outcome and navigates again.
 - `canMatch` skips a route, so a sibling with the same path can match. Only
   when every route the path could take is denied is the navigation rejected,
   with reason `GUARD` and source `MATCH`.
