@@ -51,3 +51,7 @@ Core tests use only what is inside core.
 
 The rules for every AI agent (design patterns, SOLID, declarative code,
 where flow control is allowed) are in [AGENTS.md](AGENTS.md). Follow them.
+
+Before opening any pull request, rebase the branch onto the latest `origin/main` and run the
+checks again. Open the pull request only after that (see AGENTS.md). Never open a pull request,
+or push to `main`, unless the user asks.
