@@ -649,6 +649,19 @@ describe("the dev constant", () => {
     return hook({}, { mode, command: "build" }).define["globalThis.__TINKER_DEV__"]!;
   };
 
+  test("the base constant is Vite's base, or the root", () => {
+    const hook = tinkerCompiler().config as unknown as (
+      config: { base?: string },
+      env: { mode: string; command: string },
+    ) => { define: Record<string, string> };
+    expect(hook({ base: "/tinker/" }, { mode: "production", command: "build" })
+      .define["globalThis.__TINKER_BASE__"])
+      .toBe("\"/tinker/\"");
+    expect(hook({}, { mode: "production", command: "build" })
+      .define["globalThis.__TINKER_BASE__"])
+      .toBe("\"/\"");
+  });
+
   test("follows Vite's development mode, unless dev is given", () => {
     expect(devOf({}, "development"))
       .toBe("true");

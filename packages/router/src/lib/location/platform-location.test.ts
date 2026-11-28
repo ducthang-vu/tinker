@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { browserPlatformLocation, toAppPath } from "./platform-location.ts";
+import { baseFolderWarning, browserPlatformLocation, toAppPath } from "./platform-location.ts";
 
 test("the browser implementation reads and writes the address bar", () => {
   browserPlatformLocation.push("/todos/7?tab=done#top", { scroll: 3 });
@@ -66,4 +66,22 @@ test("the folder's own URL, with no trailing slash, is the root, and a URL outsi
     .toBe("/");
   expect(toAppPath("/tinker/", "/other/page"))
     .toBe("/other/page");
+});
+
+test("a page whose <base> is not the build's folder is warned about", () => {
+  expect(baseFolderWarning("/tinker/", "/", false))
+    .toBe("The build serves the app under \"/tinker/\", but it has no <base> element, so the app's links and history point at another folder. Put <base href=\"/tinker/\" /> first in the page's <head> (tinkerConfig() does it).");
+  expect(baseFolderWarning("/tinker", "/other/", true))
+    .toContain("but its <base> gives \"/other/\"");
+});
+
+test("a page whose <base> is the build's folder, or a build with no absolute folder, is not", () => {
+  expect(baseFolderWarning("/tinker/", "/tinker/", true))
+    .toBeUndefined();
+  expect(baseFolderWarning("/", "/", false))
+    .toBeUndefined();
+  expect(baseFolderWarning("./", "/", false))
+    .toBeUndefined();
+  expect(baseFolderWarning(undefined, "/", false))
+    .toBeUndefined();
 });

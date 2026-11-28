@@ -23,7 +23,9 @@ function baseTag(): Plugin {
     configResolved: (config) => {
       folder = config.base;
     },
-    transformIndexHtml: (html) => html.replace("<head>", `<head>\n    <base href="${folder}" />`),
+    // The <head> may have attributes: the element goes first in it, whatever they are.
+    transformIndexHtml: (html) => html.replace(/<head(\s[^>]*)?>/i, (head) =>
+      `${head}\n    <base href="${folder}" />`),
   };
 }
 

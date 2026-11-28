@@ -1,8 +1,8 @@
-import { expect, test } from "vitest";
-import { inject, Injector, provide, runInInjectionContext } from "@tinker/core";
+import { afterEach, expect, test, vi } from "vitest";
+import { DEV_MODE, inject, Injector, provide, runInInjectionContext } from "@tinker/core";
 import { tick } from "../../../../core/src/view/internal/test-support.ts";
 import { Location } from "./location.ts";
-import { PLATFORM_LOCATION, type PlatformLocation } from "./platform-location.ts";
+import { browserPlatformLocation, PLATFORM_LOCATION, type PlatformLocation } from "./platform-location.ts";
 
 /** A platform location that records what the router does, and can go back in time. */
 function fakePlatform(url = "/todos", state: unknown = null) {
@@ -120,4 +120,45 @@ test("destroying the injector stops listening to the browser", () => {
   destroy();
   expect(fake.listeners.size)
     .toBe(0);
+});
+
+afterEach(() => {
+  delete (globalThis as { __TINKER_BASE__?: unknown }).__TINKER_BASE__;
+  document.head.innerHTML = "";
+  vi.restoreAllMocks();
+});
+
+/** The warnings of a Location on the browser, built with `dev` as DEV_MODE. */
+function warningsOf(dev: boolean | undefined): unknown[][] {
+  const warn = vi.spyOn(console, "warn")
+    .mockImplementation(() => undefined);
+  const { injector, destroy } = Injector.create({
+    providers: [
+      provide(PLATFORM_LOCATION, { useValue: browserPlatformLocation }),
+      ...(dev === undefined ? [] : [provide(DEV_MODE, { useValue: dev })]),
+      Location,
+    ],
+  });
+  runInInjectionContext(injector, () => inject(Location));
+  destroy();
+  const calls = [...warn.mock.calls];
+  warn.mockRestore();
+  return calls;
+}
+
+test("in development, a page with no <base> for the build's folder is warned about", () => {
+  (globalThis as { __TINKER_BASE__?: unknown }).__TINKER_BASE__ = "/tinker/";
+  expect(warningsOf(true))
+    .toEqual([[expect.stringContaining("but it has no <base> element")]]);
+  expect(warningsOf(false))
+    .toEqual([]);
+  expect(warningsOf(undefined))
+    .toEqual([]);
+});
+
+test("a page whose <base> is the build's folder is not warned about", () => {
+  (globalThis as { __TINKER_BASE__?: unknown }).__TINKER_BASE__ = "/tinker/";
+  document.head.innerHTML = "<base href=\"/tinker/\">";
+  expect(warningsOf(true))
+    .toEqual([]);
 });

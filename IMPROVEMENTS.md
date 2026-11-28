@@ -89,14 +89,15 @@ root as the one case that renders into an existing element.
 
 ## Developer mode (`packages/core/src/view/internal/`, `packages/core/src/view/bootstrap.ts`)
 
-### 1. Warn about unknown names and add `onWarning`
+### 1. Development warnings have no callback
 
-**Problem.** A read of a name the component doesn't have silently gives `undefined` in development
-mode when the build did not check the template.
+**Problem.** Development mode warns through `console.warn`: a template reading a name its
+component does not have, a member hiding a template function, a signal set to the object it
+already holds, a page whose `<base>` is not the build's folder. An app or a test cannot collect
+them, or turn them into errors.
 
-**To do.** Warn in development mode, through an `onWarning` callback on `bootstrap` (default:
-`console.warn`), and turn the checks on with the compiler's `dev` option, which the app reads as
-the `DEV_MODE` token.
+**To do.** Add an `onWarning` callback (default: `console.warn`) that every development warning
+goes through, and decide where it is given: on `bootstrap`, or as a token.
 
 ## Inputs: options (`packages/core/src/view/internal/authoring/input.ts`, `input-adapters.ts`)
 
@@ -143,12 +144,6 @@ app only, in one headless browser on one machine.
 **To do.** Measure on a larger app and on slower hardware before making trees the default
 for libraries, since a library's consumers pay the bundle size, not the build.
 
-## Routing and the folder the app is served under (`packages/router/src/lib/location/`, `.github/workflows/gh-pages.yml`)
-
-### 1. The folder comes from the page's <base> element
-
-**To do.** Warn when a page has no `<base>` but the build set a folder, since the links would then
-point at the host root.
 ## Names in templates at build time (`packages/compiler/src/plugin.ts`, `packages/core/src/view/internal/template/template-names.ts`)
 
 ### 1. Some `let-` names of a `<template>` are typed `any`

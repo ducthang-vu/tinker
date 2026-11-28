@@ -7,7 +7,8 @@
 // the directives its `imports` list gives. It runs compileSource on them: a template
 // that does not compile fails the build, with the file, the component and the error.
 //
-// It also defines the build constant `globalThis.__TINKER_DEV__` (the `dev` option, which
+// It also defines the build constants `globalThis.__TINKER_BASE__` (Vite's base, the folder the
+// app is served under) and `globalThis.__TINKER_DEV__` (the `dev` option, which
 // defaults to Vite's development mode), which core reads into the DEV_MODE token.
 //
 // By default that is all: the source is unchanged, and the templates stay strings.
@@ -91,11 +92,18 @@ export function tinkerCompiler(options: CompilerOptions = {}): Plugin {
   return {
     name: "tinker:compile-templates",
     enforce: "pre",
-    // Defines the build constant that core reads for DEV_MODE.
-    config(_config, env) {
+    // Defines the build constants: whether it is a development build, which core reads for
+    // DEV_MODE, and the folder the app is served under, which the router checks the page's
+    // <base> against.
+    config(config, env) {
       serving = env.command === "serve";
       const dev = options.dev ?? env.mode === "development";
-      return { define: { "globalThis.__TINKER_DEV__": JSON.stringify(dev) } };
+      return {
+        define: {
+          "globalThis.__TINKER_DEV__": JSON.stringify(dev),
+          "globalThis.__TINKER_BASE__": JSON.stringify(config.base ?? "/"),
+        },
+      };
     },
     async transform(code, id) {
       if (!isSourceWithComponents(code, id)) {
