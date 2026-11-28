@@ -70,6 +70,34 @@ export function toBrowserPath(base: string, path: string): string {
   return `${base.slice(0, -1)}${path}`;
 }
 
+/**
+ * The warning for a page whose `<base>` does not give the folder the build serves the app under:
+ * the app's links and history would then point at another folder (the host root, without one).
+ *
+ * @param buildBase The folder the build serves the app under (Vite's base), when it is known: an
+ *   absolute one ("/tinker/"); a relative one ("./") is not checked.
+ * @param pageBase The folder the page's `<base>` gives, `appBase()`: "/" when it has none.
+ * @param hasBase Whether the page has a `<base>` element.
+ * @returns The warning, or undefined when the two agree.
+ */
+export function baseFolderWarning(
+  buildBase: unknown,
+  pageBase: string,
+  hasBase: boolean,
+): string | undefined {
+  if (typeof buildBase !== "string" || !buildBase.startsWith("/")) {
+    return undefined;
+  }
+  const folder = buildBase.endsWith("/") ? buildBase : `${buildBase}/`;
+  if (folder === pageBase) {
+    return undefined;
+  }
+  const found = hasBase ? `its <base> gives "${pageBase}"` : "it has no <base> element";
+  return `The build serves the app under "${folder}", but ${found}, so the app's links and history `
+    + `point at another folder. Put <base href="${folder}" /> first in the page's <head> `
+    + "(tinkerConfig() does it).";
+}
+
 /** The browser's own location and history, under the folder the app is served from. */
 export const browserPlatformLocation: PlatformLocation = {
   url: () => toAppPath(

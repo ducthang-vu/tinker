@@ -8,7 +8,10 @@ A static host must therefore serve the app for every path that is not a file.
 
 For a path with no file, the host serves `index.html` with status 200. The router then
 reads the URL, and shows the page for it. The app's base folder comes from the page's
-`<base>` element, which the build writes, so the rule applies under that folder too.
+`<base>` element, which the build writes (`tinkerConfig()` puts it first in `<head>`), so
+the rule applies under that folder too. In development, the router warns when the page has
+no `<base>`, or one with another folder than the build's: the app's links and history would
+then point at that other folder, the host root when there is none.
 
 If the host returns its own 404 page instead, the app never loads, and every deep link
 (a link opened directly, or reloaded) fails. Links inside the app still work, because

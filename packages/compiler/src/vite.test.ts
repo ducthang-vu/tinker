@@ -54,6 +54,15 @@ describe("the base tag", () => {
       .toContain("<base href=\"/\" />");
   });
 
+  test("writes the element into a <head> that has attributes", () => {
+    const hooks = baseTagHooks();
+
+    hooks.configResolved({ base: "/tinker/" });
+
+    expect(hooks.transformIndexHtml("<html><HEAD lang=\"en\"></HEAD><header></header></html>"))
+      .toBe("<html><HEAD lang=\"en\">\n    <base href=\"/tinker/\" /></HEAD><header></header></html>");
+  });
+
   test("leaves a page with no <head> unchanged", () => {
     const hooks = baseTagHooks();
 

@@ -31,7 +31,7 @@ Options:
 | Option | Default | What it does |
 |---|---|---|
 | `emit` | `false` | Replace each compiled template with its tree. Costs bundle size: see [The cost of `emit`](#the-cost-of-emit). |
-| `dev` | Vite's development mode | Whether the app runs in development mode: apps read it as the `DEV_MODE` token (`inject(DEV_MODE)`). The build defines `globalThis.__TINKER_DEV__`; without the plugin, `DEV_MODE` is `false`. |
+| `dev` | Vite's development mode | Whether the app runs in development mode: apps read it as the `DEV_MODE` token (`inject(DEV_MODE)`). The build defines `globalThis.__TINKER_DEV__`; without the plugin, `DEV_MODE` is `false`. The build also defines `globalThis.__TINKER_BASE__`, Vite's base: in development, the router warns when the page's `<base>` does not give that folder. |
 
 ## What is checked, and what is skipped
 
@@ -44,8 +44,8 @@ directive's selector can be read:
   file it imports from, through as many imports as it takes. A constant that depends on
   itself has no text.
 
-Anything else (a value computed at run time, a `let`, a number) is skipped. Strict mode
-fails the build for it instead.
+Anything else (a value computed at run time, a `let`, a number) is skipped, with a
+warning: the component keeps its template string, and is compiled when the app runs.
 
 ## A component's template and CSS files
 
