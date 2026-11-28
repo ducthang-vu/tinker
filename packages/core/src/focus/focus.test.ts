@@ -1,0 +1,313 @@
+import { describe, expect, expectTypeOf, test } from "vitest";
+import {
+  at,
+  byKey,
+  compose,
+  Iso,
+  isEqual,
+  type Maybe,
+  None,
+  prop,
+  Some,
+} from "@tinker/functional";
+import {
+  computed,
+  isSignal,
+  type ReadonlySignal,
+  type Signal,
+  signal,
+  SignalWriteError,
+  SIGNAL,
+  type SignalTag,
+  watch,
+  type WatchScheduler,
+} from "../signals/index.ts";
+import { focus, type FocusedSignal } from "./focus.ts";
+
+interface Address {
+  readonly city: string;
+  readonly zip: string;
+}
+interface User {
+  readonly name: string;
+  readonly address: Address;
+}
+interface Line {
+  readonly id: number;
+  readonly qty: number;
+}
+interface Order {
+  readonly lines: readonly Line[];
+}
+
+const ada = (): User => ({ name: "Ada", address: { city: "Paris", zip: "75001" } });
+const address = prop<User>()("address");
+const city = compose(address, prop<Address>()("city"));
+const zip = compose(address, prop<Address>()("zip"));
+const line2 = compose(prop<Order>()("lines"), byKey((line: Line) => line.id, 2));
+
+/** A computed that reads `read`, and counts how many times it ran. */
+const counted = <T>(read: () => T): { readonly value: ReadonlySignal<T>; runs(): number } => {
+  let runs = 0;
+  const value = computed(() => {
+    runs++;
+    return read();
+  });
+  return { value, runs: () => runs };
+};
+
+describe("focus on a Lens", () => {
+  test("reads the part, and is a writable signal", () => {
+    const user = signal(ada());
+    const userCity = focus(user, city);
+    expectTypeOf(userCity)
+      .toEqualTypeOf<Signal<string>>();
+    expect(userCity())
+      .toBe("Paris");
+    expect(isSignal(userCity))
+      .toBe(true);
+  });
+
+  test("set writes the source, copying only the path to the part", () => {
+    const user = signal(ada());
+    const before = user();
+    focus(user, city)
+      .set("Rome");
+    expect(user())
+      .toEqual({ name: "Ada", address: { city: "Rome", zip: "75001" } });
+    expect(before.address.city)
+      .toBe("Paris");
+    expect(user().address)
+      .not.toBe(before.address);
+  });
+
+  test("update sets the part computed from the current one", () => {
+    const user = signal(ada());
+    const name = focus(user, prop<User>()("name"));
+    name.update((n) => n.toUpperCase());
+    expect(user().name)
+      .toBe("ADA");
+  });
+
+  test("follows the source when the source is set", () => {
+    const user = signal(ada());
+    const userCity = focus(user, city);
+    user.set({ ...ada(), address: { city: "Oslo", zip: "0150" } });
+    expect(userCity())
+      .toBe("Oslo");
+  });
+
+  test("a change to another part does not notify a reader of this part", () => {
+    const user = signal(ada());
+    const reader = counted(focus(user, city));
+    expect(reader.value())
+      .toBe("Paris");
+    focus(user, zip)
+      .set("75002");
+    focus(user, prop<User>()("name"))
+      .set("Eve");
+    expect(reader.value())
+      .toBe("Paris");
+    expect(reader.runs())
+      .toBe(1);
+  });
+
+  test("setting the value the part holds leaves the source as it is", () => {
+    const user = signal(ada());
+    const before = user();
+    const reader = counted(user);
+    reader.value();
+    focus(user, city)
+      .set("Paris");
+    focus(user, city)
+      .update((c) => c);
+    expect(user())
+      .toBe(before);
+    reader.value();
+    expect(reader.runs())
+      .toBe(1);
+  });
+
+  test("a watch on the focus runs again only when the part changes", () => {
+    const sync: WatchScheduler = { schedule: (task) => task.run() };
+    const user = signal(ada());
+    const userCity = focus(user, city);
+    const seen: string[] = [];
+    const watching = watch(() => {
+      seen.push(userCity());
+    }, sync);
+    focus(user, zip)
+      .set("75002");
+    userCity.set("Rome");
+    watching.destroy();
+    expect(seen)
+      .toEqual(["Paris", "Rome"]);
+  });
+
+  test("a focus of a focus is the focus of the composed optic", () => {
+    const user = signal(ada());
+    const userAddress = focus(user, address);
+    const userCity = focus(userAddress, prop<Address>()("city"));
+    userCity.set("Rome");
+    expect(user().address.city)
+      .toBe("Rome");
+    expect(focus(user, city)())
+      .toBe("Rome");
+  });
+
+  test("two focuses on the same part always agree", () => {
+    const user = signal(ada());
+    const first = focus(user, city);
+    const second = focus(user, city);
+    first.set("Rome");
+    expect(second())
+      .toBe("Rome");
+  });
+
+  test("asReadonly reads the part and cannot write", () => {
+    const user = signal(ada());
+    const userCity = focus(user, city);
+    const view = userCity.asReadonly();
+    expectTypeOf(view)
+      .toEqualTypeOf<ReadonlySignal<string>>();
+    expect(view())
+      .toBe("Paris");
+    expect("set" in view)
+      .toBe(false);
+    expect(isSignal(view))
+      .toBe(true);
+  });
+
+  test("shares its tag with its read-only view", () => {
+    const userCity = focus(signal(ada()), city);
+    const tag = (s: ReadonlySignal<unknown>): SignalTag =>
+      (s as unknown as { readonly [SIGNAL]: SignalTag })[SIGNAL];
+    expect(tag(userCity).id)
+      .toBe(tag(userCity.asReadonly()).id);
+  });
+
+  test("writing it inside a computed throws, as for any signal", () => {
+    const user = signal(ada());
+    const userCity = focus(user, city);
+    expect(() => computed(() => userCity.set("Rome"))())
+      .toThrow(SignalWriteError);
+    expect(user().address.city)
+      .toBe("Paris");
+  });
+});
+
+describe("focus on an Iso", () => {
+  const cents = Iso.of((euros: number) => Math.round(euros * 100), (c: number) => c / 100);
+
+  test("reads and writes through the conversion", () => {
+    const price = signal(1.5);
+    const priceInCents = focus(price, cents);
+    expectTypeOf(priceInCents)
+      .toEqualTypeOf<Signal<number>>();
+    expect(priceInCents())
+      .toBe(150);
+    priceInCents.set(275);
+    expect(price())
+      .toBe(2.75);
+    priceInCents.update((c) => c + 25);
+    expect(price())
+      .toBe(3);
+  });
+
+  test("setting the part it holds leaves the source as it is", () => {
+    const price = signal(1.5);
+    const reader = counted(price);
+    reader.value();
+    focus(price, cents)
+      .set(150);
+    reader.value();
+    expect(reader.runs())
+      .toBe(1);
+  });
+});
+
+describe("focus on an Optional", () => {
+  const order = (): Order => ({ lines: [{ id: 1, qty: 1 }, { id: 2, qty: 5 }] });
+
+  test("reads Some(part), and is a writable signal", () => {
+    const source = signal(order());
+    const line = focus(source, line2);
+    expectTypeOf(line)
+      .toEqualTypeOf<FocusedSignal<Line>>();
+    expectTypeOf(line())
+      .toEqualTypeOf<Maybe<Line>>();
+    expect(isEqual(line(), Some.of(source().lines[1])))
+      .toBe(true);
+    expect(isSignal(line))
+      .toBe(true);
+  });
+
+  test("set and update change the part, and share the other items", () => {
+    const source = signal(order());
+    const first = source().lines[0];
+    const line = focus(source, line2);
+    line.update((l) => ({ ...l, qty: l.qty + 1 }));
+    expect(source().lines[1])
+      .toEqual({ id: 2, qty: 6 });
+    line.set({ id: 2, qty: 9 });
+    expect(source().lines[1])
+      .toEqual({ id: 2, qty: 9 });
+    expect(source().lines[0])
+      .toBe(first);
+  });
+
+  test("follows its item by key when items move", () => {
+    const source = signal(order());
+    const line = focus(source, line2);
+    source.update((o) => ({ lines: o.lines.slice()
+      .reverse() }));
+    line.update((l) => ({ ...l, qty: 0 }));
+    expect(source().lines)
+      .toEqual([{ id: 2, qty: 0 }, { id: 1, qty: 1 }]);
+  });
+
+  test("reads None once the part is removed, and writing it does nothing", () => {
+    const source = signal(order());
+    const line = focus(source, line2);
+    source.update((o) => ({ lines: o.lines.filter((l) => l.id !== 2) }));
+    expect(isEqual(line(), None.of()))
+      .toBe(true);
+    const before = source();
+    line.set({ id: 2, qty: 1 });
+    line.update((l) => ({ ...l, qty: 1 }));
+    expect(source())
+      .toBe(before);
+  });
+
+  test("a part that stays missing notifies no one", () => {
+    const source = signal<readonly string[]>([]);
+    const reader = counted(focus(source, at<string>(0)));
+    reader.value();
+    source.set([]);
+    reader.value();
+    expect(reader.runs())
+      .toBe(1);
+  });
+
+  test("an unchanged part notifies no one when another item changes", () => {
+    const source = signal(order());
+    const reader = counted(focus(source, line2));
+    reader.value();
+    focus(source, compose(prop<Order>()("lines"), at<Line>(0)))
+      .update((l) => ({ ...l, qty: 7 }));
+    reader.value();
+    expect(reader.runs())
+      .toBe(1);
+  });
+
+  test("asReadonly reads the part and cannot write", () => {
+    const line = focus(signal(order()), line2);
+    const view = line.asReadonly();
+    expectTypeOf(view)
+      .toEqualTypeOf<ReadonlySignal<Maybe<Line>>>();
+    expect(isEqual(view(), line()))
+      .toBe(true);
+    expect("set" in view)
+      .toBe(false);
+  });
+});

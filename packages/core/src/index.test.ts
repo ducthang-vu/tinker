@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import * as di from "./di/index.ts";
+import * as focus from "./focus/index.ts";
 import * as functional from "@tinker/functional";
 import * as tinker from "./index.ts";
 import * as resource from "./resource/index.ts";
@@ -15,7 +16,7 @@ test("the package exports exactly the public APIs of its modules", () => {
     Right: functional.Right,
     Some: functional.Some,
   };
-  const modules = [signals, di, view, resource, reexported];
+  const modules = [signals, di, view, resource, focus, reexported];
   const expected = modules.flatMap((module) => Object.keys(module))
     .sort();
   expect(Object.keys(tinker)

@@ -25,6 +25,7 @@ The source is in this folder: `optics.ts` (the three kinds and `compose`) and `a
 - [Ready-made optics](#ready-made-optics)
 - [Composing](#composing)
 - [The same whole when nothing changes](#the-same-whole-when-nothing-changes)
+- [On a signal: `focus`](#on-a-signal-focus)
 - [Writing your own optic](#writing-your-own-optic)
 - [Testing an optic against its laws](#testing-an-optic-against-its-laws)
 - [What optics do not do](#what-optics-do-not-do)
@@ -184,6 +185,42 @@ with the old one by reference. When nothing changed, the whole is the same objec
 sees no change and notifies no one. When one part changed, only the objects on the path to it are
 new, so a reader of any other part still sees the same object.
 
+## On a signal: `focus`
+
+`focus` in `@tinker/core` applies an optic to a writable signal. It gives a writable signal on the
+part: reading it reads the part, and writing it updates the source with a new whole. The source
+stays the only state, so setting the source moves every focus on it.
+
+```ts
+import { focus, signal } from "@tinker/core";
+
+const user = signal(ada);
+const userCity = focus(user, city);   // Signal<string>
+userCity();                           // "Paris"
+userCity.set("Rome");                 // user() is a new user, with a new address
+userCity.update((c) => c.toUpperCase());
+```
+
+Because of the rule above, a focus is notified only when its own part changes. Setting the value a
+part already holds leaves the source as it is, and a write to another part leaves this part's value
+the same object.
+
+A Lens or an Iso gives a plain `Signal<A>`. An Optional gives a `FocusedSignal<A>`: reading it gives
+`Some(part)` or `None`, and `set` and `update` do nothing while the part is missing.
+
+```ts
+const source = signal(order);
+const line = focus(source, compose(prop<Order>()("lines"), byKey((l: Line) => l.id, 2)));
+line();                                         // Some(line 2)
+line.update((l) => ({ ...l, qty: l.qty + 1 })); // the order holds a new line 2
+source.set({ lines: [] });
+line();                                         // None
+line.set({ id: 2, qty: 1 });                    // nothing: there is no line 2 to replace
+```
+
+A focus of a focus works too (`focus(focus(user, address), cityOfAddress)`), and reads the same
+part as the focus of the composed optic.
+
 ## Writing your own optic
 
 Build an optic from its functions with `Lens.of`, `Optional.of` or `Iso.of`. Follow the rule
@@ -243,7 +280,8 @@ For an Optional, give samples both with the part and without, or half of the law
 
 - **No Prism or Traversal yet.** One case of a union, and every item of a list at once, have no
   optic. See [IMPROVEMENTS.md](../../../IMPROVEMENTS.md).
-- **No signals.** Optics work on plain values. Applying one to a signal belongs to core.
+- **No signals of their own.** Optics work on plain values; `focus`, in `@tinker/core`, applies
+  them to a signal.
 - **No mutation.** An optic never changes the value it is given, so it works only on data treated
   as immutable.
 - **No class instances in `prop`.** Its copy is a plain object, without the class's prototype.

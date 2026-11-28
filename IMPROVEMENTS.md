@@ -144,6 +144,24 @@ app only, in one headless browser on one machine.
 **To do.** Measure on a larger app and on slower hardware before making trees the default
 for libraries, since a library's consumers pay the bundle size, not the build.
 
+## Focus (`packages/core/src/focus/`)
+
+### 1. No focus on the focus of an Optional
+
+**Problem.** `focus` takes a `Signal<S>`. The focus of an Optional is a `FocusedSignal<A>`, which
+reads a `Maybe<A>`, so it cannot be focused further: `focus(focus(order, line2), qty)` does not
+type check.
+
+**To do.** Compose the optics first (`focus(order, compose(line2, qty))`), which works today. If a
+focus of a `FocusedSignal` is wanted, add an overload that composes its Optional with the new optic.
+
+### 2. Parts compare with `Object.is`
+
+**Problem.** The focus of a Lens or an Iso notifies when the part is a new object, even if it is
+equal by content: an Iso that builds a new object in `to` notifies on every change of the source.
+
+**To do.** Add an `equal` option to `focus`, as `computed` has, if such optics turn out common.
+
 ## Names in templates at build time (`packages/compiler/src/plugin.ts`, `packages/core/src/view/internal/template/template-names.ts`)
 
 ### 1. Some `let-` names of a `<template>` are typed `any`
