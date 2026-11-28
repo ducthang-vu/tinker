@@ -34,7 +34,7 @@ import { evaluate } from "../template/evaluate.ts";
 import { requireMethod, runHandler } from "../template/handler.ts";
 import { computed, isSignal, type Signal, signal } from "../../../signals/index.ts";
 import type { Class } from "../../../utils/types.ts";
-import { DEV_MODE, RENDERER } from "../tokens.ts";
+import { DEV_MODE, DEV_WARNING, RENDERER } from "../tokens.ts";
 import { listenWithModifiers } from "../runtime/event-listener.ts";
 import type { ComponentFactory } from "./component-factory.ts";
 import { DirectiveFactory } from "./directive-factory.ts";
@@ -60,7 +60,7 @@ export class TemplateBuilderFactory {
   /** Whether the app is in development mode: its checks, and its placeholders for failures. */
   private readonly devMode = inject(DEV_MODE);
   /** The dev-mode checks, in development mode only. */
-  private readonly checks = this.devMode ? devChecks() : undefined;
+  private readonly checks = this.devMode ? devChecks(inject(DEV_WARNING)) : undefined;
 
   /**
    * A builder for the template of `component`, creating the components in

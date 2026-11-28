@@ -16,14 +16,21 @@ export interface NameChecks {
   warn(message: string): void;
 }
 
-/** The checks of development mode: warnings go to console.warn, each message once. */
-export function devChecks(): NameChecks {
+/**
+ * The checks of development mode: each message goes to `sink` once.
+ *
+ * @param sink Where the warnings go (default: console.warn).
+ * @returns The checks.
+ */
+export function devChecks(
+  sink: (message: string) => void = (message) => console.warn(message),
+): NameChecks {
   const warned = new Set<string>();
   return {
     warn: (message) => {
       if (!warned.has(message)) {
         warned.add(message);
-        console.warn(message);
+        sink(message);
       }
     },
   };

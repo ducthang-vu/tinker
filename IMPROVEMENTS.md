@@ -89,15 +89,15 @@ root as the one case that renders into an existing element.
 
 ## Developer mode (`packages/core/src/view/internal/`, `packages/core/src/view/bootstrap.ts`)
 
-### 1. Development warnings have no callback
+### 1. A signal's development warning has no callback
 
-**Problem.** Development mode warns through `console.warn`: a template reading a name its
-component does not have, a member hiding a template function, a signal set to the object it
-already holds, a page whose `<base>` is not the build's folder. An app or a test cannot collect
-them, or turn them into errors.
+**Problem.** Development warnings go to `bootstrap`'s `onWarning`, except the one for a signal set
+to the object it already holds. A signal has no injector, so it cannot read the `DEV_WARNING`
+token, and that warning still goes to `console.warn`.
 
-**To do.** Add an `onWarning` callback (default: `console.warn`) that every development warning
-goes through, and decide where it is given: on `bootstrap`, or as a token.
+**To do.** Give the signal layer a hook the engine sets when the app starts (a module-level sink,
+restored when the app is destroyed), or move the check to the place that calls `set` with an
+injector.
 
 ## Inputs: options (`packages/core/src/view/internal/authoring/input.ts`, `input-adapters.ts`)
 

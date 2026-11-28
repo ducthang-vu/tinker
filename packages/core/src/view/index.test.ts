@@ -8,6 +8,7 @@ test("the public API exports exactly these values", () => {
       [
         "Component",
         "DEV_MODE",
+        "DEV_WARNING",
         "DOCUMENT",
         "ElementRef",
         "Directive",

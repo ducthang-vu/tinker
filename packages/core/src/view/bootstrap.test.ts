@@ -1,8 +1,9 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { messageOf, tick } from "./internal/test-support.ts";
 import { inject, InjectionToken, provide } from "../di/index.ts";
 import { Component } from "./internal/authoring/decorators.ts";
 import { bootstrap } from "./bootstrap.ts";
+import { DEV_MODE } from "./internal/tokens.ts";
 
 const TITLE = new InjectionToken<string>("TITLE");
 
@@ -71,5 +72,48 @@ describe("bootstrap", () => {
       .toBe("one");
     expect(second.root.host.nativeElement.textContent)
       .toBe("two");
+  });
+});
+
+describe("onWarning", () => {
+  @Component({ selector: "tk-checked-app", template: "<p>{{ tittle }}</p>" })
+  class Checked {}
+
+  test("in development mode, a warning goes to onWarning, not to console.warn", async () => {
+    const warn = vi.spyOn(console, "warn")
+      .mockImplementation(() => undefined);
+    const seen: string[] = [];
+    bootstrap(Checked, {
+      host: document.createElement("section"),
+      providers: [provide(DEV_MODE, { useValue: true })],
+      onWarning: (message) => seen.push(message),
+    });
+    await tick();
+    expect(seen)
+      .toEqual(["The template reads \"tittle\", which Checked does not have"]);
+    expect(warn)
+      .not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  test("without onWarning, a development warning goes to console.warn", async () => {
+    const warn = vi.spyOn(console, "warn")
+      .mockImplementation(() => undefined);
+    bootstrap(Checked, {
+      host: document.createElement("section"),
+      providers: [provide(DEV_MODE, { useValue: true })],
+    });
+    await tick();
+    expect(warn)
+      .toHaveBeenCalledWith("The template reads \"tittle\", which Checked does not have");
+    warn.mockRestore();
+  });
+
+  test("onWarning works without other providers", async () => {
+    const seen: string[] = [];
+    bootstrap(Checked, { host: document.createElement("section"), onWarning: (message) => seen.push(message) });
+    await tick();
+    expect(seen)
+      .toEqual([]);
   });
 });

@@ -3,7 +3,7 @@
 // forward move does not change the view: it is announced to `onPop` listeners, and the router
 // decides whether the entry is committed, or restored with `replace`.
 
-import { computed, DEV_MODE, inject, Injectable, type OnDestroy, type ReadonlySignal, signal } from "@tinker/core";
+import { computed, DEV_MODE, DEV_WARNING, inject, Injectable, type OnDestroy, type ReadonlySignal, signal } from "@tinker/core";
 import { appBase, baseFolderWarning, browserPlatformLocation, PLATFORM_LOCATION } from "./platform-location.ts";
 
 interface Entry {
@@ -43,7 +43,10 @@ export class Location implements OnDestroy {
         document.querySelector("base") !== null,
       );
       if (warning !== undefined) {
-        console.warn(warning);
+        // Without an engine, such as in a test, the warning goes to console.warn.
+        const sink = inject(DEV_WARNING, { optional: true })
+          ?? ((message: string) => console.warn(message));
+        sink(warning);
       }
     }
     this.stopListening = this.platform.onPop(() => {
