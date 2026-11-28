@@ -125,18 +125,7 @@ add a dev-mode check next to the other development warnings.
 The plugin compiles each component's literal template into the expression that
 rebuilds its tree, and checks that it compiles. Its limits:
 
-### 1. Values computed at run time are not compiled
-
-**Problem.** A template or selector that a `const` gives as a literal, or as a `+` of
-literals, template literals and other constants, is compiled, also across the files that
-import them. One computed at run time (a function call, a `let`, a number) is skipped
-with a warning, and keeps its template string. The app still works, but the check and the
-emitted tree do not cover it. A constant that depends on itself has no text.
-
-**To do.** Report the values that remain as errors in strict mode, and decide whether a
-call with a known result (such as a `const` set from a pure function) should be followed.
-
-### 2. The start-up gain of emitted trees is measured for one app
+### 1. The start-up gain of emitted trees is measured for one app
 
 **Problem.** The start-up time and bundle size of emitted trees were measured on the example
 app only, in one headless browser on one machine.
