@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { DEV_MODE, inject, Injector, provide, runInInjectionContext } from "@tinker/core";
+import { DEV_MODE, DEV_WARNING, inject, Injector, provide, runInInjectionContext } from "@tinker/core";
 import { tick } from "../../../../core/src/view/internal/test-support.ts";
 import { Location } from "./location.ts";
 import { browserPlatformLocation, PLATFORM_LOCATION, type PlatformLocation } from "./platform-location.ts";
@@ -161,4 +161,21 @@ test("a page whose <base> is the build's folder is not warned about", () => {
   document.head.innerHTML = "<base href=\"/tinker/\">";
   expect(warningsOf(true))
     .toEqual([]);
+});
+
+test("the warning goes to the DEV_WARNING sink when one is provided", () => {
+  (globalThis as { __TINKER_BASE__?: unknown }).__TINKER_BASE__ = "/tinker/";
+  const seen: string[] = [];
+  const { injector, destroy } = Injector.create({
+    providers: [
+      provide(PLATFORM_LOCATION, { useValue: browserPlatformLocation }),
+      provide(DEV_MODE, { useValue: true }),
+      provide(DEV_WARNING, { useValue: (message: string) => seen.push(message) }),
+      Location,
+    ],
+  });
+  runInInjectionContext(injector, () => inject(Location));
+  destroy();
+  expect(seen)
+    .toEqual([expect.stringContaining("but it has no <base> element")]);
 });

@@ -68,7 +68,7 @@ import { isTemplateFunction, templateFunctionMemoised, templateFunctionName, typ
 import { templateCall } from "../template/template-call.ts";
 import { replaceClasses } from "../template/replace-classes.ts";
 import { Selector } from "../template/selector.ts";
-import { CLASS_REPLACEMENTS, DEV_MODE, RENDERER, TEMPLATE_PARSER } from "../tokens.ts";
+import { CLASS_REPLACEMENTS, DEV_MODE, DEV_WARNING, RENDERER, TEMPLATE_PARSER } from "../tokens.ts";
 import { devChecks } from "../template/scope.ts";
 import { BUILT_IN_NAMES } from "../template/built-in-functions.ts";
 import { ElementScope } from "./element-scope.ts";
@@ -172,7 +172,7 @@ export class ComponentFactory {
   private readonly replacements = inject(CLASS_REPLACEMENTS);
   private readonly renderer = inject(RENDERER);
   private readonly devMode = inject(DEV_MODE);
-  private readonly checks = this.devMode ? devChecks() : undefined;
+  private readonly checks = this.devMode ? devChecks(inject(DEV_WARNING)) : undefined;
   private readonly contexts = inject(ElementContexts);
   private readonly directives = inject(DirectiveFactory);
   private readonly builders = inject(TemplateBuilderFactory);

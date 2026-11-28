@@ -16,6 +16,9 @@ import type { TemplateParser } from "./template/parser.ts";
 export const DEV_MODE = new InjectionToken<boolean>("DEV_MODE");
 export const BUILD_DEV_MODE: boolean = isDevBuild();
 
+/** Where development-mode warnings go (default: console.warn). */
+export const DEV_WARNING = new InjectionToken<(message: string) => void>("DEV_WARNING");
+
 /** The document the app runs in (default: the global one). */
 export const DOCUMENT = new InjectionToken<Document>("DOCUMENT");
 

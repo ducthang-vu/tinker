@@ -8,7 +8,8 @@
 //   app.root.instance;   // the root component
 //   app.destroy();       // destroys the app and everything it owns
 
-import type { Provider } from "../di/index.ts";
+import { provide, type Provider } from "../di/index.ts";
+import { DEV_WARNING } from "./internal/tokens.ts";
 import type { Class } from "../utils/types.ts";
 import type { ComponentRef } from "./internal/component-ref.ts";
 import { Engine } from "./internal/engine.ts";
@@ -20,6 +21,8 @@ export interface BootstrapOptions {
   readonly host?: Element;
   /** Providers for the app, as for a component's `providers` but app-wide. */
   readonly providers?: readonly Provider[];
+  /** Receives each development-mode warning (default: console.warn). Only in development mode. */
+  readonly onWarning?: (message: string) => void;
 }
 
 /** A started application: its root component, and how to destroy it. */
@@ -44,6 +47,19 @@ class RunningApp<T extends object> implements AppRef<T> {
 }
 
 /**
+ * The app's providers, with `onWarning` as the sink of development warnings when it is given.
+ *
+ * @param options The bootstrap options.
+ * @returns The providers the engine starts with.
+ */
+function providersOf(options: BootstrapOptions): readonly Provider[] | undefined {
+  if (options.onWarning === undefined) {
+    return options.providers;
+  }
+  return [...(options.providers ?? []), provide(DEV_WARNING, { useValue: options.onWarning })];
+}
+
+/**
  * Start the application whose root component is `type`.
  *
  * @param type The root component.
@@ -55,7 +71,7 @@ export function bootstrap<T extends object>(
   type: Class<T>,
   options: BootstrapOptions = {},
 ): AppRef<T> {
-  const engine = Engine.create({ providers: options.providers });
+  const engine = Engine.create({ providers: providersOf(options) });
   const started = engine.bootstrap(type, options.host);
   // A root that cannot start leaves no engine behind.
   use(started, { Left: () => engine.destroy(), Right: () => undefined });
