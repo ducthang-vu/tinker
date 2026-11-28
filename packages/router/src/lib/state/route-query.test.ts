@@ -63,3 +63,26 @@ test("routeFragment gives the fragment, and None when the URL has none", async (
     .toBe(true);
   destroy();
 });
+
+test("routeQuery keeps the same object when a navigation does not change the query", async () => {
+  const { router, inContext, destroy } = createRouter();
+  await router.navigate(makeAppPath([{ kind: "segment", value: "todos" }], { tab: "done" }, undefined));
+  const query = inContext(() => routeQuery());
+  const before = query();
+  await router.navigate(makeAppPath([{ kind: "segment", value: "todos" }], { tab: "done" }, "top"));
+  expect(query())
+    .toBe(before);
+  destroy();
+});
+
+test("routeQuery is notified when a key is removed", async () => {
+  const { router, inContext, destroy } = createRouter();
+  await router.navigate(makeAppPath([{ kind: "segment", value: "todos" }], { tab: "done" }, undefined));
+  const query = inContext(() => routeQuery());
+  const before = query();
+  await router.navigate(makeAppPath([{ kind: "segment", value: "todos" }], {}, undefined));
+  expect(query()).not.toBe(before);
+  expect(query())
+    .toEqual({});
+  destroy();
+});
