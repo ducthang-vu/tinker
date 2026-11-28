@@ -46,6 +46,8 @@ directive's selector can be read:
 
 Anything else (a value computed at run time, a `let`, a number) is skipped, with a
 warning: the component keeps its template string, and is compiled when the app runs.
+A call is not followed, even one that always returns the same string: nothing can check
+that a function is pure, so its result is not known at build time.
 
 ## A component's template and CSS files
 
