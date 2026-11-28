@@ -373,6 +373,36 @@ navigation scrolls to the top of the page.
 - The scroll happens when the navigation commits, so the page may not have rendered its new
   content yet. A page that is shorter than before can clamp the position.
 
+## Route params
+
+A component shown for a route with a param (`":id"`) reads it with `routeParam`, in an
+injection context such as a field initializer:
+
+```ts
+class Todo {
+  readonly id = routeParam("id"); // ReadonlySignal<string>: "7" for the URL /todos/7
+}
+```
+
+- The name must be the param of the component's own route. A name that the route does not
+  have throws when the component is created, which catches a typo in the route table.
+- A URL that gives the param no value throws when the signal is read.
+- A component's `ActivatedRoute` is replaced when its params change, so the component is
+  made again and the value never changes under it.
+
+The query and the fragment belong to the whole URL, so they are read from the router's URL,
+and they follow every navigation:
+
+```ts
+class Todos {
+  readonly query = routeQuery();       // ReadonlySignal<Record<string, string>>: { tab: "done" } for /todos?tab=done
+  readonly fragment = routeFragment(); // ReadonlySignal<Maybe<string>>: Some("top") for /todos#top
+}
+```
+
+- A URL with no query gives an empty object. A key the URL does not have is absent from it.
+- A URL with no fragment gives None, since a missing fragment is normal.
+
 ## Navigation events
 
 `Router.events` is a stream of the navigations. Each navigation publishes

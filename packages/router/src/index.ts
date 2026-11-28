@@ -19,6 +19,8 @@ export { AppPathBuilder, ParseError } from "./lib/destination/app-path-builder.t
 export { NextRouteWithComponent } from "./lib/state/next-route-with-component.ts";
 export { Title } from "./lib/state/title.ts";
 export { browserViewport, VIEWPORT, type Viewport } from "./lib/state/viewport.ts";
+export { routeParam } from "./lib/state/route-param.ts";
+export { routeFragment, routeQuery } from "./lib/state/route-query.ts";
 export type { RouteMatch, RouteParams } from "./lib/router/match.ts";
 export { type ProvideRouterOptions, provideRouter } from "./lib/router/provide-router.ts";
 export { NoPreloading, PreloadAll, PreloadStrategy } from "./lib/router/preload.ts";
