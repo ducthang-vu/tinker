@@ -297,6 +297,43 @@ A route can load the routes under it when a navigation first reaches it:
   loaded children are shown below it. A route that only groups children can
   have no component.
 
+### Preloading
+
+A `PreloadStrategy` decides which top-level lazy routes are downloaded in the background,
+before a navigation asks for them. `NoPreloading` (the default) preloads nothing, and
+`PreloadAll` preloads every route it is asked about:
+
+```ts
+provideRouter(routes, { preload: PreloadAll });
+```
+
+A custom strategy is a class that extends `PreloadStrategy`. An app can also provide it
+directly. The first provider of a token wins, so a provider listed before `provideRouter`
+overrides the `preload` option:
+
+```ts
+class PreloadReports extends PreloadStrategy {
+  shouldPreload(route: Route): boolean {
+    return route.path === "reports";
+  }
+}
+
+provideRouter(routes);                                  // the default: NoPreloading
+// or, listed before provideRouter:
+provide(PreloadStrategy, { useClass: PreloadReports });
+```
+
+- The strategy is read after a navigation settles, so a provider added before that is used.
+- The router only asks about top-level routes that have `loadChildren`, no `canMatch`, and
+  no children loaded yet. A route with `canMatch` is never preloaded, so a guarded route's
+  code is not downloaded before its guard runs.
+- A run starts when the browser is idle, one route at a time. A navigation that starts stops
+  the run before its next download. A download already running finishes, and its children
+  are kept.
+- A failed preload is not kept, so the next navigation loads the route again.
+- A start URL that matches no route is not a navigation, so nothing is preloaded until a
+  navigation settles.
+
 A URL under a lazy route whose children are not loaded yet is accepted by
 `AppPathBuilder` and `parse`. The navigation that loads the children checks it,
 so a wrong segment is reported by the navigation, not when the path is built.
@@ -376,9 +413,9 @@ to replace it.
 ## What it does not do
 
 - There are no resolvers: data is not loaded before a route is shown.
-- Lazy routes have no preloading and no retry policy. A failed load is retried
-  only by the next navigation to it. To retry in place, the app catches the
-  `FAILED` outcome and navigates again.
+- Lazy routes have no retry policy. A failed load is retried only by the next
+  navigation to it. To retry in place, the app catches the `FAILED` outcome and
+  navigates again.
 - `canMatch` skips a route, so a sibling with the same path can match. Only
   when every route the path could take is denied is the navigation rejected,
   with reason `GUARD` and source `MATCH`.

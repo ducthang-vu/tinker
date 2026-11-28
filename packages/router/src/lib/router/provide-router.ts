@@ -1,7 +1,7 @@
 // The providers of the router: the browser's location, the Location that reads it, and the
 // Router over the route tree. An app calls provideRouter once, when it bootstraps.
 
-import { computed, inject, Injector, type Maybe, provide, type Provider } from "@tinker/core";
+import { type Class, computed, inject, Injector, type Maybe, provide, type Provider } from "@tinker/core";
 import { Location } from "../location/location.ts";
 import { isEqual } from "@tinker/functional";
 import { ActivatedRoute } from "../state/activated-route.ts";
@@ -11,15 +11,29 @@ import { Router } from "./router.ts";
 import { AppPathBuilder } from "../destination/app-path-builder.ts";
 import type { Route } from "./route.ts";
 import { seedChildren } from "./lazy-children.ts";
+import { NoPreloading, PreloadStrategy } from "./preload.ts";
+
+/** The options of provideRouter. */
+export interface ProvideRouterOptions {
+  /**
+   * The preload strategy the router uses, provided as PreloadStrategy. The first provider of a
+   * token wins, so a PreloadStrategy provider listed before provideRouter overrides it. The default
+   * is NoPreloading.
+   */
+  readonly preload?: Class<PreloadStrategy>;
+}
 
 /**
  * The providers for a router over `routes`, the top-level routes of the app, using the browser's
  * location. Every route shows a component, and the top-level ones are checked too.
- * @param routes
  * @param routes The top-level routes of the app.
+ * @param options The router options, such as the preload strategy.
  * @returns The providers of the router.
  */
-export function provideRouter(routes: readonly Route[]): readonly Provider[] {
+export function provideRouter(
+  routes: readonly Route[],
+  options: ProvideRouterOptions = {},
+): readonly Provider[] {
   // The router matches over one tree: the routes are the children of a root that is never shown.
   const root: Route = { path: "", loadChildren: () => Promise.resolve(routes) };
   seedChildren(root, routes);
@@ -27,6 +41,7 @@ export function provideRouter(routes: readonly Route[]): readonly Provider[] {
     provide(PLATFORM_LOCATION, { useValue: browserPlatformLocation }),
     provide(Location, { useClass: Location }),
     provide(AppPathBuilder, { useClass: AppPathBuilder }),
+    provide(PreloadStrategy, { useClass: options.preload ?? NoPreloading }),
     provide(Router, { useFactory: () => new Router(root, inject(Location), inject(Injector)) }),
     provide(ActivatedRoute, { useFactory: () => inject(Router).rootRoute }),
     provide(NextRouteWithComponent, {

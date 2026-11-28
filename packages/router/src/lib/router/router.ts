@@ -1,7 +1,9 @@
 // The router: the current URL, the matched route and params, the list of activated routes, and
 // `navigate`. It reads and writes the URL through Location, so it follows back and forward moves.
 
-import { computed, type Injector, type ReadonlySignal, signal } from "@tinker/core";
+import { computed, inject, type Injector, type ReadonlySignal, runInInjectionContext, signal } from "@tinker/core";
+import { NoPreloading, PreloadStrategy } from "./preload.ts";
+import { preloadInBackground } from "./preloader.ts";
 import { type Stream } from "@tinker/functional";
 import { type NavigationEvent, finalEventOf } from "./navigation-event.ts";
 import { type AppPath, makeAppPath } from "../destination/app-path.ts";
@@ -100,6 +102,9 @@ export class Router {
   private readonly committedPath = computed(() => this.committedState().destination);
   private nextId = 1;
   private latestId = 0;
+  /** Counts the starts and the settled navigations: a background run stops when it changes. */
+  private runs = 0;
+  private readonly injector: Injector;
 
   /**
    * The router over a route tree, reading and writing the URL through `location`.
@@ -111,6 +116,7 @@ export class Router {
   constructor(root: Route, location: Location, injector: Injector) {
     this.root = root;
     this.location = location;
+    this.injector = injector;
     this.url = this.committedPath;
     this.routes = signal<Route>(root);
     this.events = this.eventSource.stream;
@@ -131,6 +137,8 @@ export class Router {
     // One navigation at a time: a newer request supersedes the one still running.
     this.stopRouting = run(
       switchMap(this.requests.stream, (request) => {
+        // A navigation that starts stops any background preloading run.
+        this.runs += 1;
         const started = this.started(request);
         this.navigatingState.set(true);
         this.eventSource.emit({ type: "STARTED", source: "START", payload: started });
@@ -323,6 +331,24 @@ export class Router {
     this.eventSource.emit(finalEventOf(outcome));
     map(fromNullable(this.waiting.get(item.value.id)), (resolve) => resolve(outcome));
     this.waiting.delete(item.value.id);
+    if (item.value.id === this.latestId) {
+      this.preloadAfterSettle();
+    }
+  }
+
+  /**
+   * Starts a background run that preloads the routes the strategy chooses. The strategy is read
+   * now, so one provided after the router was created still applies. A router with no strategy
+   * preloads nothing.
+   */
+  private preloadAfterSettle(): void {
+    this.runs += 1;
+    const run = this.runs;
+    const strategy = runInInjectionContext(
+      this.injector,
+      () => inject(PreloadStrategy, { optional: true }),
+    ) ?? new NoPreloading();
+    void preloadInBackground(this.root, strategy, () => run !== this.runs);
   }
 }
 
