@@ -355,6 +355,19 @@ class Todo {
 - A component's `ActivatedRoute` is replaced when its params change, so the component is
   made again and the value never changes under it.
 
+The query and the fragment belong to the whole URL, so they are read from the router's URL,
+and they follow every navigation:
+
+```ts
+class Todos {
+  readonly query = routeQuery();       // ReadonlySignal<Record<string, string>>: { tab: "done" } for /todos?tab=done
+  readonly fragment = routeFragment(); // ReadonlySignal<Maybe<string>>: Some("top") for /todos#top
+}
+```
+
+- A URL with no query gives an empty object. A key the URL does not have is absent from it.
+- A URL with no fragment gives None, since a missing fragment is normal.
+
 ## Navigation events
 
 `Router.events` is a stream of the navigations. Each navigation publishes

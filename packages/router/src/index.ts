@@ -18,6 +18,7 @@ export { RouterLinkActive } from "./lib/directives/router-link-active.ts";
 export { AppPathBuilder, ParseError } from "./lib/destination/app-path-builder.ts";
 export { NextRouteWithComponent } from "./lib/state/next-route-with-component.ts";
 export { routeParam } from "./lib/state/route-param.ts";
+export { routeFragment, routeQuery } from "./lib/state/route-query.ts";
 export type { RouteMatch, RouteParams } from "./lib/router/match.ts";
 export { type ProvideRouterOptions, provideRouter } from "./lib/router/provide-router.ts";
 export { NoPreloading, PreloadAll, PreloadStrategy } from "./lib/router/preload.ts";

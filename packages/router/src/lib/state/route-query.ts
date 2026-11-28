@@ -21,10 +21,23 @@ import { Router } from "../router/router.ts";
  */
 export function routeQuery(): ReadonlySignal<Readonly<Record<string, string>>> {
   const router = inject(Router);
-  return computed(
-    () => router.url().query,
-    (a, b) => isEqual(a, b),
-  );
+  return computed(() => router.url().query, sameQuery);
+}
+
+/**
+ * Whether two queries have the same keys with the same values. Each navigation makes a new query
+ * object, so the readers are notified only when the query really changed.
+ *
+ * @param a The first query.
+ * @param b The second query.
+ * @returns true when the queries are the same.
+ */
+function sameQuery(
+  a: Readonly<Record<string, string>>,
+  b: Readonly<Record<string, string>>,
+): boolean {
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every((key) => a[key] === b[key]);
 }
 
 /**
