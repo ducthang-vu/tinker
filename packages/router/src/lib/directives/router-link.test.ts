@@ -211,7 +211,7 @@ test("state is the state of the history entry a click creates", () => {
   expect(clickLink(fixture, "a.stateful"))
     .toBe(true);
   expect(window.history.state)
-    .toEqual({ scroll: 320 });
+    .toMatchObject({ tinkerEntry: { state: { scroll: 320 } } });
   fixture.destroy();
 });
 

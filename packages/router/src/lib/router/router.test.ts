@@ -70,6 +70,19 @@ function routerOver(root: Route, url: string) {
 }
 
 /** A router over ROOT, in the context of a fake platform that starts at `url`. */
+/**
+ * The state the app gave an entry, read from what the browser stores: the router wraps it with the
+ * key of the entry, and this takes the wrapper off.
+ *
+ * @param stored What the browser stores as the state of an entry.
+ * @returns The app's state.
+ */
+function appStateOf(stored: unknown): unknown {
+  return typeof stored === "object" && stored !== null && "tinkerEntry" in stored
+    ? (stored as { tinkerEntry: { state: unknown } }).tinkerEntry.state
+    : stored;
+}
+
 function routerAt(url: string) {
   return routerOver(ROOT, url);
 }
@@ -104,7 +117,7 @@ test("navigate with a state gives the state to the history entry", async () => {
   const { router, urls, fake } = routerAt("/todos");
   await router.navigate(urls.parse("/todos/7")
     .build(), { state: { scroll: 320 } });
-  expect(fake.state())
+  expect(appStateOf(fake.state()))
     .toEqual({ scroll: 320 });
 });
 
@@ -119,7 +132,7 @@ test("a URL no route matches is rejected with the no-route reason, and the URL d
   expect(router.url()
     .format())
     .toBe("/todos");
-  expect(fake.state())
+  expect(appStateOf(fake.state()))
     .toBeNull();
 });
 
@@ -423,8 +436,10 @@ test("a back move a guard rejects is restored: the browser returns to the last c
   await router.navigate(urls.parse("/todos")
     .build());
   move("/todos/7", { scroll: 3 });
-  expect(current())
-    .toEqual({ url: "/todos", state: null });
+  expect(current().url)
+    .toBe("/todos");
+  expect(appStateOf(current().state))
+    .toBeNull();
   expect(router.url()
     .format())
     .toBe("/todos");

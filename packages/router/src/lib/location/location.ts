@@ -9,6 +9,29 @@ import { appBase, baseFolderWarning, browserPlatformLocation, PLATFORM_LOCATION 
 interface Entry {
   readonly url: string;
   readonly state: unknown;
+  /** The key of the entry: the same for an entry for its whole life, so the router can find it. */
+  readonly key: string;
+}
+
+/**
+ * What the browser stores as the state of an entry the router made: the app's state, with the key
+ * of the entry. The app never sees the wrapper: `Location.state` gives the app's own state.
+ */
+interface Wrapped {
+  readonly tinkerEntry: { readonly key: string; readonly state: unknown };
+}
+
+/**
+ * A new key for an entry. It must not repeat across page loads, since the browser keeps entries
+ * from earlier visits.
+ *
+ * @returns A new key.
+ */
+function newKey(): string {
+  return Math.random()
+    .toString(36)
+    .slice(2) + Date.now()
+    .toString(36);
 }
 
 @Injectable()
@@ -32,6 +55,8 @@ export class Location implements OnDestroy {
   readonly url: ReadonlySignal<string> = computed(() => this.entry().url);
   /** The state of the current entry, `null` when it was given none. */
   readonly state: ReadonlySignal<unknown> = computed(() => this.entry().state);
+  /** The key of the current entry. A back or forward move gives the key of the entry landed on. */
+  readonly key: ReadonlySignal<string> = computed(() => this.entry().key);
 
   constructor() {
     // In development, a page whose <base> is not the build's folder is warned about once.
@@ -89,7 +114,7 @@ export class Location implements OnDestroy {
    * @param state The state of the new entry.
    */
   go(url: string, state: unknown = null): void {
-    this.platform.push(url, state);
+    this.platform.push(url, wrap(newKey(), state));
     this.entry.set(this.read());
   }
 
@@ -101,7 +126,9 @@ export class Location implements OnDestroy {
      * @param state The state of the entry.
    */
   replace(url: string, state: unknown = null): void {
-    this.platform.replace(url, state);
+    // The entry replaced is the browser's current one: after a back or forward move it is the entry
+    // landed on, whose key is in the browser's state, not the one the view still holds.
+    this.platform.replace(url, wrap(this.read().key, state));
     /**
      * Reads the browser's current entry, as the router keeps it.
      */
@@ -118,6 +145,32 @@ export class Location implements OnDestroy {
    * @returns The URL and state of the browser's current entry.
    */
   private read(): Entry {
-    return { url: this.platform.url(), state: this.platform.state() };
+    const stored = this.platform.state();
+    if (isWrapped(stored)) {
+      const { key, state } = stored.tinkerEntry;
+      return { url: this.platform.url(), state, key };
+    }
+    return { url: this.platform.url(), state: stored, key: newKey() };
   }
+}
+
+/**
+ * The state the browser stores for an entry: the app's state, with the key of the entry.
+ *
+ * @param key The key of the entry.
+ * @param state The app's state.
+ * @returns The wrapped state.
+ */
+function wrap(key: string, state: unknown): Wrapped {
+  return { tinkerEntry: { key, state } };
+}
+
+/**
+ * Whether a stored state is one the router wrapped.
+ *
+ * @param stored The state the browser stores.
+ * @returns true when the state was wrapped by `wrap`.
+ */
+function isWrapped(stored: unknown): stored is Wrapped {
+  return typeof stored === "object" && stored !== null && "tinkerEntry" in stored;
 }

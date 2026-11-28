@@ -6,6 +6,7 @@ import { AppPathBuilder } from "./lib/destination/app-path-builder.ts";
 import { RouterOutlet } from "./lib/directives/router-outlet.ts";
 import { nested, provideTestRoutes, RouterTestingHarness, type MemoryLocation } from "./testing.ts";
 import { PLATFORM_LOCATION } from "./lib/location/platform-location.ts";
+import { VIEWPORT } from "./lib/state/viewport.ts";
 
 @Component({ selector: "tk-list", template: "<p>Todos</p>" })
 class TodoList {}
@@ -139,5 +140,22 @@ test("the harness reads the title the router set, without touching the document"
   await harness.navigate(path);
   expect(getOrThrow(harness.title, () => new Error("no title")))
     .toBe("Home");
+  fixture.destroy();
+});
+
+test("the harness reads the scroll position, and a back move restores it", async () => {
+  const { fixture, harness } = appAt("/todos");
+  fixture.get(VIEWPORT)
+    .scrollTo(200);
+  await harness.navigate(fixture.get(AppPathBuilder)
+    .parse("/todos/7")
+    .build());
+  expect(harness.scrollY)
+    .toBe(0);
+  fixture.get(VIEWPORT)
+    .scrollTo(90);
+  await harness.back();
+  expect(harness.scrollY)
+    .toBe(200);
   fixture.destroy();
 });

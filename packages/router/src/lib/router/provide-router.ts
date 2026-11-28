@@ -13,6 +13,7 @@ import type { Route } from "./route.ts";
 import { seedChildren } from "./lazy-children.ts";
 import { NoPreloading, PreloadStrategy } from "./preload.ts";
 import { Title } from "../state/title.ts";
+import { browserViewport, VIEWPORT } from "../state/viewport.ts";
 
 /** The options of provideRouter. */
 export interface ProvideRouterOptions {
@@ -44,6 +45,7 @@ export function provideRouter(
     provide(AppPathBuilder, { useClass: AppPathBuilder }),
     provide(PreloadStrategy, { useClass: options.preload ?? NoPreloading }),
     provide(Title, { useClass: Title }),
+    provide(VIEWPORT, { useValue: browserViewport }),
     provide(Router, { useFactory: () => new Router(root, inject(Location), inject(Injector)) }),
     provide(ActivatedRoute, { useFactory: () => inject(Router).rootRoute }),
     provide(NextRouteWithComponent, {
