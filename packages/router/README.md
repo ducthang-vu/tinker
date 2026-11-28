@@ -338,6 +338,28 @@ A URL under a lazy route whose children are not loaded yet is accepted by
 `AppPathBuilder` and `parse`. The navigation that loads the children checks it,
 so a wrong segment is reported by the navigation, not when the path is built.
 
+## Page titles
+
+A route can have a `title`. When a navigation commits, the router sets the document's title
+from the deepest route of the navigation that has one:
+
+```ts
+const routes: Route[] = [
+  { path: "", component: Home, title: "Home" },
+  {
+    path: "todos",
+    component: Todos,
+    title: "Todos",
+    loadChildren: () => Promise.resolve([{ path: ":id", component: Todo, title: "Todo" }]),
+  },
+];
+```
+
+- `/todos/7` sets "Todo"; `/todos` sets "Todos". A navigation whose routes have no title leaves
+  the title as it was. A rejected navigation sets nothing.
+- The router sets the title through the `Title` service, which writes `document.title`. An app
+  can provide its own `Title` before `provideRouter`, to use another way to set it.
+
 ## Navigation events
 
 `Router.events` is a stream of the navigations. Each navigation publishes
@@ -398,7 +420,8 @@ expect(getOrThrow(harness.currentRoutedComponent, () => new Error("no page")).te
 
 `RouterTestingHarness` navigates, waits for the navigation and any loads, and
 re-renders. Its getters are `router`, `currentAppPath` (an `AppPath`),
-and `currentRoutedComponent` (a `Maybe`, `None` when no component is shown).
+`currentRoutedComponent` (a `Maybe`, `None` when no component is shown), and `title` (a `Maybe`
+of the title the router last set; the harness records it, so the document's title is not touched).
 A test of a back move calls `moveTo(url)` on the location, which
 `fixture.get(PLATFORM_LOCATION)` returns. `nested(route, children)` builds a route
 whose children are already loaded, so a test tree needs no loader.

@@ -12,6 +12,7 @@ import { AppPathBuilder } from "../destination/app-path-builder.ts";
 import type { Route } from "./route.ts";
 import { seedChildren } from "./lazy-children.ts";
 import { NoPreloading, PreloadStrategy } from "./preload.ts";
+import { Title } from "../state/title.ts";
 
 /** The options of provideRouter. */
 export interface ProvideRouterOptions {
@@ -42,6 +43,7 @@ export function provideRouter(
     provide(Location, { useClass: Location }),
     provide(AppPathBuilder, { useClass: AppPathBuilder }),
     provide(PreloadStrategy, { useClass: options.preload ?? NoPreloading }),
+    provide(Title, { useClass: Title }),
     provide(Router, { useFactory: () => new Router(root, inject(Location), inject(Injector)) }),
     provide(ActivatedRoute, { useFactory: () => inject(Router).rootRoute }),
     provide(NextRouteWithComponent, {
