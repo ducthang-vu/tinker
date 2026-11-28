@@ -146,8 +146,13 @@ export class RouterLink {
   /** The builder of this link: a relative URL starts at the route the link sits in. */
   private readonly builder = inject(AppPathBuilder);
 
-  /** Where a click goes: the destination of the link, with its query params and fragment. */
-  private readonly destination = computed(() => {
+  /**
+   * Where a click goes: the destination of the link, with its query params and fragment. Undefined
+   * when the link has no `routerlink`.
+   *
+   * @returns The destination as an `AppPath`, or undefined.
+   */
+  readonly destination = computed(() => {
     const to = this.routerlink();
     if (to === undefined) {
       return undefined;

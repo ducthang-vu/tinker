@@ -202,6 +202,30 @@ export class TodoList {
 }
 ```
 
+`routerLinkActive` adds classes to a link while its destination is the current
+page. It sits on the same element as a `RouterLink`, so a link needs a
+`routerlink` for it to work:
+
+```html
+<a routerlink="/todos" routerLinkActive="active">Todos</a>
+<a routerlink="/" routerLinkActive="active" [routerLinkActiveExact]="true">Home</a>
+<a routerlink="/todos" [queryParams]="{ tab: 'done' }" routerLinkActive="active"
+   [mustMatchQuery]="true">Done</a>
+```
+
+- `routerLinkActive`: the class names, separated by spaces.
+- `routerLinkActiveExact`: `false` by default, so `/todos` is active on `/todos/7`.
+  `true` makes the path the link's own.
+- `mustMatchQuery`: `false` by default. `true` also requires the same query.
+- `mustMatchFragment`: `false` by default. `true` also requires the same fragment.
+
+`Router.isNavigating` is a signal that is `true` while the latest navigation runs,
+including its lazy loads. A spinner reads it:
+
+```ts
+@if (router.isNavigating()) { <p>Loading…</p> }
+```
+
 ## Guards and redirects
 
 A guard decides whether a navigation may go on. It returns a task of a command,
