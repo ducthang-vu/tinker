@@ -54,6 +54,38 @@ const fakeTransport: HttpTransport = async () =>
 providers: [provide(HTTP_TRANSPORT, { useValue: fakeTransport })];
 ```
 
+`@tinker/http/testing` has what an app's tests need. `provideHttpTesting()` gives the HTTP
+providers over an in-memory transport, `memoryTransport()`: it records each request and keeps it
+pending until the test answers it, so the test plays the server. The backend, the interceptors and
+the mapping of a non-2xx status to an `HttpError` run as in the app.
+
+```ts
+const fixture = TestBed.providers(...provideHttpTesting())
+  .component(TodoList)
+  .build();
+const http = new HttpTestingHarness(fixture);
+
+expect(fixture.root.text()).toBe("Loading");
+await http.respond("/api/todos", [{ id: 1, title: "Milk" }]);
+expect(fixture.root.text()).toContain("Milk");
+http.verify();
+```
+
+- The transport is provided before the fixture is built, so a request the component sends while
+  it is created (a field `httpResource(...)`) is pending when `build()` returns. The harness holds
+  no state, so one made afterwards finds it.
+- `expectOne(match)` returns the one pending request `match` takes: a URL, matched exactly, or a
+  predicate over the `HttpRequest`. It throws when none or several match, listing what is pending.
+- A `TestRequest` has the `request` as it was sent (after the interceptors, a JSON body parsed
+  back), and `respond(body, { status, headers })` or `fail(error)`. A string body is sent as text,
+  `undefined` as an empty body, anything else as JSON. A request is answered once.
+- `respond(match, body, init)` on the harness waits for the requests sent so far (an interceptor
+  may delay the send), answers, and waits until the app has rendered the answer.
+- A request its caller aborts (a resource that requests again) rejects, has `cancelled` set, and
+  is no longer pending.
+- `verify()` throws when a request is still pending, naming each one.
+- Each `provideHttpTesting()` makes its own transport, so two fixtures never share requests.
+- Only requests through `HTTP_BACKEND` are seen: code that calls `fetch` itself is not.
 
 ## Resources
 
