@@ -121,3 +121,23 @@ test("back at the first entry, and forward at the last, do nothing", async () =>
     .toBe("/todos");
   fixture.destroy();
 });
+
+test("the harness reads the title the router set, without touching the document", async () => {
+  const titled = [
+    { path: "", component: TodoList, title: "Home" },
+    { path: "todos", component: TodoDetail, title: "Todos" },
+  ];
+  const fixture = TestBed.providers(...provideTestRoutes(titled, { url: "/todos" }))
+    .component(App)
+    .build();
+  const harness = new RouterTestingHarness(fixture);
+  expect(getOrThrow(harness.title, () => new Error("no title")))
+    .toBe("Todos");
+  const path = fixture.get(AppPathBuilder)
+    .parse("/")
+    .build();
+  await harness.navigate(path);
+  expect(getOrThrow(harness.title, () => new Error("no title")))
+    .toBe("Home");
+  fixture.destroy();
+});

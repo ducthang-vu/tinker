@@ -12,6 +12,7 @@ import type { Route } from "./lib/router/route.ts";
 import { Router, type NavigateOptions } from "./lib/router/router.ts";
 import type { AppPath } from "./lib/destination/app-path.ts";
 import type { NavigationOutcome } from "./lib/pipeline/navigation-outcome.ts";
+import { Title } from "./lib/state/title.ts";
 
 export { nested } from "./lib/destination/test-builder.ts";
 
@@ -163,6 +164,29 @@ export function memoryLocation(url: string): MemoryLocation {
   return new Memory(url);
 }
 
+/** A Title that records the last title set, instead of writing the document's title. */
+export class MemoryTitle extends Title {
+  private latest: string | undefined;
+
+  /**
+   * Records the title, instead of setting the document's.
+   *
+   * @param value The new title.
+   */
+  override set(value: string): void {
+    this.latest = value;
+  }
+
+  /**
+   * The last title set.
+   *
+   * @returns The title, or None when no title has been set.
+   */
+  get current(): Maybe<string> {
+    return fromNullable(this.latest);
+  }
+}
+
 /** The options of `provideTestRoutes`. */
 export interface TestRoutesOptions {
   /** The URL the router starts at, relative to the app. The default is `"/"`. */
@@ -183,6 +207,7 @@ export function provideTestRoutes(
 ): Provider[] {
   return [
     provide(PLATFORM_LOCATION, { useValue: memoryLocation(options.url ?? "/") }),
+    provide(Title, { useValue: new MemoryTitle() }),
     ...provideRouter(routes),
   ];
 }
@@ -216,6 +241,16 @@ export class RouterTestingHarness<T extends object> {
    */
   get currentAppPath(): AppPath {
     return this.router.url();
+  }
+
+  /**
+   * The title the router last set: the title of the deepest route of the last committed navigation
+   * that has one, or None when none has been set.
+   *
+   * @returns The title, or None.
+   */
+  get title(): Maybe<string> {
+    return (this.fixture.get(Title) as MemoryTitle).current;
   }
 
   /**

@@ -4,6 +4,7 @@
 import { computed, inject, type Injector, type ReadonlySignal, runInInjectionContext, signal } from "@tinker/core";
 import { NoPreloading, PreloadStrategy } from "./preload.ts";
 import { preloadInBackground } from "./preloader.ts";
+import { Title } from "../state/title.ts";
 import { type Stream } from "@tinker/functional";
 import { type NavigationEvent, finalEventOf } from "./navigation-event.ts";
 import { type AppPath, makeAppPath } from "../destination/app-path.ts";
@@ -251,6 +252,26 @@ export class Router {
   private activate(chain: readonly LevelMatch[] | undefined): void {
     this.list.set(activatedFor(this.rootRoute, this.list(), chain));
     this.leaf.set(matchOfChain(chain));
+    if (chain !== undefined) {
+      this.setTitle(chain);
+    }
+  }
+
+  /**
+   * Sets the document's title from the deepest route of `chain` that has one. A chain with no title
+   * leaves the title as it was. The Title service is read now, so one provided after the router was
+   * created still applies. A router with no Title service sets nothing.
+   *
+   * @param chain The levels the committed URL matches, root first.
+   */
+  private setTitle(chain: readonly LevelMatch[]): void {
+    const titles = chain.flatMap((level) =>
+      level.route.title === undefined ? [] : [level.route.title]);
+    const title = titles.at(-1);
+    const service = runInInjectionContext(this.injector, () => inject(Title, { optional: true }));
+    if (title !== undefined && service !== null) {
+      service.set(title);
+    }
   }
 
   /**

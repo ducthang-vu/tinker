@@ -27,6 +27,12 @@ interface RouteCommon {
    * the navigation elsewhere. They run in order, in the injection context of the router.
    */
   readonly canMatch?: readonly RouteGate[];
+  /**
+   * The title of the page, set on the document when a navigation shows the route. When a navigation
+   * shows several routes with a title, the deepest one's title is used. A navigation whose routes
+   * have no title leaves the document's title as it was.
+   */
+  readonly title?: string;
 }
 
 /** The loader of the routes under a route. It runs the first time a navigation reaches it. */
@@ -63,6 +69,8 @@ export interface RedirectRoute extends RouteCommon {
   readonly redirect: (request: MatchedRequest) => AppPath | undefined;
   /** A redirect route shows nothing, so it has no component. */
   readonly component?: never;
+  /** A redirect route is never shown, so it has no title. */
+  readonly title?: never;
   /** A redirect route nests nothing, so it has no loader for children. */
   readonly loadChildren?: never;
   /** A redirect route has no data: it shows no component to read it. */
