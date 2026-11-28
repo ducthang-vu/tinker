@@ -72,12 +72,19 @@ export class Router {
   private readonly root: Route;
   private readonly location: Location;
   private readonly list = signal<readonly ActivatedRoute[]>([]);
+  /** Whether the latest navigation is still running, including its lazy loads. */
+  private readonly navigatingState = signal(false);
   /** The leaf of the committed chain, with its params: what `match` shows. */
   private readonly leaf = signal<RouteMatch | undefined>(undefined);
   private readonly requests = Emitter.create<NavigationRequest>();
   private readonly eventSource = Emitter.create<NavigationEvent>();
   /** The navigation events: STARTED when a navigation begins, then DONE, CANCELLED, or REJECTED. */
   readonly events: Stream<NavigationEvent>;
+  /**
+   * Whether the latest navigation is still running, including its lazy loads. It is `false` once
+   * that navigation has settled; a navigation superseded by a newer one does not clear it.
+   */
+  readonly isNavigating: ReadonlySignal<boolean>;
   /** The promises of the navigations not yet settled, by request id. */
   private readonly waiting = new Map<number, (outcome: NavigationOutcome) => void>();
   private readonly pipeline: (request: NavigationRequest) => Task<MatchedRequest, Stop>;
@@ -107,6 +114,7 @@ export class Router {
     this.url = this.committedPath;
     this.routes = signal<Route>(root);
     this.events = this.eventSource.stream;
+    this.isNavigating = this.navigatingState;
     this.rootRoute = new ActivatedRoute(root, {}, [], None.of());
     this.match = this.leaf;
     this.activated = this.list;
@@ -124,6 +132,7 @@ export class Router {
     this.stopRouting = run(
       switchMap(this.requests.stream, (request) => {
         const started = this.started(request);
+        this.navigatingState.set(true);
         this.eventSource.emit({ type: "STARTED", source: "START", payload: started });
         return follow(this.pipeline, started);
       }),
@@ -308,6 +317,9 @@ export class Router {
       this.restore();
     }
     // Every navigation has a waiting promise, so the lookup always finds one.
+    if (item.value.id === this.latestId) {
+      this.navigatingState.set(false);
+    }
     this.eventSource.emit(finalEventOf(outcome));
     map(fromNullable(this.waiting.get(item.value.id)), (resolve) => resolve(outcome));
     this.waiting.delete(item.value.id);
