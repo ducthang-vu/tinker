@@ -406,7 +406,8 @@ class Todos {
 ## Navigation history
 
 `router.history` is a read-only signal of the navigations that committed, oldest first. Each
-entry is the `Done` outcome of a navigation, so `entry.navigation.destination` is its path.
+entry is a `HistoryItem`: the `id` of the navigation and its `destination` path. The trace and the
+matched routes are not kept.
 
 - It starts with the first navigation the router makes, since the router subscribes at startup.
 - A rejected or cancelled navigation is not added.
