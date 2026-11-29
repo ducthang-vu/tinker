@@ -8,6 +8,7 @@ import { Router } from "./router.ts";
 import type { Route } from "./route.ts";
 import { getOrThrow } from "@tinker/functional";
 import { browserRouterProviders } from "../state/next-render-hooks.fake.ts";
+import { testRouterProviders } from "../state/next-render-hooks.fake.ts";
 
 class TodoList {}
 const ROUTES: Route[] = [{ path: "/todos", component: TodoList }];

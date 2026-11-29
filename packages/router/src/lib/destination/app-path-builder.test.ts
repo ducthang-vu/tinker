@@ -8,6 +8,7 @@ import { ActivatedRoute } from "../state/activated-route.ts";
 import { AppPathBuilder, ParseError } from "./app-path-builder.ts";
 import { builderOver } from "./test-builder.ts";
 import { browserRouterProviders } from "../state/next-render-hooks.fake.ts";
+import { testRouterProviders } from "../state/next-render-hooks.fake.ts";
 
 class Page {}
 

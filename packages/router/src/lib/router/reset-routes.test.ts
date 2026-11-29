@@ -4,6 +4,7 @@ import { provideRouter } from "./provide-router.ts";
 import { Router } from "./router.ts";
 import type { Route } from "./route.ts";
 import { browserRouterProviders } from "../state/next-render-hooks.fake.ts";
+import { testRouterProviders } from "../state/next-render-hooks.fake.ts";
 
 class Page {}
 

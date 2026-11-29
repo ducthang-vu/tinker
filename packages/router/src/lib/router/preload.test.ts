@@ -5,7 +5,7 @@ import type { Route } from "./route.ts";
 import { NoPreloading, PreloadAll, PreloadStrategy } from "./preload.ts";
 import { provideRouter } from "./provide-router.ts";
 import { Router } from "./router.ts";
-import { provideTestRoutes } from "../../testing.ts";
+import { testRouterProviders } from "../state/next-render-hooks.fake.ts";
 
 class Page {}
 
@@ -36,7 +36,7 @@ function createRouter(
 
 test("does not preload when provideRouter has no preload option", async () => {
   const { routes, calls } = lazyRoutes();
-  const { destroy } = createRouter(provideTestRoutes(routes));
+  const { destroy } = createRouter(testRouterProviders(routes));
   await new Promise((resolve) => setTimeout(resolve, 20));
   expect(calls())
     .toBe(0);
@@ -45,7 +45,7 @@ test("does not preload when provideRouter has no preload option", async () => {
 
 test("preloads the top-level lazy routes when the browser is idle, with the preload option", async () => {
   const { routes, calls } = lazyRoutes();
-  const { destroy } = createRouter(provideTestRoutes(routes, { preload: PreloadAll }));
+  const { destroy } = createRouter(testRouterProviders(routes, { preload: PreloadAll }));
   await vi.waitFor(() => expect(calls())
     .toBe(1));
   destroy();
@@ -55,7 +55,7 @@ test("a PreloadStrategy provided before provideRouter overrides the preload opti
   const { routes, calls } = lazyRoutes();
   const providers = [
     provide(PreloadStrategy, { useClass: PreloadAll }),
-    ...provideTestRoutes(routes, { preload: NoPreloading }),
+    ...testRouterProviders(routes, { preload: NoPreloading }),
   ];
   const { destroy } = createRouter(providers);
   await vi.waitFor(() => expect(calls())
@@ -65,7 +65,7 @@ test("a PreloadStrategy provided before provideRouter overrides the preload opti
 
 test("a navigation to a preloaded route does not download it again", async () => {
   const { routes, calls } = lazyRoutes();
-  const { router, destroy } = createRouter(provideTestRoutes(routes, { preload: PreloadAll }));
+  const { router, destroy } = createRouter(testRouterProviders(routes, { preload: PreloadAll }));
   await vi.waitFor(() => expect(calls())
     .toBe(1));
   const outcome = await router.navigate(makeAppPath([{ kind: "segment", value: "reports" }], {}, undefined));

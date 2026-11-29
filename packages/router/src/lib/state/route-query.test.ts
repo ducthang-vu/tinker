@@ -5,7 +5,7 @@ import { makeAppPath } from "../destination/app-path.ts";
 import { provideRouter } from "../router/provide-router.ts";
 import { Router } from "../router/router.ts";
 import { routeFragment, routeQuery } from "./route-query.ts";
-import { provideTestRoutes } from "../../testing.ts";
+import { testRouterProviders } from "./next-render-hooks.fake.ts";
 
 class Page {}
 
@@ -13,7 +13,7 @@ class Page {}
 function createRouter(): { router: Router; inContext: <T>(fn: () => T) => T; destroy: () => void } {
   window.history.replaceState(null, "", "/");
   const { injector, destroy } = Injector.create({
-    providers: provideTestRoutes([
+    providers: testRouterProviders([
       { path: "", component: Page },
       { path: "todos", component: Page },
     ]),

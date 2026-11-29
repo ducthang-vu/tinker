@@ -92,3 +92,18 @@ export function browserRouterProviders(
 ): Provider[] {
   return [...testScrollProviders(), ...provideRouter(routes, options)];
 }
+
+/**
+ * The providers of a router for a router's own test on a bare injector: the scroll's test
+ * providers, then the router's own. A test of app code uses provideTestRoutes instead.
+ *
+ * @param routes The top-level routes.
+ * @param options The router options.
+ * @returns The providers.
+ */
+export function testRouterProviders(
+  routes: readonly Route[],
+  options: ProvideRouterOptions = {},
+): Provider[] {
+  return [...testScrollProviders(), ...provideRouter(routes, options)];
+}
