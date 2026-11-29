@@ -3,14 +3,14 @@ import { Injector, inject, runInInjectionContext } from "@tinker/core";
 import { provideRouter } from "./provide-router.ts";
 import { Router } from "./router.ts";
 import type { Route } from "./route.ts";
-import { testRouterProviders } from "../state/next-render-hooks.fake.ts";
+import { browserRouterProviders } from "../state/next-render-hooks.fake.ts";
 
 class Page {}
 
 test("resetRoutes matches the current URL against the new routes", () => {
   window.history.replaceState(null, "", "/home");
   const { injector, destroy } = Injector.create({
-    providers: testRouterProviders([{ path: "home", component: Page }]),
+    providers: browserRouterProviders([{ path: "home", component: Page }]),
   });
   const router = runInInjectionContext(injector, () => inject(Router));
   expect(router.match()?.route.path)
@@ -25,7 +25,7 @@ test("resetRoutes matches the current URL against the new routes", () => {
 test("resetRoutes shows nothing when no new route takes the current URL, and the URL is kept", () => {
   window.history.replaceState(null, "", "/home");
   const { injector, destroy } = Injector.create({
-    providers: testRouterProviders([{ path: "home", component: Page }]),
+    providers: browserRouterProviders([{ path: "home", component: Page }]),
   });
   const router = runInInjectionContext(injector, () => inject(Router));
   router.resetRoutes([{ path: "about", component: Page }]);
@@ -39,7 +39,7 @@ test("resetRoutes shows nothing when no new route takes the current URL, and the
 test("resetRoutes replaces the history entry by default, and adds one with history push", () => {
   window.history.replaceState(null, "", "/home");
   const { injector, destroy } = Injector.create({
-    providers: testRouterProviders([{ path: "home", component: Page }]),
+    providers: browserRouterProviders([{ path: "home", component: Page }]),
   });
   const router = runInInjectionContext(injector, () => inject(Router));
   const before = window.history.length;
@@ -55,7 +55,7 @@ test("resetRoutes replaces the history entry by default, and adds one with histo
 test("resetRoutes with history push, at a URL no new route takes, shows nothing", () => {
   window.history.replaceState(null, "", "/nowhere");
   const { injector, destroy } = Injector.create({
-    providers: testRouterProviders([{ path: "home", component: Page }]),
+    providers: browserRouterProviders([{ path: "home", component: Page }]),
   });
   const router = runInInjectionContext(injector, () => inject(Router));
   router.resetRoutes([{ path: "home", component: Page }], { history: "push" });

@@ -462,6 +462,10 @@ routes: it takes any URL that the other routes do not.
 routes over an in-memory location, so tests never touch the browser's history.
 It goes into `TestBed.providers(...)`, and `TestBed.build()` returns the fixture.
 
+A test that builds a router on a bare injector uses `provideTestRoutes` too: its memory
+viewport and its next-render source run the scroll at once, as a render would. A test that checks the
+address bar or the browser's history uses the browser's own location, not `provideTestRoutes`.
+
 ```ts
 const fixture = TestBed.providers(...provideTestRoutes(ROUTES, { url: "/todos/7" }))
   .component(App)

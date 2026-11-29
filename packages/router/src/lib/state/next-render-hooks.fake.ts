@@ -46,6 +46,24 @@ export function fakeNextRenderHooks(): FakeNextRenderHooks {
 }
 
 /**
+ * A next-render source that runs each hook as soon as the current task ends, as a render would.
+ * Tests that do not check the timing of a scroll use it, through provideTestRoutes.
+ */
+export const immediateNextRenderHooks: NextRenderHooks = {
+  afterNextRender: (hook) => {
+    let live = true;
+    queueMicrotask(() => {
+      if (live) {
+        hook();
+      }
+    });
+    return () => {
+      live = false;
+    };
+  },
+};
+
+/**
  * The providers the scroll needs in a test that builds a router on a bare injector: a fake
  * next-render source, the scroll service, and the browser's viewport (which a test never scrolls,
  * since its fake source never renders). They come first, so they win over provideRouter's.
@@ -54,21 +72,21 @@ export function fakeNextRenderHooks(): FakeNextRenderHooks {
  */
 export function testScrollProviders(): Provider[] {
   return [
-    provide(NEXT_RENDER_HOOKS, { useValue: fakeNextRenderHooks().hooks }),
+    provide(NEXT_RENDER_HOOKS, { useValue: immediateNextRenderHooks }),
     provide(ScrollRestoration, { useClass: ScrollRestoration }),
     provide(VIEWPORT, { useValue: browserViewport }),
   ];
 }
 
 /**
- * The providers of a router for a test on a bare injector: the scroll's test providers, then the
- * router's own.
+ * The providers of a router that uses the browser's own location, for the tests that check the
+ * address bar or the history. The scroll's test providers come first, as in provideTestRoutes.
  *
  * @param routes The top-level routes.
  * @param options The router options.
  * @returns The providers.
  */
-export function testRouterProviders(
+export function browserRouterProviders(
   routes: readonly Route[],
   options: ProvideRouterOptions = {},
 ): Provider[] {

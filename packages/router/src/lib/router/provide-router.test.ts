@@ -7,13 +7,13 @@ import { provideRouter } from "./provide-router.ts";
 import { Router } from "./router.ts";
 import type { Route } from "./route.ts";
 import { getOrThrow } from "@tinker/functional";
-import { testRouterProviders } from "../state/next-render-hooks.fake.ts";
+import { browserRouterProviders } from "../state/next-render-hooks.fake.ts";
 
 class TodoList {}
 const ROUTES: Route[] = [{ path: "/todos", component: TodoList }];
 
 test("provideRouter gives a router over the browser's address bar", () => {
-  const { injector, destroy } = Injector.create({ providers: testRouterProviders(ROUTES) });
+  const { injector, destroy } = Injector.create({ providers: browserRouterProviders(ROUTES) });
   const router = runInInjectionContext(injector, () => inject(Router));
   const urls = runInInjectionContext(injector, () => inject(AppPathBuilder));
   router.navigate(urls.parse("/todos?tab=open")
@@ -31,7 +31,7 @@ test("provideRouter gives a router over the browser's address bar", () => {
 
 test("NextRouteWithComponent is the first shown route after the root, as a signal", () => {
   window.history.replaceState(null, "", "/todos");
-  const { injector, destroy } = Injector.create({ providers: testRouterProviders(ROUTES) });
+  const { injector, destroy } = Injector.create({ providers: browserRouterProviders(ROUTES) });
   const child = runInInjectionContext(injector, () => inject(NextRouteWithComponent));
   expect(getOrThrow(child(), () => new Error("no child")).route.component)
     .toBe(TodoList);
