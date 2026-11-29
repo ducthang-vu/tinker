@@ -3,10 +3,13 @@ import {
   at,
   byKey,
   compose,
+  follow,
   Iso,
   isEqual,
   type Maybe,
   None,
+  path,
+  present,
   prop,
   Some,
 } from "@tinker/functional";
@@ -309,5 +312,42 @@ describe("focus on an Optional", () => {
       .toBe(true);
     expect("set" in view)
       .toBe(false);
+  });
+});
+
+describe("focus on a path", () => {
+  const p = path<User>();
+
+  test("a path of keys gives a Signal, like its Lens", () => {
+    const user = signal(ada());
+    const userCity = focus(user, p.address.city);
+    expectTypeOf(userCity)
+      .toEqualTypeOf<Signal<string>>();
+    userCity.set("Rome");
+    expect(user().address.city)
+      .toBe("Rome");
+  });
+
+  test("a path through an Optional gives a FocusedSignal, like its Optional", () => {
+    const source = signal<Order>({ lines: [{ id: 2, qty: 5 }] });
+    const qty = focus(source, follow(path<Order>().lines, byKey((line: Line) => line.id, 2)).qty);
+    expectTypeOf(qty)
+      .toEqualTypeOf<FocusedSignal<number>>();
+    qty.update((n) => n + 1);
+    expect(source().lines[0]!.qty)
+      .toBe(6);
+  });
+
+  test("present reads None while the value is missing", () => {
+    interface Person {
+      readonly spouse: { readonly name: string } | null;
+    }
+    const person = signal<Person>({ spouse: null });
+    const spouseName = focus(person, present(path<Person>().spouse).name);
+    expect(isEqual(spouseName(), None.of()))
+      .toBe(true);
+    person.set({ spouse: { name: "Bo" } });
+    expect(isEqual(spouseName(), Some.of("Bo")))
+      .toBe(true);
   });
 });

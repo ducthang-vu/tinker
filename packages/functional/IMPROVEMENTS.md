@@ -30,3 +30,20 @@ The Optional then no longer finds it, which breaks the set-preview law.
 
 **To do.** Decide whether such a write is refused (the list is returned as it was), or reported
 in development mode.
+
+### 4. `follow` gives the same path only for the same optic object
+
+**Problem.** `follow(p.lines, byKey(keyOf, 2))` builds a new `byKey` optic on each call, so each
+call gives a new path. Code that keys state by path (a form's fields) must keep the optic, or the
+path, in a variable.
+
+**To do.** If it matters, give the ready-made optics an identity by their arguments (`at(0)`
+always the same object), or key `follow` by a description of the optic.
+
+### 5. A path is equal to every other path under `toEqual`
+
+**Problem.** A path has no data of its own, so a deep equality that reads only keys, such as
+Vitest's `toEqual`, finds any two paths equal. `===` tells them apart.
+
+**To do.** Nothing in the library: compare paths with `===`. If tests trip on it, give each path
+an own, non-enumerable description that deep equalities read.
