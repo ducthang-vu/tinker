@@ -7,7 +7,7 @@ import { preloadInBackground } from "./preloader.ts";
 import { Title } from "../state/title.ts";
 import { VIEWPORT, type Viewport } from "../state/viewport.ts";
 import { type Stream } from "@tinker/functional";
-import { type NavigationEvent, finalEventOf } from "./navigation-event.ts";
+import { type NavigationDone, type NavigationEvent, finalEventOf } from "./navigation-event.ts";
 import { type AppPath, makeAppPath } from "../destination/app-path.ts";
 import { ActivatedRoute } from "../state/activated-route.ts";
 import type { Location } from "../location/location.ts";
@@ -15,7 +15,7 @@ import { type LevelMatch, matchChain, matchOfChain, type RouteMatch, type RouteP
 import type { Route } from "./route.ts";
 import { seedChildren } from "./lazy-children.ts";
 import { parseAppPath } from "../destination/app-path-parse.ts";
-import { None, fromNullable, map, match, type Maybe, Emitter, run, switchMap, Superseded, type Switched, type Cancel, type Task } from "@tinker/functional";
+import { None, fromNullable, map, match, type Maybe, Emitter, filter, run, scan, switchMap, Superseded, type Switched, type Cancel, type Task } from "@tinker/functional";
 import { createPipeline } from "../pipeline/pipeline.ts";
 import { createMatchStep } from "../pipeline/match-step.ts";
 import { createRedirectStep } from "../pipeline/redirect-step.ts";
@@ -23,7 +23,7 @@ import { createDeactivateStep, createGuardStep } from "../pipeline/guard-step.ts
 import { createCommitStep } from "../pipeline/commit-step.ts";
 import { follow } from "../pipeline/follow.ts";
 import type { MatchedRequest, NavigationRequest } from "../pipeline/request.ts";
-import type { NavigationOutcome, NavigationRef, Rejected } from "../pipeline/navigation-outcome.ts";
+import type { Done, NavigationOutcome, NavigationRef, Rejected } from "../pipeline/navigation-outcome.ts";
 import type { Stop } from "../pipeline/stop.ts";
 
 /** How `resetRoutes` matches the current URL again. */
@@ -94,6 +94,14 @@ export class Router {
   private readonly pipeline: (request: NavigationRequest) => Task<MatchedRequest, Stop>;
   private readonly stopRouting: Cancel;
   private readonly stopPops: () => void;
+  private readonly stopHistory: Cancel;
+  /** The committed navigations, oldest first, as the router has published them. */
+  private readonly historyState = signal<readonly Done[]>([]);
+  /**
+   * The outcomes of the navigations that committed, oldest first. The router adds one for each
+   * committed navigation, from its own events, from startup.
+   */
+  readonly history: ReadonlySignal<readonly Done[]>;
   /** The last committed path and state: where a rejected back or forward move returns to. */
   private readonly committedState = signal<Committed>({
     destination: makeAppPath([], {}, undefined),
@@ -154,6 +162,17 @@ export class Router {
     );
     // A back or forward move is a navigation too: it goes through the guards like any other.
     this.stopPops = location.onPop((url, state) => this.popped(url, state));
+    // The history is the committed navigations, from the router's own events: only a DONE event
+    // is kept, and each one is added to the list.
+    this.history = this.historyState;
+    this.stopHistory = run(
+      scan(
+        filter(this.events, isDone),
+        (history: readonly Done[], event) => [...history, event.payload],
+        [] as readonly Done[],
+      ),
+      { next: (history) => this.historyState.set(history) },
+    );
     // The URL the app starts at is a navigation too: a lazy route on it loads before it is shown.
     this.activate(undefined);
     this.start(location.url(), location.state());
@@ -247,6 +266,7 @@ export class Router {
   onDestroy(): void {
     this.stopRouting();
     this.stopPops();
+    this.stopHistory();
   }
 
   /**
@@ -506,4 +526,14 @@ function sameParams(a: RouteParams, b: RouteParams): boolean {
  */
 function sameSegments(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((segment, index) => segment === b[index]);
+}
+
+/**
+ * Whether a navigation event is the commit of a navigation: a DONE event.
+ *
+ * @param event The event the router published.
+ * @returns true for a DONE event.
+ */
+function isDone(event: NavigationEvent): event is NavigationDone {
+  return event.type === "DONE";
 }

@@ -5,7 +5,7 @@
 // not set. The view's watch calls `update()`; the property is written only when the value
 // changed.
 
-import { None, Some, isSome, filter } from "@tinker/functional";
+import { None, Some, isSome, isEqual } from "@tinker/functional";
 import type { Renderer } from "../renderer.ts";
 import { evaluate } from "../template/evaluate.ts";
 import type { Expression } from "../template/expression.ts";
@@ -33,7 +33,7 @@ export class PropertyBinding {
   /** Evaluate the expression, and set the property if the value changed. */
   update(): void {
     const value = propertyValue(this.name, evaluate(this.expression, this.context));
-    if (isSome(filter(this.last, (last) => Object.is(last, value)))) {
+    if (isEqual(this.last, Some.of(value))) {
       return;
     }
     this.last = Some.of(value);

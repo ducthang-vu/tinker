@@ -26,7 +26,7 @@
 import { type ReadonlySignal, tagSignal } from "../../../signals/index.ts";
 import { InputBinding, type InputSignal, registerInput } from "./input.ts";
 import { registerChangeOutput } from "./output.ts";
-import { Some, None, isSome, filter, Emitter } from "@tinker/functional";
+import { Some, None, isSome, Emitter, isEqual } from "@tinker/functional";
 
 /** A model: readable as a signal, and writable by its owner. */
 export interface ModelSignal<T> extends InputSignal<T> {
@@ -49,7 +49,7 @@ export function model<T>(...defaultValue: [] | [T]): ModelSignal<T> {
   const emitter = Emitter.create<T, void, never>();
 
   const set = (value: T): void => {
-    const unchanged = isSome(filter(binding.current(), (current) => Object.is(current, value)));
+    const unchanged = isEqual(binding.current(), Some.of(value));
     if (!unchanged) {
       binding.bind(value);
       emitter.emit(value);
