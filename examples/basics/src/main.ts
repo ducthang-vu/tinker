@@ -14,6 +14,9 @@
 // - features/examples/demos/notice/notice.ts: a component whose template and CSS are files,
 //   next to it.
 //
+// The guides, chapter by chapter, are at "/guides" (features/guides): each chapter starts with the
+// simplest use of its topic, then covers the details.
+//
 // The API reference, generated from the TSDoc, is at "/api" (features/apidoc/api-docs.ts).
 
 import { bootstrap } from "@tinker/core";

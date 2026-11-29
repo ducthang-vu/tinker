@@ -88,7 +88,7 @@ describe("the app's shell", () => {
     const names = fixture.root.queryAll("nav a")
       .map((link) => link.text());
     expect(names)
-      .toEqual(["Examples", "API reference"]);
+      .toEqual(["Examples", "Guides", "API reference"]);
     expect(nth(names, 0))
       .toBe("Examples");
     fixture.destroy();
