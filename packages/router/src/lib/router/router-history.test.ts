@@ -28,7 +28,7 @@ function at(segment: string) {
 /** The destinations of the history, oldest first, as URLs. */
 function urlsOf(router: Router): string[] {
   return router.history()
-    .map((entry) => entry.navigation.destination.format());
+    .map((entry) => entry.destination.format());
 }
 
 test("the history holds each committed navigation, oldest first, from startup", async () => {

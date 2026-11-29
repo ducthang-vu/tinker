@@ -2,6 +2,7 @@
 
 export type { Route } from "./lib/router/route.ts";
 export { Router } from "./lib/router/router.ts";
+export type { HistoryItem } from "./lib/router/router.ts";
 export type {
   NavigationCancelled,
   NavigationDone,

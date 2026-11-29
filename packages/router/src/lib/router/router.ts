@@ -26,6 +26,14 @@ import type { MatchedRequest, NavigationRequest } from "../pipeline/request.ts";
 import type { Done, NavigationOutcome, NavigationRef, Rejected } from "../pipeline/navigation-outcome.ts";
 import type { Stop } from "../pipeline/stop.ts";
 
+/** A committed navigation in the history: its id, and the destination it went to. */
+export interface HistoryItem {
+  /** The id of the navigation. */
+  readonly id: number;
+  /** The path the navigation committed to. */
+  readonly destination: AppPath;
+}
+
 /** How `resetRoutes` matches the current URL again. */
 export interface ResetRoutesOptions {
   /**
@@ -96,12 +104,12 @@ export class Router {
   private readonly stopPops: () => void;
   private readonly stopHistory: Cancel;
   /** The committed navigations, oldest first, as the router has published them. */
-  private readonly historyState = signal<readonly Done[]>([]);
+  private readonly historyState = signal<readonly HistoryItem[]>([]);
   /**
    * The outcomes of the navigations that committed, oldest first. The router adds one for each
    * committed navigation, from its own events, from startup.
    */
-  readonly history: ReadonlySignal<readonly Done[]>;
+  readonly history: ReadonlySignal<readonly HistoryItem[]>;
   /** The last committed path and state: where a rejected back or forward move returns to. */
   private readonly committedState = signal<Committed>({
     destination: makeAppPath([], {}, undefined),
@@ -168,8 +176,8 @@ export class Router {
     this.stopHistory = run(
       scan(
         filter(this.events, isDone),
-        (history: readonly Done[], event) => [...history, event.payload],
-        [] as readonly Done[],
+        (history: readonly HistoryItem[], event) => [...history, historyItemOf(event.payload)],
+        [] as readonly HistoryItem[],
       ),
       { next: (history) => this.historyState.set(history) },
     );
@@ -536,4 +544,15 @@ function sameSegments(a: readonly string[], b: readonly string[]): boolean {
  */
 function isDone(event: NavigationEvent): event is NavigationDone {
   return event.type === "DONE";
+}
+
+/**
+ * The history item of a committed navigation: its id and destination, without the trace or the
+ * matched routes, which the history does not keep.
+ *
+ * @param done The committed navigation.
+ * @returns The history item.
+ */
+function historyItemOf(done: Done): HistoryItem {
+  return { id: done.navigation.id, destination: done.navigation.destination };
 }
