@@ -152,6 +152,26 @@ equal by content: an Iso that builds a new object in `to` notifies on every chan
 
 **To do.** Add an `equal` option to `focus`, as `computed` has, if such optics turn out common.
 
+## Components on an element (`packages/core/src/view/internal/factories/`)
+
+### 1. A component's host directives are not on the element's injector
+
+**Problem.** A component's host directives are created in its own injector, with it. A
+directive or component on the same element cannot inject them, although a host directive
+is a directive on that element.
+
+**To do.** Provide the host directives on the element's injector too, as the component is.
+
+### 2. A failed component ends the directive that asked for it
+
+**Problem.** A component is built the first time it is injected. If a directive on its
+element injects it in its constructor, and the component fails to build, the directive's
+constructor throws, and so does the element. A component that fails when the template
+builds it only loses itself.
+
+**To do.** Decide whether a directive that asks for a failed component should get a
+dummy value, or whether the element should keep failing as it does now.
+
 ## Names in templates at build time (`packages/compiler/src/plugin.ts`, `packages/core/src/view/internal/template/template-names.ts`)
 
 ### 1. Some `let-` names of a `<template>` are typed `any`

@@ -14,7 +14,7 @@
 // A directive has no watch of its own: the watch of the view it belongs to
 // updates it (see ComponentFactory).
 
-import { inject, Injectable, Injector, type InjectorRef, provide, runInInjectionContext } from "../../../di/index.ts";
+import { inject, Injectable, Injector, type InjectorRef, type Provider, provide, runInInjectionContext } from "../../../di/index.ts";
 import type { Class } from "../../../utils/types.ts";
 import { type DirectiveMetadata, getDirectiveMetadata } from "../authoring/decorators.ts";
 import { Effects } from "../authoring/effects.ts";
@@ -32,6 +32,20 @@ import { RENDERER } from "../tokens.ts";
 import { HostBindings } from "./host-bindings.ts";
 import type { View } from "../runtime/view.ts";
 import { type Either, flatMap, Left, map, mapLeft, Right, valueOrThrow, Some, None, match, partial } from "@tinker/functional";
+
+/**
+ * The component on an element, as the element's injector provides it: its type, and its
+ * `providers`. `create` builds the component the first time it is needed, from the injector it
+ * is given, and returns its instance (or throws when it cannot be built).
+ */
+export interface ElementComponent {
+  /** The component's class: a directive and its siblings can inject it. */
+  readonly type: Class<object>;
+  /** The component's own `providers`, which its element's directives and siblings can inject. */
+  readonly providers: readonly Provider<unknown>[];
+  /** Builds the component on first use, in `injector`, and returns its instance. */
+  readonly create: (injector: Injector) => object;
+}
 
 @Injectable()
 export class DirectiveFactory {
@@ -70,14 +84,25 @@ export class DirectiveFactory {
     parent: Injector,
     attributes: readonly AttributeNode[] = [],
     report?: AttributeReport,
+    component?: ElementComponent,
   ): {
     readonly injector: Injector;
     readonly instances: readonly object[];
     /** The directives' host bindings, for the view's watch to update. */
     readonly bindings: readonly Binding[];
   } {
+    // The component (if any) comes first: where two providers share a token, the first one wins,
+    // so the element's component is the one its directives and siblings get.
     const elementInjector: InjectorRef = Injector.create({
       providers: [
+        ...(component === undefined
+          ? []
+          : [
+              provide(component.type, {
+                useFactory: () => component.create(elementInjector.injector),
+              }),
+              ...component.providers,
+            ]),
         ...types,
         ...this.elementScope.providers(placement, () => elementInjector.injector, view),
         ...types.flatMap((type) => valueOrThrow(this.metadataOf(type)).providers ?? []),
