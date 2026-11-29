@@ -9,6 +9,7 @@ import type { Route } from "../router/route.ts";
 import { seedChildren } from "../router/lazy-children.ts";
 import { ActivatedRoute } from "../state/activated-route.ts";
 import { AppPathBuilder } from "./app-path-builder.ts";
+import { testScrollProviders } from "../state/next-render-hooks.fake.ts";
 
 /** A browser that stays where it is: a test moves the builder, not the page. */
 const still: PlatformLocation = {
@@ -35,6 +36,7 @@ export function builderOver(routes: readonly Route[]): AppPathBuilder {
       provide(Router, { useFactory: () => new Router(root, inject(Location), inject(Injector)) }),
       provide(ActivatedRoute, { useFactory: () => inject(Router).rootRoute }),
       provide(AppPathBuilder, { useClass: AppPathBuilder }),
+      ...testScrollProviders(),
     ],
   });
   return runInInjectionContext(injector, () => inject(AppPathBuilder));

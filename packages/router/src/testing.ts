@@ -7,7 +7,7 @@ import { PLATFORM_LOCATION } from "./lib/location/platform-location.ts";
 import { fromNullable, None, type Maybe } from "@tinker/functional";
 import { provide, type Provider } from "@tinker/core";
 import type { PlatformLocation } from "./lib/location/platform-location.ts";
-import { provideRouter } from "./lib/router/provide-router.ts";
+import { provideRouter, type ProvideRouterOptions } from "./lib/router/provide-router.ts";
 import type { Route } from "./lib/router/route.ts";
 import { Router, type NavigateOptions } from "./lib/router/router.ts";
 import type { AppPath } from "./lib/destination/app-path.ts";
@@ -212,7 +212,7 @@ export class MemoryViewport implements Viewport {
 }
 
 /** The options of `provideTestRoutes`. */
-export interface TestRoutesOptions {
+export interface TestRoutesOptions extends ProvideRouterOptions {
   /** The URL the router starts at, relative to the app. The default is `"/"`. */
   readonly url?: string;
 }
@@ -233,7 +233,7 @@ export function provideTestRoutes(
     provide(PLATFORM_LOCATION, { useValue: memoryLocation(options.url ?? "/") }),
     provide(Title, { useValue: new MemoryTitle() }),
     provide(VIEWPORT, { useValue: new MemoryViewport() }),
-    ...provideRouter(routes),
+    ...provideRouter(routes, options),
   ];
 }
 

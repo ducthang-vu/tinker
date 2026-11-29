@@ -5,6 +5,7 @@ import type { Route } from "./route.ts";
 import { provideRouter } from "./provide-router.ts";
 import { Router } from "./router.ts";
 import { Title } from "../state/title.ts";
+import { testRouterProviders } from "../state/next-render-hooks.fake.ts";
 
 class Page {}
 
@@ -30,7 +31,7 @@ function createRouter(): { router: Router; set: ReturnType<typeof vi.fn>; destro
   window.history.replaceState(null, "", "/");
   const set = vi.fn();
   const { injector, destroy } = Injector.create({
-    providers: [provide(Title, { useValue: { set } }), ...provideRouter(routes())],
+    providers: [provide(Title, { useValue: { set } }), ...testRouterProviders(routes())],
   });
   return { router: runInInjectionContext(injector, () => inject(Router)), set, destroy };
 }

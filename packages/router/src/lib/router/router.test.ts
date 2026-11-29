@@ -22,6 +22,7 @@ import { succeed } from "@tinker/functional";
 import { MAX_REDIRECTS } from "../pipeline/match-step.ts";
 import { fromComputation, getOrThrow, isNone, run } from "@tinker/functional";
 import type { NavigationEvent } from "./navigation-event.ts";
+import { testScrollProviders } from "../state/next-render-hooks.fake.ts";
 
 /** A platform location that starts at `url`, and records the entries the router adds. */
 function fakePlatform(url: string) {
@@ -62,6 +63,7 @@ function routerOver(root: Route, url: string) {
       provide(Router, { useFactory: () => new Router(root, inject(Location), inject(Injector)) }),
       provide(ActivatedRoute, { useFactory: () => inject(Router).rootRoute }),
       provide(AppPathBuilder, { useClass: AppPathBuilder }),
+      ...testScrollProviders(),
     ],
   });
   const router = runInInjectionContext(injector, () => inject(Router));
@@ -402,6 +404,7 @@ function poppableRouter(root: Route, url: string) {
       provide(Router, { useFactory: () => new Router(root, inject(Location), inject(Injector)) }),
       provide(ActivatedRoute, { useFactory: () => inject(Router).rootRoute }),
       provide(AppPathBuilder, { useClass: AppPathBuilder }),
+      ...testScrollProviders(),
     ],
   });
   const router = runInInjectionContext(injector, () => inject(Router));

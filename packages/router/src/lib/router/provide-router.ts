@@ -1,7 +1,7 @@
 // The providers of the router: the browser's location, the Location that reads it, and the
 // Router over the route tree. An app calls provideRouter once, when it bootstraps.
 
-import { type Class, computed, inject, Injector, type Maybe, provide, type Provider } from "@tinker/core";
+import { type Class, computed, inject, Injector, type Maybe, provide, type Provider, RenderHooks } from "@tinker/core";
 import { Location } from "../location/location.ts";
 import { isEqual } from "@tinker/functional";
 import { ActivatedRoute } from "../state/activated-route.ts";
@@ -14,6 +14,7 @@ import { seedChildren } from "./lazy-children.ts";
 import { NoPreloading, PreloadStrategy } from "./preload.ts";
 import { Title } from "../state/title.ts";
 import { browserViewport, VIEWPORT } from "../state/viewport.ts";
+import { NEXT_RENDER_HOOKS, ScrollRestoration } from "../state/scroll-restoration.ts";
 
 /** The options of provideRouter. */
 export interface ProvideRouterOptions {
@@ -46,6 +47,13 @@ export function provideRouter(
     provide(PreloadStrategy, { useClass: options.preload ?? NoPreloading }),
     provide(Title, { useClass: Title }),
     provide(VIEWPORT, { useValue: browserViewport }),
+    provide(NEXT_RENDER_HOOKS, {
+      useFactory: () => {
+        const hooks = inject(RenderHooks);
+        return { afterNextRender: (hook) => hooks.afterNextRender(hook) };
+      },
+    }),
+    provide(ScrollRestoration, { useClass: ScrollRestoration }),
     provide(Router, { useFactory: () => new Router(root, inject(Location), inject(Injector)) }),
     provide(ActivatedRoute, { useFactory: () => inject(Router).rootRoute }),
     provide(NextRouteWithComponent, {

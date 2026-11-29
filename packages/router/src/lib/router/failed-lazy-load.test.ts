@@ -4,6 +4,7 @@ import { makeAppPath } from "../destination/app-path.ts";
 import type { Route } from "./route.ts";
 import { provideRouter } from "./provide-router.ts";
 import { Router } from "./router.ts";
+import { testRouterProviders } from "../state/next-render-hooks.fake.ts";
 
 class Page {}
 
@@ -21,7 +22,7 @@ test("a failed lazy load rejects its navigation, and the next navigation calls t
       },
     },
   ];
-  const { injector, destroy } = Injector.create({ providers: provideRouter(routes) });
+  const { injector, destroy } = Injector.create({ providers: testRouterProviders(routes) });
   const router = runInInjectionContext(injector, () => inject(Router));
   const destination = makeAppPath([{ kind: "segment", value: "lazy" }], {}, undefined);
 

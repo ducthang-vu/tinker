@@ -74,6 +74,12 @@ export class Location implements OnDestroy {
         sink(warning);
       }
     }
+    // The entry the app starts on may be one the router did not make. It is wrapped once, so it has
+    // a key that stays the same, and a back move to it can find the scroll saved for it.
+    if (!isWrapped(this.platform.state())) {
+      this.platform.replace(this.platform.url(), wrap(newKey(), this.platform.state()));
+      this.entry.set(this.read());
+    }
     this.stopListening = this.platform.onPop(() => {
       const entry = this.read();
       for (const listener of this.popListeners) {

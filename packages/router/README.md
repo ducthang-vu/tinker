@@ -363,15 +363,16 @@ const routes: Route[] = [
 ## Scroll restoration
 
 When a navigation leaves a history entry, the router saves the page's scroll position with that
-entry. A back or forward move returns to the position the entry it lands on was left at. Any other
-navigation scrolls to the top of the page.
+entry. Once the navigation's page has rendered, the router scrolls: a back or forward move returns
+to the position the entry it lands on was left at, and any other navigation goes to the top.
 
-- The position is kept by the router's `Location`, with the entry's key. The app sees its own
-  state, as before.
+- The position is kept by `Location`, with the entry's key. The app sees its own state, as before.
+- The scroll waits for the next render, through the engine's `RenderHooks`. A newer navigation
+  that starts first cancels the scroll that has not run yet.
 - The page is scrolled through the `VIEWPORT` token. The default is the browser's window. An app
   whose page scrolls inside an element can provide its own `Viewport` before `provideRouter`.
-- The scroll happens when the navigation commits, so the page may not have rendered its new
-  content yet. A page that is shorter than before can clamp the position.
+- A page whose height changes after its first render, for example after its own data request, is
+  not covered: the scroll happens on the first render only.
 
 ## Route params
 
