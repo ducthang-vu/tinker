@@ -13,7 +13,7 @@ import tseslint from "typescript-eslint";
 
 // The packages that must document each function and method (`@param` and `@returns` in TSDoc).
 // A package joins this list when all its functions and methods are documented.
-const DOCUMENTED_PACKAGES = ["packages/functional/src", "packages/router/src"];
+const DOCUMENTED_PACKAGES = ["packages/functional/src", "packages/router/src", "packages/forms/src"];
 
 export default [
   { ignores: ["**/dist/", "coverage/", "**/node_modules/", "**/*.template-check.ts"] },
