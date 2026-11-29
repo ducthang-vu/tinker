@@ -4,6 +4,7 @@ import { makeAppPath } from "../destination/app-path.ts";
 import type { Route } from "./route.ts";
 import { provideRouter } from "./provide-router.ts";
 import { Router } from "./router.ts";
+import { testRouterProviders } from "../state/next-render-hooks.fake.ts";
 
 class Page {}
 
@@ -20,7 +21,7 @@ test("a navigation superseded while its lazy children load aborts that load", ()
     },
     { path: "home", component: Page },
   ];
-  const { injector, destroy } = Injector.create({ providers: provideRouter(routes) });
+  const { injector, destroy } = Injector.create({ providers: testRouterProviders(routes) });
   const router = runInInjectionContext(injector, () => inject(Router));
   void router.navigate(makeAppPath([{ kind: "segment", value: "lazy" }], {}, undefined));
   expect(signals[0]?.aborted)
@@ -34,7 +35,7 @@ test("a navigation superseded while its lazy children load aborts that load", ()
 test("at a URL no route takes, the router's match is undefined", () => {
   window.history.replaceState(null, "", "/nowhere");
   const { injector, destroy } = Injector.create({
-    providers: provideRouter([{ path: "home", component: Page }]),
+    providers: testRouterProviders([{ path: "home", component: Page }]),
   });
   const router = runInInjectionContext(injector, () => inject(Router));
   expect(router.match())

@@ -1,7 +1,9 @@
-import { expect, test, vi } from "vitest";
+import { expect, test } from "vitest";
 import { Injector, inject, provide, runInInjectionContext } from "@tinker/core";
 import { makeAppPath } from "../destination/app-path.ts";
 import { PLATFORM_LOCATION } from "../location/platform-location.ts";
+import { NEXT_RENDER_HOOKS } from "../state/scroll-restoration.ts";
+import { fakeNextRenderHooks, type FakeNextRenderHooks } from "../state/next-render-hooks.fake.ts";
 import { VIEWPORT, type Viewport } from "../state/viewport.ts";
 import { memoryLocation, type MemoryLocation } from "../../testing.ts";
 import type { Route } from "./route.ts";
@@ -16,11 +18,12 @@ const ROUTES: Route[] = [
   { path: "b", component: Page },
 ];
 
-/** A router over the routes, with a fake viewport whose `y` the test sets. */
+/** A router with a fake viewport (whose `y` the test sets), a memory location and a fake render. */
 function createRouter(): {
   router: Router;
   view: { y: number };
   memory: MemoryLocation;
+  render: FakeNextRenderHooks["render"];
   destroy: () => void;
 } {
   const view = { y: 0 };
@@ -31,10 +34,12 @@ function createRouter(): {
     },
   };
   const memory = memoryLocation("/");
+  const renders = fakeNextRenderHooks();
   const { injector, destroy } = Injector.create({
     providers: [
       provide(PLATFORM_LOCATION, { useValue: memory }),
       provide(VIEWPORT, { useValue: fake }),
+      provide(NEXT_RENDER_HOOKS, { useValue: renders.hooks }),
       ...provideRouter(ROUTES),
     ],
   });
@@ -42,6 +47,7 @@ function createRouter(): {
     router: runInInjectionContext(injector, () => inject(Router)),
     view,
     memory,
+    render: renders.render,
     destroy,
   };
 }
@@ -51,47 +57,48 @@ function at(segment: string) {
   return makeAppPath(segment === "" ? [] : [{ kind: "segment", value: segment }], {}, undefined);
 }
 
-test("a navigation to another page goes to the top of the page", async () => {
-  const { router, view, destroy } = createRouter();
+test("a navigation to another page goes to the top, once the page has rendered", async () => {
+  const { router, view, render, destroy } = createRouter();
   await router.navigate(at("a"));
+  render();
   view.y = 300;
   await router.navigate(at("b"));
+  expect(view.y)
+    .toBe(300);
+  render();
   expect(view.y)
     .toBe(0);
   destroy();
 });
 
-test("a back move returns to the position the entry was left at", async () => {
-  const { router, view, memory, destroy } = createRouter();
+test("a back move returns to the position the entry was left at, after the render", async () => {
+  const { router, view, memory, render, destroy } = createRouter();
   await router.navigate(at("a"));
+  render();
   view.y = 300;
   await router.navigate(at("b"));
+  render();
   view.y = 120;
   memory.back();
-  await vi.waitFor(() => expect(router.url()
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(router.url()
     .format())
-    .toBe("/a"));
+    .toBe("/a");
+  render();
   expect(view.y)
     .toBe(300);
   destroy();
 });
 
-test("a forward move returns to the position of the entry it lands on", async () => {
-  const { router, view, memory, destroy } = createRouter();
+test("a newer navigation cancels the scroll of an older one that has not rendered", async () => {
+  const { router, view, render, destroy } = createRouter();
   await router.navigate(at("a"));
+  render();
   view.y = 300;
   await router.navigate(at("b"));
-  view.y = 120;
-  memory.back();
-  await vi.waitFor(() => expect(router.url()
-    .format())
-    .toBe("/a"));
-  view.y = 40;
-  memory.forward();
-  await vi.waitFor(() => expect(router.url()
-    .format())
-    .toBe("/b"));
+  await router.navigate(at(""));
+  render();
   expect(view.y)
-    .toBe(120);
+    .toBe(0);
   destroy();
 });

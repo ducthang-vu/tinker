@@ -7,6 +7,7 @@ import type { Route } from "../router/route.ts";
 import { ActivatedRoute } from "../state/activated-route.ts";
 import { AppPathBuilder, ParseError } from "./app-path-builder.ts";
 import { builderOver } from "./test-builder.ts";
+import { testRouterProviders } from "../state/next-render-hooks.fake.ts";
 
 class Page {}
 
@@ -37,7 +38,7 @@ function errorOf(step: () => unknown): ParseError {
 /** A router over `routes`, at `url`, and the builder it provides at the root. */
 function routerOver(routes: readonly Route[], url = "/") {
   window.history.replaceState(null, "", url);
-  const { injector, destroy } = Injector.create({ providers: provideRouter(routes) });
+  const { injector, destroy } = Injector.create({ providers: testRouterProviders(routes) });
   return {
     urls: runInInjectionContext(injector, () => inject(AppPathBuilder)),
     router: runInInjectionContext(injector, () => inject(Router)),

@@ -4,6 +4,7 @@ import { makeAppPath } from "../destination/app-path.ts";
 import type { Route } from "./route.ts";
 import { provideRouter } from "./provide-router.ts";
 import { Router } from "./router.ts";
+import { testRouterProviders } from "../state/next-render-hooks.fake.ts";
 
 class Page {}
 
@@ -16,7 +17,7 @@ const ROUTES: Route[] = [
 /** A router over the routes, at the root URL. */
 function createRouter(): { router: Router; destroy: () => void } {
   window.history.replaceState(null, "", "/");
-  const { injector, destroy } = Injector.create({ providers: provideRouter(ROUTES) });
+  const { injector, destroy } = Injector.create({ providers: testRouterProviders(ROUTES) });
   return { router: runInInjectionContext(injector, () => inject(Router)), destroy };
 }
 

@@ -18,6 +18,7 @@ export { RouterLink } from "./lib/directives/router-link.ts";
 export { RouterLinkActive } from "./lib/directives/router-link-active.ts";
 export { AppPathBuilder, ParseError } from "./lib/destination/app-path-builder.ts";
 export { NextRouteWithComponent } from "./lib/state/next-route-with-component.ts";
+export { NEXT_RENDER_HOOKS, type NextRenderHooks } from "./lib/state/scroll-restoration.ts";
 export { Title } from "./lib/state/title.ts";
 export { browserViewport, VIEWPORT, type Viewport } from "./lib/state/viewport.ts";
 export { routeParam } from "./lib/state/route-param.ts";
