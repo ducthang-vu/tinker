@@ -9,7 +9,7 @@ import type { Renderer } from "../renderer.ts";
 import { evaluate } from "../template/evaluate.ts";
 import type { Expression } from "../template/expression.ts";
 import type { Scope } from "../template/scope.ts";
-import { Some, None, isSome, filter } from "@tinker/functional";
+import { Some, None, isSome, getOrElse, map } from "@tinker/functional";
 
 export class StyleBinding {
   private last = None.of<string | undefined>();
@@ -40,7 +40,7 @@ export class StyleBinding {
     // A value that loads a URL is not set: see styleText in sanitization.ts.
     const value = evaluate(this.expression, this.context);
     const text = styleText(value);
-    if (isSome(filter(this.last, (last) => last === text))) {
+    if (getOrElse(map(this.last, (last) => last === text), false)) {
       return;
     }
     this.last = Some.of(text);

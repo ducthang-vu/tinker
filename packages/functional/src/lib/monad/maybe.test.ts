@@ -2,7 +2,6 @@ import { isDeepStrictEqual } from "node:util";
 import { describe, expect, test } from "vitest";
 import { EDGE_VALUES } from "../../testing.ts";
 import {
-  filter,
   fromNullable,
   getOrElse,
   getOrThrow,
@@ -51,16 +50,7 @@ describe("map and flatMap, data-first and data-last", () => {
   });
 });
 
-describe("filter, isSome and isNone", () => {
-  test("filter keeps a value the predicate accepts", () => {
-    expect(show(filter(Some.of(4), (n) => n > 3)))
-      .toBe("some 4");
-    expect(show(filter(Some.of(2), (n) => n > 3)))
-      .toBe("none");
-    expect(show(filter(None.of<number>(), () => true)))
-      .toBe("none");
-  });
-
+describe("isSome and isNone", () => {
   test("isSome and isNone tell the cases apart", () => {
     expect(isSome(Some.of(1)))
       .toBe(true);
@@ -114,13 +104,6 @@ describe("Maybe on every edge value", () => {
       .toBe(true);
     expect(isEqual(Some.of(Some.of(value)), None.of()))
       .toBe(false);
-  });
-
-  test.each(cases)("filter keeps a Some of %s when the predicate accepts it", (_, value) => {
-    expect(isSome(filter(Some.of(value), () => true)))
-      .toBe(true);
-    expect(isNone(filter(Some.of(value), () => false)))
-      .toBe(true);
   });
 });
 

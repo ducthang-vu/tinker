@@ -137,20 +137,6 @@ export type MaybeCases<T, R> = {
 };
 
 /**
- * Keep the value only if `predicate` accepts it.
- *
- * @param self The Maybe to filter.
- * @param predicate Tells whether a Some's value is kept.
- * @returns `self` when it is a Some whose value passes, otherwise a None.
- */
-export function filter<T>(self: Maybe<T>, predicate: (value: T) => boolean): Maybe<T> {
-  return match<T, Maybe<T>>(self, {
-    Some: (value) => (predicate(value) ? self : None.of<T>()),
-    None: () => self,
-  });
-}
-
-/**
  * Whether `self` is a Some.
  *
  * @param self The Maybe to check.

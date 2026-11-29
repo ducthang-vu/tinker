@@ -10,7 +10,6 @@ export type { Outcome } from "./lib/monad/outcome.ts";
 export {
   Some,
   None,
-  filter,
   fromNullable,
   getOrElse,
   getOrThrow,
@@ -59,6 +58,8 @@ export {
   toPromise,
 } from "./lib/stream/task.ts";
 export { switchMap, Superseded } from "./lib/stream/switch-map.ts";
+export { scan } from "./lib/stream/scan.ts";
+export { filter } from "./lib/stream/filter.ts";
 export type { Switched } from "./lib/stream/switch-map.ts";
 export { Iso, Lens, Optional, compose } from "./lib/optics/optics.ts";
 export type { Optic } from "./lib/optics/optics.ts";

@@ -7,7 +7,7 @@ import type { Renderer } from "../renderer.ts";
 import { evaluate } from "../template/evaluate.ts";
 import type { Expression } from "../template/expression.ts";
 import type { Scope } from "../template/scope.ts";
-import { Some, None, isNone, filter } from "@tinker/functional";
+import { Some, None, isNone, getOrElse, map } from "@tinker/functional";
 
 export class ClassBinding {
   private last = None.of<boolean>();
@@ -36,7 +36,7 @@ export class ClassBinding {
   /** Evaluate the expression, and add or remove the class if that changed. */
   update(): void {
     const on = Boolean(evaluate(this.expression, this.context));
-    if (isNone(filter(this.last, (last) => last === on))) {
+    if (!getOrElse(map(this.last, (last) => last === on), false)) {
       if (on) {
         this.renderer.addClass(this.element, this.name);
       } else {

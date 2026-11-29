@@ -403,6 +403,17 @@ class Todos {
 - A URL with no query gives an empty object. A key the URL does not have is absent from it.
 - A URL with no fragment gives None, since a missing fragment is normal.
 
+## Navigation history
+
+`router.history` is a read-only signal of the navigations that committed, oldest first. Each
+entry is the `Done` outcome of a navigation, so `entry.navigation.destination` is its path.
+
+- It starts with the first navigation the router makes, since the router subscribes at startup.
+- A rejected or cancelled navigation is not added.
+- It is built from the router's own events with `scan` over `filter` (both in
+  `@tinker/functional`).
+- It is not capped yet: it grows with every committed navigation.
+
 ## Navigation events
 
 `Router.events` is a stream of the navigations. Each navigation publishes
