@@ -15,7 +15,7 @@ import { PropertyBinding } from "./property-binding.ts";
 import { StyleBinding } from "./style-binding.ts";
 import { RENDERER } from "../tokens.ts";
 import type { Scope } from "../template/scope.ts";
-import { Some, None, isNone, getOrElse, map } from "@tinker/functional";
+import { Some, None, isNone, isEqual } from "@tinker/functional";
 
 /**
  * Creates the bindings of templates, with the app's renderer. One method
@@ -128,7 +128,7 @@ export class TextBinding {
 
   /** Write `text` to the text node, if it differs from the last one written. Reads no signals. */
   show(text: string): void {
-    if (!getOrElse(map(this.last, (last) => last === text), false)) {
+    if (!isEqual(this.last, Some.of(text))) {
       this.renderer.setText(this.node, text);
       this.last = Some.of(text);
     }

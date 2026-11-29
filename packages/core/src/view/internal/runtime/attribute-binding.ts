@@ -10,7 +10,7 @@ import { evaluate } from "../template/evaluate.ts";
 import { attributeText, isTrusted } from "./sanitization.ts";
 import type { Expression } from "../template/expression.ts";
 import type { Scope } from "../template/scope.ts";
-import { Some, None, isSome, getOrElse, map } from "@tinker/functional";
+import { Some, None, isSome, isEqual } from "@tinker/functional";
 
 export class AttributeBinding {
   private last = None.of<string | undefined>();
@@ -41,7 +41,7 @@ export class AttributeBinding {
     // A value the attribute may not hold is not set: see sanitization.ts.
     const value = evaluate(this.expression, this.context);
     const text = attributeText(this.name, value);
-    if (getOrElse(map(this.last, (last) => last === text), false)) {
+    if (isEqual(this.last, Some.of(text))) {
       return;
     }
     this.last = Some.of(text);

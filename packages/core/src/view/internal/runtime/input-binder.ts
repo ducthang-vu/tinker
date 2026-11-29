@@ -8,7 +8,7 @@ import type { InputBinding } from "../authoring/input.ts";
 import { evaluate } from "../template/evaluate.ts";
 import type { Expression } from "../template/expression.ts";
 import type { Scope } from "../template/scope.ts";
-import { Some, None, isSome, getOrElse, map } from "@tinker/functional";
+import { Some, None, isSome, isEqual } from "@tinker/functional";
 
 export class InputBinder {
   private last = None.of<unknown>();
@@ -27,7 +27,7 @@ export class InputBinder {
   /** Evaluate the expression, and set the inputs if the value changed. */
   update(): void {
     const value = evaluate(this.expression, this.context);
-    if (getOrElse(map(this.last, (last) => Object.is(last, value)), false)) {
+    if (isEqual(this.last, Some.of(value))) {
       return;
     }
     this.last = Some.of(value);
