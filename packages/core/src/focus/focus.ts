@@ -17,7 +17,8 @@
 //   (by `Object.is`) and is not notified either.
 //
 // A Lens or an Iso gives a plain `Signal<A>`. An Optional gives a `FocusedSignal<A>`: reading it
-// gives a `Maybe<A>`, and writing it does nothing while the part is missing.
+// gives a `Maybe<A>`, and writing it does nothing while the part is missing. A path (see `path`
+// in @tinker/functional) is taken as its optic: `focus(user, path<User>().address.city)`.
 
 import {
   computed,
@@ -25,7 +26,15 @@ import {
   type Signal,
   tagSignal,
 } from "../signals/index.ts";
-import { isEqual, type Iso, type Lens, type Maybe, type Optional } from "@tinker/functional";
+import {
+  isEqual,
+  type Iso,
+  type Lens,
+  type Maybe,
+  optic as opticOf,
+  type Optional,
+  type Path,
+} from "@tinker/functional";
 
 /**
  * A writable signal on a part that may be missing: the focus of an Optional. Reading it gives
@@ -46,7 +55,7 @@ export interface FocusedSignal<A> extends ReadonlySignal<Maybe<A>> {
  * writing it updates `source` with a new whole, which shares every branch it did not change.
  *
  * @param source The signal holding the whole.
- * @param optic The Lens or Iso from the whole to the part.
+ * @param optic The Lens or Iso from the whole to the part, or a path of keys (see `path`).
  * @returns A signal on the part. It is notified only when the part changes.
  * @example
  * ```ts
@@ -54,13 +63,17 @@ export interface FocusedSignal<A> extends ReadonlySignal<Maybe<A>> {
  * name.set("Eve"); // user() is a new user named Eve
  * ```
  */
-export function focus<S, A>(source: Signal<S>, optic: Lens<S, A> | Iso<S, A>): Signal<A>;
+export function focus<S, A>(
+  source: Signal<S>,
+  optic: Lens<S, A> | Iso<S, A> | Path<S, A, "Lens">,
+): Signal<A>;
 /**
  * A writable signal on the part of `source` that an Optional reads: `Some(part)`, or `None` when
  * the whole has no part. Writing it does nothing while the part is missing.
  *
  * @param source The signal holding the whole.
- * @param optic The Optional from the whole to the part.
+ * @param optic The Optional from the whole to the part, or a path through one (made by
+ *   `follow` or `present`).
  * @returns A signal on the part, which may be missing.
  * @example
  * ```ts
@@ -69,12 +82,18 @@ export function focus<S, A>(source: Signal<S>, optic: Lens<S, A> | Iso<S, A>): S
  * line.update((l) => ({ ...l, qty: l.qty + 1 })); // nothing happens once it is removed
  * ```
  */
-export function focus<S, A>(source: Signal<S>, optic: Optional<S, A>): FocusedSignal<A>;
 export function focus<S, A>(
   source: Signal<S>,
-  optic: Lens<S, A> | Iso<S, A> | Optional<S, A>,
+  optic: Optional<S, A> | Path<S, A, "Optional">,
+): FocusedSignal<A>;
+export function focus<S, A>(
+  source: Signal<S>,
+  optic: Lens<S, A> | Iso<S, A> | Optional<S, A> | Path<S, A>,
 ): Signal<A> | FocusedSignal<A> {
-  return optic.kind === "Optional" ? focusPart(source, optic) : focusWhole(source, optic.toLens());
+  const resolved = opticOf(optic as Lens<S, A>) as Lens<S, A> | Iso<S, A> | Optional<S, A>;
+  return resolved.kind === "Optional"
+    ? focusPart(source, resolved)
+    : focusWhole(source, resolved.toLens());
 }
 
 /**

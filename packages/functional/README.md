@@ -30,7 +30,7 @@ match(name, { Some: (n) => `Hello ${n}`, None: () => "Who are you?" });
 | One value later | `Task`: `succeed`, `fail`, `fromPromise`, `delay`, `timeout`, `toPromise` | [`src/lib/stream/task.ts`](src/lib/stream/task.ts) |
 | Many values later | `Stream`, `run`, `subscribe`, `Emitter`, `switchMap` | [`src/lib/stream/`](src/lib/stream/) |
 | Plain functions | `pipe`, `flow`, `partial`, `memoise` | [`src/lib/function.ts`](src/lib/function.ts) |
-| A part of a value | `Lens`, `Optional`, `Iso`, `compose`, `prop`, `at`, `byKey` | [`src/lib/optics/`](src/lib/optics/README.md) |
+| A part of a value | `Lens`, `Optional`, `Iso`, `compose`, `prop`, `at`, `byKey`, `path`, `follow`, `present`, `optic` | [`src/lib/optics/`](src/lib/optics/README.md) |
 | Law checkers | `functorLaws`, `chainLaws`, `monadLaws`, `isoLaws`, `lensLaws`, `optionalLaws` | [`src/testing.ts`](src/testing.ts) |
 
 The public API is [`src/index.ts`](src/index.ts), imported as `@tinker/functional`. The law
@@ -95,7 +95,8 @@ city.get(user);           // "Paris"
 city.set("Rome", user);   // a new user, with a new address
 ```
 
-The kinds, the ready-made optics, composition, the laws and how to write your own optic are in
+A path builds the same optic by naming keys: `optic(path<User>().address.city)`. The kinds, the
+ready-made optics, composition, paths, the laws and how to write your own optic are in
 [src/lib/optics/README.md](src/lib/optics/README.md).
 
 ## Testing

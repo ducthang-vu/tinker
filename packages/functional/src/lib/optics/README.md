@@ -18,13 +18,14 @@ const moved = city.set("Rome", ada);
 // ada is unchanged; moved.address is a new object, the rest is shared
 ```
 
-The source is in this folder: `optics.ts` (the three kinds and `compose`) and `accessors.ts`
-(the ready-made optics). Known gaps are in the package's [IMPROVEMENTS.md](../../../IMPROVEMENTS.md).
+The source is in this folder: `optics.ts` (the three kinds and `compose`), `accessors.ts`
+(the ready-made optics) and `path.ts` (paths). Known gaps are in the package's [IMPROVEMENTS.md](../../../IMPROVEMENTS.md).
 
 - [The three kinds](#the-three-kinds)
 - [Ready-made optics](#ready-made-optics)
 - [Composing](#composing)
 - [The same whole when nothing changes](#the-same-whole-when-nothing-changes)
+- [Paths](#paths)
 - [On a signal: `focus`](#on-a-signal-focus)
 - [Writing your own optic](#writing-your-own-optic)
 - [Testing an optic against its laws](#testing-an-optic-against-its-laws)
@@ -185,6 +186,66 @@ with the old one by reference. When nothing changed, the whole is the same objec
 sees no change and notifies no one. When one part changed, only the objects on the path to it are
 new, so a reader of any other part still sees the same object.
 
+## Paths
+
+A path builds an optic by naming keys, as you would read the value. `path<S>()` is the path to the
+whole; each key of it is a path one step further.
+
+```ts
+import { follow, optic, path, present } from "@tinker/functional";
+
+interface User {
+  readonly name: string;
+  readonly nickname?: string;
+  readonly address: Address;
+  readonly spouse: { readonly name: string } | null;
+  readonly lines: readonly Line[];
+}
+
+const p = path<User>();
+optic(p.address.city);         // Lens<User, string>
+optic(p.address.city).set("Rome", user);
+```
+
+A path is a handle, not an optic: its properties are only the keys of the value, so a key named
+`get`, `set` or `kind` is a key like any other. `optic(path)` gives its optic, and `focus` takes a
+path as it takes an optic.
+
+### What a path can step into
+
+- **A key of a record** is a Lens step, so a path of keys is a Lens.
+- **A key that may be missing or `null`** (`nickname?: string`) is a Lens too, on the value or
+  `undefined`. Setting it sets the key; setting it to `undefined` keeps the key, holding
+  `undefined`.
+- **Past a value that may be missing or `null`,** TypeScript offers no key. `present(path)`
+  continues when the value is there, as an Optional that never creates the value:
+
+  ```ts
+  const spouseName = present(p.spouse).name;   // Path<User, string, "Optional">
+  optic(spouseName).preview(user);             // Some(name), or None without a spouse
+  optic(spouseName).set("Bo", single);         // single, unchanged: there is no spouse to rename
+  ```
+
+- **Into a list,** TypeScript offers no key either. `follow(path, optic)` continues with any optic:
+  `at`, `byKey`, or your own. After an Optional, the rest of the path is an Optional:
+
+  ```ts
+  const qty2 = follow(p.lines, byKey((line: Line) => line.id, 2)).qty;  // an Optional path
+  ```
+
+- **A leaf** (a string, a number, a `Date`, a `Map`, a function, …) has no keys on a path.
+
+### The same path is the same object
+
+`p.address.city === p.address.city`, even from two calls of `path()`, since a path holds no type at
+run time. `present(x)` is always the same path for the same `x`, and `follow(x, o)` is the same
+path for the same optic object `o`. So a path can be a key in a `Map`: forms will key their fields'
+state by path.
+
+Compare paths with `===` (or `toBe`). A path has no data of its own, so a deep equality that reads
+only keys, such as Vitest's `toEqual`, finds any two paths equal. A path prints as its route: `path(address.city)`,
+`path(lines[Optional].qty)`, `path(spouse?.name)`.
+
 ## On a signal: `focus`
 
 `focus` in `@tinker/core` applies an optic to a writable signal. It gives a writable signal on the
@@ -217,6 +278,9 @@ source.set({ lines: [] });
 line();                                         // None
 line.set({ id: 2, qty: 1 });                    // nothing: there is no line 2 to replace
 ```
+
+`focus` takes a path as it takes its optic: `focus(user, path<User>().address.city)` is a
+`Signal<string>`, and `focus(user, present(p.spouse).name)` a `FocusedSignal<string>`.
 
 A focus of a focus works too (`focus(focus(user, address), cityOfAddress)`), and reads the same
 part as the focus of the composed optic.
@@ -284,4 +348,5 @@ For an Optional, give samples both with the part and without, or half of the law
   them to a signal.
 - **No mutation.** An optic never changes the value it is given, so it works only on data treated
   as immutable.
-- **No class instances in `prop`.** Its copy is a plain object, without the class's prototype.
+- **No class instances in `prop`, or in a path.** Their copy is a plain object, without the class's
+  prototype. Paths step into plain records only: not symbol keys, nor the entries of a `Map`.
