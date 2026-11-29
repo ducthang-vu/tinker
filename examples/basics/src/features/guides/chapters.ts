@@ -1,0 +1,29 @@
+// The chapters of the guides, in reading order. Each chapter's page is a route under /guides, at
+// its slug (guides-routes.ts maps the slug to the page). To add a chapter: write its page, add its
+// route there, and add its entry here.
+
+/** One chapter of the guides: its URL slug, its title, and what it covers in a line. */
+export interface GuideChapter {
+  readonly slug: string;
+  readonly title: string;
+  readonly summary: string;
+}
+
+/** A chapter with the URL of its page. */
+export interface GuideChapterLink extends GuideChapter {
+  readonly href: string;
+}
+
+export const GUIDE_CHAPTERS: readonly GuideChapter[] = [
+  {
+    slug: "creating-a-project",
+    title: "Creating a project",
+    summary: "Write a new app with tinker new, and each option the command takes.",
+  },
+];
+
+/** The chapters with the URL of each page, for the sidebar and the index. */
+export const chapterLinks: readonly GuideChapterLink[] = GUIDE_CHAPTERS.map((chapter) => ({
+  ...chapter,
+  href: `/guides/${chapter.slug}`,
+}));

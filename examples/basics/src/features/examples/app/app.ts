@@ -12,6 +12,7 @@ import { RouterLink, RouterOutlet } from "@tinker/router";
         <a class="brand" routerlink="/"><span class="brand-mark" aria-hidden="true">◆</span> Tinker</a>
         <nav class="nav" aria-label="Pages">
           <a routerlink="/">Examples</a>
+          <a routerlink="/guides">Guides</a>
           <a routerlink="/api">API reference</a>
         </nav>
       </div>

@@ -1,0 +1,13 @@
+// The routes under /guides: the overview, then one page per chapter. They load when the guides are
+// first reached, so the chapters' text is not in the first download of the practical examples.
+// The chapters are listed in chapters.ts.
+
+import type { Route } from "@tinker/router";
+import { CreatingAProject } from "./chapters/creating-a-project.ts";
+import { GuidesIndex } from "./guides-index.ts";
+
+/** The guide pages under the lazy `guides` route. */
+export const GUIDE_CHILDREN: readonly Route[] = [
+  { path: "", component: GuidesIndex },
+  { path: "creating-a-project", component: CreatingAProject },
+];

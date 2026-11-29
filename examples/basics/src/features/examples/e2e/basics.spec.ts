@@ -138,6 +138,22 @@ test("the API pages: a package lists its exports, and an export has its own page
     .toHaveText("@tinker/router");
 });
 
+test("the guides: the overview opens a chapter, which starts with tinker new", async ({ page }) => {
+  await page.getByRole("link", { name: "Guides", exact: true })
+    .click();
+  await expect(page)
+    .toHaveURL(/\/guides$/);
+  await page.locator("a.guide-card", { hasText: "Creating a project" })
+    .click();
+  await expect(page)
+    .toHaveURL(/\/guides\/creating-a-project$/);
+  await expect(page.locator("tk-creating-a-project h1"))
+    .toHaveText("Creating a project");
+  await expect(page.locator("tk-creating-a-project pre.code")
+    .first())
+    .toHaveText("tinker new shop");
+});
+
 test("the clock shows a time, and it is still running", async ({ page }) => {
   const time = page.locator("tk-clock p")
     .first();
