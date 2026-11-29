@@ -25,6 +25,8 @@ package changes only its map.
 - `packages/testing` (`@tinker/testing`): helpers for testing Tinker apps. It has no API yet, and the core package's own tests do not use it.
 - `packages/http` (`@tinker/http`): HTTP. Callers inject `HTTP_BACKEND` (`FetchHttpBackend`), which runs the interceptors around `HTTP_TRANSPORT` (native `fetch`).
 - `packages/router` (`@tinker/router`): routing. `provideRouter(routes)` provides a `Router` (the URL and the matched route as signals, and `navigate`), over `Location` (the URL and history state), which reads the browser through `PlatformLocation`.
+- `packages/forms` (`@tinker/forms`): forms. `form(model, rules)` is a tree of fields over a signal
+  holding the model: each node's value is a `focus` of it, and `disabled` rules disable nodes.
 - `examples/basics` (`@tinker/example-basics`): the example app, its own package. It imports from `@tinker/core`, and `npm run dev` opens it.
 - `scripts/`: the repo-map generator and its tests.
 

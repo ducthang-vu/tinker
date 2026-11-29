@@ -1,0 +1,283 @@
+import { inspect } from "node:util";
+import { describe, expect, expectTypeOf, test } from "vitest";
+import { computed, isSignal, type ReadonlySignal, type Signal, signal } from "@tinker/core";
+import { path } from "@tinker/functional";
+import { disabled, type FieldState, type FieldTree, form, type Form } from "./form.ts";
+
+interface Address {
+  readonly city: string;
+  readonly zip: string;
+}
+interface Signup {
+  readonly name: string;
+  readonly company: string;
+  readonly vat: string;
+  readonly address: Address;
+  readonly tags: readonly string[];
+  readonly spouse: { readonly first: string } | null;
+  readonly id: number;
+}
+
+const signup = (): Signup => ({
+  name: "",
+  company: "",
+  vat: "",
+  address: { city: "Paris", zip: "75001" },
+  tags: [],
+  spouse: null,
+  id: 7,
+});
+const p = path<Signup>();
+
+describe("form: the tree", () => {
+  test("mirrors the keys of the model, and calling a node gives its state", () => {
+    const f = form(signal(signup()));
+    expectTypeOf(f)
+      .toEqualTypeOf<Form<Signup>>();
+    expectTypeOf(f.address.city)
+      .toEqualTypeOf<FieldTree<Signup, string>>();
+    expectTypeOf(f.address.city())
+      .toEqualTypeOf<FieldState<string>>();
+    expect(f.address.city()
+      .value())
+      .toBe("Paris");
+  });
+
+  test("the same node is the same object, and so is its state", () => {
+    const f = form(signal(signup()));
+    expect(f.address.city)
+      .toBe(f.address.city);
+    expect(f.address.city())
+      .toBe(f.address.city());
+  });
+
+  test("two forms on the same model have their own nodes", () => {
+    const model = signal(signup());
+    expect(form(model).name)
+      .not.toBe(form(model).name);
+  });
+
+  test("stops at a list, a value that may be null, and a leaf", () => {
+    const f = form(signal(signup()));
+    expectTypeOf(f.tags())
+      .toEqualTypeOf<FieldState<readonly string[]>>();
+    // Keys a function has (name, length, call…) are on every node's type, so the checks use others.
+    // @ts-expect-error a list has no nodes under it
+    void f.tags.at;
+    // @ts-expect-error a value that may be null has no nodes under it
+    void f.spouse.first;
+    // @ts-expect-error a string is a leaf
+    void f.name.charAt;
+  });
+
+  test("keys named like the members of a function or a state are nodes", () => {
+    interface Odd {
+      readonly name: string;
+      readonly length: number;
+      readonly value: string;
+      readonly disabled: boolean;
+      readonly call: string;
+    }
+    const f = form(signal<Odd>({ name: "n", length: 2, value: "v", disabled: true, call: "c" }));
+    expect([
+      f.name()
+        .value(),
+      f.length()
+        .value(),
+      f.value()
+        .value(),
+      f.disabled()
+        .value(),
+      f.call()
+        .value(),
+    ])
+      .toEqual(["n", 2, "v", true, "c"]);
+  });
+
+  test("a key named then is not a node, so a promise can hold a form", async () => {
+    const f = form(signal({ then: 1, other: 2 }));
+    expect((f as unknown as Record<string, unknown>)["then"])
+      .toBeUndefined();
+    await expect(Promise.resolve(f))
+      .resolves.toBe(f);
+  });
+
+  test("prints as the route of its node", () => {
+    const f = form(signal(signup()));
+    expect(String(f))
+      .toBe("field()");
+    expect(`${f.address.city}`)
+      .toBe("field(address.city)");
+    expect(inspect(f.address))
+      .toBe("field(address)");
+  });
+
+  test("reads no symbol key of the model", () => {
+    const f = form(signal(signup()));
+    expect((f as unknown as Record<symbol, unknown>)[Symbol.iterator])
+      .toBeUndefined();
+  });
+});
+
+describe("form: values", () => {
+  test("a node's value is a writable signal on its part of the model", () => {
+    const model = signal(signup());
+    const f = form(model);
+    const city = f.address.city().value;
+    expectTypeOf(city)
+      .toEqualTypeOf<Signal<string>>();
+    expect(isSignal(city))
+      .toBe(true);
+    city.set("Rome");
+    expect(model().address)
+      .toEqual({ city: "Rome", zip: "75001" });
+  });
+
+  test("the model stays the only state: setting it moves every node", () => {
+    const model = signal(signup());
+    const f = form(model);
+    model.set({ ...signup(), name: "Ada" });
+    expect(f.name()
+      .value())
+      .toBe("Ada");
+    expect(f()
+      .value())
+      .toBe(model());
+  });
+
+  test("the root's value is the whole model", () => {
+    const model = signal(signup());
+    const f = form(model);
+    f()
+      .value
+      .update((s) => ({ ...s, id: 8 }));
+    expect(model().id)
+      .toBe(8);
+  });
+
+  test("a node over a list or a nullable value holds the whole value", () => {
+    const model = signal(signup());
+    const f = form(model);
+    f.tags()
+      .value
+      .set(["a"]);
+    f.spouse()
+      .value
+      .set({ first: "Bo" });
+    expect(model().tags)
+      .toEqual(["a"]);
+    expect(model().spouse)
+      .toEqual({ first: "Bo" });
+  });
+
+  test("a node is notified only when its part changes", () => {
+    const model = signal(signup());
+    const f = form(model);
+    let runs = 0;
+    const city = computed(() => {
+      runs++;
+      return f.address.city()
+        .value();
+    });
+    city();
+    f.name()
+      .value
+      .set("Ada");
+    city();
+    expect(runs)
+      .toBe(1);
+  });
+});
+
+describe("form: disabled", () => {
+  test("a node with no rule is enabled", () => {
+    const f = form(signal(signup()));
+    const state = f.name()
+      .disabled;
+    expectTypeOf(state)
+      .toEqualTypeOf<ReadonlySignal<boolean>>();
+    expect(state())
+      .toBe(false);
+  });
+
+  test("a rule with no condition always disables its node", () => {
+    const f = form(signal(signup()), [disabled(p.id)]);
+    expect(f.id()
+      .disabled())
+      .toBe(true);
+    expect(f.name()
+      .disabled())
+      .toBe(false);
+  });
+
+  test("a rule reads the whole model, and follows it as it changes", () => {
+    const model = signal(signup());
+    const f = form(model, [disabled(p.vat, (s) => s.company === "")]);
+    const vat = f.vat()
+      .disabled;
+    expect(vat())
+      .toBe(true);
+    f.company()
+      .value
+      .set("Acme");
+    expect(vat())
+      .toBe(false);
+    model.set(signup());
+    expect(vat())
+      .toBe(true);
+  });
+
+  test("a disabled node disables every node under it", () => {
+    const model = signal(signup());
+    const f = form(model, [disabled(p.address, (s) => s.name === "")]);
+    expect(f.address.city()
+      .disabled())
+      .toBe(true);
+    expect(f.address.zip()
+      .disabled())
+      .toBe(true);
+    f.name()
+      .value
+      .set("Ada");
+    expect(f.address.city()
+      .disabled())
+      .toBe(false);
+  });
+
+  test("disabling the root disables the whole form", () => {
+    const f = form(signal(signup()), [disabled(p)]);
+    expect(f.address.city()
+      .disabled())
+      .toBe(true);
+  });
+
+  test("a node is disabled when any of its rules holds", () => {
+    const model = signal(signup());
+    const f = form(model, [
+      disabled(p.vat, (s) => s.company === ""),
+      disabled(p.vat, (s) => s.id < 0),
+    ]);
+    f.company()
+      .value
+      .set("Acme");
+    expect(f.vat()
+      .disabled())
+      .toBe(false);
+    f.id()
+      .value
+      .set(-1);
+    expect(f.vat()
+      .disabled())
+      .toBe(true);
+  });
+
+  test("a disabled node can still be written: disabled only describes it", () => {
+    const model = signal(signup());
+    const f = form(model, [disabled(p.id)]);
+    f.id()
+      .value
+      .set(8);
+    expect(model().id)
+      .toBe(8);
+  });
+});
