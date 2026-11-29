@@ -7,15 +7,36 @@
 // record of further nodes: the form's tree is the source of truth, and this directive is the way
 // it reaches the element.
 
-import { Directive, input } from "@tinker/core";
+import { Directive, Effects, inject, input } from "@tinker/core";
 import type { FieldTree } from "./form.ts";
+import { FIELD_HOST } from "./field-host.ts";
 
 @Directive({ selector: "[field]" })
 /**
- * Holds the form's node of the element it is on: `[field]="f.name"`. It holds the node only; the
- * node's value and disabled state are not read or written yet.
+ * Holds the form's node of the element it is on (`[field]="f.name"`), and keeps the node's value
+ * and the host's value in step, when the element's host provides FIELD_HOST.
  */
 export class FormField {
   /** The node of the form's tree that this element is. Bound from the template. */
   readonly field = input<FieldTree<unknown, unknown>>();
+
+  private readonly effects = inject(Effects);
+  private readonly host = inject(FIELD_HOST, { optional: true });
+
+  constructor() {
+    const host = this.host;
+    if (host === null) {
+      return;
+    }
+    this.effects.create(() => {
+      host.setValue(this.field()()
+        .value());
+    });
+    this.effects.create(({ isFirst }) => {
+      const value = host.value();
+      if (!isFirst) {
+        this.field()().value.set(value);
+      }
+    });
+  }
 }
