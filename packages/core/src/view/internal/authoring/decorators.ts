@@ -28,8 +28,10 @@ export interface DirectiveMetadata {
    */
   readonly exportAs?: string;
   /**
-   * Bindings on the host element. For now only event listeners, calling a
-   * method with or without the event: `{ "(click)": "toggle($event)" }`.
+   * Bindings on the host element: event listeners, calling a method with or without the event
+   * (`{ "(click)": "toggle($event)" }`), class bindings (`{ "[class.open]": "isOpen()" }`), and
+   * attribute bindings (`{ "[attr.title]": "label()" }`). Property bindings (`[prop]`) are not
+   * supported yet.
    */
   readonly host?: Readonly<Record<string, string>>;
   /**
