@@ -156,7 +156,7 @@ const DEMO_TRANSPORT = [
   selector: "tk-http-requests",
   template: `
     <article class="chapter">
-      <p class="eyebrow">Guides · Chapter 6</p>
+      <p class="eyebrow">Guides · Chapter 7</p>
       <h1>Sending HTTP requests</h1>
       <p class="lede">
         A request is sent to a server and its answer is shown on the page. The package for it

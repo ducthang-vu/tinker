@@ -6,6 +6,7 @@ import type { Route } from "@tinker/router";
 import { CreatingAProject } from "./chapters/creating-a-project.ts";
 import { RoutesAndNavigation } from "./chapters/routes.ts";
 import { HttpRequests } from "./chapters/http.ts";
+import { SignalsAndResources } from "./chapters/signals-and-resources.ts";
 import { Templates } from "./chapters/templates.ts";
 import { ServicesAndInjection } from "./chapters/services.ts";
 import { WritingAComponent } from "./chapters/writing-a-component.ts";
@@ -19,5 +20,6 @@ export const GUIDE_CHILDREN: readonly Route[] = [
   { path: "services", component: ServicesAndInjection },
   { path: "routes", component: RoutesAndNavigation },
   { path: "templates", component: Templates },
+  { path: "signals-and-resources", component: SignalsAndResources },
   { path: "http", component: HttpRequests },
 ];
