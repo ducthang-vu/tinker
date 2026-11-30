@@ -226,13 +226,15 @@ modifiers therefore work, as in `(keys.enter)` for an output `enter` of a `[keys
 - **Element injector.** A component is a directive: on an element, it is in the
   element's injector with the element's directives, so they can inject it, and
   its `providers` are the element's, as a directive's are. The element injector
-  holds the element's built-ins, its directives and its component. Where two
-  providers share a token, the component's comes first and wins. The component is
+  holds the element's built-ins, its directives, its component and the component's
+  host directives, with their `providers`. Where two providers share a token, the
+  component's comes first and wins. The component is
   built the first time it is injected, by a directive on the element or after the
   directives, and its inputs are set once every instance of the element exists.
-  Its own injector holds the rest of its build: its view queries, its host
-  directives, and its `ElementRef`, `Effects` and `RenderHooks`. A root component
-  has no element injector: its own injector holds its type and its `providers`.
+  Its own injector holds the rest of its build: its view queries, and its
+  `ElementRef`, `Effects` and `RenderHooks`. A root component has no element
+  injector: its own injector holds its type, its host directives and their
+  `providers`.
 - **One reactive watch per view.** A view's watch updates its template's
   bindings, and the host bindings of its child components on their elements.
 - **Elements with nothing on them are plain.** An element gets an

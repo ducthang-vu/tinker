@@ -135,6 +135,50 @@ describe("a component is a directive on its element", () => {
       .toBe("hello");
   });
 
+  test("a host directive of the component is on the element: a sibling can inject it", async () => {
+    let injected: unknown = "not run";
+    @Directive({ selector: "[focusable]" })
+    class Focusable {}
+    @Component({ selector: "tk-inner", template: "", hostDirectives: [Focusable] })
+    class Inner {}
+    @Directive({ selector: "[sibling]" })
+    class Sibling {
+      constructor() {
+        injected = inject(Focusable);
+      }
+    }
+    @Component({ selector: "tk-outer", template: `<tk-inner sibling></tk-inner>`, imports: [Inner, Sibling] })
+    class Outer {}
+    bootstrap(Outer, { host: document.body });
+    await tick();
+    expect(injected)
+      .toBeInstanceOf(Focusable);
+  });
+
+  test("the providers of a host directive are visible to a sibling on the element", async () => {
+    @Injectable()
+    class Store {
+      readonly label = "from the host directive's providers";
+    }
+    @Directive({ selector: "[focusable]", providers: [Store] })
+    class Focusable {}
+    @Component({ selector: "tk-inner", template: "", hostDirectives: [Focusable] })
+    class Inner {}
+    let label: unknown = "not run";
+    @Directive({ selector: "[sibling]" })
+    class Sibling {
+      constructor() {
+        label = inject(Store).label;
+      }
+    }
+    @Component({ selector: "tk-outer", template: `<tk-inner sibling></tk-inner>`, imports: [Inner, Sibling] })
+    class Outer {}
+    bootstrap(Outer, { host: document.body });
+    await tick();
+    expect(label)
+      .toBe("from the host directive's providers");
+  });
+
   test("a component that fails to build throws its error into the directive that asked for it", async () => {
     let caught: unknown;
     @Component({ selector: "tk-inner", template: "" })

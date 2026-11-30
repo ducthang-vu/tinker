@@ -227,14 +227,25 @@ export class ComponentFactory {
   }
 
   /**
-   * The `providers` a component declares. On a component in a template, its element's injector
-   * provides them, so its siblings can inject them too.
+   * What a component puts on its element's injector, with the component: its host directives, then
+   * its own `providers` and the providers of its host directives. On a component in a template,
+   * the element's injector provides them, so its siblings can inject them too. A host directive
+   * that is not a directive adds nothing here: its component fails to build, and reports it.
    *
    * @param type The component.
-   * @returns Its providers, or none.
+   * @returns The classes and providers to provide on the element.
    */
-  providersOf(type: Class<unknown>): readonly Provider<unknown>[] {
-    return valueOrThrow(this.metadataOf(type)).providers ?? [];
+  elementProvidersOf(type: Class<unknown>): readonly Provider<unknown>[] {
+    const metadata = valueOrThrow(this.metadataOf(type));
+    const hostDirectives = metadata.hostDirectives ?? [];
+    return [
+      ...hostDirectives,
+      ...(metadata.providers ?? []),
+      ...hostDirectives.flatMap((directive) => match(this.directives.metadataOf(directive), {
+        Right: (found) => found.providers ?? [],
+        Left: () => [],
+      })),
+    ];
   }
 
   /** The checks `create` makes before it has any side effect. */
@@ -377,7 +388,7 @@ export class ComponentFactory {
     const ownInjector = Injector.create({
       providers: [
         ...hostDirectives,
-        ...(typeProvided ? [] : [type]),
+        ...(typeProvided ? [] : [type, ...hostDirectives]),
         ViewQueries,
         provide(ContentQueries, { useValue: child?.contentQueries ?? new ContentQueries() }),
         ...this.elementScope.providers(
@@ -394,8 +405,10 @@ export class ComponentFactory {
         // The template functions it imports, created in its injector like its providers.
         ...this.templateFunctionTypesOf(metadata)
           .values(),
-        ...hostDirectives.flatMap((directive) =>
-          valueOrThrow(this.directives.metadataOf(directive)).providers ?? []),
+        ...(typeProvided
+          ? []
+          : hostDirectives.flatMap((directive) =>
+              valueOrThrow(this.directives.metadataOf(directive)).providers ?? [])),
       ],
       parent: child?.parentInjector ?? parentInjector ?? this.injector,
     });
