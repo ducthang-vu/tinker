@@ -2,13 +2,15 @@
 // rendered ComponentView.
 //
 // Given a host element (or creating one from the component's selector), it
-// creates the component's own injector (child of the engine's: its host
-// directives, ElementRef, its own Effects and RenderHooks, and its and its host
-// directives' `providers`, all destroyed with the view), creates the host
-// directives then the component in it, parses its template (once per class), builds the
-// DOM through the Renderer, attaches the resulting ComponentView to the host's
-// ElementContext, and applies the component's host bindings (through the
-// DirectiveFactory: a component is a directive with a template).
+// creates the component's own injector (its ElementRef, its own Effects and
+// RenderHooks, and the rest of its build, destroyed with the view). A component in
+// a template gets its type, host directives and their providers from its element's
+// injector instead, so its siblings can inject them; a root component gets them here.
+// It creates the host directives then the component in that injector, parses its
+// template (once per class), builds the DOM through the Renderer, attaches the
+// resulting ComponentView to the host's ElementContext, and applies the component's
+// host bindings (through the DirectiveFactory: a component is a directive with a
+// template).
 //
 // Reactivity is per view, not per directive: every view gets ONE watch,
 // destroyed with the view. It evaluates everything the template binds, in
@@ -374,10 +376,11 @@ export class ComponentFactory {
     const host = "element" in target ? target.element : this.createHost(target.plan);
 
     // Its own injector, child of the engine's (or, for a component in another's
-    // template, of the injector of its element): its host directives, the
-    // component itself, its host element (ElementRef), its own Effects and
-    // RenderHooks (so what it registers through them stops when it is
-    // destroyed), then the component's and its host directives' providers
+    // template, of the injector of its element). A root component's injector holds its
+    // host directives, the component itself and their providers; a component in a
+    // template gets those from its element's injector. Either way it holds its host
+    // element (ElementRef), its own Effects and RenderHooks (so what it registers through
+    // them stops when it is destroyed), and the template functions it imports
     // (after, so they cannot replace the others).
     // The component is created in it, so its inject() calls resolve there first.
     /** Cleanups of what a root component's element holds: run when its view is destroyed. */

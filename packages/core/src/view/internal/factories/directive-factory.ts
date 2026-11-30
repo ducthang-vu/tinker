@@ -34,14 +34,19 @@ import type { View } from "../runtime/view.ts";
 import { type Either, flatMap, Left, map, mapLeft, Right, valueOrThrow, Some, None, match, partial } from "@tinker/functional";
 
 /**
- * The component on an element, as the element's injector provides it: its type, and its
- * `providers`. `create` builds the component the first time it is needed, from the injector it
- * is given, and returns its instance (or throws when it cannot be built).
+ * The component on an element, as the element's injector provides it: its type, its host
+ * directives and their `providers`, and its own `providers`. `build` builds the component before
+ * the element's directives, and `create` returns its instance (building it first if it is not yet
+ * built), or throws when it cannot be built.
  */
 export interface ElementComponent {
   /** The component's class: a directive and its siblings can inject it. */
   readonly type: Class<object>;
-  /** The component's own `providers`, which its element's directives and siblings can inject. */
+  /**
+   * The classes the element provides with the component, in order: its host directives, its own
+   * `providers`, and the providers of its host directives. Its element's directives and siblings
+   * can inject them.
+   */
   readonly providers: readonly Provider<unknown>[];
   /**
    * Builds the component in `injector`, before the element's directives are built, so a directive
