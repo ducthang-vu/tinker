@@ -82,5 +82,8 @@ const f = form(model, [
 
 ## What it does not do yet
 
-The planned work, and what is left out, is in [IMPROVEMENTS.md](IMPROVEMENTS.md): validation,
-touched and dirty state, the `[field]` directive, and nodes for the items of a list.
+`NativeField` (the `input`, `textarea` and `select` directive) binds a node to a native control:
+text-like inputs, number inputs, checkboxes, radio buttons, `textarea` and `select`. A component
+binds the same way by providing `FIELD_HOST`. The planned work, and what is left out, is in
+[IMPROVEMENTS.md](IMPROVEMENTS.md): validation, touched and dirty state, and nodes for the items of
+a list.

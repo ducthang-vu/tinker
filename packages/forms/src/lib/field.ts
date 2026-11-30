@@ -21,7 +21,8 @@ export class FormField {
   readonly field = input<FieldTree<unknown, unknown>>();
 
   private readonly effects = inject(Effects);
-  private readonly host = inject(FIELD_HOST, { optional: true });
+  // Only the element's own host: a host of an enclosing component is not this element's.
+  private readonly host = inject(FIELD_HOST, { optional: true, self: true });
 
   constructor() {
     const host = this.host;
@@ -38,5 +39,11 @@ export class FormField {
         this.field()().value.set(value);
       }
     });
+    if (host.setDisabled !== undefined) {
+      this.effects.create(() => {
+        host.setDisabled?.(this.field()()
+          .disabled());
+      });
+    }
   }
 }

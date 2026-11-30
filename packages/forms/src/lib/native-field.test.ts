@@ -1,0 +1,124 @@
+import { afterEach, describe, expect, test } from "vitest";
+import { Component, signal } from "@tinker/core";
+import { Engine } from "@tinker/core/testing";
+import { fromNullable, getOrThrow, valueOrThrow } from "@tinker/functional";
+import { disabled, form, type FormRule } from "./form.ts";
+import { FormField } from "./field.ts";
+import { NativeField } from "./native-field.ts";
+import { path } from "@tinker/functional";
+
+afterEach(() => {
+  document.body.innerHTML = "";
+});
+
+interface Signup {
+  readonly name: string;
+  readonly subscribed: boolean;
+  readonly bio: string;
+  readonly age: number;
+}
+
+const p = path<Signup>();
+
+/** Renders `template` for a signup form with the rules given, and returns the test's parts. */
+const render = (template: string, rules: readonly FormRule<Signup>[] = []) => {
+  @Component({ selector: "tk-signup", template, imports: [FormField, NativeField] })
+  class SignupView {
+    readonly model = signal<Signup>({ name: "Ada", subscribed: false, bio: "hi", age: 36 });
+    readonly f = form(this.model, rules);
+  }
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  const engine = Engine.create();
+  const ref = valueOrThrow(engine.bootstrap(SignupView, host));
+  const element = (selector: string) => getOrThrow(
+    fromNullable(host.querySelector(selector)),
+    () => new Error(`no ${selector}`),
+  );
+  return { ref, engine, element };
+};
+
+/** The user types `text` into a control, which fires its input event. */
+const type = (control: HTMLInputElement | HTMLTextAreaElement, text: string): void => {
+  control.value = text;
+  control.dispatchEvent(new Event("input"));
+};
+
+describe("NativeField on a text input", () => {
+  test("shows the form's value when the form is made", () => {
+    const { engine, element } = render(`<input [field]="f.name">`);
+    engine.flush();
+    expect((element("input") as HTMLInputElement).value)
+      .toBe("Ada");
+  });
+
+  test("the user's typing goes into the form", () => {
+    const { ref, engine, element } = render(`<input [field]="f.name">`);
+    engine.flush();
+    type(element("input") as HTMLInputElement, "Bo");
+    engine.flush();
+    expect(ref.instance.model().name)
+      .toBe("Bo");
+  });
+
+  test("a change to the form shows in the control", () => {
+    const { ref, engine, element } = render(`<input [field]="f.name">`);
+    engine.flush();
+    ref.instance.model.set({ name: "Cy", subscribed: false, bio: "hi", age: 36 });
+    engine.flush();
+    expect((element("input") as HTMLInputElement).value)
+      .toBe("Cy");
+  });
+
+  test("a disabled node disables the control", () => {
+    const { engine, element } = render(`<input [field]="f.name">`, [disabled(p.name)]);
+    engine.flush();
+    expect((element("input") as HTMLInputElement).disabled)
+      .toBe(true);
+  });
+});
+
+describe("NativeField on a textarea and a checkbox", () => {
+  test("a textarea shows and sets its text", () => {
+    const { ref, engine, element } = render(`<textarea [field]="f.bio"></textarea>`);
+    engine.flush();
+    expect((element("textarea") as HTMLTextAreaElement).value)
+      .toBe("hi");
+    type(element("textarea") as HTMLTextAreaElement, "hello");
+    engine.flush();
+    expect(ref.instance.model().bio)
+      .toBe("hello");
+  });
+
+  test("a checkbox shows and sets its checked state", () => {
+    const { ref, engine, element } = render(`<input type="checkbox" [field]="f.subscribed">`);
+    engine.flush();
+    const box = element("input") as HTMLInputElement;
+    expect(box.checked)
+      .toBe(false);
+    box.checked = true;
+    box.dispatchEvent(new Event("change"));
+    engine.flush();
+    expect(ref.instance.model().subscribed)
+      .toBe(true);
+    ref.instance.model.update((signup) => ({ ...signup, subscribed: false }));
+    engine.flush();
+    expect(box.checked)
+      .toBe(false);
+  });
+});
+
+describe("NativeField on a number input", () => {
+  test("shows the number, and sets the user's number as a number", () => {
+    const { ref, engine, element } = render(`<input type="number" [field]="f.age">`);
+    engine.flush();
+    const control = element("input") as HTMLInputElement;
+    expect(control.value)
+      .toBe("36");
+    control.value = "40";
+    control.dispatchEvent(new Event("input"));
+    engine.flush();
+    expect(ref.instance.model().age)
+      .toBe(40);
+  });
+});

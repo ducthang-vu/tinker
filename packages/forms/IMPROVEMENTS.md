@@ -24,14 +24,15 @@ one the form started with.
 **To do.** Store `touched` per node, set by the `[field]` directive on blur. Compute `dirty` by
 comparing the value with a baseline taken when the form is made, which `reset(form, value?)` moves.
 
-### 3. No `[field]` directive
+### 3. Native controls not covered by `[field]`
 
-**Problem.** Nothing binds a node to an input: the app writes `[value]` and `(input)` by hand.
+**Problem.** `NativeField` handles text-like inputs, number inputs, checkboxes, radio buttons,
+`textarea` and `select`. Other input types (date, file, range, color) are read and written as text,
+and a radio group is one `NativeField` per button. A number input sets the model to a number, even
+when the model holds a string.
 
-**To do.** A `[field]="f.email"` directive that writes the value to the element, listens to
-`input` and `change`, and binds `disabled`. Each kind of control (text, number, checkbox, select)
-is a strategy provided through an injection token, and a component with a `value = model()` is
-bound through its model.
+**To do.** Add a read and write for each remaining kind, with its own test. Decide how a radio
+group is one node, for example by a node of the group's value.
 
 ### 4. No nodes for the items of a list
 
