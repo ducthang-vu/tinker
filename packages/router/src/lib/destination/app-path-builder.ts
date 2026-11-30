@@ -40,7 +40,8 @@ interface Level {
  *
  * Each step checks its segments against the routes the router has loaded. Under a route whose
  * routes have not loaded yet, the segments are accepted as written, and the navigation that follows
- * rejects a path no route takes with `NO_ROUTE`. The builder never loads routes itself.
+ * rejects a path no route takes with `NO_ROUTE`. `build` rejects a path that the matcher would send
+ * to other routes with `AMBIGUOUS`. The builder never loads routes itself.
  *
  * It injects the router and the activated route of the component it is in: `relativeTo()` with no
  * argument starts there.
@@ -193,18 +194,25 @@ export class AppPathBuilder {
   build(): AppPath {
     const segments = this.levels.flatMap((level) => level.segments);
     const values = segments.map((segment) => segment.value);
-    if (levelsOf(this.router.routes(), values) === undefined) {
-      const path = makeAppPath(segments, this.query, this.fragment);
+    const path = makeAppPath(segments, this.query, this.fragment);
+    const matched = levelsOf(this.router.routes(), values);
+    if (matched === undefined) {
       throw new ParseError("NO_ROUTE", path.format(), values[values.length - 1] ?? "");
     }
-    return makeAppPath(segments, this.query, this.fragment);
+    // The URL must reach the routes the builder chose. A child the builder took can fail to finish
+    // the path, and the matcher then goes to a later sibling: that path is ambiguous, not built.
+    if (!sameRoutes(matched.slice(1)
+      .map((level) => level.route), this.levels.map((level) => level.route))) {
+      // Both chains are empty when there are no segments, so an ambiguous path has a last one.
+      throw new ParseError("AMBIGUOUS", path.format(), values[values.length - 1] as string);
+    }
+    return path;
   }
 
   /**
-   * The levels after this position that `parts` take, one child at a time. A segment is taken by a
-   * literal child, else by a param child, else by a `**` child. The builder checks that each
-   * segment
-   * is taken; whether the whole URL reaches a route is decided when it is matched.
+   * The levels after this position that `parts` take, one child at a time, by the first child in
+   * declaration order that takes the segment, as the matcher orders them. The builder checks that
+   * each segment is taken; `build` checks that the whole URL reaches the same routes.
    *
    * @param parts The segments to take.
    * @param input The input, for errors.
@@ -322,31 +330,43 @@ function childrenOf(node: Route): readonly Route[] {
 }
 
 /**
- * The routes that take a segment, from `node` down: the child that takes it, after the empty-path
- * routes on the way. A child takes a segment as a literal child first, then a param child, then a
- * `**` child; an empty-path child passes the segment on to its own children.
+ * Whether two lists of levels are the same routes, in the same order. Empty-path routes are left
+ * out: they write no segment, so the builder does not always list them.
+ *
+ * @param matched The routes the matcher found.
+ * @param built The routes the builder took.
+ * @returns true when both lists name the same routes.
+ */
+function sameRoutes(matched: readonly Route[], built: readonly Route[]): boolean {
+  const named = (routes: readonly Route[]) => routes.filter((route) => segmentOf(route.path) !== "");
+  const left = named(matched);
+  const right = named(built);
+  return left.length === right.length && left.every((route, index) => route === right[index]);
+}
+
+/**
+ * The routes that take a segment, from `node` down: the first child in declaration order that takes
+ * it, as the matcher orders them. An empty-path child passes the segment on to its own children, in
+ * the same order; a `**` child takes it.
  *
  * @param node The route whose children are searched.
  * @param segment The segment to take.
  * @returns The routes on the way, the last one taking the segment, or undefined when none does.
  */
 function takenBy(node: Route, segment: string): readonly Route[] | undefined {
-  const children = childrenOf(node);
-  const named = children.filter((child) => segmentOf(child.path) !== "");
-  const literal = children.find((child) => segmentOf(child.path) === segment);
-  const param = named.find((child) => segmentOf(child.path)
-    .startsWith(":"));
-  const rest = named.find((child) => segmentOf(child.path) === "**");
-  const direct = literal ?? param ?? rest;
-  if (direct !== undefined) {
-    return [direct];
-  }
-  for (const child of children) {
-    if (segmentOf(child.path) === "") {
+  for (const child of childrenOf(node)) {
+    const name = segmentOf(child.path);
+    if (name === "") {
+      // An empty part is the empty-path child itself: a param or `**` never takes it.
+      if (segment === "") {
+        return [child];
+      }
       const below = takenBy(child, segment);
       if (below !== undefined) {
         return [child, ...below];
       }
+    } else if (segment !== "" && (name === "**" || name.startsWith(":") || name === segment)) {
+      return [child];
     }
   }
   return undefined;

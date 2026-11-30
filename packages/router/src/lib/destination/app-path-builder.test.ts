@@ -1,4 +1,6 @@
 import { nested } from "./test-builder.ts";
+import { levelsOf } from "../router/match.ts";
+import { seedChildren } from "../router/lazy-children.ts";
 import { describe, expect, test } from "vitest";
 import { Injector, inject, provide, runInInjectionContext, signal } from "@tinker/core";
 import { provideRouter } from "../router/provide-router.ts";
@@ -456,4 +458,52 @@ describe("a URL from outside the app stays in the app (docs/sanitization.md, I1)
     expect(new URL(href, "https://app.example/").origin)
       .toBe("https://app.example");
   });
+});
+
+/** A root over `routes`, seeded as the router seeds it, for matching a URL against them. */
+function rootOver(routes: readonly Route[]): Route {
+  const root: Route = { path: "", loadChildren: () => Promise.resolve(routes) };
+  seedChildren(root, routes);
+  return root;
+}
+
+test("a path whose first sibling cannot finish it is AMBIGUOUS, not built to that sibling", () => {
+  const tree: Route[] = [
+    nested({ path: "a", component: Page }, [{ path: "x", component: Page }]),
+    { path: ":id", component: Page },
+  ];
+  const error = errorOf(() => builderOver(tree)
+    .to("a")
+    .build());
+  expect(error.reason)
+    .toBe("AMBIGUOUS");
+});
+
+test("the first child in declaration order takes a segment, so a param before a literal takes it", () => {
+  const id: Route = { path: ":id", component: Page };
+  const tree: Route[] = [id, { path: "new", component: Page }];
+  expect(builderOver(tree)
+    .to("new")
+    .build()
+    .format())
+    .toBe("/new");
+  expect(levelsOf(rootOver(tree), ["new"])?.[1]?.route)
+    .toBe(id);
+});
+
+test("a built path is the one the matcher reaches", () => {
+  const kids: Route[] = [
+    { path: "", component: Page },
+    { path: ":id", component: Page },
+  ];
+  const tree: Route[] = [nested({ path: "todos", component: Page }, kids)];
+  seedChildren(tree[0] as Route, kids);
+  expect(builderOver(tree)
+    .to("todos", "7")
+    .build()
+    .format())
+    .toBe("/todos/7");
+  expect(levelsOf(rootOver(tree), ["todos", "7"])
+    ?.at(-1)?.route)
+    .toBe(kids[1]);
 });
