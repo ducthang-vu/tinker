@@ -2,7 +2,15 @@ import { inspect } from "node:util";
 import { describe, expect, expectTypeOf, test } from "vitest";
 import { computed, isSignal, type ReadonlySignal, type Signal, signal } from "@tinker/core";
 import { path } from "@tinker/functional";
-import { disabled, type FieldState, type FieldTree, form, type Form } from "./form.ts";
+import {
+  disabled,
+  type FieldState,
+  type FieldTree,
+  form,
+  type Form,
+  markChanged,
+  markTouched,
+} from "./form.ts";
 
 interface Address {
   readonly city: string;
@@ -279,5 +287,82 @@ describe("form: disabled", () => {
       .set(8);
     expect(model().id)
       .toBe(8);
+  });
+});
+
+describe("form: pristine is sticky, and a change marks the node and the nodes above it", () => {
+  interface Person {
+    readonly name: string;
+    readonly address: { readonly city: string };
+  }
+
+  test("a new form is pristine", () => {
+    const f = form(signal<Person>({ name: "Ada", address: { city: "Paris" } }));
+    expect(f.name()
+      .pristine())
+      .toBe(true);
+    expect(f()
+      .pristine())
+      .toBe(true);
+  });
+
+  test("a change by the user is not undone when the value is put back", () => {
+    const f = form(signal<Person>({ name: "Ada", address: { city: "Paris" } }));
+    markChanged(f.name);
+    f.name()
+      .value
+      .set("Bo");
+    f.name()
+      .value
+      .set("Ada");
+    expect(f.name()
+      .pristine())
+      .toBe(false);
+  });
+
+  test("a group is not pristine once any field under it changed, and so is the root", () => {
+    const f = form(signal<Person>({ name: "Ada", address: { city: "Paris" } }));
+    markChanged(f.address.city);
+    expect(f.address()
+      .pristine())
+      .toBe(false);
+    expect(f()
+      .pristine())
+      .toBe(false);
+    expect(f.name()
+      .pristine())
+      .toBe(true);
+  });
+
+  test("markChanged throws on a value that is not a node of a form", () => {
+    expect(() => markChanged({} as FieldTree<unknown, unknown>))
+      .toThrow("markChanged: the value is not a node of a form's tree");
+  });
+});
+
+describe("form: markTouched", () => {
+  test("touches the node and every node above it, and no other", () => {
+    const f = form(signal({ name: "Ada", address: { city: "Paris", zip: "75001" } }));
+    markTouched(f.address.city);
+    expect(f.address.city()
+      .touched())
+      .toBe(true);
+    expect(f.address()
+      .touched())
+      .toBe(true);
+    expect(f()
+      .touched())
+      .toBe(true);
+    expect(f.address.zip()
+      .touched())
+      .toBe(false);
+    expect(f.name()
+      .touched())
+      .toBe(false);
+  });
+
+  test("throws on a value that is not a node of a form", () => {
+    expect(() => markTouched({} as FieldTree<unknown, unknown>))
+      .toThrow("markTouched: the value is not a node of a form's tree");
   });
 });

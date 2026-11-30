@@ -122,3 +122,71 @@ describe("NativeField on a number input", () => {
       .toBe(40);
   });
 });
+
+describe("NativeField state", () => {
+  const nativeOf = (engine: ReturnType<typeof Engine.create>, element: Element): NativeField => {
+    const context = getOrThrow(engine.getContext(element), () => new Error("no context"));
+    return context.directives.find((d) => d instanceof NativeField) as NativeField;
+  };
+
+  test("leaving the control makes the form's node touched, and the host shows it", () => {
+    const { engine, element } = render(`<input [field]="f.name">`);
+    engine.flush();
+    const host = nativeOf(engine, element("input"));
+    expect(host.touched())
+      .toBe(false);
+    element("input")
+      .dispatchEvent(new Event("blur"));
+    engine.flush();
+    expect(host.touched())
+      .toBe(true);
+  });
+
+  test("the user's change makes the control not pristine, and stays so when put back", () => {
+    const { engine, element } = render(`<input [field]="f.name">`);
+    engine.flush();
+    const host = nativeOf(engine, element("input"));
+    expect(host.pristine())
+      .toBe(true);
+    type(element("input") as HTMLInputElement, "Bo");
+    engine.flush();
+    expect(host.pristine())
+      .toBe(false);
+    type(element("input") as HTMLInputElement, "Ada");
+    engine.flush();
+    expect(host.pristine())
+      .toBe(false);
+  });
+
+  test("a change made in code does not make the control not pristine", () => {
+    const { ref, engine, element } = render(`<input [field]="f.name">`);
+    engine.flush();
+    const host = nativeOf(engine, element("input"));
+    ref.instance.model.set({ name: "Cy", subscribed: false, bio: "hi", age: 36 });
+    engine.flush();
+    expect((element("input") as HTMLInputElement).value)
+      .toBe("Cy");
+    expect(host.pristine())
+      .toBe(true);
+  });
+
+  test("the form's disabled state reaches the host's signal", () => {
+    const { engine, element } = render(`<input [field]="f.name">`, [disabled(p.name)]);
+    engine.flush();
+    expect(nativeOf(engine, element("input"))
+      .disabled())
+      .toBe(true);
+  });
+
+  test("the host's setters change its signals", () => {
+    const { engine, element } = render(`<input [field]="f.name">`);
+    engine.flush();
+    const host = nativeOf(engine, element("input"));
+    host.setTouched(true);
+    host.setPristine(false);
+    expect(host.touched())
+      .toBe(true);
+    expect(host.pristine())
+      .toBe(false);
+  });
+});

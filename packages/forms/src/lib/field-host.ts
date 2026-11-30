@@ -4,7 +4,10 @@
 //   the element; the form reads it to update the model.
 // - `setValue`: the form writes a value into the host, when the model changes. The host shows it,
 //   and reports the value it actually kept through `value`.
-// - `setDisabled` (optional): the form disables the host. A host with no disabled state omits it.
+// - `touched`, `pristine`, `disabled` (optional): what the form knows about the field, as signals
+//   the host reads to show it. The form changes each one through its setter (`setTouched`,
+//   `setPristine`, `setDisabled`). The host never changes them itself. A host that shows none of
+//   them omits both.
 //
 // A component that is a field provides itself under FIELD_HOST. A factory, not `useExisting`: the
 // class is not defined yet where its own decorator runs.
@@ -28,7 +31,17 @@ export interface FieldHost<A> {
   readonly value: ReadonlySignal<A>;
   /** Show `value`. The host reports the value it kept through `value`. */
   setValue(value: A): void;
-  /** Disable or enable the host. Omitted by a host that has no disabled state. */
+  /** Whether the field was touched: the user left it. Shown by the host. */
+  readonly touched?: ReadonlySignal<boolean>;
+  /** Set `touched`. Called by the form. */
+  setTouched?(touched: boolean): void;
+  /** Whether the user never changed the field. Shown by the host. */
+  readonly pristine?: ReadonlySignal<boolean>;
+  /** Set `pristine`. Called by the form. */
+  setPristine?(pristine: boolean): void;
+  /** Whether the field is disabled. Shown by the host. */
+  readonly disabled?: ReadonlySignal<boolean>;
+  /** Set `disabled`. Called by the form; the host disables itself. */
   setDisabled?(disabled: boolean): void;
 }
 
