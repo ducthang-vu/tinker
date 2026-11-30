@@ -43,6 +43,8 @@ describe("the guides' layout", () => {
         "3. Services and injection",
         "4. Routes and navigation",
         "5. Expressive templates",
+        "6. Signals and resources",
+        "7. Sending HTTP requests",
       ]);
     expect(links[1]!.element.getAttribute("aria-current"))
       .toBe("page");
