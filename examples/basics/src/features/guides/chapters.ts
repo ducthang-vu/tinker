@@ -25,6 +25,16 @@ export const GUIDE_CHAPTERS: readonly GuideChapter[] = [
     title: "Writing a component",
     summary: "Generate a component, then its template, inputs, outputs, state and test.",
   },
+  {
+    slug: "services",
+    title: "Services and injection",
+    summary: "Share state between components, and configure the app with tokens and providers.",
+  },
+  {
+    slug: "routes",
+    title: "Routes and navigation",
+    summary: "Show a page for each URL, with parameters, links, lazy routes and navigation from code.",
+  },
 ];
 
 /** The chapters with the URL of each page, for the sidebar and the index. */

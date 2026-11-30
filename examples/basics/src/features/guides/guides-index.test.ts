@@ -36,7 +36,12 @@ describe("the guides' overview", () => {
     fixture.detectChanges();
     const cards = fixture.root.queryAll("a.guide-card");
     expect(cards.map((card) => card.element.getAttribute("href")))
-      .toEqual(["/guides/creating-a-project", "/guides/writing-a-component"]);
+      .toEqual([
+        "/guides/creating-a-project",
+        "/guides/writing-a-component",
+        "/guides/services",
+        "/guides/routes",
+      ]);
     expect(cards[0]!.text())
       .toContain("Chapter 1");
     expect(cards[0]!.text())
