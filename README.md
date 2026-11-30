@@ -10,6 +10,11 @@ and a **change detection** cycle driven only by signals.
 
 It is a learning project, not a production framework.
 
+**[The example app](examples/basics/)** is the place to start. It runs in the browser at
+**[ducthang-vu.github.io/tinker](https://ducthang-vu.github.io/tinker/)**, with the practical
+examples, the [guides](https://ducthang-vu.github.io/tinker/guides/) (chapters on creating a project
+and writing a component, each starting with the simplest use), and the API reference.
+
 ## Example
 
 ```ts
@@ -51,7 +56,9 @@ bootstrap(Counter); // renders into <tk-counter> in the page
 
 The full version, with a clock, directives, a todo list and every pattern form,
 is in [`examples/basics`](examples/basics/), one folder per topic. It runs in the
-browser at **[ducthang-vu.github.io/tinker](https://ducthang-vu.github.io/tinker/)**.
+browser at **[ducthang-vu.github.io/tinker](https://ducthang-vu.github.io/tinker/)**,
+and its [guides](https://ducthang-vu.github.io/tinker/guides/) explain how to create a
+project and write a component.
 
 ## Modules
 

@@ -36,7 +36,7 @@ describe("the guides' layout", () => {
     fixture.detectChanges();
     const links = fixture.root.queryAll("aside a");
     expect(links.map((link) => link.text()))
-      .toEqual(["Overview", "1. Creating a project"]);
+      .toEqual(["Overview", "1. Creating a project", "2. Writing a component"]);
     expect(links[1]!.element.getAttribute("aria-current"))
       .toBe("page");
     expect(fixture.root.text())
