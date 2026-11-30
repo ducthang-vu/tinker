@@ -414,7 +414,8 @@ matched routes are not kept.
 - A rejected or cancelled navigation is not added.
 - It is built from the router's own events with `scan` over `filter` (both in
   `@tinker/functional`).
-- It is not capped yet: it grows with every committed navigation.
+- It is not capped, by design. Each entry is an id and a destination, so the history grows by
+  a small object per committed navigation.
 
 ## Navigation events
 
