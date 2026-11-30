@@ -1,0 +1,110 @@
+// NativeField: the form host of a native `input`, `textarea` or `select`. It declares itself as the
+// FIELD_HOST of its element, so a `[field]` on the element shows the form's value, and the user's
+// changes go back into the form.
+//
+//   <input [field]="f.name">
+//   <input type="checkbox" [field]="f.subscribed">
+//   <select [field]="f.country"></select>
+//
+// What it reads and writes depends on the control: `checked` for a checkbox or radio button,
+// `valueAsNumber` for a number input, and `value` for the rest. It changes the element through the
+// renderer, and reads the element back after each write, so `value` is what the element kept.
+
+import {
+  Directive,
+  ElementRef,
+  inject,
+  provide,
+  RENDERER,
+  type ReadonlySignal,
+  signal,
+} from "@tinker/core";
+import { FIELD_HOST, type FieldHost } from "./field-host.ts";
+
+/** The controls a NativeField can be on. */
+type NativeControl = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+
+/**
+ * Whether the control holds a boolean (a checkbox or a radio button).
+ *
+ * @param element The control.
+ * @returns Whether it is a checkbox or a radio button.
+ */
+const isCheckable = (element: NativeControl): element is HTMLInputElement =>
+  element instanceof HTMLInputElement && (element.type === "checkbox" || element.type === "radio");
+
+/**
+ * What the control shows, as the form reads it: `checked`, `valueAsNumber` or `value`.
+ *
+ * @param element The control.
+ * @returns The control's value.
+ */
+const readValue = (element: NativeControl): unknown => {
+  if (isCheckable(element)) {
+    return element.checked;
+  }
+  if (element instanceof HTMLInputElement && element.type === "number") {
+    return element.valueAsNumber;
+  }
+  return element.value;
+};
+
+/**
+ * The property of the control that holds the value a write sets: `checked` for a checkbox or radio
+ * button, otherwise `value`.
+ *
+ * @param element The control.
+ * @returns The property's name.
+ */
+const writtenProperty = (element: NativeControl): "checked" | "value" =>
+  isCheckable(element) ? "checked" : "value";
+
+/**
+ * The form's host of a native control: it holds the control's value as a signal, and the
+ * directive is that host.
+ */
+@Directive({
+  selector: "input[field], textarea[field], select[field]",
+  providers: [provide(FIELD_HOST, { useFactory: () => inject(NativeField) })],
+  host: {
+    "(input)": "onChange()",
+    "(change)": "onChange()",
+  },
+})
+/**
+ * The form host of a native `input`, `textarea` or `select`: `value` is the control's value, kept
+ * current when the user changes it; `setValue` shows a value from the form; `setDisabled` disables
+ * the control.
+ */
+export class NativeField implements FieldHost<unknown> {
+  private readonly element = inject(ElementRef).nativeElement as NativeControl;
+  private readonly renderer = inject(RENDERER);
+  private readonly current = signal<unknown>(readValue(this.element));
+
+  /** The control's value, as the form reads it. */
+  readonly value: ReadonlySignal<unknown> = this.current.asReadonly();
+
+  /**
+   * Shows `value` in the control, then keeps what the control actually holds.
+   *
+   * @param value The value to show.
+   */
+  setValue(value: unknown): void {
+    this.renderer.setProperty(this.element, writtenProperty(this.element), value);
+    this.current.set(readValue(this.element));
+  }
+
+  /**
+   * Disables the control, or enables it.
+   *
+   * @param disabled Whether the control is disabled.
+   */
+  setDisabled(disabled: boolean): void {
+    this.renderer.setProperty(this.element, "disabled", disabled);
+  }
+
+  /** The user changed the control: `value` becomes what it now holds. */
+  onChange(): void {
+    this.current.set(readValue(this.element));
+  }
+}

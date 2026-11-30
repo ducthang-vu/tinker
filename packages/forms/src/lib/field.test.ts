@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, test } from "vitest";
-import { Component, signal } from "@tinker/core";
+import { Component, inject, model, provide, signal } from "@tinker/core";
 import { Engine } from "@tinker/core/testing";
 import { fromNullable, getOrThrow, valueOrThrow } from "@tinker/functional";
 import { form } from "./form.ts";
 import { FormField } from "./field.ts";
+import { type FieldHost, FIELD_HOST } from "./field-host.ts";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -59,5 +60,71 @@ describe("FormField", () => {
       .toBe(ref.instance.f.address.city);
     expect(String(directive.field()))
       .toBe("field(address.city)");
+  });
+});
+
+/** A custom component that is a field: its value is a model, and it provides itself as the host. */
+@Component({
+  selector: "tk-rating",
+  template: "",
+  providers: [provide(FIELD_HOST, { useFactory: () => inject(Rating) })],
+})
+class Rating implements FieldHost<number> {
+  /** Every Rating created, so a test can reach the one it rendered. */
+  static readonly created: Rating[] = [];
+  readonly value = model(0);
+
+  constructor() {
+    Rating.created.push(this);
+  }
+
+  setValue(value: number): void {
+    this.value.set(value);
+  }
+}
+
+describe("FormField with a custom component as the host", () => {
+  /** Renders a form whose `stars` is the Rating's field, and returns the parts of the test. */
+  const renderRating = (stars: number) => {
+    Rating.created.length = 0;
+    @Component({
+      selector: "tk-stars",
+      template: `<tk-rating [field]="f.stars"></tk-rating>`,
+      imports: [FormField, Rating],
+    })
+    class StarsView {
+      readonly model = signal({ stars });
+      readonly f = form(this.model);
+    }
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const engine = Engine.create();
+    const ref = valueOrThrow(engine.bootstrap(StarsView, host));
+    return { ref, engine, rating: Rating.created.at(-1)! };
+  };
+
+  test("the model's value goes into the component when the form is made", () => {
+    const { engine, rating } = renderRating(3);
+    engine.flush();
+    expect(rating.value())
+      .toBe(3);
+  });
+
+  test("the component's value goes into the model when the component changes", () => {
+    const { ref, engine, rating } = renderRating(3);
+    engine.flush();
+    rating.value.set(4);
+    engine.flush();
+    expect(ref.instance.model().stars)
+      .toBe(4);
+  });
+
+  test("the model's value goes into the component when the model changes", () => {
+    const { ref, engine, rating } = renderRating(3);
+    engine.flush();
+    ref.instance.model.set({ stars: 1 });
+    engine.flush();
+    expect(rating.value())
+      .toBe(1);
   });
 });

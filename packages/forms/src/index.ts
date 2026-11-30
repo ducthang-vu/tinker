@@ -4,3 +4,4 @@
 export { disabled, form } from "./lib/form.ts";
 export type { FieldState, FieldTree, Form, FormRule } from "./lib/form.ts";
 export { FormField } from "./lib/field.ts";
+export { NativeField } from "./lib/native-field.ts";
