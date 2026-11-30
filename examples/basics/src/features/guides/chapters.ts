@@ -60,6 +60,16 @@ export const GUIDE_CHAPTERS: readonly GuideChapter[] = [
     title: "Testing",
     summary: "Render components in tests, and replace children, services and resources with mocks and fakes.",
   },
+  {
+    slug: "maybe-and-either",
+    title: "Values that may be missing or fail",
+    summary: "Read Maybe and Either with match, chain steps on the success path, and compose functions.",
+  },
+  {
+    slug: "tasks-and-streams",
+    title: "Tasks, streams and emitters",
+    summary: "Run tasks that can be cancelled, share values with an emitter, and switch to the newest request.",
+  },
 ];
 
 /** The chapters with the URL of each page, for the sidebar and the index. */

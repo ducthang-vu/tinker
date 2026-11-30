@@ -24,7 +24,7 @@ match(name, { Some: (n) => `Hello ${n}`, None: () => "Who are you?" });
 | Area | Exports | Source |
 |---|---|---|
 | A value that may be missing | `Maybe`: `Some`, `None`, `fromNullable`, `getOrElse`, `filter`, … | [`src/lib/monad/maybe.ts`](src/lib/monad/maybe.ts) |
-| A value or a failure | `Either`: `Right`, `Left`, `attempt`, `mapLeft`, `valueOrThrow`, … | [`src/lib/monad/either.ts`](src/lib/monad/either.ts) |
+| A value or a failure | `Either`: `Right`, `Left`, `mapLeft`, `valueOrThrow`, … | [`src/lib/monad/either.ts`](src/lib/monad/either.ts) |
 | Reading a case | `match`, `use`, `isEqual` | [`src/lib/monad/monad.ts`](src/lib/monad/monad.ts) |
 | Steps on any of them | `map`, `flatMap`, `sequence` | [`src/lib/functor/functor.ts`](src/lib/functor/functor.ts) |
 | One value later | `Task`: `succeed`, `fail`, `fromPromise`, `delay`, `timeout`, `toPromise` | [`src/lib/stream/task.ts`](src/lib/stream/task.ts) |

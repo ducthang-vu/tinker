@@ -46,6 +46,8 @@ describe("the guides' overview", () => {
         "/guides/http",
         "/guides/directives",
         "/guides/testing",
+        "/guides/maybe-and-either",
+        "/guides/tasks-and-streams",
       ]);
     expect(cards[0]!.text())
       .toContain("Chapter 1");
