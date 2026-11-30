@@ -1,8 +1,8 @@
 // FormField: the directive that connects an element to one node of a form's tree. It holds the
 // node in its `field` input, and keeps it in step with the element's host (its FIELD_HOST):
 //
-// - the node's value goes into the host (`setValue`), and the host's value goes into the node,
-//   which marks the node changed by the user;
+// - the node's value goes into the host (`setValue`), and the host's value goes into the node;
+//   the user's `input` or `change` event on the element marks the node changed;
 // - the node's touched, pristine and disabled states go into the host, through their setters;
 // - the user leaving the element marks the node touched.
 //
@@ -12,11 +12,18 @@
 // record of further nodes: the form's tree is the source of truth, and this directive is the way
 // it reaches the element.
 
-import { Directive, Effects, inject, input, untracked } from "@tinker/core";
+import { Directive, Effects, inject, input } from "@tinker/core";
 import { type FieldTree, markChanged, markTouched } from "./form.ts";
 import { FIELD_HOST } from "./field-host.ts";
 
-@Directive({ selector: "[field]", host: { "(blur)": "onBlur()" } })
+@Directive({
+  selector: "[field]",
+  host: {
+    "(blur)": "onBlur()",
+    "(input)": "onUserChange()",
+    "(change)": "onUserChange()",
+  },
+})
 /**
  * Holds the form's node of the element it is on (`[field]="f.name"`), and keeps the node and the
  * element's host in step, when the host provides FIELD_HOST.
@@ -41,11 +48,7 @@ export class FormField {
     this.effects.create(({ isFirst }) => {
       const value = host.value();
       if (!isFirst) {
-        const node = untracked(() => this.field()());
-        if (!Object.is(value, untracked(() => node.value()))) {
-          node.value.set(value);
-          markChanged(this.field());
-        }
+        this.field()().value.set(value);
       }
     });
     if (host.setDisabled !== undefined) {
@@ -71,5 +74,13 @@ export class FormField {
   /** The user left the element: its node is touched. */
   onBlur(): void {
     markTouched(this.field());
+  }
+
+  /**
+   * The user changed the element: its node is changed. An `input` or `change` event comes from the
+   * user only, so a value the app sets (or a conversion the host makes) does not mark the node.
+   */
+  onUserChange(): void {
+    markChanged(this.field());
   }
 }
