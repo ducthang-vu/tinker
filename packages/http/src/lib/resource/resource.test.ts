@@ -1,16 +1,18 @@
 import { describe, expect, test } from "vitest";
 import { Injector, provide, runInInjectionContext, signal, type Provider } from "@tinker/core";
 import { tick } from "../../../../core/src/view/internal/test-support.ts";
-import { FetchHttpBackend, HTTP_BACKEND, HTTP_TRANSPORT, httpResource, type HttpTransport } from "../../index.ts";
+import { FetchHttpBackend, HTTP_BACKEND, HTTP_TRANSPORT, httpResource, type HttpResourceSource, type HttpTransport } from "../../index.ts";
 
-/** A transport that answers each call with `respond(url)`, and records the URLs. */
+/** A transport that answers each call with `respond(url)`, and records the URLs and inits. */
 function transportWith(respond: (url: string) => Response) {
   const urls: string[] = [];
-  const transport: HttpTransport = async (url) => {
+  const inits: RequestInit[] = [];
+  const transport: HttpTransport = async (url, init) => {
     urls.push(url);
+    inits.push(init);
     return respond(url);
   };
-  return { urls, transport };
+  return { urls, inits, transport };
 }
 
 /** Create the resources in the context of the backend, with `transport`. */
@@ -30,7 +32,7 @@ describe("httpResource", () => {
   test("loads the body of the request", async () => {
     const { transport } = transportWith(() => json({ name: "Ada" }));
     const user = inBackend(transport, () =>
-      httpResource(() => ({ method: "GET", url: "/user" }), { default: { name: "" } }));
+      httpResource("/user", { default: { name: "" } }));
     await tick();
     expect(user.value())
       .toEqual({ name: "Ada" });
@@ -42,7 +44,7 @@ describe("httpResource", () => {
     const { urls, transport } = transportWith((url) => json({ url }));
     const id = signal(1);
     const user = inBackend(transport, () =>
-      httpResource(() => ({ method: "GET", url: `/users/${id()}` }), { default: {} }));
+      httpResource(() => `/users/${id()}`, { default: {} }));
     await tick();
     id.set(2);
     await tick();
@@ -57,7 +59,7 @@ describe("httpResource", () => {
     const { transport } = transportWith(() => answers.shift()!);
     const id = signal(1);
     const res = inBackend(transport, () =>
-      httpResource(() => ({ method: "GET", url: `/x/${id()}` }), { default: {} }));
+      httpResource(() => `/x/${id()}`, { default: {} }));
     await tick();
     id.set(2);
     await tick();
@@ -72,7 +74,7 @@ describe("httpResource", () => {
   test("a lazy resource sends nothing until it is reloaded", async () => {
     const { urls, transport } = transportWith(() => json({}));
     const res = inBackend(transport, () =>
-      httpResource(() => ({ method: "GET", url: "/later" }), { default: {}, lazy: true }));
+      httpResource("/later", { default: {}, lazy: true }));
     await tick();
     expect(urls)
       .toEqual([]);
@@ -83,6 +85,61 @@ describe("httpResource", () => {
     expect(urls)
       .toEqual(["/later"]);
   });
+});
+
+describe("the request of an httpResource", () => {
+  test("a URL is sent as a GET, with the headers of the options", async () => {
+    const { inits, transport } = transportWith(() => json({}));
+    inBackend(transport, () =>
+      httpResource("/user", { default: {}, headers: { accept: "application/json" } }));
+    await tick();
+    expect(inits[0])
+      .toMatchObject({ method: "GET", headers: { accept: "application/json" } });
+  });
+
+  test("a QUERY sends its body, and its headers win over the options'", async () => {
+    const { urls, inits, transport } = transportWith(() => json([]));
+    const term = signal("milk");
+    inBackend(transport, () =>
+      httpResource(
+        () => ({ method: "QUERY", url: "/todos", headers: { "x-a": "request" }, body: { term: term() } }),
+        { default: [], headers: { "x-a": "options", "x-b": "options" } },
+      ));
+    await tick();
+    expect(urls)
+      .toEqual(["/todos"]);
+    expect(inits[0])
+      .toMatchObject({
+        method: "QUERY",
+        headers: { "x-a": "request", "x-b": "options", "content-type": "application/json" },
+        body: JSON.stringify({ term: "milk" }),
+      });
+  });
+
+  test("a GET request carries headers that depend on signals", async () => {
+    const { inits, transport } = transportWith(() => json({}));
+    const lang = signal("en");
+    inBackend(transport, () =>
+      httpResource(() => ({ method: "GET", url: "/page", headers: { "accept-language": lang() } }), {
+        default: {},
+      }));
+    await tick();
+    lang.set("fr");
+    await tick();
+    expect(inits.map((init) => (init.headers as Record<string, string>)["accept-language"]))
+      .toEqual(["en", "fr"]);
+  });
+});
+
+test("a resource only reads: the type refuses another verb, and a GET with a body", () => {
+  const sources: HttpResourceSource[] = [
+    // @ts-expect-error a resource does not POST: that is a mutation
+    () => ({ method: "POST", url: "/todos", body: {} }),
+    // @ts-expect-error a GET has no body
+    () => ({ method: "GET", url: "/todos", body: {} }),
+  ];
+  expect(sources)
+    .toHaveLength(2);
 });
 
 describe("httpResource that skips its request", () => {
@@ -103,7 +160,7 @@ describe("httpResource that skips its request", () => {
     const { urls, transport } = transportWith((url) => json({ url }));
     const id = signal<number | undefined>(1);
     const res = inBackend(transport, () =>
-      httpResource(() => (id() === undefined ? undefined : { method: "GET", url: `/users/${id()}` }), { default: {} }));
+      httpResource(() => (id() === undefined ? undefined : `/users/${id()}`), { default: {} }));
     await tick();
     id.set(undefined);
     await tick();

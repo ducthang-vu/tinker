@@ -49,10 +49,7 @@ const TODOS = [
   "  `,",
   "})",
   "export class TodosComponent {",
-  "  readonly todos = httpResource<readonly Todo[]>(",
-  "    () => ({ method: \"GET\", url: \"/todos.json\" }),",
-  "    { default: [] },",
-  "  );",
+  "  readonly todos = httpResource<readonly Todo[]>(\"/todos.json\", { default: [] });",
   "}",
 ].join("\n");
 
@@ -83,7 +80,7 @@ const PARAM = [
   "      const current = this.id();",
   "      return current === undefined",
   "        ? undefined",
-  "        : { method: \"GET\", url: `/todo/${current}.json` };",
+  "        : `/todo/${current}.json`;",
   "    },",
   "    { default: { id: 0, title: \"none yet\" } },",
   "  );",
@@ -177,8 +174,8 @@ const DEMO_TRANSPORT = [
       </p>
       <tk-code-block [code]="main"></tk-code-block>
       <p>
-        A component makes a resource with <code>httpResource</code>. Its first argument returns the
-        request, and its options give the value to show before the first answer. The template
+        A component makes a resource with <code>httpResource</code>. Its first argument is the URL,
+        which it reads with a GET, and its options give the value to show before the first answer. The template
         shows the state of the resource, and the list of its value:
       </p>
       <tk-code-block [code]="todos"></tk-code-block>
@@ -190,7 +187,8 @@ const DEMO_TRANSPORT = [
 
       <h2>A request that depends on a signal</h2>
       <p>
-        The request function reads signals. When one of them changes, the request is sent again.
+        The first argument can be a function of the URL, which reads signals. When one of them
+        changes, the request is sent again.
         Returning <code>undefined</code> sends nothing, and keeps the value the resource had. Here
         the id is a signal, and the second button changes it, so the page loads the second todo:
       </p>

@@ -91,16 +91,39 @@ http.verify();
 
 ## Resources
 
-`httpResource(request, { default })` is a resource whose loader is a request. The request is
-a function, so a signal it reads sends the request again. Its value is the response body, and
-a failure is in `error`. See [`resource.md`](resource.md) for the state, `set`, and `reload`.
+`httpResource(source, { default })` is a resource whose loader is a read. Its value is the
+response body, and a failure is in `error`. See [`resource.md`](resource.md) for the state, `set`,
+and `reload`.
+
+The source is a URL, which is sent as a GET, or a function. A function reads signals, so when one
+changes the request is sent again, and the one in progress is aborted:
 
 ```ts
-const user = httpResource(() => ({ method: "GET", url: `/users/${id()}` }), { default: emptyUser });
+const todos = httpResource<Todo[]>("/api/todos", { default: [] });
+const user = httpResource<User>(() => `/users/${id()}`, { default: emptyUser });
 ```
 
-When the request function returns `undefined`, nothing is sent: the value is kept and the state is
-`"idle"`. This is how a request waits for its inputs, e.g. `() => id() === undefined ? undefined : …`.
+A function can also return a request, whose verb is `GET` or `QUERY`, and no other: a resource
+only reads, and the verbs that change the server are the mutations'. A `QUERY` has a body, sent as
+JSON like any other; a `GET` has none, and the type refuses one:
+
+```ts
+const found = httpResource<Todo[]>(
+  () => ({ method: "QUERY", url: "/api/todos", body: { term: term() } }),
+  { default: [] },
+);
+```
+
+`headers` in the options are sent with every request; a request's own `headers` win over them.
+
+When the function returns `undefined`, nothing is sent: the value is kept and the state is
+`"idle"`. This is how a request waits for its inputs:
+
+```ts
+const user = httpResource<User>(() => (id() === undefined ? undefined : `/users/${id()}`), {
+  default: emptyUser,
+});
+```
 
 ## Mutations
 
