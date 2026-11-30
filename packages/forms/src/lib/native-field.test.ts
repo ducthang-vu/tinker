@@ -190,3 +190,27 @@ describe("NativeField state", () => {
       .toBe(false);
   });
 });
+
+describe("NativeField on a number input: the value is always a number", () => {
+  test("a string from the form is converted, and shown as the number", () => {
+    const { ref, engine, element } = render(`<input type="number" [field]="f.age">`);
+    engine.flush();
+    ref.instance.model.set({ name: "Ada", subscribed: false, bio: "hi", age: "41" as unknown as number });
+    engine.flush();
+    expect((element("input") as HTMLInputElement).value)
+      .toBe("41");
+    expect(ref.instance.model().age)
+      .toBe(41);
+  });
+
+  test("an empty value is not a number: the control is left empty", () => {
+    const { ref, engine, element } = render(`<input type="number" [field]="f.age">`);
+    engine.flush();
+    ref.instance.model.set({ name: "Ada", subscribed: false, bio: "hi", age: "" as unknown as number });
+    engine.flush();
+    expect((element("input") as HTMLInputElement).value)
+      .toBe("");
+    expect(Number.isNaN(ref.instance.model().age))
+      .toBe(true);
+  });
+});

@@ -43,11 +43,30 @@ const readValue = (element: NativeControl): unknown => {
   if (isCheckable(element)) {
     return element.checked;
   }
-  if (element instanceof HTMLInputElement && element.type === "number") {
+  if (isNumber(element)) {
     return element.valueAsNumber;
   }
   return element.value;
 };
+
+/**
+ * Whether the control is a number input.
+ *
+ * @param element The control.
+ * @returns Whether it is an `input` of type number.
+ */
+const isNumber = (element: NativeControl): element is HTMLInputElement =>
+  element instanceof HTMLInputElement && element.type === "number";
+
+/**
+ * The number a value stands for in a number input: an empty value is not a number (`NaN`), and any
+ * other value is converted with `Number`.
+ *
+ * @param value The value from the form.
+ * @returns The number, or `NaN` for an empty value or one that is not a number.
+ */
+const toNumber = (value: unknown): number =>
+  value === null || value === undefined || value === "" ? Number.NaN : Number(value);
 
 /**
  * The property of the control that holds the value a write sets: `checked` for a checkbox or radio
@@ -119,7 +138,13 @@ export class NativeField implements FieldHost<unknown> {
    * @param value The value to show.
    */
   setValue(value: unknown): void {
-    this.renderer.setProperty(this.element, writtenProperty(this.element), value);
+    // A number input holds a number: the value is converted, and written only when the control
+    // does not already show it (so a partial entry such as "1." is not cleared).
+    const next = isNumber(this.element) ? toNumber(value) : value;
+    if (!Object.is(readValue(this.element), next)) {
+      const written = isNumber(this.element) && Number.isNaN(next) ? "" : next;
+      this.renderer.setProperty(this.element, writtenProperty(this.element), written);
+    }
     this.current.set(readValue(this.element));
   }
 
