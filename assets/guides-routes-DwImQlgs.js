@@ -1,4 +1,4 @@
-import{a as e,l as t,n,o as r,t as i,u as a}from"./index-BhSIW85G.js";var o;function s(e,t,n,r,i,a){var o,s,l,f,p,m,h,g=Symbol.metadata||Symbol.for(`Symbol.metadata`),_=Object.defineProperty,v=Object.create,y=[v(null),v(null)],b=t.length;function x(t,n,r){return function(i,a){n&&(a=i,i=e);for(var o=0;o<t.length;o++)a=t[o].apply(i,r?[a]:[]);return r?a:i}}function S(e,t,n,r){if(typeof e!=`function`&&(r||e!==void 0))throw TypeError(t+` must `+(n||`be`)+` a function`+(r?``:` or undefined`));return e}function C(e,t,n,r,i,a,c,l,d,f,p){function m(e){if(!p(e))throw TypeError(`Attempted to access private element on non-instance`)}var h=[].concat(t[0]),g=t[3],v=!c,b=i===1,C=i===3,w=i===4,T=i===2;function E(t,n,r){return function(i,a){return n&&(a=i,i=e),r&&r(i),D[t].call(i,a)}}if(!v){var D={},O=[],k=C?`get`:w||b?`set`:`value`;if(d?(f||b?D={get:u(function(){return g(this)},r,`get`),set:function(e){t[4](this,e)}}:D[k]=g,f||u(D[k],r,T?``:k)):f||(D=Object.getOwnPropertyDescriptor(e,r)),!f&&!d){if((s=y[+l][r])&&(s^i)!==7)throw Error(`Decorating two elements with the same name (`+D[k].name+`) is not supported yet`);y[+l][r]=i<3?1:i}}for(var A=e,j=h.length-1;j>=0;j-=n?2:1){var M=S(h[j],`A decorator`,`be`,!0),N=n?h[j-1]:void 0,P={},F={kind:[`field`,`accessor`,`method`,`getter`,`setter`,`class`][i],name:r,metadata:o,addInitializer:function(e,t){if(e.v)throw TypeError(`attempted to call addInitializer after decoration was finished`);S(t,`An initializer`,`be`,!0),a.push(t)}.bind(null,P)};if(v)s=M.call(N,A,F),P.v=1,S(s,`class decorators`,`return`)&&(A=s);else if(F.static=l,F.private=d,s=F.access={has:d?p.bind():function(e){return r in e}},w||(s.get=d?T?function(e){return m(e),D.value}:E(`get`,0,m):function(e){return e[r]}),T||C||(s.set=d?E(`set`,0,m):function(e,t){e[r]=t}),A=M.call(N,b?{get:D.get,set:D.set}:D[k],F),P.v=1,b){if(typeof A==`object`&&A)(s=S(A.get,`accessor.get`))&&(D.get=s),(s=S(A.set,`accessor.set`))&&(D.set=s),(s=S(A.init,`accessor.init`))&&O.unshift(s);else if(A!==void 0)throw TypeError(`accessor decorators must return an object with get, set, or init properties or undefined`)}else S(A,(f?`field`:`method`)+` decorators`,`return`)&&(f?O.unshift(A):D[k]=A)}return i<2&&c.push(x(O,l,1),x(a,l,0)),f||v||(d?b?c.splice(-1,0,E(`get`,l),E(`set`,l)):c.push(T?D[k]:S.call.bind(D[k])):_(e,r,D)),A}function w(e){return _(e,g,{configurable:!0,enumerable:!0,value:o})}return a!==void 0&&(o=a[g]),o=v(o??null),p=[],m=function(e){e&&p.push(x(e))},h=function(t,r){for(var a=0;a<n.length;a++){var o=n[a],s=o[1],u=7&s;if((8&s)==t&&!u==r){var m=o[2],h=!!o[3],g=16&s;C(t?e:e.prototype,o,g,h?`#`+m:c(m),u,u<2?[]:t?f||=[]:l||=[],p,!!t,h,r,t&&h?function(t){return d(t)===e}:i)}}},h(8,0),h(0,0),h(8,1),h(0,1),m(l),m(f),s=p,b||w(e),{e:s,get c(){var n=[];return b&&[w(e=C(e,[t],r,e.name,5,n)),x(n,1)]}}}function c(e){var t=l(e,`string`);return typeof t==`symbol`?t:t+``}function l(e,t){if(typeof e!=`object`||!e)return e;var n;if(typeof Symbol<`u`&&(n=e[Symbol.toPrimitive])!==void 0){var r=n.call(e,t||`default`);if(typeof r!=`object`)return r;throw TypeError(`@@toPrimitive must return a primitive value.`)}return(t===`string`?String:Number)(e)}function u(e,t,n){typeof t==`symbol`&&(t=(t=t.description)?`[`+t+`]`:``);try{Object.defineProperty(e,"name",{configurable:!0,value:n?n+` `+t:t})}catch{}return e}function d(e){if(Object(e)!==e)throw TypeError(`right-hand side of 'in' should be an object, got `+(e===null?`null`:typeof e));return e}var f;(class{static{[f,o]=s(this,[r({selector:`tk-code-block`,template:[{kind:`element`,name:`pre`,children:[{kind:`element`,name:`code`,children:[{kind:`text`,interpolation:{strings:[``,``],expressions:[{kind:`call`,callee:{kind:`property`,receiver:{kind:`component`},name:`code`},args:[]}]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1}],attributes:[{name:`class`,value:`code`}],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1}]})],[]).c}code=e(``);static{o()}});var p;function m(e,t,n,r,i,a){var o,s,c,l,u,d,f,p=Symbol.metadata||Symbol.for(`Symbol.metadata`),m=Object.defineProperty,g=Object.create,y=[g(null),g(null)],b=t.length;function x(t,n,r){return function(i,a){n&&(a=i,i=e);for(var o=0;o<t.length;o++)a=t[o].apply(i,r?[a]:[]);return r?a:i}}function S(e,t,n,r){if(typeof e!=`function`&&(r||e!==void 0))throw TypeError(t+` must `+(n||`be`)+` a function`+(r?``:` or undefined`));return e}function C(e,t,n,r,i,a,c,l,u,d,f){function p(e){if(!f(e))throw TypeError(`Attempted to access private element on non-instance`)}var h=[].concat(t[0]),g=t[3],v=!c,b=i===1,C=i===3,w=i===4,T=i===2;function E(t,n,r){return function(i,a){return n&&(a=i,i=e),r&&r(i),D[t].call(i,a)}}if(!v){var D={},O=[],k=C?`get`:w||b?`set`:`value`;if(u?(d||b?D={get:_(function(){return g(this)},r,`get`),set:function(e){t[4](this,e)}}:D[k]=g,d||_(D[k],r,T?``:k)):d||(D=Object.getOwnPropertyDescriptor(e,r)),!d&&!u){if((s=y[+l][r])&&(s^i)!==7)throw Error(`Decorating two elements with the same name (`+D[k].name+`) is not supported yet`);y[+l][r]=i<3?1:i}}for(var A=e,j=h.length-1;j>=0;j-=n?2:1){var M=S(h[j],`A decorator`,`be`,!0),N=n?h[j-1]:void 0,P={},F={kind:[`field`,`accessor`,`method`,`getter`,`setter`,`class`][i],name:r,metadata:o,addInitializer:function(e,t){if(e.v)throw TypeError(`attempted to call addInitializer after decoration was finished`);S(t,`An initializer`,`be`,!0),a.push(t)}.bind(null,P)};if(v)s=M.call(N,A,F),P.v=1,S(s,`class decorators`,`return`)&&(A=s);else if(F.static=l,F.private=u,s=F.access={has:u?f.bind():function(e){return r in e}},w||(s.get=u?T?function(e){return p(e),D.value}:E(`get`,0,p):function(e){return e[r]}),T||C||(s.set=u?E(`set`,0,p):function(e,t){e[r]=t}),A=M.call(N,b?{get:D.get,set:D.set}:D[k],F),P.v=1,b){if(typeof A==`object`&&A)(s=S(A.get,`accessor.get`))&&(D.get=s),(s=S(A.set,`accessor.set`))&&(D.set=s),(s=S(A.init,`accessor.init`))&&O.unshift(s);else if(A!==void 0)throw TypeError(`accessor decorators must return an object with get, set, or init properties or undefined`)}else S(A,(d?`field`:`method`)+` decorators`,`return`)&&(d?O.unshift(A):D[k]=A)}return i<2&&c.push(x(O,l,1),x(a,l,0)),d||v||(u?b?c.splice(-1,0,E(`get`,l),E(`set`,l)):c.push(T?D[k]:S.call.bind(D[k])):m(e,r,D)),A}function w(e){return m(e,p,{configurable:!0,enumerable:!0,value:o})}return a!==void 0&&(o=a[p]),o=g(o??null),u=[],d=function(e){e&&u.push(x(e))},f=function(t,r){for(var a=0;a<n.length;a++){var o=n[a],s=o[1],d=7&s;if((8&s)==t&&!d==r){var f=o[2],p=!!o[3],m=16&s;C(t?e:e.prototype,o,m,p?`#`+f:h(f),d,d<2?[]:t?l||=[]:c||=[],u,!!t,p,r,t&&p?function(t){return v(t)===e}:i)}}},f(8,0),f(0,0),f(8,1),f(0,1),d(c),d(l),s=u,b||w(e),{e:s,get c(){var n=[];return b&&[w(e=C(e,[t],r,e.name,5,n)),x(n,1)]}}}function h(e){var t=g(e,`string`);return typeof t==`symbol`?t:t+``}function g(e,t){if(typeof e!=`object`||!e)return e;var n;if(typeof Symbol<`u`&&(n=e[Symbol.toPrimitive])!==void 0){var r=n.call(e,t||`default`);if(typeof r!=`object`)return r;throw TypeError(`@@toPrimitive must return a primitive value.`)}return(t===`string`?String:Number)(e)}function _(e,t,n){typeof t==`symbol`&&(t=(t=t.description)?`[`+t+`]`:``);try{Object.defineProperty(e,"name",{configurable:!0,value:n?n+` `+t:t})}catch{}return e}function v(e){if(Object(e)!==e)throw TypeError(`right-hand side of 'in' should be an object, got `+(e===null?`null`:typeof e));return e}var y=`tinker new shop`,b=`cd shop
+import{a as e,l as t,n,o as r,t as i,u as a}from"./index-DkGQZLOg.js";var o;function s(e,t,n,r,i,a){var o,s,l,f,p,m,h,g=Symbol.metadata||Symbol.for(`Symbol.metadata`),_=Object.defineProperty,v=Object.create,y=[v(null),v(null)],b=t.length;function x(t,n,r){return function(i,a){n&&(a=i,i=e);for(var o=0;o<t.length;o++)a=t[o].apply(i,r?[a]:[]);return r?a:i}}function S(e,t,n,r){if(typeof e!=`function`&&(r||e!==void 0))throw TypeError(t+` must `+(n||`be`)+` a function`+(r?``:` or undefined`));return e}function C(e,t,n,r,i,a,c,l,d,f,p){function m(e){if(!p(e))throw TypeError(`Attempted to access private element on non-instance`)}var h=[].concat(t[0]),g=t[3],v=!c,b=i===1,C=i===3,w=i===4,T=i===2;function E(t,n,r){return function(i,a){return n&&(a=i,i=e),r&&r(i),D[t].call(i,a)}}if(!v){var D={},O=[],k=C?`get`:w||b?`set`:`value`;if(d?(f||b?D={get:u(function(){return g(this)},r,`get`),set:function(e){t[4](this,e)}}:D[k]=g,f||u(D[k],r,T?``:k)):f||(D=Object.getOwnPropertyDescriptor(e,r)),!f&&!d){if((s=y[+l][r])&&(s^i)!==7)throw Error(`Decorating two elements with the same name (`+D[k].name+`) is not supported yet`);y[+l][r]=i<3?1:i}}for(var A=e,j=h.length-1;j>=0;j-=n?2:1){var M=S(h[j],`A decorator`,`be`,!0),N=n?h[j-1]:void 0,P={},F={kind:[`field`,`accessor`,`method`,`getter`,`setter`,`class`][i],name:r,metadata:o,addInitializer:function(e,t){if(e.v)throw TypeError(`attempted to call addInitializer after decoration was finished`);S(t,`An initializer`,`be`,!0),a.push(t)}.bind(null,P)};if(v)s=M.call(N,A,F),P.v=1,S(s,`class decorators`,`return`)&&(A=s);else if(F.static=l,F.private=d,s=F.access={has:d?p.bind():function(e){return r in e}},w||(s.get=d?T?function(e){return m(e),D.value}:E(`get`,0,m):function(e){return e[r]}),T||C||(s.set=d?E(`set`,0,m):function(e,t){e[r]=t}),A=M.call(N,b?{get:D.get,set:D.set}:D[k],F),P.v=1,b){if(typeof A==`object`&&A)(s=S(A.get,`accessor.get`))&&(D.get=s),(s=S(A.set,`accessor.set`))&&(D.set=s),(s=S(A.init,`accessor.init`))&&O.unshift(s);else if(A!==void 0)throw TypeError(`accessor decorators must return an object with get, set, or init properties or undefined`)}else S(A,(f?`field`:`method`)+` decorators`,`return`)&&(f?O.unshift(A):D[k]=A)}return i<2&&c.push(x(O,l,1),x(a,l,0)),f||v||(d?b?c.splice(-1,0,E(`get`,l),E(`set`,l)):c.push(T?D[k]:S.call.bind(D[k])):_(e,r,D)),A}function w(e){return _(e,g,{configurable:!0,enumerable:!0,value:o})}return a!==void 0&&(o=a[g]),o=v(o??null),p=[],m=function(e){e&&p.push(x(e))},h=function(t,r){for(var a=0;a<n.length;a++){var o=n[a],s=o[1],u=7&s;if((8&s)==t&&!u==r){var m=o[2],h=!!o[3],g=16&s;C(t?e:e.prototype,o,g,h?`#`+m:c(m),u,u<2?[]:t?f||=[]:l||=[],p,!!t,h,r,t&&h?function(t){return d(t)===e}:i)}}},h(8,0),h(0,0),h(8,1),h(0,1),m(l),m(f),s=p,b||w(e),{e:s,get c(){var n=[];return b&&[w(e=C(e,[t],r,e.name,5,n)),x(n,1)]}}}function c(e){var t=l(e,`string`);return typeof t==`symbol`?t:t+``}function l(e,t){if(typeof e!=`object`||!e)return e;var n;if(typeof Symbol<`u`&&(n=e[Symbol.toPrimitive])!==void 0){var r=n.call(e,t||`default`);if(typeof r!=`object`)return r;throw TypeError(`@@toPrimitive must return a primitive value.`)}return(t===`string`?String:Number)(e)}function u(e,t,n){typeof t==`symbol`&&(t=(t=t.description)?`[`+t+`]`:``);try{Object.defineProperty(e,"name",{configurable:!0,value:n?n+` `+t:t})}catch{}return e}function d(e){if(Object(e)!==e)throw TypeError(`right-hand side of 'in' should be an object, got `+(e===null?`null`:typeof e));return e}var f;(class{static{[f,o]=s(this,[r({selector:`tk-code-block`,template:[{kind:`element`,name:`pre`,children:[{kind:`element`,name:`code`,children:[{kind:`text`,interpolation:{strings:[``,``],expressions:[{kind:`call`,callee:{kind:`property`,receiver:{kind:`component`},name:`code`},args:[]}]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1}],attributes:[{name:`class`,value:`code`}],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1}]})],[]).c}code=e(``);static{o()}});var p;function m(e,t,n,r,i,a){var o,s,c,l,u,d,f,p=Symbol.metadata||Symbol.for(`Symbol.metadata`),m=Object.defineProperty,g=Object.create,y=[g(null),g(null)],b=t.length;function x(t,n,r){return function(i,a){n&&(a=i,i=e);for(var o=0;o<t.length;o++)a=t[o].apply(i,r?[a]:[]);return r?a:i}}function S(e,t,n,r){if(typeof e!=`function`&&(r||e!==void 0))throw TypeError(t+` must `+(n||`be`)+` a function`+(r?``:` or undefined`));return e}function C(e,t,n,r,i,a,c,l,u,d,f){function p(e){if(!f(e))throw TypeError(`Attempted to access private element on non-instance`)}var h=[].concat(t[0]),g=t[3],v=!c,b=i===1,C=i===3,w=i===4,T=i===2;function E(t,n,r){return function(i,a){return n&&(a=i,i=e),r&&r(i),D[t].call(i,a)}}if(!v){var D={},O=[],k=C?`get`:w||b?`set`:`value`;if(u?(d||b?D={get:_(function(){return g(this)},r,`get`),set:function(e){t[4](this,e)}}:D[k]=g,d||_(D[k],r,T?``:k)):d||(D=Object.getOwnPropertyDescriptor(e,r)),!d&&!u){if((s=y[+l][r])&&(s^i)!==7)throw Error(`Decorating two elements with the same name (`+D[k].name+`) is not supported yet`);y[+l][r]=i<3?1:i}}for(var A=e,j=h.length-1;j>=0;j-=n?2:1){var M=S(h[j],`A decorator`,`be`,!0),N=n?h[j-1]:void 0,P={},F={kind:[`field`,`accessor`,`method`,`getter`,`setter`,`class`][i],name:r,metadata:o,addInitializer:function(e,t){if(e.v)throw TypeError(`attempted to call addInitializer after decoration was finished`);S(t,`An initializer`,`be`,!0),a.push(t)}.bind(null,P)};if(v)s=M.call(N,A,F),P.v=1,S(s,`class decorators`,`return`)&&(A=s);else if(F.static=l,F.private=u,s=F.access={has:u?f.bind():function(e){return r in e}},w||(s.get=u?T?function(e){return p(e),D.value}:E(`get`,0,p):function(e){return e[r]}),T||C||(s.set=u?E(`set`,0,p):function(e,t){e[r]=t}),A=M.call(N,b?{get:D.get,set:D.set}:D[k],F),P.v=1,b){if(typeof A==`object`&&A)(s=S(A.get,`accessor.get`))&&(D.get=s),(s=S(A.set,`accessor.set`))&&(D.set=s),(s=S(A.init,`accessor.init`))&&O.unshift(s);else if(A!==void 0)throw TypeError(`accessor decorators must return an object with get, set, or init properties or undefined`)}else S(A,(d?`field`:`method`)+` decorators`,`return`)&&(d?O.unshift(A):D[k]=A)}return i<2&&c.push(x(O,l,1),x(a,l,0)),d||v||(u?b?c.splice(-1,0,E(`get`,l),E(`set`,l)):c.push(T?D[k]:S.call.bind(D[k])):m(e,r,D)),A}function w(e){return m(e,p,{configurable:!0,enumerable:!0,value:o})}return a!==void 0&&(o=a[p]),o=g(o??null),u=[],d=function(e){e&&u.push(x(e))},f=function(t,r){for(var a=0;a<n.length;a++){var o=n[a],s=o[1],d=7&s;if((8&s)==t&&!d==r){var f=o[2],p=!!o[3],m=16&s;C(t?e:e.prototype,o,m,p?`#`+f:h(f),d,d<2?[]:t?l||=[]:c||=[],u,!!t,p,r,t&&p?function(t){return v(t)===e}:i)}}},f(8,0),f(0,0),f(8,1),f(0,1),d(c),d(l),s=u,b||w(e),{e:s,get c(){var n=[];return b&&[w(e=C(e,[t],r,e.name,5,n)),x(n,1)]}}}function h(e){var t=g(e,`string`);return typeof t==`symbol`?t:t+``}function g(e,t){if(typeof e!=`object`||!e)return e;var n;if(typeof Symbol<`u`&&(n=e[Symbol.toPrimitive])!==void 0){var r=n.call(e,t||`default`);if(typeof r!=`object`)return r;throw TypeError(`@@toPrimitive must return a primitive value.`)}return(t===`string`?String:Number)(e)}function _(e,t,n){typeof t==`symbol`&&(t=(t=t.description)?`[`+t+`]`:``);try{Object.defineProperty(e,"name",{configurable:!0,value:n?n+` `+t:t})}catch{}return e}function v(e){if(Object(e)!==e)throw TypeError(`right-hand side of 'in' should be an object, got `+(e===null?`null`:typeof e));return e}var y=`tinker new shop`,b=`cd shop
 npm install
 npm run dev`,x=`shop/
   index.html        the page, with the root element <app-root>
@@ -189,12 +189,12 @@ import { HomeComponent } from "./home/home.ts";
 export const ROUTES: readonly Route[] = [
   { path: "", component: HomeComponent },
   { path: "about", component: AboutComponent },
-];`,I=`import { bootstrap } from "@tinker/core";
+];`,ne=`import { bootstrap } from "@tinker/core";
 import { provideRouter } from "@tinker/router";
 import { App } from "./app.ts";
 import { ROUTES } from "./routes.ts";
 
-bootstrap(App, { providers: provideRouter(ROUTES) });`,ne=`import { Component } from "@tinker/core";
+bootstrap(App, { providers: provideRouter(ROUTES) });`,re=`import { Component } from "@tinker/core";
 import { RouterLink, RouterOutlet } from "@tinker/router";
 
 @Component({
@@ -208,11 +208,11 @@ import { RouterLink, RouterOutlet } from "@tinker/router";
   \`,
   imports: [RouterLink, RouterOutlet],
 })
-export class App {}`,re=`// src/routes.ts: a route with a param is nested under its path
+export class App {}`,ie=`// src/routes.ts: a route with a param is nested under its path
 {
   path: "todos",
   loadChildren: () => Promise.resolve([{ path: ":id", component: TodoComponent }]),
-},`,ie=`import { Component } from "@tinker/core";
+},`,ae=`import { Component } from "@tinker/core";
 import { routeParam } from "@tinker/router";
 
 @Component({
@@ -221,7 +221,7 @@ import { routeParam } from "@tinker/router";
 })
 export class TodoComponent {
   readonly id = routeParam("id");
-}`,ae=`import { Component, inject } from "@tinker/core";
+}`,oe=`import { Component, inject } from "@tinker/core";
 import { AppPathBuilder, Router } from "@tinker/router";
 
 @Component({
@@ -236,19 +236,19 @@ export class HomeComponent {
   openTodo(): void {
     void this.router.navigate(this.builder.to("todos", "3").build());
   }
-}`,oe=`<nav>
+}`,se=`<nav>
   <a routerlink="/" routerLinkActive="active" [routerLinkActiveExact]="true">Home</a>
   <a routerlink="/about" routerLinkActive="active">About</a>
   <a routerlink="/todos/7">Todo 7</a>
-</nav>`,se=`// src/routes.ts: a group route loads its routes the first time it is reached
+</nav>`,ce=`// src/routes.ts: a group route loads its routes the first time it is reached
 {
   path: "shop",
   loadChildren: () => import("./shop/shop-routes.ts").then((module) => module.SHOP_ROUTES),
-},`,ce=`import type { Route } from "@tinker/router";
+},`,le=`import type { Route } from "@tinker/router";
 import { ShopHomeComponent } from "./shop-home.ts";
 
-export const SHOP_ROUTES: readonly Route[] = [{ path: "", component: ShopHomeComponent }];`,le=`// src/routes.ts: the catch-all route goes last, so it matches only what no other route takes
-{ path: "**", component: MissingComponent },`,L;(class{static{[L,k]=A(this,[r({selector:`tk-routes-and-navigation`,template:[{kind:`text`,interpolation:{strings:[`
+export const SHOP_ROUTES: readonly Route[] = [{ path: "", component: ShopHomeComponent }];`,ue=`// src/routes.ts: the catch-all route goes last, so it matches only what no other route takes
+{ path: "**", component: MissingComponent },`,I;(class{static{[I,k]=A(this,[r({selector:`tk-routes-and-navigation`,template:[{kind:`text`,interpolation:{strings:[`
     `],expressions:[]}},{kind:`element`,name:`article`,children:[{kind:`text`,interpolation:{strings:[`
       `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`Guides · Chapter 4`],expressions:[]}}],attributes:[{name:`class`,value:`eyebrow`}],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
       `],expressions:[]}},{kind:`element`,name:`h1`,children:[{kind:`text`,interpolation:{strings:[`Routes and navigation`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
@@ -343,13 +343,438 @@ export const SHOP_ROUTES: readonly Route[] = [{ path: "", component: ShopHomeCom
         redirects section of `],expressions:[]}},{kind:`element`,name:`code`,children:[{kind:`text`,interpolation:{strings:[`packages/router/README.md`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`.
       `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
     `],expressions:[]}}],attributes:[{name:`class`,value:`chapter`}],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
-  `],expressions:[]}}],imports:[f]})],[]).c}addRouter=F;generatePages=ee;routes=te;main=I;app=ne;paramRoute=re;todo=ie;navigate=ae;links=oe;lazyRoute=se;shopRoutes=ce;notFound=le;static{k()}});var R;function ue(e,t,n,r,i,a){var o,s,c,l,u,d,f,p=Symbol.metadata||Symbol.for(`Symbol.metadata`),m=Object.defineProperty,h=Object.create,g=[h(null),h(null)],_=t.length;function v(t,n,r){return function(i,a){n&&(a=i,i=e);for(var o=0;o<t.length;o++)a=t[o].apply(i,r?[a]:[]);return r?a:i}}function y(e,t,n,r){if(typeof e!=`function`&&(r||e!==void 0))throw TypeError(t+` must `+(n||`be`)+` a function`+(r?``:` or undefined`));return e}function b(e,t,n,r,i,a,c,l,u,d,f){function p(e){if(!f(e))throw TypeError(`Attempted to access private element on non-instance`)}var h=[].concat(t[0]),_=t[3],b=!c,x=i===1,S=i===3,C=i===4,w=i===2;function T(t,n,r){return function(i,a){return n&&(a=i,i=e),r&&r(i),E[t].call(i,a)}}if(!b){var E={},D=[],O=S?`get`:C||x?`set`:`value`;if(u?(d||x?E={get:B(function(){return _(this)},r,`get`),set:function(e){t[4](this,e)}}:E[O]=_,d||B(E[O],r,w?``:O)):d||(E=Object.getOwnPropertyDescriptor(e,r)),!d&&!u){if((s=g[+l][r])&&(s^i)!==7)throw Error(`Decorating two elements with the same name (`+E[O].name+`) is not supported yet`);g[+l][r]=i<3?1:i}}for(var k=e,A=h.length-1;A>=0;A-=n?2:1){var j=y(h[A],`A decorator`,`be`,!0),M=n?h[A-1]:void 0,N={},P={kind:[`field`,`accessor`,`method`,`getter`,`setter`,`class`][i],name:r,metadata:o,addInitializer:function(e,t){if(e.v)throw TypeError(`attempted to call addInitializer after decoration was finished`);y(t,`An initializer`,`be`,!0),a.push(t)}.bind(null,N)};if(b)s=j.call(M,k,P),N.v=1,y(s,`class decorators`,`return`)&&(k=s);else if(P.static=l,P.private=u,s=P.access={has:u?f.bind():function(e){return r in e}},C||(s.get=u?w?function(e){return p(e),E.value}:T(`get`,0,p):function(e){return e[r]}),w||S||(s.set=u?T(`set`,0,p):function(e,t){e[r]=t}),k=j.call(M,x?{get:E.get,set:E.set}:E[O],P),N.v=1,x){if(typeof k==`object`&&k)(s=y(k.get,`accessor.get`))&&(E.get=s),(s=y(k.set,`accessor.set`))&&(E.set=s),(s=y(k.init,`accessor.init`))&&D.unshift(s);else if(k!==void 0)throw TypeError(`accessor decorators must return an object with get, set, or init properties or undefined`)}else y(k,(d?`field`:`method`)+` decorators`,`return`)&&(d?D.unshift(k):E[O]=k)}return i<2&&c.push(v(D,l,1),v(a,l,0)),d||b||(u?x?c.splice(-1,0,T(`get`,l),T(`set`,l)):c.push(w?E[O]:y.call.bind(E[O])):m(e,r,E)),k}function x(e){return m(e,p,{configurable:!0,enumerable:!0,value:o})}return a!==void 0&&(o=a[p]),o=h(o??null),u=[],d=function(e){e&&u.push(v(e))},f=function(t,r){for(var a=0;a<n.length;a++){var o=n[a],s=o[1],d=7&s;if((8&s)==t&&!d==r){var f=o[2],p=!!o[3],m=16&s;b(t?e:e.prototype,o,m,p?`#`+f:de(f),d,d<2?[]:t?l||=[]:c||=[],u,!!t,p,r,t&&p?function(t){return V(t)===e}:i)}}},f(8,0),f(0,0),f(8,1),f(0,1),d(c),d(l),s=u,_||x(e),{e:s,get c(){var n=[];return _&&[x(e=b(e,[t],r,e.name,5,n)),v(n,1)]}}}function de(e){var t=z(e,`string`);return typeof t==`symbol`?t:t+``}function z(e,t){if(typeof e!=`object`||!e)return e;var n;if(typeof Symbol<`u`&&(n=e[Symbol.toPrimitive])!==void 0){var r=n.call(e,t||`default`);if(typeof r!=`object`)return r;throw TypeError(`@@toPrimitive must return a primitive value.`)}return(t===`string`?String:Number)(e)}function B(e,t,n){typeof t==`symbol`&&(t=(t=t.description)?`[`+t+`]`:``);try{Object.defineProperty(e,"name",{configurable:!0,value:n?n+` `+t:t})}catch{}return e}function V(e){if(Object(e)!==e)throw TypeError(`right-hand side of 'in' should be an object, got `+(e===null?`null`:typeof e));return e}var H=`@if (count() > 0) {
+  `],expressions:[]}}],imports:[f]})],[]).c}addRouter=F;generatePages=ee;routes=te;main=ne;app=re;paramRoute=ie;todo=ae;navigate=oe;links=se;lazyRoute=ce;shopRoutes=le;notFound=ue;static{k()}});var L;function de(e,t,n,r,i,a){var o,s,c,l,u,d,f,p=Symbol.metadata||Symbol.for(`Symbol.metadata`),m=Object.defineProperty,h=Object.create,g=[h(null),h(null)],_=t.length;function v(t,n,r){return function(i,a){n&&(a=i,i=e);for(var o=0;o<t.length;o++)a=t[o].apply(i,r?[a]:[]);return r?a:i}}function y(e,t,n,r){if(typeof e!=`function`&&(r||e!==void 0))throw TypeError(t+` must `+(n||`be`)+` a function`+(r?``:` or undefined`));return e}function b(e,t,n,r,i,a,c,l,u,d,f){function p(e){if(!f(e))throw TypeError(`Attempted to access private element on non-instance`)}var h=[].concat(t[0]),_=t[3],b=!c,x=i===1,S=i===3,C=i===4,w=i===2;function T(t,n,r){return function(i,a){return n&&(a=i,i=e),r&&r(i),E[t].call(i,a)}}if(!b){var E={},D=[],O=S?`get`:C||x?`set`:`value`;if(u?(d||x?E={get:R(function(){return _(this)},r,`get`),set:function(e){t[4](this,e)}}:E[O]=_,d||R(E[O],r,w?``:O)):d||(E=Object.getOwnPropertyDescriptor(e,r)),!d&&!u){if((s=g[+l][r])&&(s^i)!==7)throw Error(`Decorating two elements with the same name (`+E[O].name+`) is not supported yet`);g[+l][r]=i<3?1:i}}for(var k=e,A=h.length-1;A>=0;A-=n?2:1){var j=y(h[A],`A decorator`,`be`,!0),M=n?h[A-1]:void 0,N={},P={kind:[`field`,`accessor`,`method`,`getter`,`setter`,`class`][i],name:r,metadata:o,addInitializer:function(e,t){if(e.v)throw TypeError(`attempted to call addInitializer after decoration was finished`);y(t,`An initializer`,`be`,!0),a.push(t)}.bind(null,N)};if(b)s=j.call(M,k,P),N.v=1,y(s,`class decorators`,`return`)&&(k=s);else if(P.static=l,P.private=u,s=P.access={has:u?f.bind():function(e){return r in e}},C||(s.get=u?w?function(e){return p(e),E.value}:T(`get`,0,p):function(e){return e[r]}),w||S||(s.set=u?T(`set`,0,p):function(e,t){e[r]=t}),k=j.call(M,x?{get:E.get,set:E.set}:E[O],P),N.v=1,x){if(typeof k==`object`&&k)(s=y(k.get,`accessor.get`))&&(E.get=s),(s=y(k.set,`accessor.set`))&&(E.set=s),(s=y(k.init,`accessor.init`))&&D.unshift(s);else if(k!==void 0)throw TypeError(`accessor decorators must return an object with get, set, or init properties or undefined`)}else y(k,(d?`field`:`method`)+` decorators`,`return`)&&(d?D.unshift(k):E[O]=k)}return i<2&&c.push(v(D,l,1),v(a,l,0)),d||b||(u?x?c.splice(-1,0,T(`get`,l),T(`set`,l)):c.push(w?E[O]:y.call.bind(E[O])):m(e,r,E)),k}function x(e){return m(e,p,{configurable:!0,enumerable:!0,value:o})}return a!==void 0&&(o=a[p]),o=h(o??null),u=[],d=function(e){e&&u.push(v(e))},f=function(t,r){for(var a=0;a<n.length;a++){var o=n[a],s=o[1],d=7&s;if((8&s)==t&&!d==r){var f=o[2],p=!!o[3],m=16&s;b(t?e:e.prototype,o,m,p?`#`+f:fe(f),d,d<2?[]:t?l||=[]:c||=[],u,!!t,p,r,t&&p?function(t){return me(t)===e}:i)}}},f(8,0),f(0,0),f(8,1),f(0,1),d(c),d(l),s=u,_||x(e),{e:s,get c(){var n=[];return _&&[x(e=b(e,[t],r,e.name,5,n)),v(n,1)]}}}function fe(e){var t=pe(e,`string`);return typeof t==`symbol`?t:t+``}function pe(e,t){if(typeof e!=`object`||!e)return e;var n;if(typeof Symbol<`u`&&(n=e[Symbol.toPrimitive])!==void 0){var r=n.call(e,t||`default`);if(typeof r!=`object`)return r;throw TypeError(`@@toPrimitive must return a primitive value.`)}return(t===`string`?String:Number)(e)}function R(e,t,n){typeof t==`symbol`&&(t=(t=t.description)?`[`+t+`]`:``);try{Object.defineProperty(e,"name",{configurable:!0,value:n?n+` `+t:t})}catch{}return e}function me(e){if(Object(e)!==e)throw TypeError(`right-hand side of 'in' should be an object, got `+(e===null?`null`:typeof e));return e}var he=`// package.json, in the app's dependencies, next to @tinker/core:
+"@tinker/http": "*"
+
+// then, in the app's folder:
+npm install`,ge=`// src/main.ts
+import { bootstrap } from "@tinker/core";
+import { HTTP_PROVIDERS } from "@tinker/http";
+import { App } from "./app.ts";
+
+bootstrap(App, { providers: HTTP_PROVIDERS });`,_e=`import { Component } from "@tinker/core";
+import { httpResource } from "@tinker/http";
+
+interface Todo {
+  readonly id: number;
+  readonly title: string;
+}
+
+@Component({
+  selector: "app-todos",
+  template: \`
+    @match todos.state() {
+      @case "loading" { <p>Loading the todos</p> }
+      @case "failed" { <p>The todos could not be loaded</p> }
+      @default {
+        <ul>
+          @map todos.value(); let todo; track todo.id { <li>{{ todo.title }}</li> }
+        </ul>
+      }
+    }
+    <button (click)="todos.reload()">Reload</button>
+  \`,
+})
+export class TodosComponent {
+  readonly todos = httpResource<readonly Todo[]>(
+    () => ({ method: "GET", url: "/todos.json" }),
+    { default: [] },
+  );
+}`,ve=`// public/todos.json: the file the app loads, served as it is
+[
+  { "id": 1, "title": "Write the chapter" },
+  { "id": 2, "title": "Review it" }
+]`,ye=`import { Component, signal } from "@tinker/core";
+import { httpResource } from "@tinker/http";
+
+@Component({
+  selector: "app-todo",
+  template: \`
+    <p>{{ todo.value().title }} ({{ todo.state() }})</p>
+    <button (click)="id.set(2)">Second</button>
+  \`,
+})
+export class TodoComponent {
+  readonly id = signal<number | undefined>(1);
+
+  readonly todo = httpResource<{ readonly id: number; readonly title: string }>(
+    () => {
+      const current = this.id();
+      return current === undefined
+        ? undefined
+        : { method: "GET", url: \`/todo/\${current}.json\` };
+    },
+    { default: { id: 0, title: "none yet" } },
+  );
+}`,be=`import { Component } from "@tinker/core";
+import { httpPost, httpResource } from "@tinker/http";
+
+readonly todos = httpResource<readonly Todo[]>(/* the todos resource from above */);
+
+readonly add = httpPost<{ title: string }, Todo, readonly Todo[]>("/todos.json", {
+  resource: this.todos,
+  onSuccess: (current, made) => [...current, made],
+});
+
+// in the template: <button (click)="add.mutate({ title: 'New todo' })">Add</button>`,xe=`import { bootstrap, provide } from "@tinker/core";
+import { HTTP_INTERCEPTORS, HTTP_PROVIDERS, type HttpInterceptor } from "@tinker/http";
+import { App } from "./app.ts";
+
+const auth: HttpInterceptor = (request, next) =>
+  next({ ...request, headers: { ...request.headers, authorization: "Bearer demo-token" } });
+
+bootstrap(App, {
+  providers: [...HTTP_PROVIDERS, provide(HTTP_INTERCEPTORS, { useValue: auth })],
+});`,Se=`import { inject, Injectable } from "@tinker/core";
+import { run } from "@tinker/functional";
+import { HTTP_BACKEND, HttpError } from "@tinker/http";
+
+@Injectable({ providedIn: "root" })
+export class TodoLoader {
+  private readonly backend = inject(HTTP_BACKEND);
+
+  load(onOk: (body: unknown) => void, onError: (message: string) => void): void {
+    run(this.backend.handle({ method: "GET", url: "/todos.json" }), {
+      ok: (response) => onOk(response.body),
+      error: (failure) => onError(
+        failure instanceof HttpError ? String(failure.response.status) : failure.message,
+      ),
+    });
+  }
+}`,Ce=`// Demo only: a fake server that answers /todo/3.json with a 404, since a static server cannot.
+const demoTransport = (url: string, init: RequestInit): Promise<Response> =>
+  url.endsWith("/todo/3.json")
+    ? Promise.resolve(new Response("not here", { status: 404 }))
+    : globalThis.fetch(url, init);
+
+bootstrap(App, {
+  providers: [
+    provide(HTTP_BACKEND, { useClass: FetchHttpBackend }),
+    provide(HTTP_TRANSPORT, { useValue: demoTransport }),
+  ],
+});`,z;(class{static{[z,L]=de(this,[r({selector:`tk-http-requests`,template:[{kind:`text`,interpolation:{strings:[`
+    `],expressions:[]}},{kind:`element`,name:`article`,children:[{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`Guides · Chapter 7`],expressions:[]}}],attributes:[{name:`class`,value:`eyebrow`}],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`h1`,children:[{kind:`text`,interpolation:{strings:[`Sending HTTP requests`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        A request is sent to a server and its answer is shown on the page. The package for it
+        gives a resource: a value that loads from a request, with its state and its error. The
+        first section is the simplest use, a list loaded when the app starts.
+      `],expressions:[]}}],attributes:[{name:`class`,value:`lede`}],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+
+      `],expressions:[]}},{kind:`element`,name:`h2`,children:[{kind:`text`,interpolation:{strings:[`The simplest use`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        The HTTP package is a package of its own. A generated app does not list it, so add it to
+        the app's dependencies, and install again. In this repository, do this in the app inside
+        `],expressions:[]}},{kind:`element`,name:`code`,children:[{kind:`text`,interpolation:{strings:[`examples/`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`, as chapter 1 describes:
+      `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`tk-code-block`,children:[],attributes:[],classBindings:[],classObjects:[],inputBindings:[{name:`code`,owner:void 0,expression:{kind:`property`,receiver:{kind:`component`},name:`addHttp`}}],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:a.of(f),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        Give the package's default providers to the app when it starts. They send each request
+        with the browser's fetch:
+      `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`tk-code-block`,children:[],attributes:[],classBindings:[],classObjects:[],inputBindings:[{name:`code`,owner:void 0,expression:{kind:`property`,receiver:{kind:`component`},name:`main`}}],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:a.of(f),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        A component makes a resource with `],expressions:[]}},{kind:`element`,name:`code`,children:[{kind:`text`,interpolation:{strings:[`httpResource`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`. Its first argument returns the
+        request, and its options give the value to show before the first answer. The template
+        shows the state of the resource, and the list of its value:
+      `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`tk-code-block`,children:[],attributes:[],classBindings:[],classObjects:[],inputBindings:[{name:`code`,owner:void 0,expression:{kind:`property`,receiver:{kind:`component`},name:`todos`}}],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:a.of(f),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        The file `],expressions:[]}},{kind:`element`,name:`code`,children:[{kind:`text`,interpolation:{strings:[`public/todos.json`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[` is served as it is, so the list shows its two todos.
+        The state of the resource goes from loading to fetched, and reload sends the request again.
+      `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`tk-code-block`,children:[],attributes:[],classBindings:[],classObjects:[],inputBindings:[{name:`code`,owner:void 0,expression:{kind:`property`,receiver:{kind:`component`},name:`staticFile`}}],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:a.of(f),container:!1},{kind:`text`,interpolation:{strings:[`
+
+      `],expressions:[]}},{kind:`element`,name:`h2`,children:[{kind:`text`,interpolation:{strings:[`A request that depends on a signal`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        The request function reads signals. When one of them changes, the request is sent again.
+        Returning `],expressions:[]}},{kind:`element`,name:`code`,children:[{kind:`text`,interpolation:{strings:[`undefined`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[` sends nothing, and keeps the value the resource had. Here
+        the id is a signal, and the second button changes it, so the page loads the second todo:
+      `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`tk-code-block`,children:[],attributes:[],classBindings:[],classObjects:[],inputBindings:[{name:`code`,owner:void 0,expression:{kind:`property`,receiver:{kind:`component`},name:`param`}}],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:a.of(f),container:!1},{kind:`text`,interpolation:{strings:[`
+
+      `],expressions:[]}},{kind:`element`,name:`h2`,children:[{kind:`text`,interpolation:{strings:[`Failures`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        A status that is not 2xx is a failure. It is an HttpError, which holds the whole response,
+        with its status, headers and body. A network failure is an ordinary error. A failed resource
+        has the state failed, and its value keeps the last answer that succeeded. The demo below
+        answers one of the requests with a 404, the way a server would, so the page shows the failed
+        state while the last todo stays on the screen.
+      `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`tk-code-block`,children:[],attributes:[],classBindings:[],classObjects:[],inputBindings:[{name:`code`,owner:void 0,expression:{kind:`property`,receiver:{kind:`component`},name:`demoTransport`}}],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:a.of(f),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        The same override is how a test runs without a server: the package's documentation shows a
+        fake transport in its testing section.
+      `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+
+      `],expressions:[]}},{kind:`element`,name:`h2`,children:[{kind:`text`,interpolation:{strings:[`Changing data with a mutation`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        A write is a mutation, made with one function per verb: httpPost, httpPut, httpPatch and
+        httpDelete. Its first argument is the URL, and its options name the resource the write
+        changes. The result of the request is the answer of the server, and onSuccess says how the
+        resource changes from it:
+      `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`tk-code-block`,children:[],attributes:[],classBindings:[],classObjects:[],inputBindings:[{name:`code`,owner:void 0,expression:{kind:`property`,receiver:{kind:`component`},name:`mutation`}}],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:a.of(f),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        The mutation's outcome says what the last call did, and its pending count says how many
+        calls are in flight. A mutation that succeeds leaves the resource in the state written. A
+        server would answer the POST with the todo it created, so onSuccess adds that todo to the
+        list. The demo's static server answers with the whole list instead, so its new row is blank.
+      `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+
+      `],expressions:[]}},{kind:`element`,name:`h2`,children:[{kind:`text`,interpolation:{strings:[`Interceptors`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        An interceptor sees each request before it is sent, and each answer after it. It can change
+        the request, as this one adds a header to every request, and then calls the next step. The
+        interceptors are given with the interceptor token, which takes several values:
+      `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`tk-code-block`,children:[],attributes:[],classBindings:[],classObjects:[],inputBindings:[{name:`code`,owner:void 0,expression:{kind:`property`,receiver:{kind:`component`},name:`interceptor`}}],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:a.of(f),container:!1},{kind:`text`,interpolation:{strings:[`
+
+      `],expressions:[]}},{kind:`element`,name:`h2`,children:[{kind:`text`,interpolation:{strings:[`Calling the backend directly`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        A service that is not a resource can send a request itself. It injects the backend, and runs
+        the request it gives back, with handlers for the answer and the failure:
+      `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`tk-code-block`,children:[],attributes:[],classBindings:[],classObjects:[],inputBindings:[{name:`code`,owner:void 0,expression:{kind:`property`,receiver:{kind:`component`},name:`direct`}}],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:a.of(f),container:!1},{kind:`text`,interpolation:{strings:[`
+
+      `],expressions:[]}},{kind:`element`,name:`h2`,children:[{kind:`text`,interpolation:{strings:[`Testing requests`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        The package has test helpers in its testing entry point. They replace the transport with
+        one that keeps each request until the test answers it, so no request leaves the test. The
+        package's documentation has the details, in its testing section, in `],expressions:[]}},{kind:`element`,name:`code`,children:[{kind:`text`,interpolation:{strings:[`docs/http.md`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`.
+      `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+    `],expressions:[]}}],attributes:[{name:`class`,value:`chapter`}],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+  `],expressions:[]}}],imports:[f]})],[]).c}addHttp=he;main=ge;todos=_e;staticFile=ve;param=ye;demoTransport=Ce;mutation=be;interceptor=xe;direct=Se;static{L()}});var B;function we(e,t,n,r,i,a){var o,s,c,l,u,d,f,p=Symbol.metadata||Symbol.for(`Symbol.metadata`),m=Object.defineProperty,h=Object.create,g=[h(null),h(null)],_=t.length;function v(t,n,r){return function(i,a){n&&(a=i,i=e);for(var o=0;o<t.length;o++)a=t[o].apply(i,r?[a]:[]);return r?a:i}}function y(e,t,n,r){if(typeof e!=`function`&&(r||e!==void 0))throw TypeError(t+` must `+(n||`be`)+` a function`+(r?``:` or undefined`));return e}function b(e,t,n,r,i,a,c,l,u,d,f){function p(e){if(!f(e))throw TypeError(`Attempted to access private element on non-instance`)}var h=[].concat(t[0]),_=t[3],b=!c,x=i===1,S=i===3,C=i===4,w=i===2;function T(t,n,r){return function(i,a){return n&&(a=i,i=e),r&&r(i),E[t].call(i,a)}}if(!b){var E={},D=[],O=S?`get`:C||x?`set`:`value`;if(u?(d||x?E={get:V(function(){return _(this)},r,`get`),set:function(e){t[4](this,e)}}:E[O]=_,d||V(E[O],r,w?``:O)):d||(E=Object.getOwnPropertyDescriptor(e,r)),!d&&!u){if((s=g[+l][r])&&(s^i)!==7)throw Error(`Decorating two elements with the same name (`+E[O].name+`) is not supported yet`);g[+l][r]=i<3?1:i}}for(var k=e,A=h.length-1;A>=0;A-=n?2:1){var j=y(h[A],`A decorator`,`be`,!0),M=n?h[A-1]:void 0,N={},P={kind:[`field`,`accessor`,`method`,`getter`,`setter`,`class`][i],name:r,metadata:o,addInitializer:function(e,t){if(e.v)throw TypeError(`attempted to call addInitializer after decoration was finished`);y(t,`An initializer`,`be`,!0),a.push(t)}.bind(null,N)};if(b)s=j.call(M,k,P),N.v=1,y(s,`class decorators`,`return`)&&(k=s);else if(P.static=l,P.private=u,s=P.access={has:u?f.bind():function(e){return r in e}},C||(s.get=u?w?function(e){return p(e),E.value}:T(`get`,0,p):function(e){return e[r]}),w||S||(s.set=u?T(`set`,0,p):function(e,t){e[r]=t}),k=j.call(M,x?{get:E.get,set:E.set}:E[O],P),N.v=1,x){if(typeof k==`object`&&k)(s=y(k.get,`accessor.get`))&&(E.get=s),(s=y(k.set,`accessor.set`))&&(E.set=s),(s=y(k.init,`accessor.init`))&&D.unshift(s);else if(k!==void 0)throw TypeError(`accessor decorators must return an object with get, set, or init properties or undefined`)}else y(k,(d?`field`:`method`)+` decorators`,`return`)&&(d?D.unshift(k):E[O]=k)}return i<2&&c.push(v(D,l,1),v(a,l,0)),d||b||(u?x?c.splice(-1,0,T(`get`,l),T(`set`,l)):c.push(w?E[O]:y.call.bind(E[O])):m(e,r,E)),k}function x(e){return m(e,p,{configurable:!0,enumerable:!0,value:o})}return a!==void 0&&(o=a[p]),o=h(o??null),u=[],d=function(e){e&&u.push(v(e))},f=function(t,r){for(var a=0;a<n.length;a++){var o=n[a],s=o[1],d=7&s;if((8&s)==t&&!d==r){var f=o[2],p=!!o[3],m=16&s;b(t?e:e.prototype,o,m,p?`#`+f:Te(f),d,d<2?[]:t?l||=[]:c||=[],u,!!t,p,r,t&&p?function(t){return De(t)===e}:i)}}},f(8,0),f(0,0),f(8,1),f(0,1),d(c),d(l),s=u,_||x(e),{e:s,get c(){var n=[];return _&&[x(e=b(e,[t],r,e.name,5,n)),v(n,1)]}}}function Te(e){var t=Ee(e,`string`);return typeof t==`symbol`?t:t+``}function Ee(e,t){if(typeof e!=`object`||!e)return e;var n;if(typeof Symbol<`u`&&(n=e[Symbol.toPrimitive])!==void 0){var r=n.call(e,t||`default`);if(typeof r!=`object`)return r;throw TypeError(`@@toPrimitive must return a primitive value.`)}return(t===`string`?String:Number)(e)}function V(e,t,n){typeof t==`symbol`&&(t=(t=t.description)?`[`+t+`]`:``);try{Object.defineProperty(e,"name",{configurable:!0,value:n?n+` `+t:t})}catch{}return e}function De(e){if(Object(e)!==e)throw TypeError(`right-hand side of 'in' should be an object, got `+(e===null?`null`:typeof e));return e}var Oe=`import { Component, computed, signal } from "@tinker/core";
+
+@Component({
+  selector: "app-counter",
+  template: \`
+    <p>{{ count() }} ({{ parity() }})</p>
+    <button (click)="increment()">Add one</button>
+  \`,
+})
+export class CounterComponent {
+  readonly count = signal(0);
+  readonly parity = computed(() => (this.count() % 2 === 0 ? "even" : "odd"));
+
+  increment(): void {
+    this.count.update((count) => count + 1);
+  }
+}`,ke=`const level = signal(0);
+
+level.set(5);                        // a new value
+level.update((n) => n + 1);          // a new value from the current one
+const readOnly = level.asReadonly(); // a view that cannot be written`,Ae=`// The second argument says when two values are the same: here, when they round alike.
+const level = signal(0, (a, b) => Math.round(a) === Math.round(b));
+
+level.set(0.4); // the same as 0, so nothing changes
+level.set(2);   // different, so everything that reads level is told`,je=`// A list is a value: change it by giving a new one.
+this.items.update((items) => [...items, item]); // yes: a new array
+this.items().push(item);                        // no: the signal does not know`,Me=`import { Component, computed, Effect, type EffectContext, signal } from "@tinker/core";
+
+@Component({ selector: "app-counter", template: "<p>{{ count() }}</p>" })
+export class CounterComponent {
+  readonly count = signal(0);
+
+  // Runs once, then again each time the signal it reads changes.
+  @Effect() logCount({ onCleanup }: EffectContext): void {
+    const value = this.count();
+    console.info("effect saw", value);
+    onCleanup(() => console.info("cleanup for", value));
+  }
+}`,Ne=`import { Component, resource } from "@tinker/core";
+
+interface Todo {
+  readonly id: number;
+  readonly title: string;
+}
+
+@Component({
+  selector: "app-todos",
+  template: \`
+    @match todos.state() {
+      @case "loading" { <p>Loading the todos</p> }
+      @case "failed" { <p>The todos could not be loaded</p> }
+      @default {
+        <ul>
+          @map todos.value(); let todo; track todo.id { <li>{{ todo.title }}</li> }
+        </ul>
+      }
+    }
+    <button (click)="todos.reload()">Reload</button>
+  \`,
+})
+export class TodosComponent {
+  readonly todos = resource<readonly Todo[]>(
+    (abortSignal) => fetch("/todos.json", { signal: abortSignal }).then((r) => r.json()),
+    { default: [] },
+  );
+}`,Pe=`import { Component, resource, signal } from "@tinker/core";
+
+@Component({
+  selector: "app-todo",
+  template: \`
+    <p>{{ todo.value().title }} ({{ todo.state() }})</p>
+    <button (click)="id.set(2)">Second</button>
+  \`,
+})
+export class TodoComponent {
+  readonly id = signal(1);
+
+  // The first function reads the signals: its params say what to load.
+  readonly todo = resource<Todo, Error, { readonly id: number }>(
+    () => ({ params: { id: this.id() } }),
+    ({ params, abortSignal }) =>
+      fetch(\`/todo/\${params.id}.json\`, { signal: abortSignal }).then((r) => r.json()),
+    { default: { id: 0, title: "none yet" } },
+  );
+}`,Fe=`// The loader returns undefined when there is nothing to load yet: the value is kept.
+readonly todo = resource<Todo>(
+  (abortSignal) => {
+    const id = this.pick();
+    return id === undefined
+      ? undefined
+      : fetch(\`/todo/\${id}.json\`, { signal: abortSignal }).then((r) => r.json());
+  },
+  { default: { id: 0, title: "nothing picked" } },
+);`,Ie=`// lazy: true starts in the idle state, and loads only when reload() is called.
+readonly items = resource<readonly string[]>(
+  () => Promise.resolve(["a", "b", "c"]),
+  { default: [], lazy: true },
+);`,Le=`// set() gives the resource a value by hand: its state becomes written.
+this.todos.set([{ id: 9, title: "Set by hand" }]);`,Re=`import { Component, mutation, resource } from "@tinker/core";
+
+readonly todos = resource<readonly Todo[]>(/* the todos resource from above */);
+
+// The mutator makes the write; onSuccess says how the list changes from its result.
+readonly save = mutation(
+  (title: string) => Promise.resolve({ id: 3, title }),
+  {
+    resource: this.todos,
+    onSuccess: (current, created: Todo) => [...current, created],
+  },
+);
+
+// in the template: <button (click)="save.mutate('New todo')">Save</button>`,ze=`<p>State: {{ todos.state() }}, sourced: {{ todos.sourced() }}</p>
+<p>Save: {{ save.outcome() }}, pending {{ save.pending() }}</p>`,H;(class{static{[H,B]=we(this,[r({selector:`tk-signals-and-resources`,template:[{kind:`text`,interpolation:{strings:[`
+    `],expressions:[]}},{kind:`element`,name:`article`,children:[{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`Guides · Chapter 6`],expressions:[]}}],attributes:[{name:`class`,value:`eyebrow`}],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`h1`,children:[{kind:`text`,interpolation:{strings:[`Signals and resources`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        A signal is a value that tells the page when it changes. A resource is a value loaded from
+        somewhere, with its state and its error. Both are read the same way, by calling them. The
+        first section is the simplest use: a counter that the template reads.
+      `],expressions:[]}}],attributes:[{name:`class`,value:`lede`}],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+
+      `],expressions:[]}},{kind:`element`,name:`h2`,children:[{kind:`text`,interpolation:{strings:[`The simplest use`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        A signal holds a value. A computed value is derived from signals and updates when they
+        change. The template reads either by calling it, and the page updates when the value
+        changes. A method changes a signal with `],expressions:[]}},{kind:`element`,name:`code`,children:[{kind:`text`,interpolation:{strings:[`update`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`, which gives the current value
+        to a function and takes its result:
+      `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`tk-code-block`,children:[],attributes:[],classBindings:[],classObjects:[],inputBindings:[{name:`code`,owner:void 0,expression:{kind:`property`,receiver:{kind:`component`},name:`counter`}}],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:a.of(f),container:!1},{kind:`text`,interpolation:{strings:[`
+
+      `],expressions:[]}},{kind:`element`,name:`h2`,children:[{kind:`text`,interpolation:{strings:[`Writing a signal`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        `],expressions:[]}},{kind:`element`,name:`code`,children:[{kind:`text`,interpolation:{strings:[`set`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[` gives a new value, and `],expressions:[]}},{kind:`element`,name:`code`,children:[{kind:`text`,interpolation:{strings:[`update`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[` gives one computed from the
+        current value. A read-only view of a signal, from `],expressions:[]}},{kind:`element`,name:`code`,children:[{kind:`text`,interpolation:{strings:[`asReadonly`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`, can be handed to
+        code that must not write it:
+      `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`tk-code-block`,children:[],attributes:[],classBindings:[],classObjects:[],inputBindings:[{name:`code`,owner:void 0,expression:{kind:`property`,receiver:{kind:`component`},name:`writes`}}],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:a.of(f),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        A signal compares the new value with the current one. When they are equal, nothing happens,
+        and nothing that reads the signal runs again. The comparison is the usual one unless the
+        signal is given its own, as its second argument:
+      `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`tk-code-block`,children:[],attributes:[],classBindings:[],classObjects:[],inputBindings:[{name:`code`,owner:void 0,expression:{kind:`property`,receiver:{kind:`component`},name:`equality`}}],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:a.of(f),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        Lists and objects are values too. A change is a new array or object, given to the signal.
+        Changing the array in place does not tell the signal anything, so the page does not update.
+      `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`tk-code-block`,children:[],attributes:[],classBindings:[],classObjects:[],inputBindings:[{name:`code`,owner:void 0,expression:{kind:`property`,receiver:{kind:`component`},name:`listUpdate`}}],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:a.of(f),container:!1},{kind:`text`,interpolation:{strings:[`
+
+      `],expressions:[]}},{kind:`element`,name:`h2`,children:[{kind:`text`,interpolation:{strings:[`Effects`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        An effect is a method with the Effect decorator. It runs once, and again each time a signal
+        it reads changes. Its context has `],expressions:[]}},{kind:`element`,name:`code`,children:[{kind:`text`,interpolation:{strings:[`onCleanup`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`, a function that runs before the
+        next run, and when the component is destroyed. Here the effect logs the count, and the
+        cleanup logs the value it logged last:
+      `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`tk-code-block`,children:[],attributes:[],classBindings:[],classObjects:[],inputBindings:[{name:`code`,owner:void 0,expression:{kind:`property`,receiver:{kind:`component`},name:`effect`}}],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:a.of(f),container:!1},{kind:`text`,interpolation:{strings:[`
+
+      `],expressions:[]}},{kind:`element`,name:`h2`,children:[{kind:`text`,interpolation:{strings:[`Loading data with a resource`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        A resource runs a loader and keeps its result as a value. Its state says what happened:
+        idle, loading, fetched, failed, or written. Its `],expressions:[]}},{kind:`element`,name:`code`,children:[{kind:`text`,interpolation:{strings:[`value`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[` is the default until the
+        first answer, and then the last answer that succeeded. Its `],expressions:[]}},{kind:`element`,name:`code`,children:[{kind:`text`,interpolation:{strings:[`error`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[` is the last
+        failure. A failure does not throw: it changes the state, and the value stays. The loader
+        takes an abort signal, which the resource uses to cancel a load that a newer one replaces.
+        The simplest resource loads a list once, when it is made:
+      `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`tk-code-block`,children:[],attributes:[],classBindings:[],classObjects:[],inputBindings:[{name:`code`,owner:void 0,expression:{kind:`property`,receiver:{kind:`component`},name:`simpleResource`}}],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:a.of(f),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        The file `],expressions:[]}},{kind:`element`,name:`code`,children:[{kind:`text`,interpolation:{strings:[`public/todos.json`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[` is served as it is, so the list shows its two
+        todos. The state goes from loading to fetched. Reload runs the loader again.
+      `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+
+      `],expressions:[]}},{kind:`element`,name:`h2`,children:[{kind:`text`,interpolation:{strings:[`A load that depends on signals`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        When the load depends on a signal, the first function given to the resource says what to
+        load, as params. A change to the signal starts a new load, and the loader gets the params.
+        Here changing the id loads the second todo:
+      `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`tk-code-block`,children:[],attributes:[],classBindings:[],classObjects:[],inputBindings:[{name:`code`,owner:void 0,expression:{kind:`property`,receiver:{kind:`component`},name:`triggerResource`}}],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:a.of(f),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        A load can also wait. When the function that gives the request returns undefined, nothing is
+        loaded, the state is idle, and the value is kept. Here nothing is loaded until a todo is
+        picked:
+      `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`tk-code-block`,children:[],attributes:[],classBindings:[],classObjects:[],inputBindings:[{name:`code`,owner:void 0,expression:{kind:`property`,receiver:{kind:`component`},name:`skipResource`}}],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:a.of(f),container:!1},{kind:`text`,interpolation:{strings:[`
+
+      `],expressions:[]}},{kind:`element`,name:`h2`,children:[{kind:`text`,interpolation:{strings:[`Lazy resources`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        A resource with the lazy option starts idle, and loads only when reload is called. It is
+        the right choice for data the page needs after a user action:
+      `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`tk-code-block`,children:[],attributes:[],classBindings:[],classObjects:[],inputBindings:[{name:`code`,owner:void 0,expression:{kind:`property`,receiver:{kind:`component`},name:`lazyResource`}}],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:a.of(f),container:!1},{kind:`text`,interpolation:{strings:[`
+
+      `],expressions:[]}},{kind:`element`,name:`h2`,children:[{kind:`text`,interpolation:{strings:[`Writing a resource by hand`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        `],expressions:[]}},{kind:`element`,name:`code`,children:[{kind:`text`,interpolation:{strings:[`set`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[` gives a resource a value without loading it. Its state becomes written, and
+        a load that is running is cancelled, so an older answer cannot replace the value:
+      `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`tk-code-block`,children:[],attributes:[],classBindings:[],classObjects:[],inputBindings:[{name:`code`,owner:void 0,expression:{kind:`property`,receiver:{kind:`component`},name:`writeResource`}}],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:a.of(f),container:!1},{kind:`text`,interpolation:{strings:[`
+
+      `],expressions:[]}},{kind:`element`,name:`h2`,children:[{kind:`text`,interpolation:{strings:[`Changing data with a mutation`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        A mutation is a write to a server: a call that changes data, rather than one that reads it.
+        Its mutator makes the request. Calling `],expressions:[]}},{kind:`element`,name:`code`,children:[{kind:`text`,interpolation:{strings:[`mutate`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[` starts one, and does not wait for
+        it. When the write succeeds, the resource it names is updated from the result: here the
+        created todo is added to the list. A failed write leaves the resource alone:
+      `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`tk-code-block`,children:[],attributes:[],classBindings:[],classObjects:[],inputBindings:[{name:`code`,owner:void 0,expression:{kind:`property`,receiver:{kind:`component`},name:`mutation`}}],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:a.of(f),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        The mutation's outcome says what the last call to finish did, and its pending count says how
+        many calls are in flight. The template can show both:
+      `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`tk-code-block`,children:[],attributes:[],classBindings:[],classObjects:[],inputBindings:[{name:`code`,owner:void 0,expression:{kind:`property`,receiver:{kind:`component`},name:`showState`}}],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:a.of(f),container:!1},{kind:`text`,interpolation:{strings:[`
+
+      `],expressions:[]}},{kind:`element`,name:`h2`,children:[{kind:`text`,interpolation:{strings:[`Keeping the page in step`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        Read a resource's state in the template with a match block, as the list above does, so the
+        page shows loading, failure and the data in turn. A failed load keeps the data it had, so a
+        failure that comes after a success does not empty the page.
+      `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+    `],expressions:[]}}],attributes:[{name:`class`,value:`chapter`}],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+  `],expressions:[]}}],imports:[f]})],[]).c}counter=Oe;writes=ke;equality=Ae;listUpdate=je;effect=Me;simpleResource=Ne;triggerResource=Pe;skipResource=Fe;lazyResource=Ie;writeResource=Le;mutation=Re;showState=ze;static{B()}});var U;function Be(e,t,n,r,i,a){var o,s,c,l,u,d,f,p=Symbol.metadata||Symbol.for(`Symbol.metadata`),m=Object.defineProperty,h=Object.create,g=[h(null),h(null)],_=t.length;function v(t,n,r){return function(i,a){n&&(a=i,i=e);for(var o=0;o<t.length;o++)a=t[o].apply(i,r?[a]:[]);return r?a:i}}function y(e,t,n,r){if(typeof e!=`function`&&(r||e!==void 0))throw TypeError(t+` must `+(n||`be`)+` a function`+(r?``:` or undefined`));return e}function b(e,t,n,r,i,a,c,l,u,d,f){function p(e){if(!f(e))throw TypeError(`Attempted to access private element on non-instance`)}var h=[].concat(t[0]),_=t[3],b=!c,x=i===1,S=i===3,C=i===4,w=i===2;function T(t,n,r){return function(i,a){return n&&(a=i,i=e),r&&r(i),E[t].call(i,a)}}if(!b){var E={},D=[],O=S?`get`:C||x?`set`:`value`;if(u?(d||x?E={get:W(function(){return _(this)},r,`get`),set:function(e){t[4](this,e)}}:E[O]=_,d||W(E[O],r,w?``:O)):d||(E=Object.getOwnPropertyDescriptor(e,r)),!d&&!u){if((s=g[+l][r])&&(s^i)!==7)throw Error(`Decorating two elements with the same name (`+E[O].name+`) is not supported yet`);g[+l][r]=i<3?1:i}}for(var k=e,A=h.length-1;A>=0;A-=n?2:1){var j=y(h[A],`A decorator`,`be`,!0),M=n?h[A-1]:void 0,N={},P={kind:[`field`,`accessor`,`method`,`getter`,`setter`,`class`][i],name:r,metadata:o,addInitializer:function(e,t){if(e.v)throw TypeError(`attempted to call addInitializer after decoration was finished`);y(t,`An initializer`,`be`,!0),a.push(t)}.bind(null,N)};if(b)s=j.call(M,k,P),N.v=1,y(s,`class decorators`,`return`)&&(k=s);else if(P.static=l,P.private=u,s=P.access={has:u?f.bind():function(e){return r in e}},C||(s.get=u?w?function(e){return p(e),E.value}:T(`get`,0,p):function(e){return e[r]}),w||S||(s.set=u?T(`set`,0,p):function(e,t){e[r]=t}),k=j.call(M,x?{get:E.get,set:E.set}:E[O],P),N.v=1,x){if(typeof k==`object`&&k)(s=y(k.get,`accessor.get`))&&(E.get=s),(s=y(k.set,`accessor.set`))&&(E.set=s),(s=y(k.init,`accessor.init`))&&D.unshift(s);else if(k!==void 0)throw TypeError(`accessor decorators must return an object with get, set, or init properties or undefined`)}else y(k,(d?`field`:`method`)+` decorators`,`return`)&&(d?D.unshift(k):E[O]=k)}return i<2&&c.push(v(D,l,1),v(a,l,0)),d||b||(u?x?c.splice(-1,0,T(`get`,l),T(`set`,l)):c.push(w?E[O]:y.call.bind(E[O])):m(e,r,E)),k}function x(e){return m(e,p,{configurable:!0,enumerable:!0,value:o})}return a!==void 0&&(o=a[p]),o=h(o??null),u=[],d=function(e){e&&u.push(v(e))},f=function(t,r){for(var a=0;a<n.length;a++){var o=n[a],s=o[1],d=7&s;if((8&s)==t&&!d==r){var f=o[2],p=!!o[3],m=16&s;b(t?e:e.prototype,o,m,p?`#`+f:Ve(f),d,d<2?[]:t?l||=[]:c||=[],u,!!t,p,r,t&&p?function(t){return Ue(t)===e}:i)}}},f(8,0),f(0,0),f(8,1),f(0,1),d(c),d(l),s=u,_||x(e),{e:s,get c(){var n=[];return _&&[x(e=b(e,[t],r,e.name,5,n)),v(n,1)]}}}function Ve(e){var t=He(e,`string`);return typeof t==`symbol`?t:t+``}function He(e,t){if(typeof e!=`object`||!e)return e;var n;if(typeof Symbol<`u`&&(n=e[Symbol.toPrimitive])!==void 0){var r=n.call(e,t||`default`);if(typeof r!=`object`)return r;throw TypeError(`@@toPrimitive must return a primitive value.`)}return(t===`string`?String:Number)(e)}function W(e,t,n){typeof t==`symbol`&&(t=(t=t.description)?`[`+t+`]`:``);try{Object.defineProperty(e,"name",{configurable:!0,value:n?n+` `+t:t})}catch{}return e}function Ue(e){if(Object(e)!==e)throw TypeError(`right-hand side of 'in' should be an object, got `+(e===null?`null`:typeof e));return e}var We=`@if (count() > 0) {
   <p>Positive</p>
 } @else if (count() < 0) {
   <p>Negative</p>
 } @else {
   <p>Zero</p>
-}`,fe=`@match status() {
+}`,Ge=`@match status() {
   @case "loading" | "saving" { <p>Working</p> }
   @case "failed" { <p>Failed</p> }
   @default { <p>Ready</p> }
@@ -365,7 +790,7 @@ export const SHOP_ROUTES: readonly Route[] = [{ path: "", component: ShopHomeCom
   @case { tag: "ok", value } when value > 2 { <p>Big result {{ value }}</p> }
   @case { tag: "ok", value } { <p>Result {{ value }}</p> }
   @case { tag: "error", message } { <p>Error: {{ message }}</p> }
-}`,pe=`@match todos() {
+}`,Ke=`@match todos() {
   @case [] { <li>Nothing to do</li> }
   @default {
     @map todos(); let { id, title, done }; track id {
@@ -375,8 +800,8 @@ export const SHOP_ROUTES: readonly Route[] = [{ path: "", component: ShopHomeCom
       </li>
     }
   }
-}`,me=`@let total = price() * 2;
-<p>Total {{ total }}, shown as {{ price() | formatPrice("EUR") }}</p>`,he=`// src/format-price/format-price.ts, made with: tinker generate function format-price
+}`,qe=`@let total = price() * 2;
+<p>Total {{ total }}, shown as {{ price() | formatPrice("EUR") }}</p>`,Je=`// src/format-price/format-price.ts, made with: tinker generate function format-price
 import { TemplateFunction, type TemplateFunctionContract } from "@tinker/core";
 
 @TemplateFunction("formatPrice")
@@ -384,15 +809,15 @@ export class FormatPriceFunction implements TemplateFunctionContract<[number, st
   call(value: number, currency: string): string {
     return \`\${value.toFixed(2)} \${currency}\`;
   }
-}`,ge=`<p>{{ $flow(trim, shout)(name()) }}</p>
+}`,Ye=`<p>{{ $flow(trim, shout)(name()) }}</p>
 // trim and shout are template functions, imported like formatPrice.
-// $flow applies trim first, then shout, to the same value.`,_e=`<input #nameField value="Ada" />
-<p>The field is an {{ nameField.tagName }}</p>`,ve=`import { FormatPriceFunction } from "./format-price/format-price.ts";
+// $flow applies trim first, then shout, to the same value.`,Xe=`<input #nameField value="Ada" />
+<p>The field is an {{ nameField.tagName }}</p>`,Ze=`import { FormatPriceFunction } from "./format-price/format-price.ts";
 import { ShoutFunction } from "./shout/shout.ts";
 import { TrimFunction } from "./trim/trim.ts";
 
 // the component lists the functions in its imports:
-imports: [FormatPriceFunction, ShoutFunction, TrimFunction],`,U;(class{static{[U,R]=ue(this,[r({selector:`tk-templates`,template:[{kind:`text`,interpolation:{strings:[`
+imports: [FormatPriceFunction, ShoutFunction, TrimFunction],`,G;(class{static{[G,U]=Be(this,[r({selector:`tk-templates`,template:[{kind:`text`,interpolation:{strings:[`
     `],expressions:[]}},{kind:`element`,name:`article`,children:[{kind:`text`,interpolation:{strings:[`
       `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`Guides · Chapter 5`],expressions:[]}}],attributes:[{name:`class`,value:`eyebrow`}],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
       `],expressions:[]}},{kind:`element`,name:`h1`,children:[{kind:`text`,interpolation:{strings:[`Expressive templates`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
@@ -488,7 +913,7 @@ imports: [FormatPriceFunction, ShoutFunction, TrimFunction],`,U;(class{static{[U
       `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
       `],expressions:[]}},{kind:`element`,name:`tk-code-block`,children:[],attributes:[],classBindings:[],classObjects:[],inputBindings:[{name:`code`,owner:void 0,expression:{kind:`property`,receiver:{kind:`component`},name:`appImports`}}],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:a.of(f),container:!1},{kind:`text`,interpolation:{strings:[`
     `],expressions:[]}}],attributes:[{name:`class`,value:`chapter`}],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
-  `],expressions:[]}}],imports:[f]})],[]).c}ifElse=H;match=fe;list=pe;letDecl=me;formatPrice=he;flow=ge;reference=_e;appImports=ve;static{R()}});var W;function ye(e,t,n,r,i,a){var o,s,c,l,u,d,f,p=Symbol.metadata||Symbol.for(`Symbol.metadata`),m=Object.defineProperty,h=Object.create,g=[h(null),h(null)],_=t.length;function v(t,n,r){return function(i,a){n&&(a=i,i=e);for(var o=0;o<t.length;o++)a=t[o].apply(i,r?[a]:[]);return r?a:i}}function y(e,t,n,r){if(typeof e!=`function`&&(r||e!==void 0))throw TypeError(t+` must `+(n||`be`)+` a function`+(r?``:` or undefined`));return e}function b(e,t,n,r,i,a,c,l,u,d,f){function p(e){if(!f(e))throw TypeError(`Attempted to access private element on non-instance`)}var h=[].concat(t[0]),_=t[3],b=!c,x=i===1,S=i===3,C=i===4,w=i===2;function T(t,n,r){return function(i,a){return n&&(a=i,i=e),r&&r(i),E[t].call(i,a)}}if(!b){var E={},D=[],O=S?`get`:C||x?`set`:`value`;if(u?(d||x?E={get:G(function(){return _(this)},r,`get`),set:function(e){t[4](this,e)}}:E[O]=_,d||G(E[O],r,w?``:O)):d||(E=Object.getOwnPropertyDescriptor(e,r)),!d&&!u){if((s=g[+l][r])&&(s^i)!==7)throw Error(`Decorating two elements with the same name (`+E[O].name+`) is not supported yet`);g[+l][r]=i<3?1:i}}for(var k=e,A=h.length-1;A>=0;A-=n?2:1){var j=y(h[A],`A decorator`,`be`,!0),M=n?h[A-1]:void 0,N={},P={kind:[`field`,`accessor`,`method`,`getter`,`setter`,`class`][i],name:r,metadata:o,addInitializer:function(e,t){if(e.v)throw TypeError(`attempted to call addInitializer after decoration was finished`);y(t,`An initializer`,`be`,!0),a.push(t)}.bind(null,N)};if(b)s=j.call(M,k,P),N.v=1,y(s,`class decorators`,`return`)&&(k=s);else if(P.static=l,P.private=u,s=P.access={has:u?f.bind():function(e){return r in e}},C||(s.get=u?w?function(e){return p(e),E.value}:T(`get`,0,p):function(e){return e[r]}),w||S||(s.set=u?T(`set`,0,p):function(e,t){e[r]=t}),k=j.call(M,x?{get:E.get,set:E.set}:E[O],P),N.v=1,x){if(typeof k==`object`&&k)(s=y(k.get,`accessor.get`))&&(E.get=s),(s=y(k.set,`accessor.set`))&&(E.set=s),(s=y(k.init,`accessor.init`))&&D.unshift(s);else if(k!==void 0)throw TypeError(`accessor decorators must return an object with get, set, or init properties or undefined`)}else y(k,(d?`field`:`method`)+` decorators`,`return`)&&(d?D.unshift(k):E[O]=k)}return i<2&&c.push(v(D,l,1),v(a,l,0)),d||b||(u?x?c.splice(-1,0,T(`get`,l),T(`set`,l)):c.push(w?E[O]:y.call.bind(E[O])):m(e,r,E)),k}function x(e){return m(e,p,{configurable:!0,enumerable:!0,value:o})}return a!==void 0&&(o=a[p]),o=h(o??null),u=[],d=function(e){e&&u.push(v(e))},f=function(t,r){for(var a=0;a<n.length;a++){var o=n[a],s=o[1],d=7&s;if((8&s)==t&&!d==r){var f=o[2],p=!!o[3],m=16&s;b(t?e:e.prototype,o,m,p?`#`+f:be(f),d,d<2?[]:t?l||=[]:c||=[],u,!!t,p,r,t&&p?function(t){return Se(t)===e}:i)}}},f(8,0),f(0,0),f(8,1),f(0,1),d(c),d(l),s=u,_||x(e),{e:s,get c(){var n=[];return _&&[x(e=b(e,[t],r,e.name,5,n)),v(n,1)]}}}function be(e){var t=xe(e,`string`);return typeof t==`symbol`?t:t+``}function xe(e,t){if(typeof e!=`object`||!e)return e;var n;if(typeof Symbol<`u`&&(n=e[Symbol.toPrimitive])!==void 0){var r=n.call(e,t||`default`);if(typeof r!=`object`)return r;throw TypeError(`@@toPrimitive must return a primitive value.`)}return(t===`string`?String:Number)(e)}function G(e,t,n){typeof t==`symbol`&&(t=(t=t.description)?`[`+t+`]`:``);try{Object.defineProperty(e,"name",{configurable:!0,value:n?n+` `+t:t})}catch{}return e}function Se(e){if(Object(e)!==e)throw TypeError(`right-hand side of 'in' should be an object, got `+(e===null?`null`:typeof e));return e}var Ce=`tinker generate service cart`,we=`import { Injectable, signal } from "@tinker/core";
+  `],expressions:[]}}],imports:[f]})],[]).c}ifElse=We;match=Ge;list=Ke;letDecl=qe;formatPrice=Je;flow=Ye;reference=Xe;appImports=Ze;static{U()}});var K;function Qe(e,t,n,r,i,a){var o,s,c,l,u,d,f,p=Symbol.metadata||Symbol.for(`Symbol.metadata`),m=Object.defineProperty,h=Object.create,g=[h(null),h(null)],_=t.length;function v(t,n,r){return function(i,a){n&&(a=i,i=e);for(var o=0;o<t.length;o++)a=t[o].apply(i,r?[a]:[]);return r?a:i}}function y(e,t,n,r){if(typeof e!=`function`&&(r||e!==void 0))throw TypeError(t+` must `+(n||`be`)+` a function`+(r?``:` or undefined`));return e}function b(e,t,n,r,i,a,c,l,u,d,f){function p(e){if(!f(e))throw TypeError(`Attempted to access private element on non-instance`)}var h=[].concat(t[0]),_=t[3],b=!c,x=i===1,S=i===3,C=i===4,w=i===2;function T(t,n,r){return function(i,a){return n&&(a=i,i=e),r&&r(i),E[t].call(i,a)}}if(!b){var E={},D=[],O=S?`get`:C||x?`set`:`value`;if(u?(d||x?E={get:q(function(){return _(this)},r,`get`),set:function(e){t[4](this,e)}}:E[O]=_,d||q(E[O],r,w?``:O)):d||(E=Object.getOwnPropertyDescriptor(e,r)),!d&&!u){if((s=g[+l][r])&&(s^i)!==7)throw Error(`Decorating two elements with the same name (`+E[O].name+`) is not supported yet`);g[+l][r]=i<3?1:i}}for(var k=e,A=h.length-1;A>=0;A-=n?2:1){var j=y(h[A],`A decorator`,`be`,!0),M=n?h[A-1]:void 0,N={},P={kind:[`field`,`accessor`,`method`,`getter`,`setter`,`class`][i],name:r,metadata:o,addInitializer:function(e,t){if(e.v)throw TypeError(`attempted to call addInitializer after decoration was finished`);y(t,`An initializer`,`be`,!0),a.push(t)}.bind(null,N)};if(b)s=j.call(M,k,P),N.v=1,y(s,`class decorators`,`return`)&&(k=s);else if(P.static=l,P.private=u,s=P.access={has:u?f.bind():function(e){return r in e}},C||(s.get=u?w?function(e){return p(e),E.value}:T(`get`,0,p):function(e){return e[r]}),w||S||(s.set=u?T(`set`,0,p):function(e,t){e[r]=t}),k=j.call(M,x?{get:E.get,set:E.set}:E[O],P),N.v=1,x){if(typeof k==`object`&&k)(s=y(k.get,`accessor.get`))&&(E.get=s),(s=y(k.set,`accessor.set`))&&(E.set=s),(s=y(k.init,`accessor.init`))&&D.unshift(s);else if(k!==void 0)throw TypeError(`accessor decorators must return an object with get, set, or init properties or undefined`)}else y(k,(d?`field`:`method`)+` decorators`,`return`)&&(d?D.unshift(k):E[O]=k)}return i<2&&c.push(v(D,l,1),v(a,l,0)),d||b||(u?x?c.splice(-1,0,T(`get`,l),T(`set`,l)):c.push(w?E[O]:y.call.bind(E[O])):m(e,r,E)),k}function x(e){return m(e,p,{configurable:!0,enumerable:!0,value:o})}return a!==void 0&&(o=a[p]),o=h(o??null),u=[],d=function(e){e&&u.push(v(e))},f=function(t,r){for(var a=0;a<n.length;a++){var o=n[a],s=o[1],d=7&s;if((8&s)==t&&!d==r){var f=o[2],p=!!o[3],m=16&s;b(t?e:e.prototype,o,m,p?`#`+f:$e(f),d,d<2?[]:t?l||=[]:c||=[],u,!!t,p,r,t&&p?function(t){return tt(t)===e}:i)}}},f(8,0),f(0,0),f(8,1),f(0,1),d(c),d(l),s=u,_||x(e),{e:s,get c(){var n=[];return _&&[x(e=b(e,[t],r,e.name,5,n)),v(n,1)]}}}function $e(e){var t=et(e,`string`);return typeof t==`symbol`?t:t+``}function et(e,t){if(typeof e!=`object`||!e)return e;var n;if(typeof Symbol<`u`&&(n=e[Symbol.toPrimitive])!==void 0){var r=n.call(e,t||`default`);if(typeof r!=`object`)return r;throw TypeError(`@@toPrimitive must return a primitive value.`)}return(t===`string`?String:Number)(e)}function q(e,t,n){typeof t==`symbol`&&(t=(t=t.description)?`[`+t+`]`:``);try{Object.defineProperty(e,"name",{configurable:!0,value:n?n+` `+t:t})}catch{}return e}function tt(e){if(Object(e)!==e)throw TypeError(`right-hand side of 'in' should be an object, got `+(e===null?`null`:typeof e));return e}var nt=`tinker generate service cart`,rt=`import { Injectable, signal } from "@tinker/core";
 
 @Injectable({ providedIn: "root" })
 export class CartService {
@@ -497,7 +922,7 @@ export class CartService {
   add(item: string): void {
     this.items.update((items) => [...items, item]);
   }
-}`,Te=`import { Component, inject } from "@tinker/core";
+}`,it=`import { Component, inject } from "@tinker/core";
 import { CartService } from "../cart/cart.ts";
 
 @Component({
@@ -510,7 +935,7 @@ export class CartButtonComponent {
   add(): void {
     this.cart.add("apple");
   }
-}`,Ee=`import { Component, inject, Injectable, signal } from "@tinker/core";
+}`,at=`import { Component, inject, Injectable, signal } from "@tinker/core";
 
 @Injectable()
 export class CounterStore {
@@ -524,17 +949,17 @@ export class CounterStore {
 })
 export class CounterComponent {
   readonly store = inject(CounterStore);
-}`,De=`// src/config.ts
+}`,ot=`// src/config.ts
 import { InjectionToken } from "@tinker/core";
 
-export const API_URL = new InjectionToken<string>("API_URL");`,Oe=`// src/main.ts
+export const API_URL = new InjectionToken<string>("API_URL");`,st=`// src/main.ts
 import { bootstrap, provide } from "@tinker/core";
 import { App } from "./app.ts";
 import { API_URL } from "./config.ts";
 
 bootstrap(App, {
   providers: [provide(API_URL, { useValue: "https://api.example.com" })],
-});`,ke=`import { Component, inject } from "@tinker/core";
+});`,ct=`import { Component, inject } from "@tinker/core";
 import { API_URL } from "../config.ts";
 
 @Component({
@@ -543,7 +968,7 @@ import { API_URL } from "../config.ts";
 })
 export class StatusComponent {
   readonly apiUrl = inject(API_URL);
-}`,Ae=`import { Injectable, provide } from "@tinker/core";
+}`,lt=`import { Injectable, provide } from "@tinker/core";
 
 export abstract class Logger {
   abstract log(message: string): void;
@@ -557,7 +982,7 @@ export class ConsoleLogger extends Logger {
 }
 
 // Given to bootstrap, in providers: a component that asks for Logger gets a ConsoleLogger.
-export const LOGGER_PROVIDER = provide(Logger, { useClass: ConsoleLogger });`,je=`import { Injectable, signal } from "@tinker/core";
+export const LOGGER_PROVIDER = provide(Logger, { useClass: ConsoleLogger });`,ut=`import { Injectable, signal } from "@tinker/core";
 import type { OnDestroy } from "@tinker/core";
 
 @Injectable({ providedIn: "root" })
@@ -568,14 +993,14 @@ export class TickerService implements OnDestroy {
   onDestroy(): void {
     clearInterval(this.id);
   }
-}`,Me=`import { expect, test } from "vitest";
+}`,dt=`import { expect, test } from "vitest";
 import { CartService } from "./cart.ts";
 
 test("adding an item lists it", () => {
   const cart = new CartService();
   cart.add("apple");
   expect(cart.items()).toEqual(["apple"]);
-});`,K;(class{static{[K,W]=ye(this,[r({selector:`tk-services-and-injection`,template:[{kind:`text`,interpolation:{strings:[`
+});`,J;(class{static{[J,K]=Qe(this,[r({selector:`tk-services-and-injection`,template:[{kind:`text`,interpolation:{strings:[`
     `],expressions:[]}},{kind:`element`,name:`article`,children:[{kind:`text`,interpolation:{strings:[`
       `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`Guides · Chapter 3`],expressions:[]}}],attributes:[{name:`class`,value:`eyebrow`}],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
       `],expressions:[]}},{kind:`element`,name:`h1`,children:[{kind:`text`,interpolation:{strings:[`Services and injection`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
@@ -648,9 +1073,9 @@ test("adding an item lists it", () => {
       `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
       `],expressions:[]}},{kind:`element`,name:`tk-code-block`,children:[],attributes:[],classBindings:[],classObjects:[],inputBindings:[{name:`code`,owner:void 0,expression:{kind:`property`,receiver:{kind:`component`},name:`serviceTest`}}],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:a.of(f),container:!1},{kind:`text`,interpolation:{strings:[`
     `],expressions:[]}}],attributes:[{name:`class`,value:`chapter`}],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
-  `],expressions:[]}}],imports:[f]})],[]).c}generate=Ce;cart=we;cartButton=Te;componentStore=Ee;config=De;main=Oe;readToken=ke;logger=Ae;ticker=je;serviceTest=Me;static{W()}});var q;function Ne(e,t,n,r,i,a){var o,s,c,l,u,d,f,p=Symbol.metadata||Symbol.for(`Symbol.metadata`),m=Object.defineProperty,h=Object.create,g=[h(null),h(null)],_=t.length;function v(t,n,r){return function(i,a){n&&(a=i,i=e);for(var o=0;o<t.length;o++)a=t[o].apply(i,r?[a]:[]);return r?a:i}}function y(e,t,n,r){if(typeof e!=`function`&&(r||e!==void 0))throw TypeError(t+` must `+(n||`be`)+` a function`+(r?``:` or undefined`));return e}function b(e,t,n,r,i,a,c,l,u,d,f){function p(e){if(!f(e))throw TypeError(`Attempted to access private element on non-instance`)}var h=[].concat(t[0]),_=t[3],b=!c,x=i===1,S=i===3,C=i===4,w=i===2;function T(t,n,r){return function(i,a){return n&&(a=i,i=e),r&&r(i),E[t].call(i,a)}}if(!b){var E={},D=[],O=S?`get`:C||x?`set`:`value`;if(u?(d||x?E={get:J(function(){return _(this)},r,`get`),set:function(e){t[4](this,e)}}:E[O]=_,d||J(E[O],r,w?``:O)):d||(E=Object.getOwnPropertyDescriptor(e,r)),!d&&!u){if((s=g[+l][r])&&(s^i)!==7)throw Error(`Decorating two elements with the same name (`+E[O].name+`) is not supported yet`);g[+l][r]=i<3?1:i}}for(var k=e,A=h.length-1;A>=0;A-=n?2:1){var j=y(h[A],`A decorator`,`be`,!0),M=n?h[A-1]:void 0,N={},P={kind:[`field`,`accessor`,`method`,`getter`,`setter`,`class`][i],name:r,metadata:o,addInitializer:function(e,t){if(e.v)throw TypeError(`attempted to call addInitializer after decoration was finished`);y(t,`An initializer`,`be`,!0),a.push(t)}.bind(null,N)};if(b)s=j.call(M,k,P),N.v=1,y(s,`class decorators`,`return`)&&(k=s);else if(P.static=l,P.private=u,s=P.access={has:u?f.bind():function(e){return r in e}},C||(s.get=u?w?function(e){return p(e),E.value}:T(`get`,0,p):function(e){return e[r]}),w||S||(s.set=u?T(`set`,0,p):function(e,t){e[r]=t}),k=j.call(M,x?{get:E.get,set:E.set}:E[O],P),N.v=1,x){if(typeof k==`object`&&k)(s=y(k.get,`accessor.get`))&&(E.get=s),(s=y(k.set,`accessor.set`))&&(E.set=s),(s=y(k.init,`accessor.init`))&&D.unshift(s);else if(k!==void 0)throw TypeError(`accessor decorators must return an object with get, set, or init properties or undefined`)}else y(k,(d?`field`:`method`)+` decorators`,`return`)&&(d?D.unshift(k):E[O]=k)}return i<2&&c.push(v(D,l,1),v(a,l,0)),d||b||(u?x?c.splice(-1,0,T(`get`,l),T(`set`,l)):c.push(w?E[O]:y.call.bind(E[O])):m(e,r,E)),k}function x(e){return m(e,p,{configurable:!0,enumerable:!0,value:o})}return a!==void 0&&(o=a[p]),o=h(o??null),u=[],d=function(e){e&&u.push(v(e))},f=function(t,r){for(var a=0;a<n.length;a++){var o=n[a],s=o[1],d=7&s;if((8&s)==t&&!d==r){var f=o[2],p=!!o[3],m=16&s;b(t?e:e.prototype,o,m,p?`#`+f:Pe(f),d,d<2?[]:t?l||=[]:c||=[],u,!!t,p,r,t&&p?function(t){return Ie(t)===e}:i)}}},f(8,0),f(0,0),f(8,1),f(0,1),d(c),d(l),s=u,_||x(e),{e:s,get c(){var n=[];return _&&[x(e=b(e,[t],r,e.name,5,n)),v(n,1)]}}}function Pe(e){var t=Fe(e,`string`);return typeof t==`symbol`?t:t+``}function Fe(e,t){if(typeof e!=`object`||!e)return e;var n;if(typeof Symbol<`u`&&(n=e[Symbol.toPrimitive])!==void 0){var r=n.call(e,t||`default`);if(typeof r!=`object`)return r;throw TypeError(`@@toPrimitive must return a primitive value.`)}return(t===`string`?String:Number)(e)}function J(e,t,n){typeof t==`symbol`&&(t=(t=t.description)?`[`+t+`]`:``);try{Object.defineProperty(e,"name",{configurable:!0,value:n?n+` `+t:t})}catch{}return e}function Ie(e){if(Object(e)!==e)throw TypeError(`right-hand side of 'in' should be an object, got `+(e===null?`null`:typeof e));return e}var Le=`tinker generate component greeting`,Re=`src/greeting/greeting.ts       the component
+  `],expressions:[]}}],imports:[f]})],[]).c}generate=nt;cart=rt;cartButton=it;componentStore=at;config=ot;main=st;readToken=ct;logger=lt;ticker=ut;serviceTest=dt;static{K()}});var Y;function ft(e,t,n,r,i,a){var o,s,c,l,u,d,f,p=Symbol.metadata||Symbol.for(`Symbol.metadata`),m=Object.defineProperty,h=Object.create,g=[h(null),h(null)],_=t.length;function v(t,n,r){return function(i,a){n&&(a=i,i=e);for(var o=0;o<t.length;o++)a=t[o].apply(i,r?[a]:[]);return r?a:i}}function y(e,t,n,r){if(typeof e!=`function`&&(r||e!==void 0))throw TypeError(t+` must `+(n||`be`)+` a function`+(r?``:` or undefined`));return e}function b(e,t,n,r,i,a,c,l,u,d,f){function p(e){if(!f(e))throw TypeError(`Attempted to access private element on non-instance`)}var h=[].concat(t[0]),_=t[3],b=!c,x=i===1,S=i===3,C=i===4,w=i===2;function T(t,n,r){return function(i,a){return n&&(a=i,i=e),r&&r(i),E[t].call(i,a)}}if(!b){var E={},D=[],O=S?`get`:C||x?`set`:`value`;if(u?(d||x?E={get:X(function(){return _(this)},r,`get`),set:function(e){t[4](this,e)}}:E[O]=_,d||X(E[O],r,w?``:O)):d||(E=Object.getOwnPropertyDescriptor(e,r)),!d&&!u){if((s=g[+l][r])&&(s^i)!==7)throw Error(`Decorating two elements with the same name (`+E[O].name+`) is not supported yet`);g[+l][r]=i<3?1:i}}for(var k=e,A=h.length-1;A>=0;A-=n?2:1){var j=y(h[A],`A decorator`,`be`,!0),M=n?h[A-1]:void 0,N={},P={kind:[`field`,`accessor`,`method`,`getter`,`setter`,`class`][i],name:r,metadata:o,addInitializer:function(e,t){if(e.v)throw TypeError(`attempted to call addInitializer after decoration was finished`);y(t,`An initializer`,`be`,!0),a.push(t)}.bind(null,N)};if(b)s=j.call(M,k,P),N.v=1,y(s,`class decorators`,`return`)&&(k=s);else if(P.static=l,P.private=u,s=P.access={has:u?f.bind():function(e){return r in e}},C||(s.get=u?w?function(e){return p(e),E.value}:T(`get`,0,p):function(e){return e[r]}),w||S||(s.set=u?T(`set`,0,p):function(e,t){e[r]=t}),k=j.call(M,x?{get:E.get,set:E.set}:E[O],P),N.v=1,x){if(typeof k==`object`&&k)(s=y(k.get,`accessor.get`))&&(E.get=s),(s=y(k.set,`accessor.set`))&&(E.set=s),(s=y(k.init,`accessor.init`))&&D.unshift(s);else if(k!==void 0)throw TypeError(`accessor decorators must return an object with get, set, or init properties or undefined`)}else y(k,(d?`field`:`method`)+` decorators`,`return`)&&(d?D.unshift(k):E[O]=k)}return i<2&&c.push(v(D,l,1),v(a,l,0)),d||b||(u?x?c.splice(-1,0,T(`get`,l),T(`set`,l)):c.push(w?E[O]:y.call.bind(E[O])):m(e,r,E)),k}function x(e){return m(e,p,{configurable:!0,enumerable:!0,value:o})}return a!==void 0&&(o=a[p]),o=h(o??null),u=[],d=function(e){e&&u.push(v(e))},f=function(t,r){for(var a=0;a<n.length;a++){var o=n[a],s=o[1],d=7&s;if((8&s)==t&&!d==r){var f=o[2],p=!!o[3],m=16&s;b(t?e:e.prototype,o,m,p?`#`+f:pt(f),d,d<2?[]:t?l||=[]:c||=[],u,!!t,p,r,t&&p?function(t){return ht(t)===e}:i)}}},f(8,0),f(0,0),f(8,1),f(0,1),d(c),d(l),s=u,_||x(e),{e:s,get c(){var n=[];return _&&[x(e=b(e,[t],r,e.name,5,n)),v(n,1)]}}}function pt(e){var t=mt(e,`string`);return typeof t==`symbol`?t:t+``}function mt(e,t){if(typeof e!=`object`||!e)return e;var n;if(typeof Symbol<`u`&&(n=e[Symbol.toPrimitive])!==void 0){var r=n.call(e,t||`default`);if(typeof r!=`object`)return r;throw TypeError(`@@toPrimitive must return a primitive value.`)}return(t===`string`?String:Number)(e)}function X(e,t,n){typeof t==`symbol`&&(t=(t=t.description)?`[`+t+`]`:``);try{Object.defineProperty(e,"name",{configurable:!0,value:n?n+` `+t:t})}catch{}return e}function ht(e){if(Object(e)!==e)throw TypeError(`right-hand side of 'in' should be an object, got `+(e===null?`null`:typeof e));return e}var gt=`tinker generate component greeting`,_t=`src/greeting/greeting.ts       the component
 src/greeting/greeting.test.ts  its test
-src/app.ts                     the greeting is added to its imports`,ze=`import { Component } from "@tinker/core";
+src/app.ts                     the greeting is added to its imports`,vt=`import { Component } from "@tinker/core";
 
 @Component({
   selector: "app-greeting",
@@ -658,7 +1083,7 @@ src/app.ts                     the greeting is added to its imports`,ze=`import 
 })
 export class GreetingComponent {
   readonly name = "world";
-}`,Be=`import { Component } from "@tinker/core";
+}`,yt=`import { Component } from "@tinker/core";
 import { GreetingComponent } from "./greeting/greeting.ts";
 
 @Component({
@@ -666,7 +1091,7 @@ import { GreetingComponent } from "./greeting/greeting.ts";
   template: \`<app-greeting></app-greeting>\`,
   imports: [GreetingComponent],
 })
-export class App {}`,Ve=`// src/card/card.ts
+export class App {}`,bt=`// src/card/card.ts
 import { Component, input } from "@tinker/core";
 
 @Component({
@@ -676,14 +1101,14 @@ import { Component, input } from "@tinker/core";
 })
 export class CardComponent {
   readonly title = input("Untitled");
-}`,He=`<!-- src/card/card.html -->
-<article class="card"><h2>{{ title() }}</h2></article>`,Ue=`/* src/card/card.css */
-.card { border: 1px solid #ccc; padding: 1rem; border-radius: 8px; }`,We=`<p>{{ name }}</p>                          text: the value of an expression
+}`,xt=`<!-- src/card/card.html -->
+<article class="card"><h2>{{ title() }}</h2></article>`,St=`/* src/card/card.css */
+.card { border: 1px solid #ccc; padding: 1rem; border-radius: 8px; }`,Ct=`<p>{{ name }}</p>                          text: the value of an expression
 <button (click)="increment()">+1</button>  an event: call a method
 <p [class.done]="todo.done">…</p>          a class, set by a condition
 <app-price [amount]="total"></app-price>   an input, set from a value
 @if (count > 0) { <p>Some</p> } @else { <p>None</p> }
-@map items; let item; track item.id { <li>{{ $index + 1 }}. {{ item.title }}</li> }`,Ge=`import { Component, input } from "@tinker/core";
+@map items; let item; track item.id { <li>{{ $index + 1 }}. {{ item.title }}</li> }`,wt=`import { Component, input } from "@tinker/core";
 
 @Component({
   selector: "app-price",
@@ -692,7 +1117,7 @@ export class CardComponent {
 export class PriceComponent {
   readonly amount = input<number>();
   readonly currency = input("EUR");
-}`,Y=`<app-price [amount]="total" currency="USD"></app-price>`,Ke=`import { Component, output } from "@tinker/core";
+}`,Tt=`<app-price [amount]="total" currency="USD"></app-price>`,Et=`import { Component, output } from "@tinker/core";
 
 @Component({
   selector: "app-rating",
@@ -704,7 +1129,7 @@ export class RatingComponent {
   pick(stars: number): void {
     this.rated.emit(stars);
   }
-}`,qe=`<app-rating (rated)="onRated($event)"></app-rating>`,Je=`import { Component, signal } from "@tinker/core";
+}`,Dt=`<app-rating (rated)="onRated($event)"></app-rating>`,Ot=`import { Component, signal } from "@tinker/core";
 
 @Component({
   selector: "app-counter",
@@ -719,14 +1144,14 @@ export class CounterComponent {
   increment(): void {
     this.count.update((count) => count + 1);
   }
-}`,Ye=`import { describe, expect, test } from "vitest";
+}`,kt=`import { describe, expect, test } from "vitest";
 import { GreetingComponent } from "./greeting.ts";
 
 describe("GreetingComponent", () => {
   test("is created", () => {
     expect(new GreetingComponent()).toBeInstanceOf(GreetingComponent);
   });
-});`,X;(class{static{[X,q]=Ne(this,[r({selector:`tk-writing-a-component`,styles:`
+});`,Z;(class{static{[Z,Y]=ft(this,[r({selector:`tk-writing-a-component`,styles:`
     tk-writing-a-component { display: block; max-width: 46rem; }
   `,template:[{kind:`text`,interpolation:{strings:[`
     `],expressions:[]}},{kind:`element`,name:`article`,children:[{kind:`text`,interpolation:{strings:[`
@@ -842,7 +1267,7 @@ describe("GreetingComponent", () => {
       `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
       `],expressions:[]}},{kind:`element`,name:`tk-code-block`,children:[],attributes:[],classBindings:[],classObjects:[],inputBindings:[{name:`code`,owner:void 0,expression:{kind:`property`,receiver:{kind:`component`},name:`test`}}],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:a.of(f),container:!1},{kind:`text`,interpolation:{strings:[`
     `],expressions:[]}}],attributes:[{name:`class`,value:`chapter`}],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
-  `],expressions:[]}}],imports:[f]})],[]).c}generate=Le;generatedFiles=Re;greeting=ze;useGreeting=Be;templateSyntax=We;templateFile=Ve;cardHtml=He;cardCss=Ue;useCard=`<app-card title="Hello"></app-card>`;price=Ge;usePrice=Y;rating=Ke;useRating=qe;counter=Je;test=Ye;static{q()}});var Z;function Xe(e,t,n,r,i,a){var o,s,c,l,u,d,f,p=Symbol.metadata||Symbol.for(`Symbol.metadata`),m=Object.defineProperty,h=Object.create,g=[h(null),h(null)],_=t.length;function v(t,n,r){return function(i,a){n&&(a=i,i=e);for(var o=0;o<t.length;o++)a=t[o].apply(i,r?[a]:[]);return r?a:i}}function y(e,t,n,r){if(typeof e!=`function`&&(r||e!==void 0))throw TypeError(t+` must `+(n||`be`)+` a function`+(r?``:` or undefined`));return e}function b(e,t,n,r,i,a,c,l,u,d,f){function p(e){if(!f(e))throw TypeError(`Attempted to access private element on non-instance`)}var h=[].concat(t[0]),_=t[3],b=!c,x=i===1,S=i===3,C=i===4,w=i===2;function T(t,n,r){return function(i,a){return n&&(a=i,i=e),r&&r(i),E[t].call(i,a)}}if(!b){var E={},D=[],O=S?`get`:C||x?`set`:`value`;if(u?(d||x?E={get:Q(function(){return _(this)},r,`get`),set:function(e){t[4](this,e)}}:E[O]=_,d||Q(E[O],r,w?``:O)):d||(E=Object.getOwnPropertyDescriptor(e,r)),!d&&!u){if((s=g[+l][r])&&(s^i)!==7)throw Error(`Decorating two elements with the same name (`+E[O].name+`) is not supported yet`);g[+l][r]=i<3?1:i}}for(var k=e,A=h.length-1;A>=0;A-=n?2:1){var j=y(h[A],`A decorator`,`be`,!0),M=n?h[A-1]:void 0,N={},P={kind:[`field`,`accessor`,`method`,`getter`,`setter`,`class`][i],name:r,metadata:o,addInitializer:function(e,t){if(e.v)throw TypeError(`attempted to call addInitializer after decoration was finished`);y(t,`An initializer`,`be`,!0),a.push(t)}.bind(null,N)};if(b)s=j.call(M,k,P),N.v=1,y(s,`class decorators`,`return`)&&(k=s);else if(P.static=l,P.private=u,s=P.access={has:u?f.bind():function(e){return r in e}},C||(s.get=u?w?function(e){return p(e),E.value}:T(`get`,0,p):function(e){return e[r]}),w||S||(s.set=u?T(`set`,0,p):function(e,t){e[r]=t}),k=j.call(M,x?{get:E.get,set:E.set}:E[O],P),N.v=1,x){if(typeof k==`object`&&k)(s=y(k.get,`accessor.get`))&&(E.get=s),(s=y(k.set,`accessor.set`))&&(E.set=s),(s=y(k.init,`accessor.init`))&&D.unshift(s);else if(k!==void 0)throw TypeError(`accessor decorators must return an object with get, set, or init properties or undefined`)}else y(k,(d?`field`:`method`)+` decorators`,`return`)&&(d?D.unshift(k):E[O]=k)}return i<2&&c.push(v(D,l,1),v(a,l,0)),d||b||(u?x?c.splice(-1,0,T(`get`,l),T(`set`,l)):c.push(w?E[O]:y.call.bind(E[O])):m(e,r,E)),k}function x(e){return m(e,p,{configurable:!0,enumerable:!0,value:o})}return a!==void 0&&(o=a[p]),o=h(o??null),u=[],d=function(e){e&&u.push(v(e))},f=function(t,r){for(var a=0;a<n.length;a++){var o=n[a],s=o[1],d=7&s;if((8&s)==t&&!d==r){var f=o[2],p=!!o[3],m=16&s;b(t?e:e.prototype,o,m,p?`#`+f:Ze(f),d,d<2?[]:t?l||=[]:c||=[],u,!!t,p,r,t&&p?function(t){return $e(t)===e}:i)}}},f(8,0),f(0,0),f(8,1),f(0,1),d(c),d(l),s=u,_||x(e),{e:s,get c(){var n=[];return _&&[x(e=b(e,[t],r,e.name,5,n)),v(n,1)]}}}function Ze(e){var t=Qe(e,`string`);return typeof t==`symbol`?t:t+``}function Qe(e,t){if(typeof e!=`object`||!e)return e;var n;if(typeof Symbol<`u`&&(n=e[Symbol.toPrimitive])!==void 0){var r=n.call(e,t||`default`);if(typeof r!=`object`)return r;throw TypeError(`@@toPrimitive must return a primitive value.`)}return(t===`string`?String:Number)(e)}function Q(e,t,n){typeof t==`symbol`&&(t=(t=t.description)?`[`+t+`]`:``);try{Object.defineProperty(e,"name",{configurable:!0,value:n?n+` `+t:t})}catch{}return e}function $e(e){if(Object(e)!==e)throw TypeError(`right-hand side of 'in' should be an object, got `+(e===null?`null`:typeof e));return e}var $;(class{static{[$,Z]=Xe(this,[r({selector:`tk-guides-index`,styles:`
+  `],expressions:[]}}],imports:[f]})],[]).c}generate=gt;generatedFiles=_t;greeting=vt;useGreeting=yt;templateSyntax=Ct;templateFile=bt;cardHtml=xt;cardCss=St;useCard=`<app-card title="Hello"></app-card>`;price=wt;usePrice=Tt;rating=Et;useRating=Dt;counter=Ot;test=kt;static{Y()}});var Q;function At(e,t,n,r,i,a){var o,s,c,l,u,d,f,p=Symbol.metadata||Symbol.for(`Symbol.metadata`),m=Object.defineProperty,h=Object.create,g=[h(null),h(null)],_=t.length;function v(t,n,r){return function(i,a){n&&(a=i,i=e);for(var o=0;o<t.length;o++)a=t[o].apply(i,r?[a]:[]);return r?a:i}}function y(e,t,n,r){if(typeof e!=`function`&&(r||e!==void 0))throw TypeError(t+` must `+(n||`be`)+` a function`+(r?``:` or undefined`));return e}function b(e,t,n,r,i,a,c,l,u,d,f){function p(e){if(!f(e))throw TypeError(`Attempted to access private element on non-instance`)}var h=[].concat(t[0]),_=t[3],b=!c,x=i===1,S=i===3,C=i===4,w=i===2;function T(t,n,r){return function(i,a){return n&&(a=i,i=e),r&&r(i),E[t].call(i,a)}}if(!b){var E={},D=[],O=S?`get`:C||x?`set`:`value`;if(u?(d||x?E={get:$(function(){return _(this)},r,`get`),set:function(e){t[4](this,e)}}:E[O]=_,d||$(E[O],r,w?``:O)):d||(E=Object.getOwnPropertyDescriptor(e,r)),!d&&!u){if((s=g[+l][r])&&(s^i)!==7)throw Error(`Decorating two elements with the same name (`+E[O].name+`) is not supported yet`);g[+l][r]=i<3?1:i}}for(var k=e,A=h.length-1;A>=0;A-=n?2:1){var j=y(h[A],`A decorator`,`be`,!0),M=n?h[A-1]:void 0,N={},P={kind:[`field`,`accessor`,`method`,`getter`,`setter`,`class`][i],name:r,metadata:o,addInitializer:function(e,t){if(e.v)throw TypeError(`attempted to call addInitializer after decoration was finished`);y(t,`An initializer`,`be`,!0),a.push(t)}.bind(null,N)};if(b)s=j.call(M,k,P),N.v=1,y(s,`class decorators`,`return`)&&(k=s);else if(P.static=l,P.private=u,s=P.access={has:u?f.bind():function(e){return r in e}},C||(s.get=u?w?function(e){return p(e),E.value}:T(`get`,0,p):function(e){return e[r]}),w||S||(s.set=u?T(`set`,0,p):function(e,t){e[r]=t}),k=j.call(M,x?{get:E.get,set:E.set}:E[O],P),N.v=1,x){if(typeof k==`object`&&k)(s=y(k.get,`accessor.get`))&&(E.get=s),(s=y(k.set,`accessor.set`))&&(E.set=s),(s=y(k.init,`accessor.init`))&&D.unshift(s);else if(k!==void 0)throw TypeError(`accessor decorators must return an object with get, set, or init properties or undefined`)}else y(k,(d?`field`:`method`)+` decorators`,`return`)&&(d?D.unshift(k):E[O]=k)}return i<2&&c.push(v(D,l,1),v(a,l,0)),d||b||(u?x?c.splice(-1,0,T(`get`,l),T(`set`,l)):c.push(w?E[O]:y.call.bind(E[O])):m(e,r,E)),k}function x(e){return m(e,p,{configurable:!0,enumerable:!0,value:o})}return a!==void 0&&(o=a[p]),o=h(o??null),u=[],d=function(e){e&&u.push(v(e))},f=function(t,r){for(var a=0;a<n.length;a++){var o=n[a],s=o[1],d=7&s;if((8&s)==t&&!d==r){var f=o[2],p=!!o[3],m=16&s;b(t?e:e.prototype,o,m,p?`#`+f:jt(f),d,d<2?[]:t?l||=[]:c||=[],u,!!t,p,r,t&&p?function(t){return Nt(t)===e}:i)}}},f(8,0),f(0,0),f(8,1),f(0,1),d(c),d(l),s=u,_||x(e),{e:s,get c(){var n=[];return _&&[x(e=b(e,[t],r,e.name,5,n)),v(n,1)]}}}function jt(e){var t=Mt(e,`string`);return typeof t==`symbol`?t:t+``}function Mt(e,t){if(typeof e!=`object`||!e)return e;var n;if(typeof Symbol<`u`&&(n=e[Symbol.toPrimitive])!==void 0){var r=n.call(e,t||`default`);if(typeof r!=`object`)return r;throw TypeError(`@@toPrimitive must return a primitive value.`)}return(t===`string`?String:Number)(e)}function $(e,t,n){typeof t==`symbol`&&(t=(t=t.description)?`[`+t+`]`:``);try{Object.defineProperty(e,"name",{configurable:!0,value:n?n+` `+t:t})}catch{}return e}function Nt(e){if(Object(e)!==e)throw TypeError(`right-hand side of 'in' should be an object, got `+(e===null?`null`:typeof e));return e}var Pt;(class{static{[Pt,Q]=At(this,[r({selector:`tk-guides-index`,styles:`
     tk-guides-index { display: block; }
     .guide-cards {
       margin-top: 2rem;
@@ -880,4 +1305,4 @@ describe("GreetingComponent", () => {
         `],expressions:[]}}],attributes:[{name:`class`,value:`guide-card`}],classBindings:[],classObjects:[],inputBindings:[{name:`routerlink`,owner:void 0,expression:{kind:`property`,receiver:{kind:`property`,receiver:{kind:`component`},name:`chapter`},name:`href`}}],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[n],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
       `],expressions:[]}}]},{kind:`text`,interpolation:{strings:[`
     `],expressions:[]}}],attributes:[{name:`class`,value:`guide-cards`}],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
-  `],expressions:[]}}],imports:[n]})],[]).c}chapters=i;static{Z()}});var et=[{path:``,component:$},{path:`creating-a-project`,component:O},{path:`writing-a-component`,component:X},{path:`services`,component:K},{path:`routes`,component:L},{path:`templates`,component:U}];export{et as GUIDE_CHILDREN};
+  `],expressions:[]}}],imports:[n]})],[]).c}chapters=i;static{Q()}});var Ft=[{path:``,component:Pt},{path:`creating-a-project`,component:O},{path:`writing-a-component`,component:Z},{path:`services`,component:J},{path:`routes`,component:I},{path:`templates`,component:G},{path:`signals-and-resources`,component:H},{path:`http`,component:z}];export{Ft as GUIDE_CHILDREN};
