@@ -9,7 +9,7 @@ export { FetchHttpBackend, HTTP_BACKEND, HTTP_TRANSPORT, HttpError } from "./lib
 export type { HttpTransport } from "./lib/backend/backend.ts";
 export { HTTP_INTERCEPTORS } from "./lib/backend/interceptors.ts";
 export { httpResource } from "./lib/resource/resource.ts";
-export type { HttpResourceOptions } from "./lib/resource/resource.ts";
+export type { HttpResourceOptions, HttpResourceRequest, HttpResourceSource } from "./lib/resource/resource.ts";
 export { httpDelete, httpPatch, httpPost, httpPut } from "./lib/resource/mutation.ts";
 export type { HttpMutationOptions, HttpUrl } from "./lib/resource/mutation.ts";
 export type { HttpInterceptor, HttpOutcome } from "./lib/backend/interceptors.ts";

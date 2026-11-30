@@ -15,6 +15,16 @@ describe("the chapter on sending HTTP requests", () => {
     fixture.destroy();
   });
 
+  test("shows a QUERY resource, with a body", () => {
+    const fixture = TestBed.component(HttpRequests)
+      .build();
+    const blocks = fixture.root.queryAll("pre.code")
+      .map((block) => block.element.textContent);
+    expect(blocks.some((block) => block?.includes("method: \"QUERY\"")))
+      .toBe(true);
+    fixture.destroy();
+  });
+
   test("gives each part of requests its own section", () => {
     const fixture = TestBed.component(HttpRequests)
       .build();
@@ -24,6 +34,7 @@ describe("the chapter on sending HTTP requests", () => {
       .toEqual([
         "The simplest use",
         "A request that depends on a signal",
+        "Reading with a body: QUERY",
         "Failures",
         "Changing data with a mutation",
         "Interceptors",

@@ -9,10 +9,7 @@ import { HttpTestingHarness, memoryTransport, provideHttpTesting, type MemoryTra
 /** A list of todos, loaded while the component is created. */
 @Component({ selector: "tk-todos", template: "<p>{{ shown() }}</p>" })
 class Todos {
-  private readonly todos = httpResource<{ title: string }[]>(
-    () => ({ method: "GET", url: "/api/todos" }),
-    { default: [] },
-  );
+  private readonly todos = httpResource<{ title: string }[]>("/api/todos", { default: [] });
 
   protected readonly shown = computed(() =>
     this.todos.state() === "loading"
