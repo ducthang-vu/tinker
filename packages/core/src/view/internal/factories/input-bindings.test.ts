@@ -83,16 +83,8 @@ describe("input bindings", () => {
     class List {
       readonly name = "Milk";
     }
-    const error = vi.spyOn(console, "error")
-      .mockImplementation(() => undefined);
-    const view = valueOrThrow(renderComponent(Engine.create(), List));
-    expect(error)
-      .toHaveBeenCalledWith(expect.stringContaining(
-        "[label] on <tk-item> would reach labelled and tk-item: write [labelled.label] to choose one",
-      ));
-    expect(view.host.nativeElement.innerHTML)
-      .toBe("<tk-item labelled=\"\"></tk-item>");
-    error.mockRestore();
+    expect(() => valueOrThrow(renderComponent(Engine.create(), List)))
+      .toThrow("[label] on <tk-item> would reach labelled and tk-item: write [labelled.label] to choose one");
   });
 
   test("[owner.input] sets the input of the directive or component with that selector", async () => {

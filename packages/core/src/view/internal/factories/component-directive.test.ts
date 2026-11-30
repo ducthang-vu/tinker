@@ -196,6 +196,33 @@ describe("a component is a directive on its element", () => {
     errors.mockRestore();
   });
 
+  test("a component that fails to build leaves the element's directives in place", async () => {
+    const errors = vi.spyOn(console, "error")
+      .mockImplementation(() => {});
+    let built = false;
+    @Component({ selector: "tk-inner", template: "" })
+    class Inner {
+      constructor() {
+        throw new Error("boom");
+      }
+    }
+    @Directive({ selector: "[sibling]" })
+    class Sibling {
+      constructor() {
+        built = true;
+      }
+    }
+    @Component({ selector: "tk-outer", template: `<tk-inner sibling></tk-inner>`, imports: [Inner, Sibling] })
+    class Outer {}
+    bootstrap(Outer, { host: document.body });
+    await tick();
+    expect(built)
+      .toBe(true);
+    expect(errors)
+      .toHaveBeenCalled();
+    errors.mockRestore();
+  });
+
   test("a component that fails to build throws its error into the directive that asked for it", async () => {
     let caught: unknown;
     @Component({ selector: "tk-inner", template: "" })

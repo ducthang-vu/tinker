@@ -43,7 +43,13 @@ export interface ElementComponent {
   readonly type: Class<object>;
   /** The component's own `providers`, which its element's directives and siblings can inject. */
   readonly providers: readonly Provider<unknown>[];
-  /** Builds the component on first use, in `injector`, and returns its instance. */
+  /**
+   * Builds the component in `injector`, before the element's directives are built, so a directive
+   * that injects it always gets it built. A component that fails is reported by its element, and
+   * the directives that do not inject it are still built.
+   */
+  readonly build: (injector: Injector) => void;
+  /** Returns the component's instance, built if it is not yet: throws when it cannot be built. */
   readonly create: (injector: Injector) => object;
 }
 
@@ -109,6 +115,7 @@ export class DirectiveFactory {
       ],
       parent,
     });
+    component?.build(elementInjector.injector);
     view.addDestroyCallback(() => elementInjector.destroy());
     const bindings: Binding[] = [];
     const instances = types.map((type) => {

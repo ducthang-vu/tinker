@@ -228,9 +228,10 @@ modifiers therefore work, as in `(keys.enter)` for an output `enter` of a `[keys
   its `providers` are the element's, as a directive's are. The element injector
   holds the element's built-ins, its directives, its component and the component's
   host directives, with their `providers`. Where two providers share a token, the
-  component's comes first and wins. The component is
-  built the first time it is injected, by a directive on the element or after the
-  directives, and its inputs are set once every instance of the element exists.
+  component's comes first and wins. The component is built before the element's
+  directives, so a directive that injects it gets it built. The directives are built
+  on demand, so the component can inject them too. Its inputs are set when it is
+  built, and every input of the element is checked once every instance exists.
   Its own injector holds the rest of its build: its view queries, and its
   `ElementRef`, `Effects` and `RenderHooks`. A root component has no element
   injector: its own injector holds its type, its host directives and their
