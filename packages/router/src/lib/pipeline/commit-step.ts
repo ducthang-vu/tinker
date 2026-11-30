@@ -1,6 +1,8 @@
-// The commit step: the last step of the pipeline. A push adds a history entry. A pop replaces the
-// current entry with the destination, since the browser has already moved. Then the activated
-// routes are updated, so a committed navigation always has its routes in place.
+// The commit step: the last step of the pipeline. It commits in three parts, so a failure leaves no
+// half-committed router: first the activated routes are computed, which changes nothing; then the
+// browser is written, which can be refused; only then are the routes set, which cannot fail for an
+// expected reason. A push adds a history entry. A pop replaces the current entry with the
+// destination, since the browser has already moved.
 
 import { fromComputation, type Task } from "@tinker/functional";
 import type { MatchedRequest } from "./request.ts";
@@ -15,12 +17,15 @@ export interface BrowserWriter {
   replace(url: string, state: unknown): void;
 }
 
-/** What the commit step needs: the browser, and how to activate the routes. */
+/** What the commit step needs: the browser, and how to prepare the activated routes. */
 export interface CommitOptions {
   /** The browser the commit writes to. */
   readonly browser: BrowserWriter;
-  /** Updates the activated routes to the matched levels. */
-  readonly activate: (matched: MatchedRequest) => void;
+  /**
+   * Computes the activated routes for the matched levels, and returns the function that sets them.
+   * It changes nothing itself: the commit calls the setter only after the browser is written.
+   */
+  readonly prepare: (matched: MatchedRequest) => () => void;
 }
 
 /**
@@ -32,7 +37,9 @@ export interface CommitOptions {
 export function createCommitStep(options: CommitOptions): CommitStep {
   return (matched): Task<MatchedRequest, Stop> =>
     fromComputation<MatchedRequest, Stop>((ok, error) => {
+      let setRoutes: () => void;
       try {
+        setRoutes = options.prepare(matched);
         const target = matched.destination.format();
         if (matched.arrival === "push") {
           options.browser.go(target, matched.state);
@@ -41,10 +48,12 @@ export function createCommitStep(options: CommitOptions): CommitStep {
           // the destination, whether or not it differs from the last committed URL.
           options.browser.replace(target, matched.state);
         }
-        options.activate(matched);
-        ok(matched);
       } catch (cause) {
+        // Nothing is set yet: a refused write or a failed preparation leaves the router as it was.
         error(failed(matched, cause, "COMMIT"));
+        return;
       }
+      setRoutes();
+      ok(matched);
     });
 }
