@@ -29,8 +29,8 @@ user.reload();       // run the loader again
 - **`sourced`** is the fact that a load or a write has supplied a value. `state` is the last
   thing that happened, so the two answer different questions.
 
-`httpResource` is a resource whose loader is a request, in `@tinker/http`: see
-[`http.md`](http.md).
+`httpResource` is a resource whose loader is a read, in `@tinker/http`: a URL, sent as a GET,
+or a `GET` or `QUERY` request. See [`http.md`](http.md).
 
 ## Two forms
 
