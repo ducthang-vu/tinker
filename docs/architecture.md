@@ -26,7 +26,7 @@ Client code sees a few objects. Everything else is internal.
 | `EmbeddedView` | A block's template, after an anchor comment: its top-level nodes and its own watch. |
 | `ComponentFactory` | Builds a component: its injector, its template, its `ComponentView`. |
 | `TemplateBuilder` | Builds one template's DOM and its bindings, and creates the components and directives in it. |
-| `DirectiveFactory` | Creates the directives of one element, with the element's injector. |
+| `DirectiveFactory` | Creates the directives of one element, and its component, with the element's injector. |
 | `ElementContext` | What is on one element: its directive instances, and at most one child `ComponentView`. |
 
 ## Three ways a component is created
