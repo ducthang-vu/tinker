@@ -41,6 +41,7 @@ import {
   Injectable,
   Injector,
   type InjectorRef,
+  type Provider,
   provide,
   runInInjectionContext,
 } from "../../../di/index.ts";
@@ -140,6 +141,13 @@ export interface ParentContext {
   readonly projected: ReadonlyMap<string, Node[]>;
   /** The registry the parent records the element's projected children in, for `from: "content"`. */
   readonly contentQueries?: ContentQueries;
+  /**
+   * Whether the parent's injector (the element injector of the component's element) provides the
+   * component's type and its `providers`. A component is a directive: it is on its element with
+   * the element's directives, so its siblings can inject it. The component is then created by
+   * that injector, and its own injector does not provide them again.
+   */
+  readonly typeProvided?: boolean;
 }
 
 /** What a component's build has made so far: the boundary undoes it when the build fails. */
@@ -216,6 +224,17 @@ export class ComponentFactory {
     }
     return flatMap(this.prepare(type, host), (prepared) =>
       this.createPrepared(type, prepared, child, parentInjector, owner));
+  }
+
+  /**
+   * The `providers` a component declares. On a component in a template, its element's injector
+   * provides them, so its siblings can inject them too.
+   *
+   * @param type The component.
+   * @returns Its providers, or none.
+   */
+  providersOf(type: Class<unknown>): readonly Provider<unknown>[] {
+    return valueOrThrow(this.metadataOf(type)).providers ?? [];
   }
 
   /** The checks `create` makes before it has any side effect. */
@@ -354,10 +373,11 @@ export class ComponentFactory {
     const rootCleanups: (() => void)[] = [];
     // Owned by the parent view of the element, or by the view a container was attached to.
     const node: ViewNode = { owner: child?.node ?? owner };
+    const typeProvided = child?.typeProvided === true;
     const ownInjector = Injector.create({
       providers: [
         ...hostDirectives,
-        type,
+        ...(typeProvided ? [] : [type]),
         ViewQueries,
         provide(ContentQueries, { useValue: child?.contentQueries ?? new ContentQueries() }),
         ...this.elementScope.providers(
@@ -370,7 +390,7 @@ export class ComponentFactory {
             node,
           },
         ),
-        ...(metadata.providers ?? []),
+        ...(typeProvided ? [] : (metadata.providers ?? [])),
         // The template functions it imports, created in its injector like its providers.
         ...this.templateFunctionTypesOf(metadata)
           .values(),
@@ -388,6 +408,7 @@ export class ComponentFactory {
       ownInjector,
       projected,
       node,
+      typeProvided,
     );
     for (const node of rendered) {
       this.renderer.appendChild(host, node);
@@ -488,6 +509,7 @@ export class ComponentFactory {
     ownInjector: InjectorRef,
     projected: ReadonlyMap<string, Node[]>,
     node: ViewNode,
+    typeProvided: boolean,
   ): {
     instance: T;
     hostInstances: object[];
@@ -498,11 +520,13 @@ export class ComponentFactory {
     // Host directives first, in order, so the component can inject them.
     // The component is a provider of its injector too: created by it (so
     // its onDestroy() runs with the view), and injectable below it.
+    // When the parent provides the type, `inject(type)` would find the parent's provider, which is
+    // the one creating this component: so it is constructed here, in the same injection context.
     const { hostInstances, instance, templateFunctions } = runInInjectionContext(
       ownInjector.injector,
       () => ({
         hostInstances: hostDirectives.map((directive) => inject(directive)),
-        instance: inject(type),
+        instance: typeProvided ? new type() : inject(type),
         templateFunctions: [...this.templateFunctionTypesOf(metadata)].map(([name, fnType]) => {
           const fn = inject(fnType) as TemplateFunctionContract;
           return [name, templateCall(fn, templateFunctionMemoised(fnType))] as const;

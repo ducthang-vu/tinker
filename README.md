@@ -113,8 +113,8 @@ module; each module also lists its own in its `index.ts`.
   not rendered, and a second slot with the same name shows nothing.
   The component's `imports` list the
   directives and components its template may use, matched by CSS-like
-  selectors; a component in a template gets its own injector, child of its
-  element's, so it can inject its parent.
+  selectors. A component is a directive: on its element it is provided with the
+  element's directives, so they can inject it, and it can inject them.
 - **Host bindings** on directives and components: listeners
   (`"(click)": "toggle()"`), and class, style and attribute bindings
   (`"[class.open]": "isOpen()"`, `"[style.opacity]": "opacity()"`,
@@ -130,8 +130,9 @@ module; each module also lists its own in its `index.ts`.
   A parent can reach into a child's elements with `:deep(...)`, as in
   `.card :deep(.title) { }`. Use it sparingly: the child can rename its classes, and
   the rule then stops matching without an error.
-- **Directives** on an element share an element injector, so they can inject
-  each other and their ancestors. A directive can also inject its element's
+- **Directives and components** on an element share an element injector, so they
+  can inject each other, their `providers` and their ancestors. Where two
+  providers share a token, the component's wins. A directive can also inject its element's
   `ViewContainerRef`: the components it adds sit after the element, are created
   under the element's injector, and are removed with the view. Inputs are signals (`input()`); plain
   attributes bind them.

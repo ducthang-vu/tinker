@@ -12,7 +12,7 @@
 // will be collected and updated here too.
 
 import type { ViewNode } from "../runtime/schedulers/view-scheduler.ts";
-import { inject, Injectable, type Injector } from "../../../di/index.ts";
+import { inject, Injectable, type Injector, runInInjectionContext } from "../../../di/index.ts";
 import type { Renderer } from "../renderer.ts";
 import { type Binding, BindingFactory } from "../runtime/text-binding.ts";
 import type { ComponentView } from "../runtime/component-view.ts";
@@ -37,7 +37,7 @@ import type { Class } from "../../../utils/types.ts";
 import { DEV_MODE, DEV_WARNING, RENDERER } from "../tokens.ts";
 import { listenWithModifiers } from "../runtime/event-listener.ts";
 import type { ComponentFactory } from "./component-factory.ts";
-import { DirectiveFactory } from "./directive-factory.ts";
+import { DirectiveFactory, type ElementComponent } from "./directive-factory.ts";
 import type { View } from "../runtime/view.ts";
 import { MatchBinding } from "../runtime/match-binding.ts";
 import { ClassMapBinding } from "../runtime/class-map-binding.ts";
@@ -48,7 +48,7 @@ import { EmbeddedViewFactory } from "./embedded-view-factory.ts";
 import { TemplateRef } from "../runtime/template-ref.ts";
 import { ContentQueries, type ViewQueries } from "../runtime/view-queries.ts";
 import { type StyleScope, scopeOfComponent } from "../runtime/component-styles.ts";
-import { match, map, valueOrThrow, Some, None, fromNullable, isSome, isNone, use, type Maybe, partial, run } from "@tinker/functional";
+import { match, map, valueOrThrow, Some, None, fromNullable, isSome, isNone, use, type Either, type Maybe, partial, run } from "@tinker/functional";
 
 /** Creates the TemplateBuilder of each view, with the app's services. */
 @Injectable()
@@ -240,23 +240,13 @@ export class TemplateBuilder {
       ]);
       const hostBindings = (bindings: readonly Binding[]) => this.addBindings(bindings
         .filter((binding) => binding.key === undefined || !boundHere.has(binding.key)));
-      let injector = parentInjector;
-      let directives: readonly object[] = [];
-      if (node.directives.length > 0) {
-        const created = this.directiveFactory
-          .createOnPlacement(node.directives, placement, view, parentInjector, node.attributes,
-            this.attributeReport(node.name));
-        injector = created.injector;
-        directives = created.instances;
-        hostBindings(created.bindings);
-      }
-      // Input bindings set the inputs of the element's directives and
-      // component: their first values now (before the component's first
-      // render), then this view's watch keeps them up to date.
-      // A `[name]` with no input of that name (and no owner) sets the DOM property `name`
-      // of the element, if it has one: inputs win, as in Angular.
-      const bindInputs = (owned: readonly Owned[]) => {
-        const binders = node.inputBindings.map(({ name, owner, expression }) => {
+      // The input bindings not set yet. They are set in two passes: those a component's own
+      // inputs reach, when it is built (it can be built early, from a directive's constructor),
+      // then every binding, once all the element's instances exist.
+      const pending = new Set(node.inputBindings);
+      const bindInputs = (owned: readonly Owned[], final: boolean): void => {
+        const ready = [...pending].filter((binding) => final || reachesInput(binding, owned));
+        const binders = ready.map(({ name, owner, expression }) => {
           const targets = reached(owned, "input", name, owner, node.name);
           const property = owner === undefined && targets.length === 0 && element !== undefined
             ? this.renderer.propertyNameOf(element, name)
@@ -269,41 +259,83 @@ export class TemplateBuilder {
           binder.update();
         }
         this.addBindings(binders);
+        for (const binding of ready) {
+          pending.delete(binding);
+        }
       };
-      let instances = directives;
-      let owner: { readonly type: Class<object>; readonly instance: object } | undefined;
-      match(node.component, { Some: (type) => {
-        // A child that fails to create loses only itself: its element stays without it, its
-        // directives stay, and the parent keeps rendering. The error is reported, not thrown.
-        const created = this.components.create(type, element, {
-          parentInjector: injector,
+      // The component of this element, if any, as the element's injector provides it. It is built
+      // the first time it is needed: by a directive that injects it, or else after the directives.
+      let componentView: Either<ComponentView<object>, Error> | undefined;
+      const ensureComponent = (
+        type: Class<object>,
+        elementInjector: Injector,
+      ): Either<ComponentView<object>, Error> => {
+        componentView ??= this.components.create(type, element, {
+          parentInjector: elementInjector,
           parentView: view,
           node: this.node,
           projected,
           contentQueries: content,
           adoptHostBindings: hostBindings,
+          typeProvided: true,
           setInputs: (component) => {
             bindInputsToAttributes(component, node.attributes, this.attributeReport(node.name));
             bindInputs([
               ...this.ownedOf(node.directives, directives),
               ...this.ownedOf([type], [component]),
-            ]);
+            ], false);
           },
         });
-        use(created, {
+        return componentView;
+      };
+      const elementComponent = match(node.component, {
+        Some: (type): ElementComponent => ({
+          type,
+          providers: this.components.providersOf(type),
+          create: (elementInjector) => match(ensureComponent(type, elementInjector), {
+            Right: (child) => child.component,
+            Left: (error) => {
+              throw error;
+            },
+          }),
+        }),
+        None: () => undefined,
+      });
+      let injector = parentInjector;
+      let directives: readonly object[] = [];
+      if (node.directives.length > 0 || elementComponent !== undefined) {
+        const created = this.directiveFactory
+          .createOnPlacement(node.directives, placement, view, parentInjector, node.attributes,
+            this.attributeReport(node.name), elementComponent);
+        injector = created.injector;
+        directives = created.instances;
+        hostBindings(created.bindings);
+      }
+      let instances = directives;
+      let owner: { readonly type: Class<object>; readonly instance: object } | undefined;
+      match(node.component, { Some: (type) => {
+        // A child that fails to create loses only itself: its element stays without it, its
+        // directives stay, and the parent keeps rendering. The error is reported, not thrown.
+        use(ensureComponent(type, injector), {
           Left: (error) => {
             console.error(`${type.name} failed to create, so its element is left without it: ${error.message}`);
             if (this.devMode && element !== undefined) {
               this.renderer.appendChild(element, this.renderer.createComment(`${node.name} failed to create`));
             }
-            bindInputs(this.ownedOf(node.directives, directives));
           },
           Right: (child) => {
+            // Through the element's injector: the component is destroyed with it.
+            runInInjectionContext(injector, () => inject(type));
             instances = [...directives, child.component];
             owner = { type, instance: child.component };
           },
         });
-      }, None: () => bindInputs(this.ownedOf(node.directives, directives)) });
+      }, None: () => undefined });
+      // Every input of the element, now that all its instances exist (the component is built).
+      bindInputs([
+        ...this.ownedOf(node.directives, directives),
+        ...(owner === undefined ? [] : this.ownedOf([owner.type], [owner.instance])),
+      ], true);
       this.resolveReferences(
         node,
         references,
@@ -488,11 +520,21 @@ export class TemplateBuilder {
   }
 
   /** The directives (or the component) with the owner names their selectors give them. */
+  /**
+   * The directives and components that exist: those of `types` with an instance in `instances`.
+   * An instance not made yet (a directive still being built, when a component is built early)
+   * is not owned yet, so its inputs are not reached yet.
+   */
   private ownedOf(types: readonly Class<object>[], instances: readonly object[]): Owned[] {
-    return types.map((type, index) => ({
-      owner: ownerName(valueOrThrow(this.directiveFactory.metadataOf(type)).selector),
-      instance: instances[index]!,
-    }));
+    return types.flatMap((type, index) => {
+      const instance = instances[index];
+      return instance === undefined
+        ? []
+        : [{
+            owner: ownerName(valueOrThrow(this.directiveFactory.metadataOf(type)).selector),
+            instance,
+          }];
+    });
   }
 
   /** Add bindings for the view's watch to update too (e.g. host bindings). */
@@ -749,6 +791,25 @@ export class TemplateBuilder {
  * unqualified binding, those with the input (or output) of that name. An unqualified
  * binding that would reach two instances is an error: it must name its owner.
  */
+/**
+ * Whether the input binding can be set from `owned`: one of them has an input of its name (and,
+ * for a qualified binding, is the directive or component it names). Used to set the bindings a
+ * group reaches without setting the rest, which another group may still reach.
+ *
+ * @param binding The input binding.
+ * @param owned The directives and components the binding may reach.
+ * @returns `true` when one of `owned` has the input.
+ */
+function reachesInput(
+  binding: { readonly name: string; readonly owner?: string },
+  owned: readonly Owned[],
+): boolean {
+  const candidates = binding.owner === undefined
+    ? owned
+    : owned.filter((item) => item.owner === binding.owner);
+  return candidates.some((item) => inputsNamed([item.instance], binding.name).length > 0);
+}
+
 function reached(
   owned: readonly Owned[],
   kind: "input" | "output",
