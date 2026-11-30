@@ -114,7 +114,7 @@ describe("components in templates", () => {
       .toBe("Milk");
   });
 
-  test("are created after their element's directives and before the parent's first render", async () => {
+  test("are created before their element's directives, and before the parent's first render", async () => {
     const log: string[] = [];
     @Directive({ selector: "[marked]" })
     class Marked {
@@ -142,7 +142,7 @@ describe("components in templates", () => {
     renderComponent(Engine.create(), List);
     await tick();
     expect(log)
-      .toEqual(["parent", "directive", "child", "parent renders"]);
+      .toEqual(["parent", "child", "directive", "parent renders"]);
   });
 
   test("are destroyed with the parent's view, before it, effects included", async () => {

@@ -245,6 +245,13 @@ export class TemplateBuilder {
       // then every binding, once all the element's instances exist.
       const pending = new Set(node.inputBindings);
       const bindInputs = (owned: readonly Owned[], final: boolean): void => {
+        if (final) {
+          // Every binding is checked against every instance, including those set when the
+          // component was built (which saw only the instances that existed then).
+          for (const binding of node.inputBindings) {
+            reached(owned, "input", binding.name, binding.owner, node.name);
+          }
+        }
         const ready = [...pending].filter((binding) => final || reachesInput(binding, owned));
         const binders = ready.map(({ name, owner, expression }) => {
           const targets = reached(owned, "input", name, owner, node.name);
@@ -292,6 +299,9 @@ export class TemplateBuilder {
         Some: (type): ElementComponent => ({
           type,
           providers: this.components.elementProvidersOf(type),
+          build: (elementInjector) => {
+            ensureComponent(type, elementInjector);
+          },
           create: (elementInjector) => match(ensureComponent(type, elementInjector), {
             Right: (child) => child.component,
             Left: (error) => {

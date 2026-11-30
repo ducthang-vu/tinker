@@ -154,15 +154,14 @@ equal by content: an Iso that builds a new object in `to` notifies on every chan
 
 ## Components on an element (`packages/core/src/view/internal/factories/`)
 
-### 1. A failed component ends the directive that asked for it
+### 1. A directive that injects a failed component throws
 
-**Problem.** A component is built the first time it is injected. If a directive on its
-element injects it in its constructor, and the component fails to build, the directive's
-constructor throws, and so does the element. A component that fails when the template
-builds it only loses itself.
+**Problem.** A component is built before its element's directives, so a component that fails
+does not end the element: the directives that do not inject it are built. A directive that does
+inject it gets the component's error, and its constructor throws, so the element still fails.
 
-**To do.** Decide whether a directive that asks for a failed component should get a
-dummy value, or whether the element should keep failing as it does now.
+**To do.** Decide whether such a directive should get `null` when it asks with `optional`, as a
+missing provider does, and throw a clear error otherwise.
 
 ## Names in templates at build time (`packages/compiler/src/plugin.ts`, `packages/core/src/view/internal/template/template-names.ts`)
 
