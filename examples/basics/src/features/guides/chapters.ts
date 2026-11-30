@@ -35,6 +35,11 @@ export const GUIDE_CHAPTERS: readonly GuideChapter[] = [
     title: "Routes and navigation",
     summary: "Show a page for each URL, with parameters, links, lazy routes and navigation from code.",
   },
+  {
+    slug: "templates",
+    title: "Expressive templates",
+    summary: "Branches, matching, lists, let, template functions, flow, pipes and template variables.",
+  },
 ];
 
 /** The chapters with the URL of each page, for the sidebar and the index. */

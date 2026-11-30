@@ -42,6 +42,7 @@ describe("the guides' layout", () => {
         "2. Writing a component",
         "3. Services and injection",
         "4. Routes and navigation",
+        "5. Expressive templates",
       ]);
     expect(links[1]!.element.getAttribute("aria-current"))
       .toBe("page");

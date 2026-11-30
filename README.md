@@ -13,7 +13,7 @@ It is a learning project, not a production framework.
 **[The example app](examples/basics/)** is the place to start. It runs in the browser at
 **[ducthang-vu.github.io/tinker](https://ducthang-vu.github.io/tinker/)**, with the practical
 examples, the [guides](https://ducthang-vu.github.io/tinker/guides/) (chapters on creating a project,
-writing a component, services, and routes, each starting with the simplest use), and the API reference.
+writing a component, services, routes, and expressive templates, each starting with the simplest use), and the API reference.
 
 ## Example
 
@@ -58,7 +58,7 @@ The full version, with a clock, directives, a todo list and every pattern form,
 is in [`examples/basics`](examples/basics/), one folder per topic. It runs in the
 browser at **[ducthang-vu.github.io/tinker](https://ducthang-vu.github.io/tinker/)**,
 and its [guides](https://ducthang-vu.github.io/tinker/guides/) explain how to create a
-project, write a component, inject services, and set up routes.
+project, write a component, inject services, set up routes, and write expressive templates.
 
 ## Modules
 
