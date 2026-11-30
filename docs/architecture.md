@@ -229,7 +229,9 @@ modifiers therefore work, as in `(keys.enter)` for an output `enter` of a `[keys
   holds the element's built-ins, its directives, its component and the component's
   host directives, with their `providers`. Where two providers share a token, the
   component's comes first and wins. The component is built before the element's
-  directives, so a directive that injects it gets it built. The directives are built
+  directives, so a directive that injects it gets it built. If the component fails to build, the failure
+  is reported and the other directives are still built; a directive that injects the
+  failed component gets its error, so its constructor throws. The directives are built
   on demand, so the component can inject them too. Its inputs are set when it is
   built, and every input of the element is checked once every instance exists.
   Its own injector holds the rest of its build: its view queries, and its

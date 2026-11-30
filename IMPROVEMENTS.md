@@ -152,17 +152,6 @@ equal by content: an Iso that builds a new object in `to` notifies on every chan
 
 **To do.** Add an `equal` option to `focus`, as `computed` has, if such optics turn out common.
 
-## Components on an element (`packages/core/src/view/internal/factories/`)
-
-### 1. A directive that injects a failed component throws
-
-**Problem.** A component is built before its element's directives, so a component that fails
-does not end the element: the directives that do not inject it are built. A directive that does
-inject it gets the component's error, and its constructor throws, so the element still fails.
-
-**To do.** Decide whether such a directive should get `null` when it asks with `optional`, as a
-missing provider does, and throw a clear error otherwise.
-
 ## Names in templates at build time (`packages/compiler/src/plugin.ts`, `packages/core/src/view/internal/template/template-names.ts`)
 
 ### 1. Some `let-` names of a `<template>` are typed `any`
