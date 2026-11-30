@@ -7,7 +7,9 @@ import { CreatingAProject } from "./chapters/creating-a-project.ts";
 import { RoutesAndNavigation } from "./chapters/routes.ts";
 import { Directives } from "./chapters/directives.ts";
 import { HttpRequests } from "./chapters/http.ts";
+import { MaybeAndEither } from "./chapters/maybe-and-either.ts";
 import { SignalsAndResources } from "./chapters/signals-and-resources.ts";
+import { TasksAndStreams } from "./chapters/tasks-and-streams.ts";
 import { Testing } from "./chapters/testing.ts";
 import { Templates } from "./chapters/templates.ts";
 import { ServicesAndInjection } from "./chapters/services.ts";
@@ -26,4 +28,6 @@ export const GUIDE_CHILDREN: readonly Route[] = [
   { path: "http", component: HttpRequests },
   { path: "directives", component: Directives },
   { path: "testing", component: Testing },
+  { path: "maybe-and-either", component: MaybeAndEither },
+  { path: "tasks-and-streams", component: TasksAndStreams },
 ];

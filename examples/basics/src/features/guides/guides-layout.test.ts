@@ -47,6 +47,8 @@ describe("the guides' layout", () => {
         "7. Sending HTTP requests",
         "8. Directives",
         "9. Testing",
+        "10. Values that may be missing or fail",
+        "11. Tasks, streams and emitters",
       ]);
     expect(links[1]!.element.getAttribute("aria-current"))
       .toBe("page");
