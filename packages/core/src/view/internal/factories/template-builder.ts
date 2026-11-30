@@ -271,7 +271,7 @@ export class TemplateBuilder {
         }
       };
       // The component of this element, if any, as the element's injector provides it. It is built
-      // the first time it is needed: by a directive that injects it, or else after the directives.
+      // before the element's directives, so a directive that injects it gets it built.
       let componentView: Either<ComponentView<object>, Error> | undefined;
       const ensureComponent = (
         type: Class<object>,
