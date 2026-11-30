@@ -44,6 +44,8 @@ describe("the guides' overview", () => {
         "/guides/templates",
         "/guides/signals-and-resources",
         "/guides/http",
+        "/guides/directives",
+        "/guides/testing",
       ]);
     expect(cards[0]!.text())
       .toContain("Chapter 1");
