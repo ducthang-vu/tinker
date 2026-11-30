@@ -50,6 +50,16 @@ export const GUIDE_CHAPTERS: readonly GuideChapter[] = [
     title: "Sending HTTP requests",
     summary: "Load data with a resource, send changes with a mutation, and add interceptors.",
   },
+  {
+    slug: "directives",
+    title: "Directives",
+    summary: "Add behaviour to an element with host bindings, listeners, inputs and exportAs.",
+  },
+  {
+    slug: "testing",
+    title: "Testing",
+    summary: "Render components in tests, and replace children, services and resources with mocks and fakes.",
+  },
 ];
 
 /** The chapters with the URL of each page, for the sidebar and the index. */
