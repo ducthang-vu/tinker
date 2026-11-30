@@ -3,7 +3,7 @@
 // component's `providers` are visible to them. The component is built the first time something
 // needs it, and its inputs are set once every instance of the element exists.
 
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { tick } from "../test-support.ts";
 import { inject, Injectable, InjectionToken, provide } from "../../../di/index.ts";
 import { input } from "../authoring/input.ts";
@@ -177,6 +177,23 @@ describe("a component is a directive on its element", () => {
     await tick();
     expect(label)
       .toBe("from the host directive's providers");
+  });
+
+  test("a host directive that is not a directive leaves its component unbuilt, and the parent renders", async () => {
+    const errors = vi.spyOn(console, "error")
+      .mockImplementation(() => {});
+    class NotADirective {}
+    @Component({ selector: "tk-inner", template: "<p>inner</p>", hostDirectives: [NotADirective as never] })
+    class Inner {}
+    @Component({ selector: "tk-outer", template: `<tk-inner></tk-inner><span>after</span>`, imports: [Inner] })
+    class Outer {}
+    bootstrap(Outer, { host: document.body });
+    await tick();
+    expect(document.querySelector("span")!.textContent)
+      .toBe("after");
+    expect(errors)
+      .toHaveBeenCalled();
+    errors.mockRestore();
   });
 
   test("a component that fails to build throws its error into the directive that asked for it", async () => {
