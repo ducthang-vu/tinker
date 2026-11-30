@@ -9,9 +9,11 @@ A request is a plain object, and the entry point returns a `Task` from `@tinker/
 Nothing is sent until the task runs, and cancelling it aborts the request.
 
 ```ts
+import { run } from "@tinker/functional";
+
 const backend = inject(HTTP_BACKEND);
 const outcome = backend.handle({ method: "GET", url: `/users/${id}` });
-outcome.run({
+run(outcome, {
   ok: (response) => render(response.body),
   error: (failure) => showError(failure),
 });

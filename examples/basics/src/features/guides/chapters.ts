@@ -40,6 +40,11 @@ export const GUIDE_CHAPTERS: readonly GuideChapter[] = [
     title: "Expressive templates",
     summary: "Branches, matching, lists, let, template functions, flow, pipes and template variables.",
   },
+  {
+    slug: "http",
+    title: "Sending HTTP requests",
+    summary: "Load data with a resource, send changes with a mutation, and add interceptors.",
+  },
 ];
 
 /** The chapters with the URL of each page, for the sidebar and the index. */

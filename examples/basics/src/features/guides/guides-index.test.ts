@@ -42,6 +42,7 @@ describe("the guides' overview", () => {
         "/guides/services",
         "/guides/routes",
         "/guides/templates",
+        "/guides/http",
       ]);
     expect(cards[0]!.text())
       .toContain("Chapter 1");
