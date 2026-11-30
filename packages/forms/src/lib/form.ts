@@ -25,7 +25,7 @@
 //   a leaf (see `path` in @tinker/functional). Such a node is a field holding that whole value.
 // - A key named `then` is not a node, so that a tree is not mistaken for a promise.
 
-import { computed, focus, type ReadonlySignal, type Signal } from "@tinker/core";
+import { computed, focus, type ReadonlySignal, signal, type Signal } from "@tinker/core";
 import { path, type Path } from "@tinker/functional";
 
 /** What a node of the tree holds: its value, and whether it is disabled. */
@@ -34,6 +34,17 @@ export interface FieldState<A> {
   readonly value: Signal<A>;
   /** Whether a `disabled` rule holds for this node or for a node above it. */
   readonly disabled: ReadonlySignal<boolean>;
+  /**
+   * Whether the node was touched: marked by `markTouched` on it or on a node under it. A group is
+   * touched when any field in it is.
+   */
+  readonly touched: ReadonlySignal<boolean>;
+  /**
+   * Whether the user has never changed the node: true until `markChanged` on it or on a node under
+   * it. A group is not pristine once any field in it changed. It is never restored: a change the
+   * user made stays, even when the value is put back.
+   */
+  readonly pristine: ReadonlySignal<boolean>;
 }
 
 /** A value with no keys a node steps into, as for a path. */
@@ -114,7 +125,16 @@ interface Node {
   readonly tree: object;
   /** The node's state, made once. */
   readonly state: () => FieldState<unknown>;
+  /** The node above this one, or none for the root. */
+  readonly parent: Node | undefined;
+  /** Whether the node was touched itself, or a node under it was. */
+  readonly touched: Signal<boolean>;
+  /** Whether the user changed the node, or a node under it did. Only ever set to false. */
+  readonly pristine: Signal<boolean>;
 }
+
+/** Each node tree's node, so `markTouched` can reach it from the tree. */
+const nodeOf = new WeakMap<object, Node>();
 
 /**
  * A form over `model`: the root of a tree whose nodes mirror the keys of the model. Call a node
@@ -151,13 +171,23 @@ export function form<S>(model: Signal<S>, rules: readonly FormRule<S>[] = []): F
       return known;
     }
     const own = conditions.get(at) ?? [];
+    const touched = signal(false);
+    const pristine = signal(true);
     let state: FieldState<unknown> | undefined;
-    const stateOf = (): FieldState<unknown> => (state ??= {
-      value: focus(model, at),
-      disabled: computed(() => own.some((when) => when(model()))
-        || (parent?.state()
-          .disabled() ?? false)),
-    });
+    const stateOf = (): FieldState<unknown> => {
+      if (state === undefined) {
+        const value = focus(model, at);
+        state = {
+          value,
+          disabled: computed(() => own.some((when) => when(model()))
+            || (parent?.state()
+              .disabled() ?? false)),
+          touched: touched.asReadonly(),
+          pristine: pristine.asReadonly(),
+        };
+      }
+      return state;
+    };
     const printed = (): string => `field(${String(at)
       .slice("path(".length, -1)})`;
     // The target is the state reader itself, so calling the node calls it. It also holds the
@@ -168,6 +198,9 @@ export function form<S>(model: Signal<S>, rules: readonly FormRule<S>[] = []): F
     });
     const node: Node = {
       state: stateOf,
+      parent,
+      touched,
+      pristine,
       tree: new Proxy(target, {
         get: (symbols, key) => {
           if (typeof key === "symbol") {
@@ -182,8 +215,44 @@ export function form<S>(model: Signal<S>, rules: readonly FormRule<S>[] = []): F
       }),
     };
     nodes.set(at, node);
+    nodeOf.set(node.tree, node);
     return node;
   };
 
   return nodeAt(path<S>() as Path<S, unknown, "Lens">, undefined).tree as Form<S>;
+}
+
+/**
+ * Marks a node as touched: the node, and every node above it, so a group is touched when any
+ * field in it is. A field is marked when the user leaves its control (see `FormField`).
+ *
+ * @param field The node of the form's tree to mark.
+ * @throws {Error} When `field` is not a node of a form's tree.
+ */
+export function markTouched<S, A>(field: FieldTree<S, A>): void {
+  const node = nodeOf.get(field);
+  if (node === undefined) {
+    throw new Error("markTouched: the value is not a node of a form's tree");
+  }
+  for (let current: Node | undefined = node; current !== undefined; current = current.parent) {
+    current.touched.set(true);
+  }
+}
+
+/**
+ * Marks a node as changed by the user: the node, and every node above it, stop being pristine.
+ * A change made in code (the model set by the app) is not a change by the user, so it does not
+ * mark anything. `FormField` marks the node when the host reports a change.
+ *
+ * @param field The node of the form's tree that changed.
+ * @throws {Error} When `field` is not a node of a form's tree.
+ */
+export function markChanged<S, A>(field: FieldTree<S, A>): void {
+  const node = nodeOf.get(field);
+  if (node === undefined) {
+    throw new Error("markChanged: the value is not a node of a form's tree");
+  }
+  for (let current: Node | undefined = node; current !== undefined; current = current.parent) {
+    current.pristine.set(false);
+  }
 }

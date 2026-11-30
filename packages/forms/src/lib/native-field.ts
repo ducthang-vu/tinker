@@ -84,6 +84,35 @@ export class NativeField implements FieldHost<unknown> {
   /** The control's value, as the form reads it. */
   readonly value: ReadonlySignal<unknown> = this.current.asReadonly();
 
+  private readonly touchedState = signal(false);
+  private readonly pristineState = signal(true);
+  private readonly disabledState = signal(false);
+
+  /** Whether the user left the control. */
+  readonly touched: ReadonlySignal<boolean> = this.touchedState.asReadonly();
+  /** Whether the user never changed the control. */
+  readonly pristine: ReadonlySignal<boolean> = this.pristineState.asReadonly();
+  /** Whether the control is disabled. */
+  readonly disabled: ReadonlySignal<boolean> = this.disabledState.asReadonly();
+
+  /**
+   * Sets `touched`, which the form changes when the user leaves the control.
+   *
+   * @param touched Whether the control was touched.
+   */
+  setTouched(touched: boolean): void {
+    this.touchedState.set(touched);
+  }
+
+  /**
+   * Sets `pristine`, which the form changes when the user changes the control.
+   *
+   * @param pristine Whether the user never changed the control.
+   */
+  setPristine(pristine: boolean): void {
+    this.pristineState.set(pristine);
+  }
+
   /**
    * Shows `value` in the control, then keeps what the control actually holds.
    *
@@ -100,6 +129,7 @@ export class NativeField implements FieldHost<unknown> {
    * @param disabled Whether the control is disabled.
    */
   setDisabled(disabled: boolean): void {
+    this.disabledState.set(disabled);
     this.renderer.setProperty(this.element, "disabled", disabled);
   }
 
