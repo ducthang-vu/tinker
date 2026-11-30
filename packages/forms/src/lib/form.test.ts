@@ -10,6 +10,7 @@ import {
   type Form,
   markChanged,
   markTouched,
+  required,
 } from "./form.ts";
 
 interface Address {
@@ -364,5 +365,116 @@ describe("form: markTouched", () => {
   test("throws on a value that is not a node of a form", () => {
     expect(() => markTouched({} as FieldTree<unknown, unknown>))
       .toThrow("markTouched: the value is not a node of a form's tree");
+  });
+});
+
+describe("form: required", () => {
+  interface Profile {
+    readonly name: string;
+    readonly tags: readonly string[];
+    readonly age: number | null;
+    readonly nick?: string;
+    readonly kind: "personal" | "business";
+    readonly vat: string;
+  }
+  const profile = (): Profile => ({ name: "Ada", tags: ["a"], age: 36, kind: "personal", vat: "" });
+  const p = path<Profile>();
+
+  test("a non-empty value is valid, with no errors", () => {
+    const f = form(signal(profile()), [required(p.name)]);
+    expect(f.name()
+      .status())
+      .toBe("valid");
+    expect(f.name()
+      .valid())
+      .toBe(true);
+    expect(f.name()
+      .errors())
+      .toEqual([]);
+  });
+
+  test("an empty string is invalid, with a required error", () => {
+    const model = signal(profile());
+    const f = form(model, [required(p.name)]);
+    model.update((x) => ({ ...x, name: "" }));
+    expect(f.name()
+      .invalid())
+      .toBe(true);
+    expect(f.name()
+      .status())
+      .toBe("invalid");
+    expect(f.name()
+      .errors())
+      .toEqual([{ kind: "required" }]);
+  });
+
+  test("null and undefined are missing, an empty list is missing, and other values are not", () => {
+    const model = signal(profile());
+    const f = form(model, [required(p.age), required(p.nick), required(p.tags)]);
+    model.update((x) => ({ ...x, age: null, nick: undefined, tags: [] }));
+    expect(f.age()
+      .invalid())
+      .toBe(true);
+    expect(f.nick()
+      .invalid())
+      .toBe(true);
+    expect(f.tags()
+      .invalid())
+      .toBe(true);
+    model.update((x) => ({ ...x, age: 0, nick: "", tags: ["a"] }));
+    expect(f.age()
+      .valid())
+      .toBe(true);
+    expect(f.nick()
+      .invalid())
+      .toBe(true);
+    expect(f.tags()
+      .valid())
+      .toBe(true);
+    model.update((x) => ({ ...x, age: 0 }));
+    expect(f.age()
+      .valid())
+      .toBe(true);
+  });
+
+  test("a rule with a condition applies only while the condition holds", () => {
+    const model = signal(profile());
+    const f = form(model, [required(p.vat, (s) => s.kind === "business")]);
+    expect(f.vat()
+      .valid())
+      .toBe(true);
+    model.update((x) => ({ ...x, kind: "business" }));
+    expect(f.vat()
+      .invalid())
+      .toBe(true);
+    model.update((x) => ({ ...x, vat: "FR1" }));
+    expect(f.vat()
+      .valid())
+      .toBe(true);
+  });
+
+  test("a disabled node is not checked, and is valid while disabled", () => {
+    const model = signal(profile());
+    const f = form(model, [required(p.vat, (s) => s.kind === "business"), disabled(p.vat, (s) => s.kind === "personal")]);
+    expect(f.vat()
+      .disabled())
+      .toBe(true);
+    expect(f.vat()
+      .valid())
+      .toBe(true);
+    model.update((x) => ({ ...x, kind: "business" }));
+    expect(f.vat()
+      .disabled())
+      .toBe(false);
+    expect(f.vat()
+      .invalid())
+      .toBe(true);
+  });
+
+  test("a node with no rule is valid, whatever its value", () => {
+    const f = form(signal(profile()), [required(p.name)]);
+    expect(f.tags()
+      .valid())
+      .toBe(true);
   });
 });

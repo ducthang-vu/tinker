@@ -45,6 +45,14 @@ export interface FieldState<A> {
    * user made stays, even when the value is put back.
    */
   readonly pristine: ReadonlySignal<boolean>;
+  /** The errors of the node's own rules, while it is enabled. Empty when it is valid. */
+  readonly errors: ReadonlySignal<readonly FieldError[]>;
+  /** Whether the node is valid or invalid. */
+  readonly status: ReadonlySignal<FieldStatus>;
+  /** Whether the node is valid. */
+  readonly valid: ReadonlySignal<boolean>;
+  /** Whether the node is invalid. */
+  readonly invalid: ReadonlySignal<boolean>;
 }
 
 /** A value with no keys a node steps into, as for a path. */
@@ -81,14 +89,38 @@ export type FieldTree<S, A> = (() => FieldState<A>) & Children<S, A>;
 export type Form<S> = FieldTree<S, S>;
 
 /** A rule of a form, on the node of one path. Make one with `disabled`. */
-export interface FormRule<S> {
-  /** What the rule says of its node. */
+export interface DisabledRule<S> {
+  /** The node is disabled while the rule holds. */
   readonly kind: "disabled";
   /** The path of the node the rule is on. */
   readonly at: Path<S, unknown, "Lens">;
   /** Whether the rule holds, given the whole model. */
   readonly when: (model: S) => boolean;
 }
+
+/** A rule that a node has a value: while `when` holds, an empty value is an error. */
+export interface RequiredRule<S> {
+  /** The node must have a value. */
+  readonly kind: "required";
+  /** The path of the node the rule is on. */
+  readonly at: Path<S, unknown, "Lens">;
+  /** Whether the rule applies, given the whole model. */
+  readonly when: (model: S) => boolean;
+}
+
+/** A rule of a form, on the node of one path. Make one with `disabled` or `required`. */
+export type FormRule<S> = DisabledRule<S> | RequiredRule<S>;
+
+/** Why a field is invalid: its kind of error, and a message for the user if the rule gives one. */
+export interface FieldError {
+  /** The kind of error, such as `"required"`. */
+  readonly kind: string;
+  /** The message to show, if the rule gives one. */
+  readonly message?: string;
+}
+
+/** Whether a node is valid or invalid. */
+export type FieldStatus = "valid" | "invalid";
 
 /**
  * A rule that disables the node of `at`, and every node under it, while `when` holds.
@@ -112,9 +144,39 @@ export interface FormRule<S> {
 export function disabled<S, A>(
   at: Path<S, A, "Lens">,
   when: (model: S) => boolean = () => true,
-): FormRule<S> {
+): DisabledRule<S> {
   return { kind: "disabled", at: at as Path<S, unknown, "Lens">, when };
 }
+
+/**
+ * A rule that the node of `at` has a value: while `when` holds, a value that is `null`,
+ * `undefined`, or an empty string or list is an error of kind `"required"`.
+ *
+ * @param at The path of the node that must have a value, from `path<S>()`.
+ * @param when Whether the rule applies, given the whole model. Without it, the rule always applies.
+ * @returns The rule, to pass to `form`.
+ * @example
+ * ```ts
+ * const f = form(model, (p) => [required(p.name), required(p.vat, (s) => s.kind === "business")]);
+ * ```
+ */
+export function required<S, A>(
+  at: Path<S, A, "Lens">,
+  when: (model: S) => boolean = () => true,
+): RequiredRule<S> {
+  return { kind: "required", at: at as Path<S, unknown, "Lens">, when };
+}
+
+/**
+ * Whether a value is missing for a `required` rule: `null`, `undefined`, or an empty string or
+ * list.
+ *
+ * @param value The value of a node.
+ * @returns Whether the value counts as missing.
+ */
+const isMissing = (value: unknown): boolean =>
+  value === null || value === undefined
+  || ((typeof value === "string" || Array.isArray(value)) && value.length === 0);
 
 /** The key Node reads to print a value, as `util.inspect` and test runners do. */
 const INSPECT = Symbol.for("nodejs.util.inspect.custom");
@@ -160,8 +222,10 @@ const nodeOf = new WeakMap<object, Node>();
  */
 export function form<S>(model: Signal<S>, rules: readonly FormRule<S>[] = []): Form<S> {
   const conditions = new Map<Path<S, unknown, "Lens">, ((model: S) => boolean)[]>();
+  const requirements = new Map<Path<S, unknown, "Lens">, ((model: S) => boolean)[]>();
   for (const rule of rules) {
-    conditions.set(rule.at, [...(conditions.get(rule.at) ?? []), rule.when]);
+    const byPath = rule.kind === "disabled" ? conditions : requirements;
+    byPath.set(rule.at, [...(byPath.get(rule.at) ?? []), rule.when]);
   }
   const nodes = new Map<Path<S, unknown, "Lens">, Node>();
 
@@ -177,13 +241,26 @@ export function form<S>(model: Signal<S>, rules: readonly FormRule<S>[] = []): F
     const stateOf = (): FieldState<unknown> => {
       if (state === undefined) {
         const value = focus(model, at);
+        const disabledState = computed(() => own.some((when) => when(model()))
+          || (parent?.state()
+            .disabled() ?? false));
+        const required = requirements.get(at) ?? [];
+        // A disabled node is not checked: its errors are none.
+        const errors = computed<readonly FieldError[]>(() =>
+          !disabledState() && isMissing(value())
+          && required.some((when) => when(model()))
+            ? [{ kind: "required" }]
+            : []);
+        const status = computed<FieldStatus>(() => (errors().length > 0 ? "invalid" : "valid"));
         state = {
           value,
-          disabled: computed(() => own.some((when) => when(model()))
-            || (parent?.state()
-              .disabled() ?? false)),
+          disabled: disabledState,
           touched: touched.asReadonly(),
           pristine: pristine.asReadonly(),
+          errors,
+          status,
+          valid: computed(() => status() === "valid"),
+          invalid: computed(() => status() === "invalid"),
         };
       }
       return state;
