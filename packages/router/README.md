@@ -181,8 +181,13 @@ not when the path is built.
 - `build()`: returns the `AppPath`. It throws a `ParseError` when no route takes
   the whole path.
 
-A `ParseError` has a `reason` (`NO_ROUTE` or `MALFORMED`), the input, and the
-part that failed. `MALFORMED` means a segment is not valid percent-encoding.
+A `ParseError` has a `reason` (`NO_ROUTE`, `MALFORMED` or `AMBIGUOUS`), the input, and the
+part that failed. `MALFORMED` means a segment is not valid percent-encoding. `AMBIGUOUS` means the
+builder took a route for a segment, and the URL would reach a different route, because the route it
+took cannot finish the path: `build` refuses to build a link that would go elsewhere.
+
+The builder takes each segment with the first child, in declaration order, that takes it, the same
+order the matcher uses. So a `:id` route declared before a `new` route takes `/new`, as a URL does.
 
 A component gets a builder by listing `AppPathBuilder` in its `providers`, and
 injecting it:

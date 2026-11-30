@@ -16,7 +16,7 @@ export class ParseError extends Error {
    * @param at The part that failed.
    */
   constructor(
-    readonly reason: "NO_ROUTE" | "MALFORMED",
+    readonly reason: "NO_ROUTE" | "MALFORMED" | "AMBIGUOUS",
     /** The raw input. */
     readonly input: string,
     /** The part that failed: the segment, the query pair, or the fragment. */
