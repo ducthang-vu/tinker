@@ -82,8 +82,9 @@ module; each module also lists its own in its `index.ts`.
 ### The view, in short
 
 - **Components** have a selector, a template string and their own **injector**
-  (child of the engine's), which holds their `providers` and their
-  `hostDirectives`.
+  (child of their element's injector, or of the engine's for a root). On an
+  element, the component and its `hostDirectives` are in the element's injector
+  with its directives, and so are their `providers`.
 - **Templates** support `{{ }}` interpolation with a small expression language:
   fields and calls with argument expressions (`user().name`, `format(item.id, 2)`),
   numbers, strings, `true`, `false`, `null`, `undefined`, `+ - * / **` (with

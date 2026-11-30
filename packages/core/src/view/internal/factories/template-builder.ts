@@ -291,7 +291,7 @@ export class TemplateBuilder {
       const elementComponent = match(node.component, {
         Some: (type): ElementComponent => ({
           type,
-          providers: this.components.providersOf(type),
+          providers: this.components.elementProvidersOf(type),
           create: (elementInjector) => match(ensureComponent(type, elementInjector), {
             Right: (child) => child.component,
             Left: (error) => {
