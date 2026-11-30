@@ -20,6 +20,11 @@ export const GUIDE_CHAPTERS: readonly GuideChapter[] = [
     title: "Creating a project",
     summary: "Write a new app with tinker new, and each option the command takes.",
   },
+  {
+    slug: "writing-a-component",
+    title: "Writing a component",
+    summary: "Generate a component, then its template, inputs, outputs, state and test.",
+  },
 ];
 
 /** The chapters with the URL of each page, for the sidebar and the index. */

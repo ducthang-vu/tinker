@@ -4,10 +4,12 @@
 
 import type { Route } from "@tinker/router";
 import { CreatingAProject } from "./chapters/creating-a-project.ts";
+import { WritingAComponent } from "./chapters/writing-a-component.ts";
 import { GuidesIndex } from "./guides-index.ts";
 
 /** The guide pages under the lazy `guides` route. */
 export const GUIDE_CHILDREN: readonly Route[] = [
   { path: "", component: GuidesIndex },
   { path: "creating-a-project", component: CreatingAProject },
+  { path: "writing-a-component", component: WritingAComponent },
 ];

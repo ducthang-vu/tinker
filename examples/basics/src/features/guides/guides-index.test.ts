@@ -35,14 +35,14 @@ describe("the guides' overview", () => {
     await settled();
     fixture.detectChanges();
     const cards = fixture.root.queryAll("a.guide-card");
-    expect(cards)
-      .toHaveLength(1);
-    expect(cards[0]!.text())
-      .toContain("Creating a project");
+    expect(cards.map((card) => card.element.getAttribute("href")))
+      .toEqual(["/guides/creating-a-project", "/guides/writing-a-component"]);
     expect(cards[0]!.text())
       .toContain("Chapter 1");
-    expect(cards[0]!.element.getAttribute("href"))
-      .toBe("/guides/creating-a-project");
+    expect(cards[0]!.text())
+      .toContain("Creating a project");
+    expect(cards[1]!.text())
+      .toContain("Writing a component");
     fixture.destroy();
   });
 });
