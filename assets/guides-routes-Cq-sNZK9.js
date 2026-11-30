@@ -1,4 +1,4 @@
-import{a as e,l as t,n,o as r,t as i,u as a}from"./index-DN_vdV82.js";var o;function s(e,t,n,r,i,a){var o,s,l,f,p,m,h,g=Symbol.metadata||Symbol.for(`Symbol.metadata`),_=Object.defineProperty,v=Object.create,y=[v(null),v(null)],b=t.length;function x(t,n,r){return function(i,a){n&&(a=i,i=e);for(var o=0;o<t.length;o++)a=t[o].apply(i,r?[a]:[]);return r?a:i}}function S(e,t,n,r){if(typeof e!=`function`&&(r||e!==void 0))throw TypeError(t+` must `+(n||`be`)+` a function`+(r?``:` or undefined`));return e}function C(e,t,n,r,i,a,c,l,d,f,p){function m(e){if(!p(e))throw TypeError(`Attempted to access private element on non-instance`)}var h=[].concat(t[0]),g=t[3],v=!c,b=i===1,C=i===3,w=i===4,T=i===2;function E(t,n,r){return function(i,a){return n&&(a=i,i=e),r&&r(i),D[t].call(i,a)}}if(!v){var D={},O=[],k=C?`get`:w||b?`set`:`value`;if(d?(f||b?D={get:u(function(){return g(this)},r,`get`),set:function(e){t[4](this,e)}}:D[k]=g,f||u(D[k],r,T?``:k)):f||(D=Object.getOwnPropertyDescriptor(e,r)),!f&&!d){if((s=y[+l][r])&&(s^i)!==7)throw Error(`Decorating two elements with the same name (`+D[k].name+`) is not supported yet`);y[+l][r]=i<3?1:i}}for(var A=e,j=h.length-1;j>=0;j-=n?2:1){var M=S(h[j],`A decorator`,`be`,!0),N=n?h[j-1]:void 0,P={},F={kind:[`field`,`accessor`,`method`,`getter`,`setter`,`class`][i],name:r,metadata:o,addInitializer:function(e,t){if(e.v)throw TypeError(`attempted to call addInitializer after decoration was finished`);S(t,`An initializer`,`be`,!0),a.push(t)}.bind(null,P)};if(v)s=M.call(N,A,F),P.v=1,S(s,`class decorators`,`return`)&&(A=s);else if(F.static=l,F.private=d,s=F.access={has:d?p.bind():function(e){return r in e}},w||(s.get=d?T?function(e){return m(e),D.value}:E(`get`,0,m):function(e){return e[r]}),T||C||(s.set=d?E(`set`,0,m):function(e,t){e[r]=t}),A=M.call(N,b?{get:D.get,set:D.set}:D[k],F),P.v=1,b){if(typeof A==`object`&&A)(s=S(A.get,`accessor.get`))&&(D.get=s),(s=S(A.set,`accessor.set`))&&(D.set=s),(s=S(A.init,`accessor.init`))&&O.unshift(s);else if(A!==void 0)throw TypeError(`accessor decorators must return an object with get, set, or init properties or undefined`)}else S(A,(f?`field`:`method`)+` decorators`,`return`)&&(f?O.unshift(A):D[k]=A)}return i<2&&c.push(x(O,l,1),x(a,l,0)),f||v||(d?b?c.splice(-1,0,E(`get`,l),E(`set`,l)):c.push(T?D[k]:S.call.bind(D[k])):_(e,r,D)),A}function w(e){return _(e,g,{configurable:!0,enumerable:!0,value:o})}return a!==void 0&&(o=a[g]),o=v(o??null),p=[],m=function(e){e&&p.push(x(e))},h=function(t,r){for(var a=0;a<n.length;a++){var o=n[a],s=o[1],u=7&s;if((8&s)==t&&!u==r){var m=o[2],h=!!o[3],g=16&s;C(t?e:e.prototype,o,g,h?`#`+m:c(m),u,u<2?[]:t?f||=[]:l||=[],p,!!t,h,r,t&&h?function(t){return d(t)===e}:i)}}},h(8,0),h(0,0),h(8,1),h(0,1),m(l),m(f),s=p,b||w(e),{e:s,get c(){var n=[];return b&&[w(e=C(e,[t],r,e.name,5,n)),x(n,1)]}}}function c(e){var t=l(e,`string`);return typeof t==`symbol`?t:t+``}function l(e,t){if(typeof e!=`object`||!e)return e;var n;if(typeof Symbol<`u`&&(n=e[Symbol.toPrimitive])!==void 0){var r=n.call(e,t||`default`);if(typeof r!=`object`)return r;throw TypeError(`@@toPrimitive must return a primitive value.`)}return(t===`string`?String:Number)(e)}function u(e,t,n){typeof t==`symbol`&&(t=(t=t.description)?`[`+t+`]`:``);try{Object.defineProperty(e,"name",{configurable:!0,value:n?n+` `+t:t})}catch{}return e}function d(e){if(Object(e)!==e)throw TypeError(`right-hand side of 'in' should be an object, got `+(e===null?`null`:typeof e));return e}var f;(class{static{[f,o]=s(this,[r({selector:`tk-code-block`,template:[{kind:`element`,name:`pre`,children:[{kind:`element`,name:`code`,children:[{kind:`text`,interpolation:{strings:[``,``],expressions:[{kind:`call`,callee:{kind:`property`,receiver:{kind:`component`},name:`code`},args:[]}]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1}],attributes:[{name:`class`,value:`code`}],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1}]})],[]).c}code=e(``);static{o()}});var p;function m(e,t,n,r,i,a){var o,s,c,l,u,d,f,p=Symbol.metadata||Symbol.for(`Symbol.metadata`),m=Object.defineProperty,g=Object.create,y=[g(null),g(null)],b=t.length;function x(t,n,r){return function(i,a){n&&(a=i,i=e);for(var o=0;o<t.length;o++)a=t[o].apply(i,r?[a]:[]);return r?a:i}}function S(e,t,n,r){if(typeof e!=`function`&&(r||e!==void 0))throw TypeError(t+` must `+(n||`be`)+` a function`+(r?``:` or undefined`));return e}function C(e,t,n,r,i,a,c,l,u,d,f){function p(e){if(!f(e))throw TypeError(`Attempted to access private element on non-instance`)}var h=[].concat(t[0]),g=t[3],v=!c,b=i===1,C=i===3,w=i===4,T=i===2;function E(t,n,r){return function(i,a){return n&&(a=i,i=e),r&&r(i),D[t].call(i,a)}}if(!v){var D={},O=[],k=C?`get`:w||b?`set`:`value`;if(u?(d||b?D={get:_(function(){return g(this)},r,`get`),set:function(e){t[4](this,e)}}:D[k]=g,d||_(D[k],r,T?``:k)):d||(D=Object.getOwnPropertyDescriptor(e,r)),!d&&!u){if((s=y[+l][r])&&(s^i)!==7)throw Error(`Decorating two elements with the same name (`+D[k].name+`) is not supported yet`);y[+l][r]=i<3?1:i}}for(var A=e,j=h.length-1;j>=0;j-=n?2:1){var M=S(h[j],`A decorator`,`be`,!0),N=n?h[j-1]:void 0,P={},F={kind:[`field`,`accessor`,`method`,`getter`,`setter`,`class`][i],name:r,metadata:o,addInitializer:function(e,t){if(e.v)throw TypeError(`attempted to call addInitializer after decoration was finished`);S(t,`An initializer`,`be`,!0),a.push(t)}.bind(null,P)};if(v)s=M.call(N,A,F),P.v=1,S(s,`class decorators`,`return`)&&(A=s);else if(F.static=l,F.private=u,s=F.access={has:u?f.bind():function(e){return r in e}},w||(s.get=u?T?function(e){return p(e),D.value}:E(`get`,0,p):function(e){return e[r]}),T||C||(s.set=u?E(`set`,0,p):function(e,t){e[r]=t}),A=M.call(N,b?{get:D.get,set:D.set}:D[k],F),P.v=1,b){if(typeof A==`object`&&A)(s=S(A.get,`accessor.get`))&&(D.get=s),(s=S(A.set,`accessor.set`))&&(D.set=s),(s=S(A.init,`accessor.init`))&&O.unshift(s);else if(A!==void 0)throw TypeError(`accessor decorators must return an object with get, set, or init properties or undefined`)}else S(A,(d?`field`:`method`)+` decorators`,`return`)&&(d?O.unshift(A):D[k]=A)}return i<2&&c.push(x(O,l,1),x(a,l,0)),d||v||(u?b?c.splice(-1,0,E(`get`,l),E(`set`,l)):c.push(T?D[k]:S.call.bind(D[k])):m(e,r,D)),A}function w(e){return m(e,p,{configurable:!0,enumerable:!0,value:o})}return a!==void 0&&(o=a[p]),o=g(o??null),u=[],d=function(e){e&&u.push(x(e))},f=function(t,r){for(var a=0;a<n.length;a++){var o=n[a],s=o[1],d=7&s;if((8&s)==t&&!d==r){var f=o[2],p=!!o[3],m=16&s;C(t?e:e.prototype,o,m,p?`#`+f:h(f),d,d<2?[]:t?l||=[]:c||=[],u,!!t,p,r,t&&p?function(t){return v(t)===e}:i)}}},f(8,0),f(0,0),f(8,1),f(0,1),d(c),d(l),s=u,b||w(e),{e:s,get c(){var n=[];return b&&[w(e=C(e,[t],r,e.name,5,n)),x(n,1)]}}}function h(e){var t=g(e,`string`);return typeof t==`symbol`?t:t+``}function g(e,t){if(typeof e!=`object`||!e)return e;var n;if(typeof Symbol<`u`&&(n=e[Symbol.toPrimitive])!==void 0){var r=n.call(e,t||`default`);if(typeof r!=`object`)return r;throw TypeError(`@@toPrimitive must return a primitive value.`)}return(t===`string`?String:Number)(e)}function _(e,t,n){typeof t==`symbol`&&(t=(t=t.description)?`[`+t+`]`:``);try{Object.defineProperty(e,"name",{configurable:!0,value:n?n+` `+t:t})}catch{}return e}function v(e){if(Object(e)!==e)throw TypeError(`right-hand side of 'in' should be an object, got `+(e===null?`null`:typeof e));return e}var y=`tinker new shop`,b=`cd shop
+import{a as e,l as t,n,o as r,t as i,u as a}from"./index-SF6Fm4cV.js";var o;function s(e,t,n,r,i,a){var o,s,l,f,p,m,h,g=Symbol.metadata||Symbol.for(`Symbol.metadata`),_=Object.defineProperty,v=Object.create,y=[v(null),v(null)],b=t.length;function x(t,n,r){return function(i,a){n&&(a=i,i=e);for(var o=0;o<t.length;o++)a=t[o].apply(i,r?[a]:[]);return r?a:i}}function S(e,t,n,r){if(typeof e!=`function`&&(r||e!==void 0))throw TypeError(t+` must `+(n||`be`)+` a function`+(r?``:` or undefined`));return e}function C(e,t,n,r,i,a,c,l,d,f,p){function m(e){if(!p(e))throw TypeError(`Attempted to access private element on non-instance`)}var h=[].concat(t[0]),g=t[3],v=!c,b=i===1,C=i===3,w=i===4,T=i===2;function E(t,n,r){return function(i,a){return n&&(a=i,i=e),r&&r(i),D[t].call(i,a)}}if(!v){var D={},O=[],k=C?`get`:w||b?`set`:`value`;if(d?(f||b?D={get:u(function(){return g(this)},r,`get`),set:function(e){t[4](this,e)}}:D[k]=g,f||u(D[k],r,T?``:k)):f||(D=Object.getOwnPropertyDescriptor(e,r)),!f&&!d){if((s=y[+l][r])&&(s^i)!==7)throw Error(`Decorating two elements with the same name (`+D[k].name+`) is not supported yet`);y[+l][r]=i<3?1:i}}for(var A=e,j=h.length-1;j>=0;j-=n?2:1){var M=S(h[j],`A decorator`,`be`,!0),N=n?h[j-1]:void 0,P={},F={kind:[`field`,`accessor`,`method`,`getter`,`setter`,`class`][i],name:r,metadata:o,addInitializer:function(e,t){if(e.v)throw TypeError(`attempted to call addInitializer after decoration was finished`);S(t,`An initializer`,`be`,!0),a.push(t)}.bind(null,P)};if(v)s=M.call(N,A,F),P.v=1,S(s,`class decorators`,`return`)&&(A=s);else if(F.static=l,F.private=d,s=F.access={has:d?p.bind():function(e){return r in e}},w||(s.get=d?T?function(e){return m(e),D.value}:E(`get`,0,m):function(e){return e[r]}),T||C||(s.set=d?E(`set`,0,m):function(e,t){e[r]=t}),A=M.call(N,b?{get:D.get,set:D.set}:D[k],F),P.v=1,b){if(typeof A==`object`&&A)(s=S(A.get,`accessor.get`))&&(D.get=s),(s=S(A.set,`accessor.set`))&&(D.set=s),(s=S(A.init,`accessor.init`))&&O.unshift(s);else if(A!==void 0)throw TypeError(`accessor decorators must return an object with get, set, or init properties or undefined`)}else S(A,(f?`field`:`method`)+` decorators`,`return`)&&(f?O.unshift(A):D[k]=A)}return i<2&&c.push(x(O,l,1),x(a,l,0)),f||v||(d?b?c.splice(-1,0,E(`get`,l),E(`set`,l)):c.push(T?D[k]:S.call.bind(D[k])):_(e,r,D)),A}function w(e){return _(e,g,{configurable:!0,enumerable:!0,value:o})}return a!==void 0&&(o=a[g]),o=v(o??null),p=[],m=function(e){e&&p.push(x(e))},h=function(t,r){for(var a=0;a<n.length;a++){var o=n[a],s=o[1],u=7&s;if((8&s)==t&&!u==r){var m=o[2],h=!!o[3],g=16&s;C(t?e:e.prototype,o,g,h?`#`+m:c(m),u,u<2?[]:t?f||=[]:l||=[],p,!!t,h,r,t&&h?function(t){return d(t)===e}:i)}}},h(8,0),h(0,0),h(8,1),h(0,1),m(l),m(f),s=p,b||w(e),{e:s,get c(){var n=[];return b&&[w(e=C(e,[t],r,e.name,5,n)),x(n,1)]}}}function c(e){var t=l(e,`string`);return typeof t==`symbol`?t:t+``}function l(e,t){if(typeof e!=`object`||!e)return e;var n;if(typeof Symbol<`u`&&(n=e[Symbol.toPrimitive])!==void 0){var r=n.call(e,t||`default`);if(typeof r!=`object`)return r;throw TypeError(`@@toPrimitive must return a primitive value.`)}return(t===`string`?String:Number)(e)}function u(e,t,n){typeof t==`symbol`&&(t=(t=t.description)?`[`+t+`]`:``);try{Object.defineProperty(e,"name",{configurable:!0,value:n?n+` `+t:t})}catch{}return e}function d(e){if(Object(e)!==e)throw TypeError(`right-hand side of 'in' should be an object, got `+(e===null?`null`:typeof e));return e}var f;(class{static{[f,o]=s(this,[r({selector:`tk-code-block`,template:[{kind:`element`,name:`pre`,children:[{kind:`element`,name:`code`,children:[{kind:`text`,interpolation:{strings:[``,``],expressions:[{kind:`call`,callee:{kind:`property`,receiver:{kind:`component`},name:`code`},args:[]}]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1}],attributes:[{name:`class`,value:`code`}],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1}]})],[]).c}code=e(``);static{o()}});var p;function m(e,t,n,r,i,a){var o,s,c,l,u,d,f,p=Symbol.metadata||Symbol.for(`Symbol.metadata`),m=Object.defineProperty,g=Object.create,y=[g(null),g(null)],b=t.length;function x(t,n,r){return function(i,a){n&&(a=i,i=e);for(var o=0;o<t.length;o++)a=t[o].apply(i,r?[a]:[]);return r?a:i}}function S(e,t,n,r){if(typeof e!=`function`&&(r||e!==void 0))throw TypeError(t+` must `+(n||`be`)+` a function`+(r?``:` or undefined`));return e}function C(e,t,n,r,i,a,c,l,u,d,f){function p(e){if(!f(e))throw TypeError(`Attempted to access private element on non-instance`)}var h=[].concat(t[0]),g=t[3],v=!c,b=i===1,C=i===3,w=i===4,T=i===2;function E(t,n,r){return function(i,a){return n&&(a=i,i=e),r&&r(i),D[t].call(i,a)}}if(!v){var D={},O=[],k=C?`get`:w||b?`set`:`value`;if(u?(d||b?D={get:_(function(){return g(this)},r,`get`),set:function(e){t[4](this,e)}}:D[k]=g,d||_(D[k],r,T?``:k)):d||(D=Object.getOwnPropertyDescriptor(e,r)),!d&&!u){if((s=y[+l][r])&&(s^i)!==7)throw Error(`Decorating two elements with the same name (`+D[k].name+`) is not supported yet`);y[+l][r]=i<3?1:i}}for(var A=e,j=h.length-1;j>=0;j-=n?2:1){var M=S(h[j],`A decorator`,`be`,!0),N=n?h[j-1]:void 0,P={},F={kind:[`field`,`accessor`,`method`,`getter`,`setter`,`class`][i],name:r,metadata:o,addInitializer:function(e,t){if(e.v)throw TypeError(`attempted to call addInitializer after decoration was finished`);S(t,`An initializer`,`be`,!0),a.push(t)}.bind(null,P)};if(v)s=M.call(N,A,F),P.v=1,S(s,`class decorators`,`return`)&&(A=s);else if(F.static=l,F.private=u,s=F.access={has:u?f.bind():function(e){return r in e}},w||(s.get=u?T?function(e){return p(e),D.value}:E(`get`,0,p):function(e){return e[r]}),T||C||(s.set=u?E(`set`,0,p):function(e,t){e[r]=t}),A=M.call(N,b?{get:D.get,set:D.set}:D[k],F),P.v=1,b){if(typeof A==`object`&&A)(s=S(A.get,`accessor.get`))&&(D.get=s),(s=S(A.set,`accessor.set`))&&(D.set=s),(s=S(A.init,`accessor.init`))&&O.unshift(s);else if(A!==void 0)throw TypeError(`accessor decorators must return an object with get, set, or init properties or undefined`)}else S(A,(d?`field`:`method`)+` decorators`,`return`)&&(d?O.unshift(A):D[k]=A)}return i<2&&c.push(x(O,l,1),x(a,l,0)),d||v||(u?b?c.splice(-1,0,E(`get`,l),E(`set`,l)):c.push(T?D[k]:S.call.bind(D[k])):m(e,r,D)),A}function w(e){return m(e,p,{configurable:!0,enumerable:!0,value:o})}return a!==void 0&&(o=a[p]),o=g(o??null),u=[],d=function(e){e&&u.push(x(e))},f=function(t,r){for(var a=0;a<n.length;a++){var o=n[a],s=o[1],d=7&s;if((8&s)==t&&!d==r){var f=o[2],p=!!o[3],m=16&s;C(t?e:e.prototype,o,m,p?`#`+f:h(f),d,d<2?[]:t?l||=[]:c||=[],u,!!t,p,r,t&&p?function(t){return v(t)===e}:i)}}},f(8,0),f(0,0),f(8,1),f(0,1),d(c),d(l),s=u,b||w(e),{e:s,get c(){var n=[];return b&&[w(e=C(e,[t],r,e.name,5,n)),x(n,1)]}}}function h(e){var t=g(e,`string`);return typeof t==`symbol`?t:t+``}function g(e,t){if(typeof e!=`object`||!e)return e;var n;if(typeof Symbol<`u`&&(n=e[Symbol.toPrimitive])!==void 0){var r=n.call(e,t||`default`);if(typeof r!=`object`)return r;throw TypeError(`@@toPrimitive must return a primitive value.`)}return(t===`string`?String:Number)(e)}function _(e,t,n){typeof t==`symbol`&&(t=(t=t.description)?`[`+t+`]`:``);try{Object.defineProperty(e,"name",{configurable:!0,value:n?n+` `+t:t})}catch{}return e}function v(e){if(Object(e)!==e)throw TypeError(`right-hand side of 'in' should be an object, got `+(e===null?`null`:typeof e));return e}var y=`tinker new shop`,b=`cd shop
 npm install
 npm run dev`,x=`shop/
   index.html        the page, with the root element <app-root>
@@ -343,7 +343,7 @@ export const SHOP_ROUTES: readonly Route[] = [{ path: "", component: ShopHomeCom
         redirects section of `],expressions:[]}},{kind:`element`,name:`code`,children:[{kind:`text`,interpolation:{strings:[`packages/router/README.md`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`.
       `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
     `],expressions:[]}}],attributes:[{name:`class`,value:`chapter`}],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
-  `],expressions:[]}}],imports:[f]})],[]).c}addRouter=F;generatePages=ee;routes=te;main=ne;app=re;paramRoute=ie;todo=ae;navigate=oe;links=se;lazyRoute=ce;shopRoutes=le;notFound=ue;static{k()}});var de;function fe(e,t,n,r,i,a){var o,s,c,l,u,d,f,p=Symbol.metadata||Symbol.for(`Symbol.metadata`),m=Object.defineProperty,h=Object.create,g=[h(null),h(null)],_=t.length;function v(t,n,r){return function(i,a){n&&(a=i,i=e);for(var o=0;o<t.length;o++)a=t[o].apply(i,r?[a]:[]);return r?a:i}}function y(e,t,n,r){if(typeof e!=`function`&&(r||e!==void 0))throw TypeError(t+` must `+(n||`be`)+` a function`+(r?``:` or undefined`));return e}function b(e,t,n,r,i,a,c,l,u,d,f){function p(e){if(!f(e))throw TypeError(`Attempted to access private element on non-instance`)}var h=[].concat(t[0]),_=t[3],b=!c,x=i===1,S=i===3,C=i===4,w=i===2;function T(t,n,r){return function(i,a){return n&&(a=i,i=e),r&&r(i),E[t].call(i,a)}}if(!b){var E={},D=[],O=S?`get`:C||x?`set`:`value`;if(u?(d||x?E={get:L(function(){return _(this)},r,`get`),set:function(e){t[4](this,e)}}:E[O]=_,d||L(E[O],r,w?``:O)):d||(E=Object.getOwnPropertyDescriptor(e,r)),!d&&!u){if((s=g[+l][r])&&(s^i)!==7)throw Error(`Decorating two elements with the same name (`+E[O].name+`) is not supported yet`);g[+l][r]=i<3?1:i}}for(var k=e,A=h.length-1;A>=0;A-=n?2:1){var j=y(h[A],`A decorator`,`be`,!0),M=n?h[A-1]:void 0,N={},P={kind:[`field`,`accessor`,`method`,`getter`,`setter`,`class`][i],name:r,metadata:o,addInitializer:function(e,t){if(e.v)throw TypeError(`attempted to call addInitializer after decoration was finished`);y(t,`An initializer`,`be`,!0),a.push(t)}.bind(null,N)};if(b)s=j.call(M,k,P),N.v=1,y(s,`class decorators`,`return`)&&(k=s);else if(P.static=l,P.private=u,s=P.access={has:u?f.bind():function(e){return r in e}},C||(s.get=u?w?function(e){return p(e),E.value}:T(`get`,0,p):function(e){return e[r]}),w||S||(s.set=u?T(`set`,0,p):function(e,t){e[r]=t}),k=j.call(M,x?{get:E.get,set:E.set}:E[O],P),N.v=1,x){if(typeof k==`object`&&k)(s=y(k.get,`accessor.get`))&&(E.get=s),(s=y(k.set,`accessor.set`))&&(E.set=s),(s=y(k.init,`accessor.init`))&&D.unshift(s);else if(k!==void 0)throw TypeError(`accessor decorators must return an object with get, set, or init properties or undefined`)}else y(k,(d?`field`:`method`)+` decorators`,`return`)&&(d?D.unshift(k):E[O]=k)}return i<2&&c.push(v(D,l,1),v(a,l,0)),d||b||(u?x?c.splice(-1,0,T(`get`,l),T(`set`,l)):c.push(w?E[O]:y.call.bind(E[O])):m(e,r,E)),k}function x(e){return m(e,p,{configurable:!0,enumerable:!0,value:o})}return a!==void 0&&(o=a[p]),o=h(o??null),u=[],d=function(e){e&&u.push(v(e))},f=function(t,r){for(var a=0;a<n.length;a++){var o=n[a],s=o[1],d=7&s;if((8&s)==t&&!d==r){var f=o[2],p=!!o[3],m=16&s;b(t?e:e.prototype,o,m,p?`#`+f:pe(f),d,d<2?[]:t?l||=[]:c||=[],u,!!t,p,r,t&&p?function(t){return he(t)===e}:i)}}},f(8,0),f(0,0),f(8,1),f(0,1),d(c),d(l),s=u,_||x(e),{e:s,get c(){var n=[];return _&&[x(e=b(e,[t],r,e.name,5,n)),v(n,1)]}}}function pe(e){var t=me(e,`string`);return typeof t==`symbol`?t:t+``}function me(e,t){if(typeof e!=`object`||!e)return e;var n;if(typeof Symbol<`u`&&(n=e[Symbol.toPrimitive])!==void 0){var r=n.call(e,t||`default`);if(typeof r!=`object`)return r;throw TypeError(`@@toPrimitive must return a primitive value.`)}return(t===`string`?String:Number)(e)}function L(e,t,n){typeof t==`symbol`&&(t=(t=t.description)?`[`+t+`]`:``);try{Object.defineProperty(e,"name",{configurable:!0,value:n?n+` `+t:t})}catch{}return e}function he(e){if(Object(e)!==e)throw TypeError(`right-hand side of 'in' should be an object, got `+(e===null?`null`:typeof e));return e}var ge=`tinker generate directive highlight`,_e=`import { Directive, signal } from "@tinker/core";
+  `],expressions:[]}}],imports:[f]})],[]).c}addRouter=F;generatePages=ee;routes=te;main=ne;app=re;paramRoute=ie;todo=ae;navigate=oe;links=se;lazyRoute=ce;shopRoutes=le;notFound=ue;static{k()}});var L;function de(e,t,n,r,i,a){var o,s,c,l,u,d,f,p=Symbol.metadata||Symbol.for(`Symbol.metadata`),m=Object.defineProperty,h=Object.create,g=[h(null),h(null)],_=t.length;function v(t,n,r){return function(i,a){n&&(a=i,i=e);for(var o=0;o<t.length;o++)a=t[o].apply(i,r?[a]:[]);return r?a:i}}function y(e,t,n,r){if(typeof e!=`function`&&(r||e!==void 0))throw TypeError(t+` must `+(n||`be`)+` a function`+(r?``:` or undefined`));return e}function b(e,t,n,r,i,a,c,l,u,d,f){function p(e){if(!f(e))throw TypeError(`Attempted to access private element on non-instance`)}var h=[].concat(t[0]),_=t[3],b=!c,x=i===1,S=i===3,C=i===4,w=i===2;function T(t,n,r){return function(i,a){return n&&(a=i,i=e),r&&r(i),E[t].call(i,a)}}if(!b){var E={},D=[],O=S?`get`:C||x?`set`:`value`;if(u?(d||x?E={get:R(function(){return _(this)},r,`get`),set:function(e){t[4](this,e)}}:E[O]=_,d||R(E[O],r,w?``:O)):d||(E=Object.getOwnPropertyDescriptor(e,r)),!d&&!u){if((s=g[+l][r])&&(s^i)!==7)throw Error(`Decorating two elements with the same name (`+E[O].name+`) is not supported yet`);g[+l][r]=i<3?1:i}}for(var k=e,A=h.length-1;A>=0;A-=n?2:1){var j=y(h[A],`A decorator`,`be`,!0),M=n?h[A-1]:void 0,N={},P={kind:[`field`,`accessor`,`method`,`getter`,`setter`,`class`][i],name:r,metadata:o,addInitializer:function(e,t){if(e.v)throw TypeError(`attempted to call addInitializer after decoration was finished`);y(t,`An initializer`,`be`,!0),a.push(t)}.bind(null,N)};if(b)s=j.call(M,k,P),N.v=1,y(s,`class decorators`,`return`)&&(k=s);else if(P.static=l,P.private=u,s=P.access={has:u?f.bind():function(e){return r in e}},C||(s.get=u?w?function(e){return p(e),E.value}:T(`get`,0,p):function(e){return e[r]}),w||S||(s.set=u?T(`set`,0,p):function(e,t){e[r]=t}),k=j.call(M,x?{get:E.get,set:E.set}:E[O],P),N.v=1,x){if(typeof k==`object`&&k)(s=y(k.get,`accessor.get`))&&(E.get=s),(s=y(k.set,`accessor.set`))&&(E.set=s),(s=y(k.init,`accessor.init`))&&D.unshift(s);else if(k!==void 0)throw TypeError(`accessor decorators must return an object with get, set, or init properties or undefined`)}else y(k,(d?`field`:`method`)+` decorators`,`return`)&&(d?D.unshift(k):E[O]=k)}return i<2&&c.push(v(D,l,1),v(a,l,0)),d||b||(u?x?c.splice(-1,0,T(`get`,l),T(`set`,l)):c.push(w?E[O]:y.call.bind(E[O])):m(e,r,E)),k}function x(e){return m(e,p,{configurable:!0,enumerable:!0,value:o})}return a!==void 0&&(o=a[p]),o=h(o??null),u=[],d=function(e){e&&u.push(v(e))},f=function(t,r){for(var a=0;a<n.length;a++){var o=n[a],s=o[1],d=7&s;if((8&s)==t&&!d==r){var f=o[2],p=!!o[3],m=16&s;b(t?e:e.prototype,o,m,p?`#`+f:fe(f),d,d<2?[]:t?l||=[]:c||=[],u,!!t,p,r,t&&p?function(t){return me(t)===e}:i)}}},f(8,0),f(0,0),f(8,1),f(0,1),d(c),d(l),s=u,_||x(e),{e:s,get c(){var n=[];return _&&[x(e=b(e,[t],r,e.name,5,n)),v(n,1)]}}}function fe(e){var t=pe(e,`string`);return typeof t==`symbol`?t:t+``}function pe(e,t){if(typeof e!=`object`||!e)return e;var n;if(typeof Symbol<`u`&&(n=e[Symbol.toPrimitive])!==void 0){var r=n.call(e,t||`default`);if(typeof r!=`object`)return r;throw TypeError(`@@toPrimitive must return a primitive value.`)}return(t===`string`?String:Number)(e)}function R(e,t,n){typeof t==`symbol`&&(t=(t=t.description)?`[`+t+`]`:``);try{Object.defineProperty(e,"name",{configurable:!0,value:n?n+` `+t:t})}catch{}return e}function me(e){if(Object(e)!==e)throw TypeError(`right-hand side of 'in' should be an object, got `+(e===null?`null`:typeof e));return e}var he=`tinker generate directive highlight`,ge=`import { Directive, signal } from "@tinker/core";
 
 @Directive({
   selector: "[app-highlight]",
@@ -364,9 +364,9 @@ export class HighlightDirective {
   leave(): void {
     this.hovered.set(false);
   }
-}`,ve=`<p app-highlight #hl="highlight" [class.note]="hl.hovered()">
+}`,_e=`<p app-highlight #hl="highlight" [class.note]="hl.hovered()">
   Hover me: {{ hl.hovered() ? "hovered" : "not hovered" }}
-</p>`,ye=`import { Directive, inject, Injectable, input, signal } from "@tinker/core";
+</p>`,ve=`import { Directive, inject, Injectable, input, signal } from "@tinker/core";
 
 @Injectable()
 export class TallyStore {
@@ -391,9 +391,9 @@ export class TallyDirective {
   bump(): void {
     this.store.count.update((count) => count + 1);
   }
-}`,be=`<button app-tally label="First" #first="tally">First: {{ first.count() }}</button>
-<button app-tally label="Second" #second="tally">Second: {{ second.count() }}</button>`,xe=`// the component that uses the directives lists them in its imports:
-imports: [HighlightDirective, TallyDirective],`,R;(class{static{[R,de]=fe(this,[r({selector:`tk-directives`,template:[{kind:`text`,interpolation:{strings:[`
+}`,ye=`<button app-tally label="First" #first="tally">First: {{ first.count() }}</button>
+<button app-tally label="Second" #second="tally">Second: {{ second.count() }}</button>`,be=`// the component that uses the directives lists them in its imports:
+imports: [HighlightDirective, TallyDirective],`,z;(class{static{[z,L]=de(this,[r({selector:`tk-directives`,template:[{kind:`text`,interpolation:{strings:[`
     `],expressions:[]}},{kind:`element`,name:`article`,children:[{kind:`text`,interpolation:{strings:[`
       `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`Guides · Chapter 8`],expressions:[]}}],attributes:[{name:`class`,value:`eyebrow`}],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
       `],expressions:[]}},{kind:`element`,name:`h1`,children:[{kind:`text`,interpolation:{strings:[`Directives`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
@@ -465,16 +465,16 @@ imports: [HighlightDirective, TallyDirective],`,R;(class{static{[R,de]=fe(this,[
         A directive is tested inside a small component that uses it. The testing chapter shows how.
       `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
     `],expressions:[]}}],attributes:[{name:`class`,value:`chapter`}],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
-  `],expressions:[]}}],imports:[f]})],[]).c}generate=ge;highlight=_e;useHighlight=ve;tally=ye;useTally=be;imports=xe;static{de()}});var z;function Se(e,t,n,r,i,a){var o,s,c,l,u,d,f,p=Symbol.metadata||Symbol.for(`Symbol.metadata`),m=Object.defineProperty,h=Object.create,g=[h(null),h(null)],_=t.length;function v(t,n,r){return function(i,a){n&&(a=i,i=e);for(var o=0;o<t.length;o++)a=t[o].apply(i,r?[a]:[]);return r?a:i}}function y(e,t,n,r){if(typeof e!=`function`&&(r||e!==void 0))throw TypeError(t+` must `+(n||`be`)+` a function`+(r?``:` or undefined`));return e}function b(e,t,n,r,i,a,c,l,u,d,f){function p(e){if(!f(e))throw TypeError(`Attempted to access private element on non-instance`)}var h=[].concat(t[0]),_=t[3],b=!c,x=i===1,S=i===3,C=i===4,w=i===2;function T(t,n,r){return function(i,a){return n&&(a=i,i=e),r&&r(i),E[t].call(i,a)}}if(!b){var E={},D=[],O=S?`get`:C||x?`set`:`value`;if(u?(d||x?E={get:B(function(){return _(this)},r,`get`),set:function(e){t[4](this,e)}}:E[O]=_,d||B(E[O],r,w?``:O)):d||(E=Object.getOwnPropertyDescriptor(e,r)),!d&&!u){if((s=g[+l][r])&&(s^i)!==7)throw Error(`Decorating two elements with the same name (`+E[O].name+`) is not supported yet`);g[+l][r]=i<3?1:i}}for(var k=e,A=h.length-1;A>=0;A-=n?2:1){var j=y(h[A],`A decorator`,`be`,!0),M=n?h[A-1]:void 0,N={},P={kind:[`field`,`accessor`,`method`,`getter`,`setter`,`class`][i],name:r,metadata:o,addInitializer:function(e,t){if(e.v)throw TypeError(`attempted to call addInitializer after decoration was finished`);y(t,`An initializer`,`be`,!0),a.push(t)}.bind(null,N)};if(b)s=j.call(M,k,P),N.v=1,y(s,`class decorators`,`return`)&&(k=s);else if(P.static=l,P.private=u,s=P.access={has:u?f.bind():function(e){return r in e}},C||(s.get=u?w?function(e){return p(e),E.value}:T(`get`,0,p):function(e){return e[r]}),w||S||(s.set=u?T(`set`,0,p):function(e,t){e[r]=t}),k=j.call(M,x?{get:E.get,set:E.set}:E[O],P),N.v=1,x){if(typeof k==`object`&&k)(s=y(k.get,`accessor.get`))&&(E.get=s),(s=y(k.set,`accessor.set`))&&(E.set=s),(s=y(k.init,`accessor.init`))&&D.unshift(s);else if(k!==void 0)throw TypeError(`accessor decorators must return an object with get, set, or init properties or undefined`)}else y(k,(d?`field`:`method`)+` decorators`,`return`)&&(d?D.unshift(k):E[O]=k)}return i<2&&c.push(v(D,l,1),v(a,l,0)),d||b||(u?x?c.splice(-1,0,T(`get`,l),T(`set`,l)):c.push(w?E[O]:y.call.bind(E[O])):m(e,r,E)),k}function x(e){return m(e,p,{configurable:!0,enumerable:!0,value:o})}return a!==void 0&&(o=a[p]),o=h(o??null),u=[],d=function(e){e&&u.push(v(e))},f=function(t,r){for(var a=0;a<n.length;a++){var o=n[a],s=o[1],d=7&s;if((8&s)==t&&!d==r){var f=o[2],p=!!o[3],m=16&s;b(t?e:e.prototype,o,m,p?`#`+f:Ce(f),d,d<2?[]:t?l||=[]:c||=[],u,!!t,p,r,t&&p?function(t){return Te(t)===e}:i)}}},f(8,0),f(0,0),f(8,1),f(0,1),d(c),d(l),s=u,_||x(e),{e:s,get c(){var n=[];return _&&[x(e=b(e,[t],r,e.name,5,n)),v(n,1)]}}}function Ce(e){var t=we(e,`string`);return typeof t==`symbol`?t:t+``}function we(e,t){if(typeof e!=`object`||!e)return e;var n;if(typeof Symbol<`u`&&(n=e[Symbol.toPrimitive])!==void 0){var r=n.call(e,t||`default`);if(typeof r!=`object`)return r;throw TypeError(`@@toPrimitive must return a primitive value.`)}return(t===`string`?String:Number)(e)}function B(e,t,n){typeof t==`symbol`&&(t=(t=t.description)?`[`+t+`]`:``);try{Object.defineProperty(e,"name",{configurable:!0,value:n?n+` `+t:t})}catch{}return e}function Te(e){if(Object(e)!==e)throw TypeError(`right-hand side of 'in' should be an object, got `+(e===null?`null`:typeof e));return e}var Ee=`// package.json, in the app's dependencies, next to @tinker/core:
+  `],expressions:[]}}],imports:[f]})],[]).c}generate=he;highlight=ge;useHighlight=_e;tally=ve;useTally=ye;imports=be;static{L()}});var B;function xe(e,t,n,r,i,a){var o,s,c,l,u,d,f,p=Symbol.metadata||Symbol.for(`Symbol.metadata`),m=Object.defineProperty,h=Object.create,g=[h(null),h(null)],_=t.length;function v(t,n,r){return function(i,a){n&&(a=i,i=e);for(var o=0;o<t.length;o++)a=t[o].apply(i,r?[a]:[]);return r?a:i}}function y(e,t,n,r){if(typeof e!=`function`&&(r||e!==void 0))throw TypeError(t+` must `+(n||`be`)+` a function`+(r?``:` or undefined`));return e}function b(e,t,n,r,i,a,c,l,u,d,f){function p(e){if(!f(e))throw TypeError(`Attempted to access private element on non-instance`)}var h=[].concat(t[0]),_=t[3],b=!c,x=i===1,S=i===3,C=i===4,w=i===2;function T(t,n,r){return function(i,a){return n&&(a=i,i=e),r&&r(i),E[t].call(i,a)}}if(!b){var E={},D=[],O=S?`get`:C||x?`set`:`value`;if(u?(d||x?E={get:V(function(){return _(this)},r,`get`),set:function(e){t[4](this,e)}}:E[O]=_,d||V(E[O],r,w?``:O)):d||(E=Object.getOwnPropertyDescriptor(e,r)),!d&&!u){if((s=g[+l][r])&&(s^i)!==7)throw Error(`Decorating two elements with the same name (`+E[O].name+`) is not supported yet`);g[+l][r]=i<3?1:i}}for(var k=e,A=h.length-1;A>=0;A-=n?2:1){var j=y(h[A],`A decorator`,`be`,!0),M=n?h[A-1]:void 0,N={},P={kind:[`field`,`accessor`,`method`,`getter`,`setter`,`class`][i],name:r,metadata:o,addInitializer:function(e,t){if(e.v)throw TypeError(`attempted to call addInitializer after decoration was finished`);y(t,`An initializer`,`be`,!0),a.push(t)}.bind(null,N)};if(b)s=j.call(M,k,P),N.v=1,y(s,`class decorators`,`return`)&&(k=s);else if(P.static=l,P.private=u,s=P.access={has:u?f.bind():function(e){return r in e}},C||(s.get=u?w?function(e){return p(e),E.value}:T(`get`,0,p):function(e){return e[r]}),w||S||(s.set=u?T(`set`,0,p):function(e,t){e[r]=t}),k=j.call(M,x?{get:E.get,set:E.set}:E[O],P),N.v=1,x){if(typeof k==`object`&&k)(s=y(k.get,`accessor.get`))&&(E.get=s),(s=y(k.set,`accessor.set`))&&(E.set=s),(s=y(k.init,`accessor.init`))&&D.unshift(s);else if(k!==void 0)throw TypeError(`accessor decorators must return an object with get, set, or init properties or undefined`)}else y(k,(d?`field`:`method`)+` decorators`,`return`)&&(d?D.unshift(k):E[O]=k)}return i<2&&c.push(v(D,l,1),v(a,l,0)),d||b||(u?x?c.splice(-1,0,T(`get`,l),T(`set`,l)):c.push(w?E[O]:y.call.bind(E[O])):m(e,r,E)),k}function x(e){return m(e,p,{configurable:!0,enumerable:!0,value:o})}return a!==void 0&&(o=a[p]),o=h(o??null),u=[],d=function(e){e&&u.push(v(e))},f=function(t,r){for(var a=0;a<n.length;a++){var o=n[a],s=o[1],d=7&s;if((8&s)==t&&!d==r){var f=o[2],p=!!o[3],m=16&s;b(t?e:e.prototype,o,m,p?`#`+f:Se(f),d,d<2?[]:t?l||=[]:c||=[],u,!!t,p,r,t&&p?function(t){return we(t)===e}:i)}}},f(8,0),f(0,0),f(8,1),f(0,1),d(c),d(l),s=u,_||x(e),{e:s,get c(){var n=[];return _&&[x(e=b(e,[t],r,e.name,5,n)),v(n,1)]}}}function Se(e){var t=Ce(e,`string`);return typeof t==`symbol`?t:t+``}function Ce(e,t){if(typeof e!=`object`||!e)return e;var n;if(typeof Symbol<`u`&&(n=e[Symbol.toPrimitive])!==void 0){var r=n.call(e,t||`default`);if(typeof r!=`object`)return r;throw TypeError(`@@toPrimitive must return a primitive value.`)}return(t===`string`?String:Number)(e)}function V(e,t,n){typeof t==`symbol`&&(t=(t=t.description)?`[`+t+`]`:``);try{Object.defineProperty(e,"name",{configurable:!0,value:n?n+` `+t:t})}catch{}return e}function we(e){if(Object(e)!==e)throw TypeError(`right-hand side of 'in' should be an object, got `+(e===null?`null`:typeof e));return e}var Te=`// package.json, in the app's dependencies, next to @tinker/core:
 "@tinker/http": "*"
 
 // then, in the app's folder:
-npm install`,De=`// src/main.ts
+npm install`,Ee=`// src/main.ts
 import { bootstrap } from "@tinker/core";
 import { HTTP_PROVIDERS } from "@tinker/http";
 import { App } from "./app.ts";
 
-bootstrap(App, { providers: HTTP_PROVIDERS });`,Oe=`import { Component } from "@tinker/core";
+bootstrap(App, { providers: HTTP_PROVIDERS });`,De=`import { Component } from "@tinker/core";
 import { httpResource } from "@tinker/http";
 
 interface Todo {
@@ -502,11 +502,11 @@ export class TodosComponent {
     () => ({ method: "GET", url: "/todos.json" }),
     { default: [] },
   );
-}`,ke=`// public/todos.json: the file the app loads, served as it is
+}`,Oe=`// public/todos.json: the file the app loads, served as it is
 [
   { "id": 1, "title": "Write the chapter" },
   { "id": 2, "title": "Review it" }
-]`,Ae=`import { Component, signal } from "@tinker/core";
+]`,ke=`import { Component, signal } from "@tinker/core";
 import { httpResource } from "@tinker/http";
 
 @Component({
@@ -528,7 +528,7 @@ export class TodoComponent {
     },
     { default: { id: 0, title: "none yet" } },
   );
-}`,je=`import { Component } from "@tinker/core";
+}`,Ae=`import { Component } from "@tinker/core";
 import { httpPost, httpResource } from "@tinker/http";
 
 readonly todos = httpResource<readonly Todo[]>(/* the todos resource from above */);
@@ -538,7 +538,7 @@ readonly add = httpPost<{ title: string }, Todo, readonly Todo[]>("/todos.json",
   onSuccess: (current, made) => [...current, made],
 });
 
-// in the template: <button (click)="add.mutate({ title: 'New todo' })">Add</button>`,Me=`import { bootstrap, provide } from "@tinker/core";
+// in the template: <button (click)="add.mutate({ title: 'New todo' })">Add</button>`,je=`import { bootstrap, provide } from "@tinker/core";
 import { HTTP_INTERCEPTORS, HTTP_PROVIDERS, type HttpInterceptor } from "@tinker/http";
 import { App } from "./app.ts";
 
@@ -547,7 +547,7 @@ const auth: HttpInterceptor = (request, next) =>
 
 bootstrap(App, {
   providers: [...HTTP_PROVIDERS, provide(HTTP_INTERCEPTORS, { useValue: auth })],
-});`,Ne=`import { inject, Injectable } from "@tinker/core";
+});`,Me=`import { inject, Injectable } from "@tinker/core";
 import { run } from "@tinker/functional";
 import { HTTP_BACKEND, HttpError } from "@tinker/http";
 
@@ -563,7 +563,7 @@ export class TodoLoader {
       ),
     });
   }
-}`,Pe=`// Demo only: a fake server that answers /todo/3.json with a 404, since a static server cannot.
+}`,Ne=`// Demo only: a fake server that answers /todo/3.json with a 404, since a static server cannot.
 const demoTransport = (url: string, init: RequestInit): Promise<Response> =>
   url.endsWith("/todo/3.json")
     ? Promise.resolve(new Response("not here", { status: 404 }))
@@ -574,7 +574,7 @@ bootstrap(App, {
     provide(HTTP_BACKEND, { useClass: FetchHttpBackend }),
     provide(HTTP_TRANSPORT, { useValue: demoTransport }),
   ],
-});`,V;(class{static{[V,z]=Se(this,[r({selector:`tk-http-requests`,template:[{kind:`text`,interpolation:{strings:[`
+});`,H;(class{static{[H,B]=xe(this,[r({selector:`tk-http-requests`,template:[{kind:`text`,interpolation:{strings:[`
     `],expressions:[]}},{kind:`element`,name:`article`,children:[{kind:`text`,interpolation:{strings:[`
       `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`Guides · Chapter 7`],expressions:[]}}],attributes:[{name:`class`,value:`eyebrow`}],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
       `],expressions:[]}},{kind:`element`,name:`h1`,children:[{kind:`text`,interpolation:{strings:[`Sending HTTP requests`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
@@ -667,7 +667,151 @@ bootstrap(App, {
         package's documentation has the details, in its testing section, in `],expressions:[]}},{kind:`element`,name:`code`,children:[{kind:`text`,interpolation:{strings:[`docs/http.md`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`.
       `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
     `],expressions:[]}}],attributes:[{name:`class`,value:`chapter`}],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
-  `],expressions:[]}}],imports:[f]})],[]).c}addHttp=Ee;main=De;todos=Oe;staticFile=ke;param=Ae;demoTransport=Pe;mutation=je;interceptor=Me;direct=Ne;static{z()}});var H;function Fe(e,t,n,r,i,a){var o,s,c,l,u,d,f,p=Symbol.metadata||Symbol.for(`Symbol.metadata`),m=Object.defineProperty,h=Object.create,g=[h(null),h(null)],_=t.length;function v(t,n,r){return function(i,a){n&&(a=i,i=e);for(var o=0;o<t.length;o++)a=t[o].apply(i,r?[a]:[]);return r?a:i}}function y(e,t,n,r){if(typeof e!=`function`&&(r||e!==void 0))throw TypeError(t+` must `+(n||`be`)+` a function`+(r?``:` or undefined`));return e}function b(e,t,n,r,i,a,c,l,u,d,f){function p(e){if(!f(e))throw TypeError(`Attempted to access private element on non-instance`)}var h=[].concat(t[0]),_=t[3],b=!c,x=i===1,S=i===3,C=i===4,w=i===2;function T(t,n,r){return function(i,a){return n&&(a=i,i=e),r&&r(i),E[t].call(i,a)}}if(!b){var E={},D=[],O=S?`get`:C||x?`set`:`value`;if(u?(d||x?E={get:U(function(){return _(this)},r,`get`),set:function(e){t[4](this,e)}}:E[O]=_,d||U(E[O],r,w?``:O)):d||(E=Object.getOwnPropertyDescriptor(e,r)),!d&&!u){if((s=g[+l][r])&&(s^i)!==7)throw Error(`Decorating two elements with the same name (`+E[O].name+`) is not supported yet`);g[+l][r]=i<3?1:i}}for(var k=e,A=h.length-1;A>=0;A-=n?2:1){var j=y(h[A],`A decorator`,`be`,!0),M=n?h[A-1]:void 0,N={},P={kind:[`field`,`accessor`,`method`,`getter`,`setter`,`class`][i],name:r,metadata:o,addInitializer:function(e,t){if(e.v)throw TypeError(`attempted to call addInitializer after decoration was finished`);y(t,`An initializer`,`be`,!0),a.push(t)}.bind(null,N)};if(b)s=j.call(M,k,P),N.v=1,y(s,`class decorators`,`return`)&&(k=s);else if(P.static=l,P.private=u,s=P.access={has:u?f.bind():function(e){return r in e}},C||(s.get=u?w?function(e){return p(e),E.value}:T(`get`,0,p):function(e){return e[r]}),w||S||(s.set=u?T(`set`,0,p):function(e,t){e[r]=t}),k=j.call(M,x?{get:E.get,set:E.set}:E[O],P),N.v=1,x){if(typeof k==`object`&&k)(s=y(k.get,`accessor.get`))&&(E.get=s),(s=y(k.set,`accessor.set`))&&(E.set=s),(s=y(k.init,`accessor.init`))&&D.unshift(s);else if(k!==void 0)throw TypeError(`accessor decorators must return an object with get, set, or init properties or undefined`)}else y(k,(d?`field`:`method`)+` decorators`,`return`)&&(d?D.unshift(k):E[O]=k)}return i<2&&c.push(v(D,l,1),v(a,l,0)),d||b||(u?x?c.splice(-1,0,T(`get`,l),T(`set`,l)):c.push(w?E[O]:y.call.bind(E[O])):m(e,r,E)),k}function x(e){return m(e,p,{configurable:!0,enumerable:!0,value:o})}return a!==void 0&&(o=a[p]),o=h(o??null),u=[],d=function(e){e&&u.push(v(e))},f=function(t,r){for(var a=0;a<n.length;a++){var o=n[a],s=o[1],d=7&s;if((8&s)==t&&!d==r){var f=o[2],p=!!o[3],m=16&s;b(t?e:e.prototype,o,m,p?`#`+f:Ie(f),d,d<2?[]:t?l||=[]:c||=[],u,!!t,p,r,t&&p?function(t){return Re(t)===e}:i)}}},f(8,0),f(0,0),f(8,1),f(0,1),d(c),d(l),s=u,_||x(e),{e:s,get c(){var n=[];return _&&[x(e=b(e,[t],r,e.name,5,n)),v(n,1)]}}}function Ie(e){var t=Le(e,`string`);return typeof t==`symbol`?t:t+``}function Le(e,t){if(typeof e!=`object`||!e)return e;var n;if(typeof Symbol<`u`&&(n=e[Symbol.toPrimitive])!==void 0){var r=n.call(e,t||`default`);if(typeof r!=`object`)return r;throw TypeError(`@@toPrimitive must return a primitive value.`)}return(t===`string`?String:Number)(e)}function U(e,t,n){typeof t==`symbol`&&(t=(t=t.description)?`[`+t+`]`:``);try{Object.defineProperty(e,"name",{configurable:!0,value:n?n+` `+t:t})}catch{}return e}function Re(e){if(Object(e)!==e)throw TypeError(`right-hand side of 'in' should be an object, got `+(e===null?`null`:typeof e));return e}var ze=`import { Component, computed, signal } from "@tinker/core";
+  `],expressions:[]}}],imports:[f]})],[]).c}addHttp=Te;main=Ee;todos=De;staticFile=Oe;param=ke;demoTransport=Ne;mutation=Ae;interceptor=je;direct=Me;static{B()}});var U;function Pe(e,t,n,r,i,a){var o,s,c,l,u,d,f,p=Symbol.metadata||Symbol.for(`Symbol.metadata`),m=Object.defineProperty,h=Object.create,g=[h(null),h(null)],_=t.length;function v(t,n,r){return function(i,a){n&&(a=i,i=e);for(var o=0;o<t.length;o++)a=t[o].apply(i,r?[a]:[]);return r?a:i}}function y(e,t,n,r){if(typeof e!=`function`&&(r||e!==void 0))throw TypeError(t+` must `+(n||`be`)+` a function`+(r?``:` or undefined`));return e}function b(e,t,n,r,i,a,c,l,u,d,f){function p(e){if(!f(e))throw TypeError(`Attempted to access private element on non-instance`)}var h=[].concat(t[0]),_=t[3],b=!c,x=i===1,S=i===3,C=i===4,w=i===2;function T(t,n,r){return function(i,a){return n&&(a=i,i=e),r&&r(i),E[t].call(i,a)}}if(!b){var E={},D=[],O=S?`get`:C||x?`set`:`value`;if(u?(d||x?E={get:W(function(){return _(this)},r,`get`),set:function(e){t[4](this,e)}}:E[O]=_,d||W(E[O],r,w?``:O)):d||(E=Object.getOwnPropertyDescriptor(e,r)),!d&&!u){if((s=g[+l][r])&&(s^i)!==7)throw Error(`Decorating two elements with the same name (`+E[O].name+`) is not supported yet`);g[+l][r]=i<3?1:i}}for(var k=e,A=h.length-1;A>=0;A-=n?2:1){var j=y(h[A],`A decorator`,`be`,!0),M=n?h[A-1]:void 0,N={},P={kind:[`field`,`accessor`,`method`,`getter`,`setter`,`class`][i],name:r,metadata:o,addInitializer:function(e,t){if(e.v)throw TypeError(`attempted to call addInitializer after decoration was finished`);y(t,`An initializer`,`be`,!0),a.push(t)}.bind(null,N)};if(b)s=j.call(M,k,P),N.v=1,y(s,`class decorators`,`return`)&&(k=s);else if(P.static=l,P.private=u,s=P.access={has:u?f.bind():function(e){return r in e}},C||(s.get=u?w?function(e){return p(e),E.value}:T(`get`,0,p):function(e){return e[r]}),w||S||(s.set=u?T(`set`,0,p):function(e,t){e[r]=t}),k=j.call(M,x?{get:E.get,set:E.set}:E[O],P),N.v=1,x){if(typeof k==`object`&&k)(s=y(k.get,`accessor.get`))&&(E.get=s),(s=y(k.set,`accessor.set`))&&(E.set=s),(s=y(k.init,`accessor.init`))&&D.unshift(s);else if(k!==void 0)throw TypeError(`accessor decorators must return an object with get, set, or init properties or undefined`)}else y(k,(d?`field`:`method`)+` decorators`,`return`)&&(d?D.unshift(k):E[O]=k)}return i<2&&c.push(v(D,l,1),v(a,l,0)),d||b||(u?x?c.splice(-1,0,T(`get`,l),T(`set`,l)):c.push(w?E[O]:y.call.bind(E[O])):m(e,r,E)),k}function x(e){return m(e,p,{configurable:!0,enumerable:!0,value:o})}return a!==void 0&&(o=a[p]),o=h(o??null),u=[],d=function(e){e&&u.push(v(e))},f=function(t,r){for(var a=0;a<n.length;a++){var o=n[a],s=o[1],d=7&s;if((8&s)==t&&!d==r){var f=o[2],p=!!o[3],m=16&s;b(t?e:e.prototype,o,m,p?`#`+f:Fe(f),d,d<2?[]:t?l||=[]:c||=[],u,!!t,p,r,t&&p?function(t){return Le(t)===e}:i)}}},f(8,0),f(0,0),f(8,1),f(0,1),d(c),d(l),s=u,_||x(e),{e:s,get c(){var n=[];return _&&[x(e=b(e,[t],r,e.name,5,n)),v(n,1)]}}}function Fe(e){var t=Ie(e,`string`);return typeof t==`symbol`?t:t+``}function Ie(e,t){if(typeof e!=`object`||!e)return e;var n;if(typeof Symbol<`u`&&(n=e[Symbol.toPrimitive])!==void 0){var r=n.call(e,t||`default`);if(typeof r!=`object`)return r;throw TypeError(`@@toPrimitive must return a primitive value.`)}return(t===`string`?String:Number)(e)}function W(e,t,n){typeof t==`symbol`&&(t=(t=t.description)?`[`+t+`]`:``);try{Object.defineProperty(e,"name",{configurable:!0,value:n?n+` `+t:t})}catch{}return e}function Le(e){if(Object(e)!==e)throw TypeError(`right-hand side of 'in' should be an object, got `+(e===null?`null`:typeof e));return e}var Re=`// package.json, in the app's dependencies, next to @tinker/core:
+"@tinker/functional": "*"
+
+// then, in the app's folder:
+npm install`,ze=`import { Component, computed, signal } from "@tinker/core";
+import {
+  fromNullable,
+  getOrElse,
+  map,
+  None,
+  type Maybe,
+} from "@tinker/functional";
+
+const USERS = new Map<number, { readonly name: string }>([[1, { name: "Ada" }]]);
+
+@Component({
+  selector: "app-lookup",
+  template: \`
+    @match found() {
+      @case some(name) { <p>Hello, {{ name }}</p> }
+      @case none { <p>Who is that?</p> }
+    }
+    <p>Greeting: {{ greeting() }}</p>
+    <button (click)="lookup(1)">Look up 1</button>
+    <button (click)="lookup(2)">Look up 2</button>
+  \`,
+})
+export class LookupComponent {
+  readonly found = signal<Maybe<string>>(None.of());
+
+  // getOrElse reads a Maybe, with a fallback for the case of none.
+  readonly greeting = computed(() =>
+    getOrElse(map(this.found(), (name) => \`Hi \${name}\`), "nobody"),
+  );
+
+  lookup(id: number): void {
+    // fromNullable turns a value that may be undefined into a Maybe.
+    this.found.set(map(fromNullable(USERS.get(id)), (user) => user.name));
+  }
+}`,Be=`import { Left, Right, type Either } from "@tinker/functional";
+
+export const parseId = (text: string): Either<number, string> =>
+  /^\\d+$/.test(text) ? Right.of(Number(text)) : Left.of("not a number");`,Ve=`@match parsed() {
+  @case ok(id) { <p>Id {{ id }}</p> }
+  @case error(why) { <p>Error: {{ why }}</p> }
+}`,He=`import { flatMap, Left, mapLeft, match, Right } from "@tinker/functional";
+
+readonly parsed = signal<Either<number, string>>(Right.of(0));
+
+// flatMap runs its step only on a Right; a Left passes through unchanged.
+parse(text: string): void {
+  this.parsed.set(
+    flatMap(parseId(text), (id) => (id > 0 ? Right.of(id) : Left.of("must be positive"))),
+  );
+}
+
+// match reads both cases in code, and mapLeft changes the error before it is read.
+readonly problem = computed(() =>
+  match(mapLeft(this.parsed(), (why) => \`input: \${why}\`), {
+    Left: (why) => why,
+    Right: () => "none",
+  }),
+);`,Ue=`import { computed, signal } from "@tinker/core";
+import { flow, pipe } from "@tinker/functional";
+
+const trim = (text: string): string => text.trim();
+const shout = (text: string): string => \`\${text.toUpperCase()}!\`;
+const shoutTrimmed = flow(trim, shout);
+
+export class TextComponent {
+  readonly raw = signal("  ada  ");
+  // pipe passes the value through each function, from left to right.
+  readonly piped = computed(() => pipe(this.raw(), trim, shout));
+  // flow builds the same chain as a function, which can be reused.
+  readonly flowed = computed(() => shoutTrimmed(this.raw()));
+}`,G;(class{static{[G,U]=Pe(this,[r({selector:`tk-maybe-and-either`,template:[{kind:`text`,interpolation:{strings:[`
+    `],expressions:[]}},{kind:`element`,name:`article`,children:[{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`Guides · Chapter 10`],expressions:[]}}],attributes:[{name:`class`,value:`eyebrow`}],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`h1`,children:[{kind:`text`,interpolation:{strings:[`Values that may be missing or fail`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        A lookup may find nothing, and an operation may fail. The functional package gives each
+        case a type, so the code must say what happens in each one. Maybe is for a value that may be
+        missing, and Either is for a value that may be an error. The first section is the simplest
+        use: a lookup shown in a match block.
+      `],expressions:[]}}],attributes:[{name:`class`,value:`lede`}],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+
+      `],expressions:[]}},{kind:`element`,name:`h2`,children:[{kind:`text`,interpolation:{strings:[`The simplest use`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        The functional package is a package of its own. A generated app does not list it, so add it
+        to the app's dependencies, and install again. In this repository, do this in the app inside
+        `],expressions:[]}},{kind:`element`,name:`code`,children:[{kind:`text`,interpolation:{strings:[`examples/`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`, as chapter 1 describes:
+      `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`tk-code-block`,children:[],attributes:[],classBindings:[],classObjects:[],inputBindings:[{name:`code`,owner:void 0,expression:{kind:`property`,receiver:{kind:`component`},name:`addFunctional`}}],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:a.of(f),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        A lookup that may find nothing returns a Maybe. It is a Some holding the value, or a None.
+        The template shows each case with a pattern: some binds the value, and none matches the
+        absence. Here the component looks a user up, and the page shows the name, or a question:
+      `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`tk-code-block`,children:[],attributes:[],classBindings:[],classObjects:[],inputBindings:[{name:`code`,owner:void 0,expression:{kind:`property`,receiver:{kind:`component`},name:`lookup`}}],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:a.of(f),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        The greeting is read in code with `],expressions:[]}},{kind:`element`,name:`code`,children:[{kind:`text`,interpolation:{strings:[`getOrElse`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`, which gives the value of a Maybe,
+        or the fallback when it is a None. `],expressions:[]}},{kind:`element`,name:`code`,children:[{kind:`text`,interpolation:{strings:[`map`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[` changes the value inside a Maybe without
+        opening it, so a None stays a None.
+      `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+
+      `],expressions:[]}},{kind:`element`,name:`h2`,children:[{kind:`text`,interpolation:{strings:[`An operation that may fail`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        An Either is a Right holding the success, or a Left holding the error. A function that may
+        fail returns one, rather than throwing. The template matches the two cases with the patterns
+        ok and error:
+      `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`tk-code-block`,children:[],attributes:[],classBindings:[],classObjects:[],inputBindings:[{name:`code`,owner:void 0,expression:{kind:`property`,receiver:{kind:`component`},name:`either`}}],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:a.of(f),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`tk-code-block`,children:[],attributes:[],classBindings:[],classObjects:[],inputBindings:[{name:`code`,owner:void 0,expression:{kind:`property`,receiver:{kind:`component`},name:`eitherTemplate`}}],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:a.of(f),container:!1},{kind:`text`,interpolation:{strings:[`
+
+      `],expressions:[]}},{kind:`element`,name:`h2`,children:[{kind:`text`,interpolation:{strings:[`Steps on the success path`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        `],expressions:[]}},{kind:`element`,name:`code`,children:[{kind:`text`,interpolation:{strings:[`flatMap`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[` runs its step only on a Right, and passes a Left through unchanged. So a
+        chain of steps reads as the success path, and the first failure ends it. `],expressions:[]}},{kind:`element`,name:`code`,children:[{kind:`text`,interpolation:{strings:[`mapLeft`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+        changes the error, and `],expressions:[]}},{kind:`element`,name:`code`,children:[{kind:`text`,interpolation:{strings:[`match`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[` reads a value in code, with a function for each case:
+      `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`tk-code-block`,children:[],attributes:[],classBindings:[],classObjects:[],inputBindings:[{name:`code`,owner:void 0,expression:{kind:`property`,receiver:{kind:`component`},name:`chain`}}],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:a.of(f),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        The package reads a Maybe or an Either only with `],expressions:[]}},{kind:`element`,name:`code`,children:[{kind:`text`,interpolation:{strings:[`match`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`, or with `],expressions:[]}},{kind:`element`,name:`code`,children:[{kind:`text`,interpolation:{strings:[`use`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+        for effects, so every case is handled. The template's patterns read them in the same way.
+      `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+
+      `],expressions:[]}},{kind:`element`,name:`h2`,children:[{kind:`text`,interpolation:{strings:[`Composing functions`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        `],expressions:[]}},{kind:`element`,name:`code`,children:[{kind:`text`,interpolation:{strings:[`pipe`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[` passes a value through functions, from left to right, and returns the last
+        result. `],expressions:[]}},{kind:`element`,name:`code`,children:[{kind:`text`,interpolation:{strings:[`flow`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[` builds the same chain as a function, which can be named and reused:
+      `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`tk-code-block`,children:[],attributes:[],classBindings:[],classObjects:[],inputBindings:[{name:`code`,owner:void 0,expression:{kind:`property`,receiver:{kind:`component`},name:`compose`}}],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:a.of(f),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        Both give the same result for the same input. Use pipe for a one-off chain, and flow when the
+        chain is used more than once.
+      `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+
+      `],expressions:[]}},{kind:`element`,name:`h2`,children:[{kind:`text`,interpolation:{strings:[`Where the rest is`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        The package also has optics, which read and write one part of a value without changing the
+        rest. Its README describes them, with the laws they follow. Tasks and streams, which deliver
+        values later, are in the next chapter.
+      `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+    `],expressions:[]}}],attributes:[{name:`class`,value:`chapter`}],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+  `],expressions:[]}}],imports:[f]})],[]).c}addFunctional=Re;lookup=ze;either=Be;eitherTemplate=Ve;chain=He;compose=Ue;static{U()}});var K;function We(e,t,n,r,i,a){var o,s,c,l,u,d,f,p=Symbol.metadata||Symbol.for(`Symbol.metadata`),m=Object.defineProperty,h=Object.create,g=[h(null),h(null)],_=t.length;function v(t,n,r){return function(i,a){n&&(a=i,i=e);for(var o=0;o<t.length;o++)a=t[o].apply(i,r?[a]:[]);return r?a:i}}function y(e,t,n,r){if(typeof e!=`function`&&(r||e!==void 0))throw TypeError(t+` must `+(n||`be`)+` a function`+(r?``:` or undefined`));return e}function b(e,t,n,r,i,a,c,l,u,d,f){function p(e){if(!f(e))throw TypeError(`Attempted to access private element on non-instance`)}var h=[].concat(t[0]),_=t[3],b=!c,x=i===1,S=i===3,C=i===4,w=i===2;function T(t,n,r){return function(i,a){return n&&(a=i,i=e),r&&r(i),E[t].call(i,a)}}if(!b){var E={},D=[],O=S?`get`:C||x?`set`:`value`;if(u?(d||x?E={get:q(function(){return _(this)},r,`get`),set:function(e){t[4](this,e)}}:E[O]=_,d||q(E[O],r,w?``:O)):d||(E=Object.getOwnPropertyDescriptor(e,r)),!d&&!u){if((s=g[+l][r])&&(s^i)!==7)throw Error(`Decorating two elements with the same name (`+E[O].name+`) is not supported yet`);g[+l][r]=i<3?1:i}}for(var k=e,A=h.length-1;A>=0;A-=n?2:1){var j=y(h[A],`A decorator`,`be`,!0),M=n?h[A-1]:void 0,N={},P={kind:[`field`,`accessor`,`method`,`getter`,`setter`,`class`][i],name:r,metadata:o,addInitializer:function(e,t){if(e.v)throw TypeError(`attempted to call addInitializer after decoration was finished`);y(t,`An initializer`,`be`,!0),a.push(t)}.bind(null,N)};if(b)s=j.call(M,k,P),N.v=1,y(s,`class decorators`,`return`)&&(k=s);else if(P.static=l,P.private=u,s=P.access={has:u?f.bind():function(e){return r in e}},C||(s.get=u?w?function(e){return p(e),E.value}:T(`get`,0,p):function(e){return e[r]}),w||S||(s.set=u?T(`set`,0,p):function(e,t){e[r]=t}),k=j.call(M,x?{get:E.get,set:E.set}:E[O],P),N.v=1,x){if(typeof k==`object`&&k)(s=y(k.get,`accessor.get`))&&(E.get=s),(s=y(k.set,`accessor.set`))&&(E.set=s),(s=y(k.init,`accessor.init`))&&D.unshift(s);else if(k!==void 0)throw TypeError(`accessor decorators must return an object with get, set, or init properties or undefined`)}else y(k,(d?`field`:`method`)+` decorators`,`return`)&&(d?D.unshift(k):E[O]=k)}return i<2&&c.push(v(D,l,1),v(a,l,0)),d||b||(u?x?c.splice(-1,0,T(`get`,l),T(`set`,l)):c.push(w?E[O]:y.call.bind(E[O])):m(e,r,E)),k}function x(e){return m(e,p,{configurable:!0,enumerable:!0,value:o})}return a!==void 0&&(o=a[p]),o=h(o??null),u=[],d=function(e){e&&u.push(v(e))},f=function(t,r){for(var a=0;a<n.length;a++){var o=n[a],s=o[1],d=7&s;if((8&s)==t&&!d==r){var f=o[2],p=!!o[3],m=16&s;b(t?e:e.prototype,o,m,p?`#`+f:Ge(f),d,d<2?[]:t?l||=[]:c||=[],u,!!t,p,r,t&&p?function(t){return qe(t)===e}:i)}}},f(8,0),f(0,0),f(8,1),f(0,1),d(c),d(l),s=u,_||x(e),{e:s,get c(){var n=[];return _&&[x(e=b(e,[t],r,e.name,5,n)),v(n,1)]}}}function Ge(e){var t=Ke(e,`string`);return typeof t==`symbol`?t:t+``}function Ke(e,t){if(typeof e!=`object`||!e)return e;var n;if(typeof Symbol<`u`&&(n=e[Symbol.toPrimitive])!==void 0){var r=n.call(e,t||`default`);if(typeof r!=`object`)return r;throw TypeError(`@@toPrimitive must return a primitive value.`)}return(t===`string`?String:Number)(e)}function q(e,t,n){typeof t==`symbol`&&(t=(t=t.description)?`[`+t+`]`:``);try{Object.defineProperty(e,"name",{configurable:!0,value:n?n+` `+t:t})}catch{}return e}function qe(e){if(Object(e)!==e)throw TypeError(`right-hand side of 'in' should be an object, got `+(e===null?`null`:typeof e));return e}var Je=`import { Component, computed, signal } from "@tinker/core";
 
 @Component({
   selector: "app-counter",
@@ -683,17 +827,17 @@ export class CounterComponent {
   increment(): void {
     this.count.update((count) => count + 1);
   }
-}`,Be=`const level = signal(0);
+}`,Ye=`const level = signal(0);
 
 level.set(5);                        // a new value
 level.update((n) => n + 1);          // a new value from the current one
-const readOnly = level.asReadonly(); // a view that cannot be written`,Ve=`// The second argument says when two values are the same: here, when they round alike.
+const readOnly = level.asReadonly(); // a view that cannot be written`,Xe=`// The second argument says when two values are the same: here, when they round alike.
 const level = signal(0, (a, b) => Math.round(a) === Math.round(b));
 
 level.set(0.4); // the same as 0, so nothing changes
-level.set(2);   // different, so everything that reads level is told`,He=`// A list is a value: change it by giving a new one.
+level.set(2);   // different, so everything that reads level is told`,Ze=`// A list is a value: change it by giving a new one.
 this.items.update((items) => [...items, item]); // yes: a new array
-this.items().push(item);                        // no: the signal does not know`,Ue=`import { Component, computed, Effect, type EffectContext, signal } from "@tinker/core";
+this.items().push(item);                        // no: the signal does not know`,Qe=`import { Component, computed, Effect, type EffectContext, signal } from "@tinker/core";
 
 @Component({ selector: "app-counter", template: "<p>{{ count() }}</p>" })
 export class CounterComponent {
@@ -705,7 +849,7 @@ export class CounterComponent {
     console.info("effect saw", value);
     onCleanup(() => console.info("cleanup for", value));
   }
-}`,We=`import { Component, resource } from "@tinker/core";
+}`,$e=`import { Component, resource } from "@tinker/core";
 
 interface Todo {
   readonly id: number;
@@ -732,7 +876,7 @@ export class TodosComponent {
     (abortSignal) => fetch("/todos.json", { signal: abortSignal }).then((r) => r.json()),
     { default: [] },
   );
-}`,Ge=`import { Component, resource, signal } from "@tinker/core";
+}`,et=`import { Component, resource, signal } from "@tinker/core";
 
 @Component({
   selector: "app-todo",
@@ -751,7 +895,7 @@ export class TodoComponent {
       fetch(\`/todo/\${params.id}.json\`, { signal: abortSignal }).then((r) => r.json()),
     { default: { id: 0, title: "none yet" } },
   );
-}`,Ke=`// The loader returns undefined when there is nothing to load yet: the value is kept.
+}`,tt=`// The loader returns undefined when there is nothing to load yet: the value is kept.
 readonly todo = resource<Todo>(
   (abortSignal) => {
     const id = this.pick();
@@ -760,12 +904,12 @@ readonly todo = resource<Todo>(
       : fetch(\`/todo/\${id}.json\`, { signal: abortSignal }).then((r) => r.json());
   },
   { default: { id: 0, title: "nothing picked" } },
-);`,qe=`// lazy: true starts in the idle state, and loads only when reload() is called.
+);`,nt=`// lazy: true starts in the idle state, and loads only when reload() is called.
 readonly items = resource<readonly string[]>(
   () => Promise.resolve(["a", "b", "c"]),
   { default: [], lazy: true },
-);`,Je=`// set() gives the resource a value by hand: its state becomes written.
-this.todos.set([{ id: 9, title: "Set by hand" }]);`,Ye=`import { Component, mutation, resource } from "@tinker/core";
+);`,rt=`// set() gives the resource a value by hand: its state becomes written.
+this.todos.set([{ id: 9, title: "Set by hand" }]);`,it=`import { Component, mutation, resource } from "@tinker/core";
 
 readonly todos = resource<readonly Todo[]>(/* the todos resource from above */);
 
@@ -778,8 +922,8 @@ readonly save = mutation(
   },
 );
 
-// in the template: <button (click)="save.mutate('New todo')">Save</button>`,Xe=`<p>State: {{ todos.state() }}, sourced: {{ todos.sourced() }}</p>
-<p>Save: {{ save.outcome() }}, pending {{ save.pending() }}</p>`,W;(class{static{[W,H]=Fe(this,[r({selector:`tk-signals-and-resources`,template:[{kind:`text`,interpolation:{strings:[`
+// in the template: <button (click)="save.mutate('New todo')">Save</button>`,at=`<p>State: {{ todos.state() }}, sourced: {{ todos.sourced() }}</p>
+<p>Save: {{ save.outcome() }}, pending {{ save.pending() }}</p>`,J;(class{static{[J,K]=We(this,[r({selector:`tk-signals-and-resources`,template:[{kind:`text`,interpolation:{strings:[`
     `],expressions:[]}},{kind:`element`,name:`article`,children:[{kind:`text`,interpolation:{strings:[`
       `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`Guides · Chapter 6`],expressions:[]}}],attributes:[{name:`class`,value:`eyebrow`}],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
       `],expressions:[]}},{kind:`element`,name:`h1`,children:[{kind:`text`,interpolation:{strings:[`Signals and resources`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
@@ -890,7 +1034,182 @@ readonly save = mutation(
         failure that comes after a success does not empty the page.
       `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
     `],expressions:[]}}],attributes:[{name:`class`,value:`chapter`}],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
-  `],expressions:[]}}],imports:[f]})],[]).c}counter=ze;writes=Be;equality=Ve;listUpdate=He;effect=Ue;simpleResource=We;triggerResource=Ge;skipResource=Ke;lazyResource=qe;writeResource=Je;mutation=Ye;showState=Xe;static{H()}});var G;function Ze(e,t,n,r,i,a){var o,s,c,l,u,d,f,p=Symbol.metadata||Symbol.for(`Symbol.metadata`),m=Object.defineProperty,h=Object.create,g=[h(null),h(null)],_=t.length;function v(t,n,r){return function(i,a){n&&(a=i,i=e);for(var o=0;o<t.length;o++)a=t[o].apply(i,r?[a]:[]);return r?a:i}}function y(e,t,n,r){if(typeof e!=`function`&&(r||e!==void 0))throw TypeError(t+` must `+(n||`be`)+` a function`+(r?``:` or undefined`));return e}function b(e,t,n,r,i,a,c,l,u,d,f){function p(e){if(!f(e))throw TypeError(`Attempted to access private element on non-instance`)}var h=[].concat(t[0]),_=t[3],b=!c,x=i===1,S=i===3,C=i===4,w=i===2;function T(t,n,r){return function(i,a){return n&&(a=i,i=e),r&&r(i),E[t].call(i,a)}}if(!b){var E={},D=[],O=S?`get`:C||x?`set`:`value`;if(u?(d||x?E={get:K(function(){return _(this)},r,`get`),set:function(e){t[4](this,e)}}:E[O]=_,d||K(E[O],r,w?``:O)):d||(E=Object.getOwnPropertyDescriptor(e,r)),!d&&!u){if((s=g[+l][r])&&(s^i)!==7)throw Error(`Decorating two elements with the same name (`+E[O].name+`) is not supported yet`);g[+l][r]=i<3?1:i}}for(var k=e,A=h.length-1;A>=0;A-=n?2:1){var j=y(h[A],`A decorator`,`be`,!0),M=n?h[A-1]:void 0,N={},P={kind:[`field`,`accessor`,`method`,`getter`,`setter`,`class`][i],name:r,metadata:o,addInitializer:function(e,t){if(e.v)throw TypeError(`attempted to call addInitializer after decoration was finished`);y(t,`An initializer`,`be`,!0),a.push(t)}.bind(null,N)};if(b)s=j.call(M,k,P),N.v=1,y(s,`class decorators`,`return`)&&(k=s);else if(P.static=l,P.private=u,s=P.access={has:u?f.bind():function(e){return r in e}},C||(s.get=u?w?function(e){return p(e),E.value}:T(`get`,0,p):function(e){return e[r]}),w||S||(s.set=u?T(`set`,0,p):function(e,t){e[r]=t}),k=j.call(M,x?{get:E.get,set:E.set}:E[O],P),N.v=1,x){if(typeof k==`object`&&k)(s=y(k.get,`accessor.get`))&&(E.get=s),(s=y(k.set,`accessor.set`))&&(E.set=s),(s=y(k.init,`accessor.init`))&&D.unshift(s);else if(k!==void 0)throw TypeError(`accessor decorators must return an object with get, set, or init properties or undefined`)}else y(k,(d?`field`:`method`)+` decorators`,`return`)&&(d?D.unshift(k):E[O]=k)}return i<2&&c.push(v(D,l,1),v(a,l,0)),d||b||(u?x?c.splice(-1,0,T(`get`,l),T(`set`,l)):c.push(w?E[O]:y.call.bind(E[O])):m(e,r,E)),k}function x(e){return m(e,p,{configurable:!0,enumerable:!0,value:o})}return a!==void 0&&(o=a[p]),o=h(o??null),u=[],d=function(e){e&&u.push(v(e))},f=function(t,r){for(var a=0;a<n.length;a++){var o=n[a],s=o[1],d=7&s;if((8&s)==t&&!d==r){var f=o[2],p=!!o[3],m=16&s;b(t?e:e.prototype,o,m,p?`#`+f:Qe(f),d,d<2?[]:t?l||=[]:c||=[],u,!!t,p,r,t&&p?function(t){return et(t)===e}:i)}}},f(8,0),f(0,0),f(8,1),f(0,1),d(c),d(l),s=u,_||x(e),{e:s,get c(){var n=[];return _&&[x(e=b(e,[t],r,e.name,5,n)),v(n,1)]}}}function Qe(e){var t=$e(e,`string`);return typeof t==`symbol`?t:t+``}function $e(e,t){if(typeof e!=`object`||!e)return e;var n;if(typeof Symbol<`u`&&(n=e[Symbol.toPrimitive])!==void 0){var r=n.call(e,t||`default`);if(typeof r!=`object`)return r;throw TypeError(`@@toPrimitive must return a primitive value.`)}return(t===`string`?String:Number)(e)}function K(e,t,n){typeof t==`symbol`&&(t=(t=t.description)?`[`+t+`]`:``);try{Object.defineProperty(e,"name",{configurable:!0,value:n?n+` `+t:t})}catch{}return e}function et(e){if(Object(e)!==e)throw TypeError(`right-hand side of 'in' should be an object, got `+(e===null?`null`:typeof e));return e}var tt=`import { Component, input, signal } from "@tinker/core";
+  `],expressions:[]}}],imports:[f]})],[]).c}counter=Je;writes=Ye;equality=Xe;listUpdate=Ze;effect=Qe;simpleResource=$e;triggerResource=et;skipResource=tt;lazyResource=nt;writeResource=rt;mutation=it;showState=at;static{K()}});var Y;function ot(e,t,n,r,i,a){var o,s,c,l,u,d,f,p=Symbol.metadata||Symbol.for(`Symbol.metadata`),m=Object.defineProperty,h=Object.create,g=[h(null),h(null)],_=t.length;function v(t,n,r){return function(i,a){n&&(a=i,i=e);for(var o=0;o<t.length;o++)a=t[o].apply(i,r?[a]:[]);return r?a:i}}function y(e,t,n,r){if(typeof e!=`function`&&(r||e!==void 0))throw TypeError(t+` must `+(n||`be`)+` a function`+(r?``:` or undefined`));return e}function b(e,t,n,r,i,a,c,l,u,d,f){function p(e){if(!f(e))throw TypeError(`Attempted to access private element on non-instance`)}var h=[].concat(t[0]),_=t[3],b=!c,x=i===1,S=i===3,C=i===4,w=i===2;function T(t,n,r){return function(i,a){return n&&(a=i,i=e),r&&r(i),E[t].call(i,a)}}if(!b){var E={},D=[],O=S?`get`:C||x?`set`:`value`;if(u?(d||x?E={get:X(function(){return _(this)},r,`get`),set:function(e){t[4](this,e)}}:E[O]=_,d||X(E[O],r,w?``:O)):d||(E=Object.getOwnPropertyDescriptor(e,r)),!d&&!u){if((s=g[+l][r])&&(s^i)!==7)throw Error(`Decorating two elements with the same name (`+E[O].name+`) is not supported yet`);g[+l][r]=i<3?1:i}}for(var k=e,A=h.length-1;A>=0;A-=n?2:1){var j=y(h[A],`A decorator`,`be`,!0),M=n?h[A-1]:void 0,N={},P={kind:[`field`,`accessor`,`method`,`getter`,`setter`,`class`][i],name:r,metadata:o,addInitializer:function(e,t){if(e.v)throw TypeError(`attempted to call addInitializer after decoration was finished`);y(t,`An initializer`,`be`,!0),a.push(t)}.bind(null,N)};if(b)s=j.call(M,k,P),N.v=1,y(s,`class decorators`,`return`)&&(k=s);else if(P.static=l,P.private=u,s=P.access={has:u?f.bind():function(e){return r in e}},C||(s.get=u?w?function(e){return p(e),E.value}:T(`get`,0,p):function(e){return e[r]}),w||S||(s.set=u?T(`set`,0,p):function(e,t){e[r]=t}),k=j.call(M,x?{get:E.get,set:E.set}:E[O],P),N.v=1,x){if(typeof k==`object`&&k)(s=y(k.get,`accessor.get`))&&(E.get=s),(s=y(k.set,`accessor.set`))&&(E.set=s),(s=y(k.init,`accessor.init`))&&D.unshift(s);else if(k!==void 0)throw TypeError(`accessor decorators must return an object with get, set, or init properties or undefined`)}else y(k,(d?`field`:`method`)+` decorators`,`return`)&&(d?D.unshift(k):E[O]=k)}return i<2&&c.push(v(D,l,1),v(a,l,0)),d||b||(u?x?c.splice(-1,0,T(`get`,l),T(`set`,l)):c.push(w?E[O]:y.call.bind(E[O])):m(e,r,E)),k}function x(e){return m(e,p,{configurable:!0,enumerable:!0,value:o})}return a!==void 0&&(o=a[p]),o=h(o??null),u=[],d=function(e){e&&u.push(v(e))},f=function(t,r){for(var a=0;a<n.length;a++){var o=n[a],s=o[1],d=7&s;if((8&s)==t&&!d==r){var f=o[2],p=!!o[3],m=16&s;b(t?e:e.prototype,o,m,p?`#`+f:st(f),d,d<2?[]:t?l||=[]:c||=[],u,!!t,p,r,t&&p?function(t){return lt(t)===e}:i)}}},f(8,0),f(0,0),f(8,1),f(0,1),d(c),d(l),s=u,_||x(e),{e:s,get c(){var n=[];return _&&[x(e=b(e,[t],r,e.name,5,n)),v(n,1)]}}}function st(e){var t=ct(e,`string`);return typeof t==`symbol`?t:t+``}function ct(e,t){if(typeof e!=`object`||!e)return e;var n;if(typeof Symbol<`u`&&(n=e[Symbol.toPrimitive])!==void 0){var r=n.call(e,t||`default`);if(typeof r!=`object`)return r;throw TypeError(`@@toPrimitive must return a primitive value.`)}return(t===`string`?String:Number)(e)}function X(e,t,n){typeof t==`symbol`&&(t=(t=t.description)?`[`+t+`]`:``);try{Object.defineProperty(e,"name",{configurable:!0,value:n?n+` `+t:t})}catch{}return e}function lt(e){if(Object(e)!==e)throw TypeError(`right-hand side of 'in' should be an object, got `+(e===null?`null`:typeof e));return e}var ut=`import { Component, signal } from "@tinker/core";
+import { type Cancel, delay, flatMap, fromPromise, run } from "@tinker/functional";
+
+interface Todo {
+  readonly id: number;
+  readonly title: string;
+}
+
+@Component({
+  selector: "app-loader",
+  template: \`
+    <p>{{ status() }}</p>
+    <button (click)="load()">Load</button>
+    <button (click)="cancel()">Cancel</button>
+  \`,
+})
+export class LoaderComponent {
+  readonly status = signal("idle");
+  private stop: Cancel | undefined;
+
+  load(): void {
+    this.cancel();
+    this.status.set("loading");
+    // run starts the task, and returns the function that cancels it.
+    this.stop = run(
+      flatMap(delay(400), () =>
+        flatMap(fromPromise((signal) => fetch("/todos.json", { signal })), (response) =>
+          fromPromise(() => response.json() as Promise<readonly Todo[]>),
+        ),
+      ),
+      {
+        ok: (todos) => this.status.set(\`\${todos.length} todos\`),
+        error: (failure) => this.status.set(\`failed: \${failure.message}\`),
+      },
+    );
+  }
+
+  cancel(): void {
+    if (this.stop !== undefined) {
+      this.stop();
+      this.stop = undefined;
+      this.status.set("cancelled");
+    }
+  }
+}`,dt=`// Each step returns a task. flatMap runs the next task when the first one succeeds.
+const todos = flatMap(
+  fromPromise((signal) => fetch("/todos.json", { signal })),
+  (response) => fromPromise(() => response.json() as Promise<readonly Todo[]>),
+);
+
+run(todos, {
+  ok: (list) => this.todos.set(list),
+  error: (failure) => this.status.set(\`failed: \${failure.message}\`),
+});`,ft=`import { Injectable, signal } from "@tinker/core";
+import { Emitter, run, type Cancel } from "@tinker/functional";
+
+@Injectable({ providedIn: "root" })
+export class SelectionService {
+  // The owner of the values: only this service emits.
+  private readonly picked = Emitter.create<number>();
+  readonly current = signal<number | undefined>(undefined);
+
+  // Any part of the app that subscribes to the stream gets each value.
+  private readonly stop: Cancel = run(this.picked.stream, {
+    next: (id) => this.current.set(id),
+  });
+
+  pick(id: number): void {
+    this.picked.emit(id);
+  }
+
+  onDestroy(): void {
+    this.stop();
+  }
+}`,pt=`import { Component, signal } from "@tinker/core";
+import {
+  delay,
+  Emitter,
+  flatMap,
+  match,
+  run,
+  Superseded,
+  succeed,
+  switchMap,
+} from "@tinker/functional";
+
+@Component({
+  selector: "app-search",
+  template: \`
+    <p>Last: {{ last() }}</p>
+    <p>Superseded: {{ superseded() }}</p>
+  \`,
+})
+export class SearchComponent {
+  private readonly queries = Emitter.create<string>();
+  readonly last = signal("none");
+  readonly superseded = signal(0);
+
+  // Each new query cancels the search still running for the previous one.
+  private readonly stop = run(
+    switchMap(this.queries.stream, (query) =>
+      flatMap(delay(300), () => succeed(\`results for \${query}\`)),
+    ),
+    {
+      next: (item) =>
+        match(item.outcome, {
+          Right: (text) => this.last.set(text),
+          Left: (why) => {
+            if (why instanceof Superseded) {
+              this.superseded.update((count) => count + 1);
+            }
+          },
+        }),
+    },
+  );
+
+  type(query: string): void {
+    this.queries.emit(query);
+  }
+}`,Z;(class{static{[Z,Y]=ot(this,[r({selector:`tk-tasks-and-streams`,template:[{kind:`text`,interpolation:{strings:[`
+    `],expressions:[]}},{kind:`element`,name:`article`,children:[{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`Guides · Chapter 11`],expressions:[]}}],attributes:[{name:`class`,value:`eyebrow`}],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`h1`,children:[{kind:`text`,interpolation:{strings:[`Tasks, streams and emitters`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        A task is a value that arrives later: it succeeds once, or fails, and it can be cancelled
+        before it finishes. A stream delivers many values over time. An emitter is the owner of a
+        stream: it emits values, and hands out the stream to be subscribed to. The first section is
+        the simplest use: a task that loads data, which the user can cancel.
+      `],expressions:[]}}],attributes:[{name:`class`,value:`lede`}],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+
+      `],expressions:[]}},{kind:`element`,name:`h2`,children:[{kind:`text`,interpolation:{strings:[`The simplest use`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        A task does nothing until it is run. `],expressions:[]}},{kind:`element`,name:`code`,children:[{kind:`text`,interpolation:{strings:[`run`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[` starts it, and gives the handlers for
+        the success and the failure. It returns a function that cancels the task, which stops a request
+        still in flight. Here a Load button starts the task, and a Cancel button stops it:
+      `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`tk-code-block`,children:[],attributes:[],classBindings:[],classObjects:[],inputBindings:[{name:`code`,owner:void 0,expression:{kind:`property`,receiver:{kind:`component`},name:`loader`}}],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:a.of(f),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        A task that has not finished when it is cancelled reports nothing, so the page keeps the
+        status the cancel set. A load that finished before the cancel shows its result.
+      `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+
+      `],expressions:[]}},{kind:`element`,name:`h2`,children:[{kind:`text`,interpolation:{strings:[`Chaining tasks`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        `],expressions:[]}},{kind:`element`,name:`code`,children:[{kind:`text`,interpolation:{strings:[`flatMap`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[` runs the next task when the first one succeeds, and a failure stops the
+        chain. Each step returns a task, so a request and the reading of its body read as one
+        sequence:
+      `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`tk-code-block`,children:[],attributes:[],classBindings:[],classObjects:[],inputBindings:[{name:`code`,owner:void 0,expression:{kind:`property`,receiver:{kind:`component`},name:`chain`}}],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:a.of(f),container:!1},{kind:`text`,interpolation:{strings:[`
+
+      `],expressions:[]}},{kind:`element`,name:`h2`,children:[{kind:`text`,interpolation:{strings:[`Sharing values with an emitter`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        An emitter is the owner's side of a stream. The owner calls `],expressions:[]}},{kind:`element`,name:`code`,children:[{kind:`text`,interpolation:{strings:[`emit`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`, and hands out
+        only the `],expressions:[]}},{kind:`element`,name:`code`,children:[{kind:`text`,interpolation:{strings:[`stream`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`, so nothing else can emit into it. A service can own an emitter, and
+        keep the latest value in a signal, so every component that reads the signal sees the value:
+      `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`tk-code-block`,children:[],attributes:[],classBindings:[],classObjects:[],inputBindings:[{name:`code`,owner:void 0,expression:{kind:`property`,receiver:{kind:`component`},name:`emitter`}}],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:a.of(f),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        The stream of the service is subscribed to once, when the service is made. The subscription is
+        cancelled in the service's cleanup method, when its injector is destroyed.
+      `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+
+      `],expressions:[]}},{kind:`element`,name:`h2`,children:[{kind:`text`,interpolation:{strings:[`Switching to the newest request`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        `],expressions:[]}},{kind:`element`,name:`code`,children:[{kind:`text`,interpolation:{strings:[`switchMap`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[` runs a task for each value of a stream. When a new value arrives while
+        a task is still running, the old task is cancelled. Each result says which value it belongs
+        to, and whether it was superseded, so the component can count the requests it dropped:
+      `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`tk-code-block`,children:[],attributes:[],classBindings:[],classObjects:[],inputBindings:[{name:`code`,owner:void 0,expression:{kind:`property`,receiver:{kind:`component`},name:`switch`}}],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:a.of(f),container:!1},{kind:`text`,interpolation:{strings:[`
+      `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`
+        Typing "a" and then "ab" quickly gives one result, for "ab": the search for "a" is superseded
+        before it finishes. This is the pattern for a search box, where only the latest query counts.
+      `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+
+    `],expressions:[]}}],attributes:[{name:`class`,value:`chapter`}],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
+  `],expressions:[]}}],imports:[f]})],[]).c}loader=ut;chain=dt;emitter=ft;switch=pt;static{Y()}});var mt;function ht(e,t,n,r,i,a){var o,s,c,l,u,d,f,p=Symbol.metadata||Symbol.for(`Symbol.metadata`),m=Object.defineProperty,h=Object.create,g=[h(null),h(null)],_=t.length;function v(t,n,r){return function(i,a){n&&(a=i,i=e);for(var o=0;o<t.length;o++)a=t[o].apply(i,r?[a]:[]);return r?a:i}}function y(e,t,n,r){if(typeof e!=`function`&&(r||e!==void 0))throw TypeError(t+` must `+(n||`be`)+` a function`+(r?``:` or undefined`));return e}function b(e,t,n,r,i,a,c,l,u,d,f){function p(e){if(!f(e))throw TypeError(`Attempted to access private element on non-instance`)}var h=[].concat(t[0]),_=t[3],b=!c,x=i===1,S=i===3,C=i===4,w=i===2;function T(t,n,r){return function(i,a){return n&&(a=i,i=e),r&&r(i),E[t].call(i,a)}}if(!b){var E={},D=[],O=S?`get`:C||x?`set`:`value`;if(u?(d||x?E={get:vt(function(){return _(this)},r,`get`),set:function(e){t[4](this,e)}}:E[O]=_,d||vt(E[O],r,w?``:O)):d||(E=Object.getOwnPropertyDescriptor(e,r)),!d&&!u){if((s=g[+l][r])&&(s^i)!==7)throw Error(`Decorating two elements with the same name (`+E[O].name+`) is not supported yet`);g[+l][r]=i<3?1:i}}for(var k=e,A=h.length-1;A>=0;A-=n?2:1){var j=y(h[A],`A decorator`,`be`,!0),M=n?h[A-1]:void 0,N={},P={kind:[`field`,`accessor`,`method`,`getter`,`setter`,`class`][i],name:r,metadata:o,addInitializer:function(e,t){if(e.v)throw TypeError(`attempted to call addInitializer after decoration was finished`);y(t,`An initializer`,`be`,!0),a.push(t)}.bind(null,N)};if(b)s=j.call(M,k,P),N.v=1,y(s,`class decorators`,`return`)&&(k=s);else if(P.static=l,P.private=u,s=P.access={has:u?f.bind():function(e){return r in e}},C||(s.get=u?w?function(e){return p(e),E.value}:T(`get`,0,p):function(e){return e[r]}),w||S||(s.set=u?T(`set`,0,p):function(e,t){e[r]=t}),k=j.call(M,x?{get:E.get,set:E.set}:E[O],P),N.v=1,x){if(typeof k==`object`&&k)(s=y(k.get,`accessor.get`))&&(E.get=s),(s=y(k.set,`accessor.set`))&&(E.set=s),(s=y(k.init,`accessor.init`))&&D.unshift(s);else if(k!==void 0)throw TypeError(`accessor decorators must return an object with get, set, or init properties or undefined`)}else y(k,(d?`field`:`method`)+` decorators`,`return`)&&(d?D.unshift(k):E[O]=k)}return i<2&&c.push(v(D,l,1),v(a,l,0)),d||b||(u?x?c.splice(-1,0,T(`get`,l),T(`set`,l)):c.push(w?E[O]:y.call.bind(E[O])):m(e,r,E)),k}function x(e){return m(e,p,{configurable:!0,enumerable:!0,value:o})}return a!==void 0&&(o=a[p]),o=h(o??null),u=[],d=function(e){e&&u.push(v(e))},f=function(t,r){for(var a=0;a<n.length;a++){var o=n[a],s=o[1],d=7&s;if((8&s)==t&&!d==r){var f=o[2],p=!!o[3],m=16&s;b(t?e:e.prototype,o,m,p?`#`+f:gt(f),d,d<2?[]:t?l||=[]:c||=[],u,!!t,p,r,t&&p?function(t){return yt(t)===e}:i)}}},f(8,0),f(0,0),f(8,1),f(0,1),d(c),d(l),s=u,_||x(e),{e:s,get c(){var n=[];return _&&[x(e=b(e,[t],r,e.name,5,n)),v(n,1)]}}}function gt(e){var t=_t(e,`string`);return typeof t==`symbol`?t:t+``}function _t(e,t){if(typeof e!=`object`||!e)return e;var n;if(typeof Symbol<`u`&&(n=e[Symbol.toPrimitive])!==void 0){var r=n.call(e,t||`default`);if(typeof r!=`object`)return r;throw TypeError(`@@toPrimitive must return a primitive value.`)}return(t===`string`?String:Number)(e)}function vt(e,t,n){typeof t==`symbol`&&(t=(t=t.description)?`[`+t+`]`:``);try{Object.defineProperty(e,"name",{configurable:!0,value:n?n+` `+t:t})}catch{}return e}function yt(e){if(Object(e)!==e)throw TypeError(`right-hand side of 'in' should be an object, got `+(e===null?`null`:typeof e));return e}var bt=`import { Component, input, signal } from "@tinker/core";
 
 @Component({
   selector: "tk-greeting",
@@ -903,7 +1222,7 @@ export class GreetingComponent {
   greet(): void {
     this.greeted.set(\`Greeted \${this.name()}\`);
   }
-}`,nt=`import { expect, test } from "vitest";
+}`,xt=`import { expect, test } from "vitest";
 import { TestBed } from "@tinker/testing";
 import { GreetingComponent } from "./greeting.ts";
 
@@ -913,7 +1232,7 @@ test("greets the name it is given", () => {
   fixture.root.query("button").dispatchEvent("click");
   expect(fixture.root.text()).toContain("Greeted Ada");
   fixture.destroy();
-});`,rt=`import { expect, test } from "vitest";
+});`,St=`import { expect, test } from "vitest";
 import { provide } from "@tinker/core";
 import { TestBed } from "@tinker/testing";
 import { API_URL } from "../config.ts";
@@ -926,7 +1245,7 @@ test("shows the address the test gives", () => {
     .build();
   expect(fixture.root.text()).toContain("https://test.example");
   fixture.destroy();
-});`,it=`import { expect, test, vi } from "vitest";
+});`,Ct=`import { expect, test, vi } from "vitest";
 import { MockComponentBuilder, TestBed } from "@tinker/testing";
 
 // Panel holds Gauge as a child. In the test, Gauge is replaced by a mock whose show is a spy.
@@ -937,7 +1256,7 @@ test("the parent calls the child, and the call reaches the mock", () => {
   fixture.root.query("button").dispatchEvent("click");
   expect(show).toHaveBeenCalledWith(3);
   fixture.destroy();
-});`,at=`import { expect, test } from "vitest";
+});`,wt=`import { expect, test } from "vitest";
 import { provide } from "@tinker/core";
 import { fakeResource, TestBed } from "@tinker/testing";
 import { USERS } from "./users-token.ts";
@@ -954,7 +1273,7 @@ test("shows the users once the test settles the load", async () => {
   await fixture.whenStable();
   expect(fixture.root.text()).toContain("2 users");
   fixture.destroy();
-});`,ot=`import { expect, test } from "vitest";
+});`,Tt=`import { expect, test } from "vitest";
 import { provide } from "@tinker/core";
 import { fakeMutation, TestBed } from "@tinker/testing";
 import { SAVE } from "./save-token.ts";
@@ -972,7 +1291,7 @@ test("a click starts a save, and the test decides what the server answered", asy
   await fixture.whenStable();
   expect(fixture.root.text()).toContain("succeeded");
   fixture.destroy();
-});`,st=`import { expect, test } from "vitest";
+});`,Et=`import { expect, test } from "vitest";
 import { ComponentBuilder, TestBed } from "@tinker/testing";
 import { Highlight } from "../highlight/highlight.ts";
 
@@ -983,7 +1302,7 @@ test("hovering the paragraph highlights it", () => {
   fixture.root.query("p").dispatchEvent("mouseenter");
   expect(fixture.root.query("p").element.classList.contains("highlighted")).toBe(true);
   fixture.destroy();
-});`,ct=`import { Component, query } from "@tinker/core";
+});`,Dt=`import { Component, query } from "@tinker/core";
 
 @Component({
   selector: "tk-gauge",
@@ -1006,7 +1325,7 @@ export class Panel {
   report(): void {
     this.gauge().show(3);
   }
-}`,lt=`import { Component, inject, InjectionToken, type Resource } from "@tinker/core";
+}`,Ot=`import { Component, inject, InjectionToken, type Resource } from "@tinker/core";
 
 export const USERS = new InjectionToken<Resource<readonly string[]>>("USERS");
 
@@ -1018,7 +1337,7 @@ export const USERS = new InjectionToken<Resource<readonly string[]>>("USERS");
 })
 export class UsersComponent {
   readonly users = inject(USERS);
-}`,ut=`import { Component, inject, InjectionToken } from "@tinker/core";
+}`,kt=`import { Component, inject, InjectionToken } from "@tinker/core";
 import type { Mutation } from "@tinker/core";
 
 export const SAVE = new InjectionToken<Mutation<string, string>>("SAVE");
@@ -1029,7 +1348,7 @@ export const SAVE = new InjectionToken<Mutation<string, string>>("SAVE");
 })
 export class SaverComponent {
   readonly save = inject(SAVE);
-}`,q;(class{static{[q,G]=Ze(this,[r({selector:`tk-testing`,template:[{kind:`text`,interpolation:{strings:[`
+}`,At;(class{static{[At,mt]=ht(this,[r({selector:`tk-testing`,template:[{kind:`text`,interpolation:{strings:[`
     `],expressions:[]}},{kind:`element`,name:`article`,children:[{kind:`text`,interpolation:{strings:[`
       `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`Guides · Chapter 9`],expressions:[]}}],attributes:[{name:`class`,value:`eyebrow`}],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
       `],expressions:[]}},{kind:`element`,name:`h1`,children:[{kind:`text`,interpolation:{strings:[`Testing`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
@@ -1110,13 +1429,13 @@ export class SaverComponent {
         must advance the timer itself, or test the write without the timer.
       `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
     `],expressions:[]}}],attributes:[{name:`class`,value:`chapter`}],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
-  `],expressions:[]}}],imports:[f]})],[]).c}greeting=tt;greetingTest=nt;serviceTest=rt;mockSource=ct;mockTest=it;usersSource=lt;saveSource=ut;fakeResourceTest=at;fakeMutationTest=ot;directiveTest=st;static{G()}});var J;function dt(e,t,n,r,i,a){var o,s,c,l,u,d,f,p=Symbol.metadata||Symbol.for(`Symbol.metadata`),m=Object.defineProperty,h=Object.create,g=[h(null),h(null)],_=t.length;function v(t,n,r){return function(i,a){n&&(a=i,i=e);for(var o=0;o<t.length;o++)a=t[o].apply(i,r?[a]:[]);return r?a:i}}function y(e,t,n,r){if(typeof e!=`function`&&(r||e!==void 0))throw TypeError(t+` must `+(n||`be`)+` a function`+(r?``:` or undefined`));return e}function b(e,t,n,r,i,a,c,l,u,d,f){function p(e){if(!f(e))throw TypeError(`Attempted to access private element on non-instance`)}var h=[].concat(t[0]),_=t[3],b=!c,x=i===1,S=i===3,C=i===4,w=i===2;function T(t,n,r){return function(i,a){return n&&(a=i,i=e),r&&r(i),E[t].call(i,a)}}if(!b){var E={},D=[],O=S?`get`:C||x?`set`:`value`;if(u?(d||x?E={get:Y(function(){return _(this)},r,`get`),set:function(e){t[4](this,e)}}:E[O]=_,d||Y(E[O],r,w?``:O)):d||(E=Object.getOwnPropertyDescriptor(e,r)),!d&&!u){if((s=g[+l][r])&&(s^i)!==7)throw Error(`Decorating two elements with the same name (`+E[O].name+`) is not supported yet`);g[+l][r]=i<3?1:i}}for(var k=e,A=h.length-1;A>=0;A-=n?2:1){var j=y(h[A],`A decorator`,`be`,!0),M=n?h[A-1]:void 0,N={},P={kind:[`field`,`accessor`,`method`,`getter`,`setter`,`class`][i],name:r,metadata:o,addInitializer:function(e,t){if(e.v)throw TypeError(`attempted to call addInitializer after decoration was finished`);y(t,`An initializer`,`be`,!0),a.push(t)}.bind(null,N)};if(b)s=j.call(M,k,P),N.v=1,y(s,`class decorators`,`return`)&&(k=s);else if(P.static=l,P.private=u,s=P.access={has:u?f.bind():function(e){return r in e}},C||(s.get=u?w?function(e){return p(e),E.value}:T(`get`,0,p):function(e){return e[r]}),w||S||(s.set=u?T(`set`,0,p):function(e,t){e[r]=t}),k=j.call(M,x?{get:E.get,set:E.set}:E[O],P),N.v=1,x){if(typeof k==`object`&&k)(s=y(k.get,`accessor.get`))&&(E.get=s),(s=y(k.set,`accessor.set`))&&(E.set=s),(s=y(k.init,`accessor.init`))&&D.unshift(s);else if(k!==void 0)throw TypeError(`accessor decorators must return an object with get, set, or init properties or undefined`)}else y(k,(d?`field`:`method`)+` decorators`,`return`)&&(d?D.unshift(k):E[O]=k)}return i<2&&c.push(v(D,l,1),v(a,l,0)),d||b||(u?x?c.splice(-1,0,T(`get`,l),T(`set`,l)):c.push(w?E[O]:y.call.bind(E[O])):m(e,r,E)),k}function x(e){return m(e,p,{configurable:!0,enumerable:!0,value:o})}return a!==void 0&&(o=a[p]),o=h(o??null),u=[],d=function(e){e&&u.push(v(e))},f=function(t,r){for(var a=0;a<n.length;a++){var o=n[a],s=o[1],d=7&s;if((8&s)==t&&!d==r){var f=o[2],p=!!o[3],m=16&s;b(t?e:e.prototype,o,m,p?`#`+f:ft(f),d,d<2?[]:t?l||=[]:c||=[],u,!!t,p,r,t&&p?function(t){return mt(t)===e}:i)}}},f(8,0),f(0,0),f(8,1),f(0,1),d(c),d(l),s=u,_||x(e),{e:s,get c(){var n=[];return _&&[x(e=b(e,[t],r,e.name,5,n)),v(n,1)]}}}function ft(e){var t=pt(e,`string`);return typeof t==`symbol`?t:t+``}function pt(e,t){if(typeof e!=`object`||!e)return e;var n;if(typeof Symbol<`u`&&(n=e[Symbol.toPrimitive])!==void 0){var r=n.call(e,t||`default`);if(typeof r!=`object`)return r;throw TypeError(`@@toPrimitive must return a primitive value.`)}return(t===`string`?String:Number)(e)}function Y(e,t,n){typeof t==`symbol`&&(t=(t=t.description)?`[`+t+`]`:``);try{Object.defineProperty(e,"name",{configurable:!0,value:n?n+` `+t:t})}catch{}return e}function mt(e){if(Object(e)!==e)throw TypeError(`right-hand side of 'in' should be an object, got `+(e===null?`null`:typeof e));return e}var ht=`@if (count() > 0) {
+  `],expressions:[]}}],imports:[f]})],[]).c}greeting=bt;greetingTest=xt;serviceTest=St;mockSource=Dt;mockTest=Ct;usersSource=Ot;saveSource=kt;fakeResourceTest=wt;fakeMutationTest=Tt;directiveTest=Et;static{mt()}});var jt;function Mt(e,t,n,r,i,a){var o,s,c,l,u,d,f,p=Symbol.metadata||Symbol.for(`Symbol.metadata`),m=Object.defineProperty,h=Object.create,g=[h(null),h(null)],_=t.length;function v(t,n,r){return function(i,a){n&&(a=i,i=e);for(var o=0;o<t.length;o++)a=t[o].apply(i,r?[a]:[]);return r?a:i}}function y(e,t,n,r){if(typeof e!=`function`&&(r||e!==void 0))throw TypeError(t+` must `+(n||`be`)+` a function`+(r?``:` or undefined`));return e}function b(e,t,n,r,i,a,c,l,u,d,f){function p(e){if(!f(e))throw TypeError(`Attempted to access private element on non-instance`)}var h=[].concat(t[0]),_=t[3],b=!c,x=i===1,S=i===3,C=i===4,w=i===2;function T(t,n,r){return function(i,a){return n&&(a=i,i=e),r&&r(i),E[t].call(i,a)}}if(!b){var E={},D=[],O=S?`get`:C||x?`set`:`value`;if(u?(d||x?E={get:Ft(function(){return _(this)},r,`get`),set:function(e){t[4](this,e)}}:E[O]=_,d||Ft(E[O],r,w?``:O)):d||(E=Object.getOwnPropertyDescriptor(e,r)),!d&&!u){if((s=g[+l][r])&&(s^i)!==7)throw Error(`Decorating two elements with the same name (`+E[O].name+`) is not supported yet`);g[+l][r]=i<3?1:i}}for(var k=e,A=h.length-1;A>=0;A-=n?2:1){var j=y(h[A],`A decorator`,`be`,!0),M=n?h[A-1]:void 0,N={},P={kind:[`field`,`accessor`,`method`,`getter`,`setter`,`class`][i],name:r,metadata:o,addInitializer:function(e,t){if(e.v)throw TypeError(`attempted to call addInitializer after decoration was finished`);y(t,`An initializer`,`be`,!0),a.push(t)}.bind(null,N)};if(b)s=j.call(M,k,P),N.v=1,y(s,`class decorators`,`return`)&&(k=s);else if(P.static=l,P.private=u,s=P.access={has:u?f.bind():function(e){return r in e}},C||(s.get=u?w?function(e){return p(e),E.value}:T(`get`,0,p):function(e){return e[r]}),w||S||(s.set=u?T(`set`,0,p):function(e,t){e[r]=t}),k=j.call(M,x?{get:E.get,set:E.set}:E[O],P),N.v=1,x){if(typeof k==`object`&&k)(s=y(k.get,`accessor.get`))&&(E.get=s),(s=y(k.set,`accessor.set`))&&(E.set=s),(s=y(k.init,`accessor.init`))&&D.unshift(s);else if(k!==void 0)throw TypeError(`accessor decorators must return an object with get, set, or init properties or undefined`)}else y(k,(d?`field`:`method`)+` decorators`,`return`)&&(d?D.unshift(k):E[O]=k)}return i<2&&c.push(v(D,l,1),v(a,l,0)),d||b||(u?x?c.splice(-1,0,T(`get`,l),T(`set`,l)):c.push(w?E[O]:y.call.bind(E[O])):m(e,r,E)),k}function x(e){return m(e,p,{configurable:!0,enumerable:!0,value:o})}return a!==void 0&&(o=a[p]),o=h(o??null),u=[],d=function(e){e&&u.push(v(e))},f=function(t,r){for(var a=0;a<n.length;a++){var o=n[a],s=o[1],d=7&s;if((8&s)==t&&!d==r){var f=o[2],p=!!o[3],m=16&s;b(t?e:e.prototype,o,m,p?`#`+f:Nt(f),d,d<2?[]:t?l||=[]:c||=[],u,!!t,p,r,t&&p?function(t){return It(t)===e}:i)}}},f(8,0),f(0,0),f(8,1),f(0,1),d(c),d(l),s=u,_||x(e),{e:s,get c(){var n=[];return _&&[x(e=b(e,[t],r,e.name,5,n)),v(n,1)]}}}function Nt(e){var t=Pt(e,`string`);return typeof t==`symbol`?t:t+``}function Pt(e,t){if(typeof e!=`object`||!e)return e;var n;if(typeof Symbol<`u`&&(n=e[Symbol.toPrimitive])!==void 0){var r=n.call(e,t||`default`);if(typeof r!=`object`)return r;throw TypeError(`@@toPrimitive must return a primitive value.`)}return(t===`string`?String:Number)(e)}function Ft(e,t,n){typeof t==`symbol`&&(t=(t=t.description)?`[`+t+`]`:``);try{Object.defineProperty(e,"name",{configurable:!0,value:n?n+` `+t:t})}catch{}return e}function It(e){if(Object(e)!==e)throw TypeError(`right-hand side of 'in' should be an object, got `+(e===null?`null`:typeof e));return e}var Lt=`@if (count() > 0) {
   <p>Positive</p>
 } @else if (count() < 0) {
   <p>Negative</p>
 } @else {
   <p>Zero</p>
-}`,gt=`@match status() {
+}`,Rt=`@match status() {
   @case "loading" | "saving" { <p>Working</p> }
   @case "failed" { <p>Failed</p> }
   @default { <p>Ready</p> }
@@ -1132,7 +1451,7 @@ export class SaverComponent {
   @case { tag: "ok", value } when value > 2 { <p>Big result {{ value }}</p> }
   @case { tag: "ok", value } { <p>Result {{ value }}</p> }
   @case { tag: "error", message } { <p>Error: {{ message }}</p> }
-}`,_t=`@match todos() {
+}`,zt=`@match todos() {
   @case [] { <li>Nothing to do</li> }
   @default {
     @map todos(); let { id, title, done }; track id {
@@ -1142,8 +1461,8 @@ export class SaverComponent {
       </li>
     }
   }
-}`,vt=`@let total = price() * 2;
-<p>Total {{ total }}, shown as {{ price() | formatPrice("EUR") }}</p>`,yt=`// src/format-price/format-price.ts, made with: tinker generate function format-price
+}`,Bt=`@let total = price() * 2;
+<p>Total {{ total }}, shown as {{ price() | formatPrice("EUR") }}</p>`,Vt=`// src/format-price/format-price.ts, made with: tinker generate function format-price
 import { TemplateFunction, type TemplateFunctionContract } from "@tinker/core";
 
 @TemplateFunction("formatPrice")
@@ -1151,15 +1470,15 @@ export class FormatPriceFunction implements TemplateFunctionContract<[number, st
   call(value: number, currency: string): string {
     return \`\${value.toFixed(2)} \${currency}\`;
   }
-}`,bt=`<p>{{ $flow(trim, shout)(name()) }}</p>
+}`,Ht=`<p>{{ $flow(trim, shout)(name()) }}</p>
 // trim and shout are template functions, imported like formatPrice.
-// $flow applies trim first, then shout, to the same value.`,xt=`<input #nameField value="Ada" />
-<p>The field is an {{ nameField.tagName }}</p>`,St=`import { FormatPriceFunction } from "./format-price/format-price.ts";
+// $flow applies trim first, then shout, to the same value.`,Ut=`<input #nameField value="Ada" />
+<p>The field is an {{ nameField.tagName }}</p>`,Wt=`import { FormatPriceFunction } from "./format-price/format-price.ts";
 import { ShoutFunction } from "./shout/shout.ts";
 import { TrimFunction } from "./trim/trim.ts";
 
 // the component lists the functions in its imports:
-imports: [FormatPriceFunction, ShoutFunction, TrimFunction],`,X;(class{static{[X,J]=dt(this,[r({selector:`tk-templates`,template:[{kind:`text`,interpolation:{strings:[`
+imports: [FormatPriceFunction, ShoutFunction, TrimFunction],`,Gt;(class{static{[Gt,jt]=Mt(this,[r({selector:`tk-templates`,template:[{kind:`text`,interpolation:{strings:[`
     `],expressions:[]}},{kind:`element`,name:`article`,children:[{kind:`text`,interpolation:{strings:[`
       `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`Guides · Chapter 5`],expressions:[]}}],attributes:[{name:`class`,value:`eyebrow`}],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
       `],expressions:[]}},{kind:`element`,name:`h1`,children:[{kind:`text`,interpolation:{strings:[`Expressive templates`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
@@ -1255,7 +1574,7 @@ imports: [FormatPriceFunction, ShoutFunction, TrimFunction],`,X;(class{static{[X
       `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
       `],expressions:[]}},{kind:`element`,name:`tk-code-block`,children:[],attributes:[],classBindings:[],classObjects:[],inputBindings:[{name:`code`,owner:void 0,expression:{kind:`property`,receiver:{kind:`component`},name:`appImports`}}],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:a.of(f),container:!1},{kind:`text`,interpolation:{strings:[`
     `],expressions:[]}}],attributes:[{name:`class`,value:`chapter`}],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
-  `],expressions:[]}}],imports:[f]})],[]).c}ifElse=ht;match=gt;list=_t;letDecl=vt;formatPrice=yt;flow=bt;reference=xt;appImports=St;static{J()}});var Z;function Ct(e,t,n,r,i,a){var o,s,c,l,u,d,f,p=Symbol.metadata||Symbol.for(`Symbol.metadata`),m=Object.defineProperty,h=Object.create,g=[h(null),h(null)],_=t.length;function v(t,n,r){return function(i,a){n&&(a=i,i=e);for(var o=0;o<t.length;o++)a=t[o].apply(i,r?[a]:[]);return r?a:i}}function y(e,t,n,r){if(typeof e!=`function`&&(r||e!==void 0))throw TypeError(t+` must `+(n||`be`)+` a function`+(r?``:` or undefined`));return e}function b(e,t,n,r,i,a,c,l,u,d,f){function p(e){if(!f(e))throw TypeError(`Attempted to access private element on non-instance`)}var h=[].concat(t[0]),_=t[3],b=!c,x=i===1,S=i===3,C=i===4,w=i===2;function T(t,n,r){return function(i,a){return n&&(a=i,i=e),r&&r(i),E[t].call(i,a)}}if(!b){var E={},D=[],O=S?`get`:C||x?`set`:`value`;if(u?(d||x?E={get:Q(function(){return _(this)},r,`get`),set:function(e){t[4](this,e)}}:E[O]=_,d||Q(E[O],r,w?``:O)):d||(E=Object.getOwnPropertyDescriptor(e,r)),!d&&!u){if((s=g[+l][r])&&(s^i)!==7)throw Error(`Decorating two elements with the same name (`+E[O].name+`) is not supported yet`);g[+l][r]=i<3?1:i}}for(var k=e,A=h.length-1;A>=0;A-=n?2:1){var j=y(h[A],`A decorator`,`be`,!0),M=n?h[A-1]:void 0,N={},P={kind:[`field`,`accessor`,`method`,`getter`,`setter`,`class`][i],name:r,metadata:o,addInitializer:function(e,t){if(e.v)throw TypeError(`attempted to call addInitializer after decoration was finished`);y(t,`An initializer`,`be`,!0),a.push(t)}.bind(null,N)};if(b)s=j.call(M,k,P),N.v=1,y(s,`class decorators`,`return`)&&(k=s);else if(P.static=l,P.private=u,s=P.access={has:u?f.bind():function(e){return r in e}},C||(s.get=u?w?function(e){return p(e),E.value}:T(`get`,0,p):function(e){return e[r]}),w||S||(s.set=u?T(`set`,0,p):function(e,t){e[r]=t}),k=j.call(M,x?{get:E.get,set:E.set}:E[O],P),N.v=1,x){if(typeof k==`object`&&k)(s=y(k.get,`accessor.get`))&&(E.get=s),(s=y(k.set,`accessor.set`))&&(E.set=s),(s=y(k.init,`accessor.init`))&&D.unshift(s);else if(k!==void 0)throw TypeError(`accessor decorators must return an object with get, set, or init properties or undefined`)}else y(k,(d?`field`:`method`)+` decorators`,`return`)&&(d?D.unshift(k):E[O]=k)}return i<2&&c.push(v(D,l,1),v(a,l,0)),d||b||(u?x?c.splice(-1,0,T(`get`,l),T(`set`,l)):c.push(w?E[O]:y.call.bind(E[O])):m(e,r,E)),k}function x(e){return m(e,p,{configurable:!0,enumerable:!0,value:o})}return a!==void 0&&(o=a[p]),o=h(o??null),u=[],d=function(e){e&&u.push(v(e))},f=function(t,r){for(var a=0;a<n.length;a++){var o=n[a],s=o[1],d=7&s;if((8&s)==t&&!d==r){var f=o[2],p=!!o[3],m=16&s;b(t?e:e.prototype,o,m,p?`#`+f:wt(f),d,d<2?[]:t?l||=[]:c||=[],u,!!t,p,r,t&&p?function(t){return Et(t)===e}:i)}}},f(8,0),f(0,0),f(8,1),f(0,1),d(c),d(l),s=u,_||x(e),{e:s,get c(){var n=[];return _&&[x(e=b(e,[t],r,e.name,5,n)),v(n,1)]}}}function wt(e){var t=Tt(e,`string`);return typeof t==`symbol`?t:t+``}function Tt(e,t){if(typeof e!=`object`||!e)return e;var n;if(typeof Symbol<`u`&&(n=e[Symbol.toPrimitive])!==void 0){var r=n.call(e,t||`default`);if(typeof r!=`object`)return r;throw TypeError(`@@toPrimitive must return a primitive value.`)}return(t===`string`?String:Number)(e)}function Q(e,t,n){typeof t==`symbol`&&(t=(t=t.description)?`[`+t+`]`:``);try{Object.defineProperty(e,"name",{configurable:!0,value:n?n+` `+t:t})}catch{}return e}function Et(e){if(Object(e)!==e)throw TypeError(`right-hand side of 'in' should be an object, got `+(e===null?`null`:typeof e));return e}var Dt=`tinker generate service cart`,Ot=`import { Injectable, signal } from "@tinker/core";
+  `],expressions:[]}}],imports:[f]})],[]).c}ifElse=Lt;match=Rt;list=zt;letDecl=Bt;formatPrice=Vt;flow=Ht;reference=Ut;appImports=Wt;static{jt()}});var Kt;function qt(e,t,n,r,i,a){var o,s,c,l,u,d,f,p=Symbol.metadata||Symbol.for(`Symbol.metadata`),m=Object.defineProperty,h=Object.create,g=[h(null),h(null)],_=t.length;function v(t,n,r){return function(i,a){n&&(a=i,i=e);for(var o=0;o<t.length;o++)a=t[o].apply(i,r?[a]:[]);return r?a:i}}function y(e,t,n,r){if(typeof e!=`function`&&(r||e!==void 0))throw TypeError(t+` must `+(n||`be`)+` a function`+(r?``:` or undefined`));return e}function b(e,t,n,r,i,a,c,l,u,d,f){function p(e){if(!f(e))throw TypeError(`Attempted to access private element on non-instance`)}var h=[].concat(t[0]),_=t[3],b=!c,x=i===1,S=i===3,C=i===4,w=i===2;function T(t,n,r){return function(i,a){return n&&(a=i,i=e),r&&r(i),E[t].call(i,a)}}if(!b){var E={},D=[],O=S?`get`:C||x?`set`:`value`;if(u?(d||x?E={get:Xt(function(){return _(this)},r,`get`),set:function(e){t[4](this,e)}}:E[O]=_,d||Xt(E[O],r,w?``:O)):d||(E=Object.getOwnPropertyDescriptor(e,r)),!d&&!u){if((s=g[+l][r])&&(s^i)!==7)throw Error(`Decorating two elements with the same name (`+E[O].name+`) is not supported yet`);g[+l][r]=i<3?1:i}}for(var k=e,A=h.length-1;A>=0;A-=n?2:1){var j=y(h[A],`A decorator`,`be`,!0),M=n?h[A-1]:void 0,N={},P={kind:[`field`,`accessor`,`method`,`getter`,`setter`,`class`][i],name:r,metadata:o,addInitializer:function(e,t){if(e.v)throw TypeError(`attempted to call addInitializer after decoration was finished`);y(t,`An initializer`,`be`,!0),a.push(t)}.bind(null,N)};if(b)s=j.call(M,k,P),N.v=1,y(s,`class decorators`,`return`)&&(k=s);else if(P.static=l,P.private=u,s=P.access={has:u?f.bind():function(e){return r in e}},C||(s.get=u?w?function(e){return p(e),E.value}:T(`get`,0,p):function(e){return e[r]}),w||S||(s.set=u?T(`set`,0,p):function(e,t){e[r]=t}),k=j.call(M,x?{get:E.get,set:E.set}:E[O],P),N.v=1,x){if(typeof k==`object`&&k)(s=y(k.get,`accessor.get`))&&(E.get=s),(s=y(k.set,`accessor.set`))&&(E.set=s),(s=y(k.init,`accessor.init`))&&D.unshift(s);else if(k!==void 0)throw TypeError(`accessor decorators must return an object with get, set, or init properties or undefined`)}else y(k,(d?`field`:`method`)+` decorators`,`return`)&&(d?D.unshift(k):E[O]=k)}return i<2&&c.push(v(D,l,1),v(a,l,0)),d||b||(u?x?c.splice(-1,0,T(`get`,l),T(`set`,l)):c.push(w?E[O]:y.call.bind(E[O])):m(e,r,E)),k}function x(e){return m(e,p,{configurable:!0,enumerable:!0,value:o})}return a!==void 0&&(o=a[p]),o=h(o??null),u=[],d=function(e){e&&u.push(v(e))},f=function(t,r){for(var a=0;a<n.length;a++){var o=n[a],s=o[1],d=7&s;if((8&s)==t&&!d==r){var f=o[2],p=!!o[3],m=16&s;b(t?e:e.prototype,o,m,p?`#`+f:Jt(f),d,d<2?[]:t?l||=[]:c||=[],u,!!t,p,r,t&&p?function(t){return Zt(t)===e}:i)}}},f(8,0),f(0,0),f(8,1),f(0,1),d(c),d(l),s=u,_||x(e),{e:s,get c(){var n=[];return _&&[x(e=b(e,[t],r,e.name,5,n)),v(n,1)]}}}function Jt(e){var t=Yt(e,`string`);return typeof t==`symbol`?t:t+``}function Yt(e,t){if(typeof e!=`object`||!e)return e;var n;if(typeof Symbol<`u`&&(n=e[Symbol.toPrimitive])!==void 0){var r=n.call(e,t||`default`);if(typeof r!=`object`)return r;throw TypeError(`@@toPrimitive must return a primitive value.`)}return(t===`string`?String:Number)(e)}function Xt(e,t,n){typeof t==`symbol`&&(t=(t=t.description)?`[`+t+`]`:``);try{Object.defineProperty(e,"name",{configurable:!0,value:n?n+` `+t:t})}catch{}return e}function Zt(e){if(Object(e)!==e)throw TypeError(`right-hand side of 'in' should be an object, got `+(e===null?`null`:typeof e));return e}var Qt=`tinker generate service cart`,$t=`import { Injectable, signal } from "@tinker/core";
 
 @Injectable({ providedIn: "root" })
 export class CartService {
@@ -1264,7 +1583,7 @@ export class CartService {
   add(item: string): void {
     this.items.update((items) => [...items, item]);
   }
-}`,kt=`import { Component, inject } from "@tinker/core";
+}`,en=`import { Component, inject } from "@tinker/core";
 import { CartService } from "../cart/cart.ts";
 
 @Component({
@@ -1277,7 +1596,7 @@ export class CartButtonComponent {
   add(): void {
     this.cart.add("apple");
   }
-}`,At=`import { Component, inject, Injectable, signal } from "@tinker/core";
+}`,tn=`import { Component, inject, Injectable, signal } from "@tinker/core";
 
 @Injectable()
 export class CounterStore {
@@ -1291,17 +1610,17 @@ export class CounterStore {
 })
 export class CounterComponent {
   readonly store = inject(CounterStore);
-}`,jt=`// src/config.ts
+}`,nn=`// src/config.ts
 import { InjectionToken } from "@tinker/core";
 
-export const API_URL = new InjectionToken<string>("API_URL");`,Mt=`// src/main.ts
+export const API_URL = new InjectionToken<string>("API_URL");`,rn=`// src/main.ts
 import { bootstrap, provide } from "@tinker/core";
 import { App } from "./app.ts";
 import { API_URL } from "./config.ts";
 
 bootstrap(App, {
   providers: [provide(API_URL, { useValue: "https://api.example.com" })],
-});`,Nt=`import { Component, inject } from "@tinker/core";
+});`,an=`import { Component, inject } from "@tinker/core";
 import { API_URL } from "../config.ts";
 
 @Component({
@@ -1310,7 +1629,7 @@ import { API_URL } from "../config.ts";
 })
 export class StatusComponent {
   readonly apiUrl = inject(API_URL);
-}`,Pt=`import { Injectable, provide } from "@tinker/core";
+}`,on=`import { Injectable, provide } from "@tinker/core";
 
 export abstract class Logger {
   abstract log(message: string): void;
@@ -1324,7 +1643,7 @@ export class ConsoleLogger extends Logger {
 }
 
 // Given to bootstrap, in providers: a component that asks for Logger gets a ConsoleLogger.
-export const LOGGER_PROVIDER = provide(Logger, { useClass: ConsoleLogger });`,Ft=`import { Injectable, signal } from "@tinker/core";
+export const LOGGER_PROVIDER = provide(Logger, { useClass: ConsoleLogger });`,sn=`import { Injectable, signal } from "@tinker/core";
 import type { OnDestroy } from "@tinker/core";
 
 @Injectable({ providedIn: "root" })
@@ -1335,14 +1654,14 @@ export class TickerService implements OnDestroy {
   onDestroy(): void {
     clearInterval(this.id);
   }
-}`,It=`import { expect, test } from "vitest";
+}`,cn=`import { expect, test } from "vitest";
 import { CartService } from "./cart.ts";
 
 test("adding an item lists it", () => {
   const cart = new CartService();
   cart.add("apple");
   expect(cart.items()).toEqual(["apple"]);
-});`,$;(class{static{[$,Z]=Ct(this,[r({selector:`tk-services-and-injection`,template:[{kind:`text`,interpolation:{strings:[`
+});`,Q;(class{static{[Q,Kt]=qt(this,[r({selector:`tk-services-and-injection`,template:[{kind:`text`,interpolation:{strings:[`
     `],expressions:[]}},{kind:`element`,name:`article`,children:[{kind:`text`,interpolation:{strings:[`
       `],expressions:[]}},{kind:`element`,name:`p`,children:[{kind:`text`,interpolation:{strings:[`Guides · Chapter 3`],expressions:[]}}],attributes:[{name:`class`,value:`eyebrow`}],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
       `],expressions:[]}},{kind:`element`,name:`h1`,children:[{kind:`text`,interpolation:{strings:[`Services and injection`],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
@@ -1415,9 +1734,9 @@ test("adding an item lists it", () => {
       `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
       `],expressions:[]}},{kind:`element`,name:`tk-code-block`,children:[],attributes:[],classBindings:[],classObjects:[],inputBindings:[{name:`code`,owner:void 0,expression:{kind:`property`,receiver:{kind:`component`},name:`serviceTest`}}],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:a.of(f),container:!1},{kind:`text`,interpolation:{strings:[`
     `],expressions:[]}}],attributes:[{name:`class`,value:`chapter`}],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
-  `],expressions:[]}}],imports:[f]})],[]).c}generate=Dt;cart=Ot;cartButton=kt;componentStore=At;config=jt;main=Mt;readToken=Nt;logger=Pt;ticker=Ft;serviceTest=It;static{Z()}});var Lt;function Rt(e,t,n,r,i,a){var o,s,c,l,u,d,f,p=Symbol.metadata||Symbol.for(`Symbol.metadata`),m=Object.defineProperty,h=Object.create,g=[h(null),h(null)],_=t.length;function v(t,n,r){return function(i,a){n&&(a=i,i=e);for(var o=0;o<t.length;o++)a=t[o].apply(i,r?[a]:[]);return r?a:i}}function y(e,t,n,r){if(typeof e!=`function`&&(r||e!==void 0))throw TypeError(t+` must `+(n||`be`)+` a function`+(r?``:` or undefined`));return e}function b(e,t,n,r,i,a,c,l,u,d,f){function p(e){if(!f(e))throw TypeError(`Attempted to access private element on non-instance`)}var h=[].concat(t[0]),_=t[3],b=!c,x=i===1,S=i===3,C=i===4,w=i===2;function T(t,n,r){return function(i,a){return n&&(a=i,i=e),r&&r(i),E[t].call(i,a)}}if(!b){var E={},D=[],O=S?`get`:C||x?`set`:`value`;if(u?(d||x?E={get:Vt(function(){return _(this)},r,`get`),set:function(e){t[4](this,e)}}:E[O]=_,d||Vt(E[O],r,w?``:O)):d||(E=Object.getOwnPropertyDescriptor(e,r)),!d&&!u){if((s=g[+l][r])&&(s^i)!==7)throw Error(`Decorating two elements with the same name (`+E[O].name+`) is not supported yet`);g[+l][r]=i<3?1:i}}for(var k=e,A=h.length-1;A>=0;A-=n?2:1){var j=y(h[A],`A decorator`,`be`,!0),M=n?h[A-1]:void 0,N={},P={kind:[`field`,`accessor`,`method`,`getter`,`setter`,`class`][i],name:r,metadata:o,addInitializer:function(e,t){if(e.v)throw TypeError(`attempted to call addInitializer after decoration was finished`);y(t,`An initializer`,`be`,!0),a.push(t)}.bind(null,N)};if(b)s=j.call(M,k,P),N.v=1,y(s,`class decorators`,`return`)&&(k=s);else if(P.static=l,P.private=u,s=P.access={has:u?f.bind():function(e){return r in e}},C||(s.get=u?w?function(e){return p(e),E.value}:T(`get`,0,p):function(e){return e[r]}),w||S||(s.set=u?T(`set`,0,p):function(e,t){e[r]=t}),k=j.call(M,x?{get:E.get,set:E.set}:E[O],P),N.v=1,x){if(typeof k==`object`&&k)(s=y(k.get,`accessor.get`))&&(E.get=s),(s=y(k.set,`accessor.set`))&&(E.set=s),(s=y(k.init,`accessor.init`))&&D.unshift(s);else if(k!==void 0)throw TypeError(`accessor decorators must return an object with get, set, or init properties or undefined`)}else y(k,(d?`field`:`method`)+` decorators`,`return`)&&(d?D.unshift(k):E[O]=k)}return i<2&&c.push(v(D,l,1),v(a,l,0)),d||b||(u?x?c.splice(-1,0,T(`get`,l),T(`set`,l)):c.push(w?E[O]:y.call.bind(E[O])):m(e,r,E)),k}function x(e){return m(e,p,{configurable:!0,enumerable:!0,value:o})}return a!==void 0&&(o=a[p]),o=h(o??null),u=[],d=function(e){e&&u.push(v(e))},f=function(t,r){for(var a=0;a<n.length;a++){var o=n[a],s=o[1],d=7&s;if((8&s)==t&&!d==r){var f=o[2],p=!!o[3],m=16&s;b(t?e:e.prototype,o,m,p?`#`+f:zt(f),d,d<2?[]:t?l||=[]:c||=[],u,!!t,p,r,t&&p?function(t){return Ht(t)===e}:i)}}},f(8,0),f(0,0),f(8,1),f(0,1),d(c),d(l),s=u,_||x(e),{e:s,get c(){var n=[];return _&&[x(e=b(e,[t],r,e.name,5,n)),v(n,1)]}}}function zt(e){var t=Bt(e,`string`);return typeof t==`symbol`?t:t+``}function Bt(e,t){if(typeof e!=`object`||!e)return e;var n;if(typeof Symbol<`u`&&(n=e[Symbol.toPrimitive])!==void 0){var r=n.call(e,t||`default`);if(typeof r!=`object`)return r;throw TypeError(`@@toPrimitive must return a primitive value.`)}return(t===`string`?String:Number)(e)}function Vt(e,t,n){typeof t==`symbol`&&(t=(t=t.description)?`[`+t+`]`:``);try{Object.defineProperty(e,"name",{configurable:!0,value:n?n+` `+t:t})}catch{}return e}function Ht(e){if(Object(e)!==e)throw TypeError(`right-hand side of 'in' should be an object, got `+(e===null?`null`:typeof e));return e}var Ut=`tinker generate component greeting`,Wt=`src/greeting/greeting.ts       the component
+  `],expressions:[]}}],imports:[f]})],[]).c}generate=Qt;cart=$t;cartButton=en;componentStore=tn;config=nn;main=rn;readToken=an;logger=on;ticker=sn;serviceTest=cn;static{Kt()}});var ln;function un(e,t,n,r,i,a){var o,s,c,l,u,d,f,p=Symbol.metadata||Symbol.for(`Symbol.metadata`),m=Object.defineProperty,h=Object.create,g=[h(null),h(null)],_=t.length;function v(t,n,r){return function(i,a){n&&(a=i,i=e);for(var o=0;o<t.length;o++)a=t[o].apply(i,r?[a]:[]);return r?a:i}}function y(e,t,n,r){if(typeof e!=`function`&&(r||e!==void 0))throw TypeError(t+` must `+(n||`be`)+` a function`+(r?``:` or undefined`));return e}function b(e,t,n,r,i,a,c,l,u,d,f){function p(e){if(!f(e))throw TypeError(`Attempted to access private element on non-instance`)}var h=[].concat(t[0]),_=t[3],b=!c,x=i===1,S=i===3,C=i===4,w=i===2;function T(t,n,r){return function(i,a){return n&&(a=i,i=e),r&&r(i),E[t].call(i,a)}}if(!b){var E={},D=[],O=S?`get`:C||x?`set`:`value`;if(u?(d||x?E={get:pn(function(){return _(this)},r,`get`),set:function(e){t[4](this,e)}}:E[O]=_,d||pn(E[O],r,w?``:O)):d||(E=Object.getOwnPropertyDescriptor(e,r)),!d&&!u){if((s=g[+l][r])&&(s^i)!==7)throw Error(`Decorating two elements with the same name (`+E[O].name+`) is not supported yet`);g[+l][r]=i<3?1:i}}for(var k=e,A=h.length-1;A>=0;A-=n?2:1){var j=y(h[A],`A decorator`,`be`,!0),M=n?h[A-1]:void 0,N={},P={kind:[`field`,`accessor`,`method`,`getter`,`setter`,`class`][i],name:r,metadata:o,addInitializer:function(e,t){if(e.v)throw TypeError(`attempted to call addInitializer after decoration was finished`);y(t,`An initializer`,`be`,!0),a.push(t)}.bind(null,N)};if(b)s=j.call(M,k,P),N.v=1,y(s,`class decorators`,`return`)&&(k=s);else if(P.static=l,P.private=u,s=P.access={has:u?f.bind():function(e){return r in e}},C||(s.get=u?w?function(e){return p(e),E.value}:T(`get`,0,p):function(e){return e[r]}),w||S||(s.set=u?T(`set`,0,p):function(e,t){e[r]=t}),k=j.call(M,x?{get:E.get,set:E.set}:E[O],P),N.v=1,x){if(typeof k==`object`&&k)(s=y(k.get,`accessor.get`))&&(E.get=s),(s=y(k.set,`accessor.set`))&&(E.set=s),(s=y(k.init,`accessor.init`))&&D.unshift(s);else if(k!==void 0)throw TypeError(`accessor decorators must return an object with get, set, or init properties or undefined`)}else y(k,(d?`field`:`method`)+` decorators`,`return`)&&(d?D.unshift(k):E[O]=k)}return i<2&&c.push(v(D,l,1),v(a,l,0)),d||b||(u?x?c.splice(-1,0,T(`get`,l),T(`set`,l)):c.push(w?E[O]:y.call.bind(E[O])):m(e,r,E)),k}function x(e){return m(e,p,{configurable:!0,enumerable:!0,value:o})}return a!==void 0&&(o=a[p]),o=h(o??null),u=[],d=function(e){e&&u.push(v(e))},f=function(t,r){for(var a=0;a<n.length;a++){var o=n[a],s=o[1],d=7&s;if((8&s)==t&&!d==r){var f=o[2],p=!!o[3],m=16&s;b(t?e:e.prototype,o,m,p?`#`+f:dn(f),d,d<2?[]:t?l||=[]:c||=[],u,!!t,p,r,t&&p?function(t){return mn(t)===e}:i)}}},f(8,0),f(0,0),f(8,1),f(0,1),d(c),d(l),s=u,_||x(e),{e:s,get c(){var n=[];return _&&[x(e=b(e,[t],r,e.name,5,n)),v(n,1)]}}}function dn(e){var t=fn(e,`string`);return typeof t==`symbol`?t:t+``}function fn(e,t){if(typeof e!=`object`||!e)return e;var n;if(typeof Symbol<`u`&&(n=e[Symbol.toPrimitive])!==void 0){var r=n.call(e,t||`default`);if(typeof r!=`object`)return r;throw TypeError(`@@toPrimitive must return a primitive value.`)}return(t===`string`?String:Number)(e)}function pn(e,t,n){typeof t==`symbol`&&(t=(t=t.description)?`[`+t+`]`:``);try{Object.defineProperty(e,"name",{configurable:!0,value:n?n+` `+t:t})}catch{}return e}function mn(e){if(Object(e)!==e)throw TypeError(`right-hand side of 'in' should be an object, got `+(e===null?`null`:typeof e));return e}var hn=`tinker generate component greeting`,gn=`src/greeting/greeting.ts       the component
 src/greeting/greeting.test.ts  its test
-src/app.ts                     the greeting is added to its imports`,Gt=`import { Component } from "@tinker/core";
+src/app.ts                     the greeting is added to its imports`,_n=`import { Component } from "@tinker/core";
 
 @Component({
   selector: "app-greeting",
@@ -1425,7 +1744,7 @@ src/app.ts                     the greeting is added to its imports`,Gt=`import 
 })
 export class GreetingComponent {
   readonly name = "world";
-}`,Kt=`import { Component } from "@tinker/core";
+}`,vn=`import { Component } from "@tinker/core";
 import { GreetingComponent } from "./greeting/greeting.ts";
 
 @Component({
@@ -1433,7 +1752,7 @@ import { GreetingComponent } from "./greeting/greeting.ts";
   template: \`<app-greeting></app-greeting>\`,
   imports: [GreetingComponent],
 })
-export class App {}`,qt=`// src/card/card.ts
+export class App {}`,yn=`// src/card/card.ts
 import { Component, input } from "@tinker/core";
 
 @Component({
@@ -1443,14 +1762,14 @@ import { Component, input } from "@tinker/core";
 })
 export class CardComponent {
   readonly title = input("Untitled");
-}`,Jt=`<!-- src/card/card.html -->
-<article class="card"><h2>{{ title() }}</h2></article>`,Yt=`/* src/card/card.css */
-.card { border: 1px solid #ccc; padding: 1rem; border-radius: 8px; }`,Xt=`<p>{{ name }}</p>                          text: the value of an expression
+}`,bn=`<!-- src/card/card.html -->
+<article class="card"><h2>{{ title() }}</h2></article>`,xn=`/* src/card/card.css */
+.card { border: 1px solid #ccc; padding: 1rem; border-radius: 8px; }`,Sn=`<p>{{ name }}</p>                          text: the value of an expression
 <button (click)="increment()">+1</button>  an event: call a method
 <p [class.done]="todo.done">…</p>          a class, set by a condition
 <app-price [amount]="total"></app-price>   an input, set from a value
 @if (count > 0) { <p>Some</p> } @else { <p>None</p> }
-@map items; let item; track item.id { <li>{{ $index + 1 }}. {{ item.title }}</li> }`,Zt=`import { Component, input } from "@tinker/core";
+@map items; let item; track item.id { <li>{{ $index + 1 }}. {{ item.title }}</li> }`,Cn=`import { Component, input } from "@tinker/core";
 
 @Component({
   selector: "app-price",
@@ -1459,7 +1778,7 @@ export class CardComponent {
 export class PriceComponent {
   readonly amount = input<number>();
   readonly currency = input("EUR");
-}`,Qt=`<app-price [amount]="total" currency="USD"></app-price>`,$t=`import { Component, output } from "@tinker/core";
+}`,wn=`<app-price [amount]="total" currency="USD"></app-price>`,Tn=`import { Component, output } from "@tinker/core";
 
 @Component({
   selector: "app-rating",
@@ -1471,7 +1790,7 @@ export class RatingComponent {
   pick(stars: number): void {
     this.rated.emit(stars);
   }
-}`,en=`<app-rating (rated)="onRated($event)"></app-rating>`,tn=`import { Component, signal } from "@tinker/core";
+}`,En=`<app-rating (rated)="onRated($event)"></app-rating>`,Dn=`import { Component, signal } from "@tinker/core";
 
 @Component({
   selector: "app-counter",
@@ -1486,14 +1805,14 @@ export class CounterComponent {
   increment(): void {
     this.count.update((count) => count + 1);
   }
-}`,nn=`import { describe, expect, test } from "vitest";
+}`,On=`import { describe, expect, test } from "vitest";
 import { GreetingComponent } from "./greeting.ts";
 
 describe("GreetingComponent", () => {
   test("is created", () => {
     expect(new GreetingComponent()).toBeInstanceOf(GreetingComponent);
   });
-});`,rn;(class{static{[rn,Lt]=Rt(this,[r({selector:`tk-writing-a-component`,styles:`
+});`,kn;(class{static{[kn,ln]=un(this,[r({selector:`tk-writing-a-component`,styles:`
     tk-writing-a-component { display: block; max-width: 46rem; }
   `,template:[{kind:`text`,interpolation:{strings:[`
     `],expressions:[]}},{kind:`element`,name:`article`,children:[{kind:`text`,interpolation:{strings:[`
@@ -1609,7 +1928,7 @@ describe("GreetingComponent", () => {
       `],expressions:[]}}],attributes:[],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
       `],expressions:[]}},{kind:`element`,name:`tk-code-block`,children:[],attributes:[],classBindings:[],classObjects:[],inputBindings:[{name:`code`,owner:void 0,expression:{kind:`property`,receiver:{kind:`component`},name:`test`}}],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:a.of(f),container:!1},{kind:`text`,interpolation:{strings:[`
     `],expressions:[]}}],attributes:[{name:`class`,value:`chapter`}],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
-  `],expressions:[]}}],imports:[f]})],[]).c}generate=Ut;generatedFiles=Wt;greeting=Gt;useGreeting=Kt;templateSyntax=Xt;templateFile=qt;cardHtml=Jt;cardCss=Yt;useCard=`<app-card title="Hello"></app-card>`;price=Zt;usePrice=Qt;rating=$t;useRating=en;counter=tn;test=nn;static{Lt()}});var an;function on(e,t,n,r,i,a){var o,s,c,l,u,d,f,p=Symbol.metadata||Symbol.for(`Symbol.metadata`),m=Object.defineProperty,h=Object.create,g=[h(null),h(null)],_=t.length;function v(t,n,r){return function(i,a){n&&(a=i,i=e);for(var o=0;o<t.length;o++)a=t[o].apply(i,r?[a]:[]);return r?a:i}}function y(e,t,n,r){if(typeof e!=`function`&&(r||e!==void 0))throw TypeError(t+` must `+(n||`be`)+` a function`+(r?``:` or undefined`));return e}function b(e,t,n,r,i,a,c,l,u,d,f){function p(e){if(!f(e))throw TypeError(`Attempted to access private element on non-instance`)}var h=[].concat(t[0]),_=t[3],b=!c,x=i===1,S=i===3,C=i===4,w=i===2;function T(t,n,r){return function(i,a){return n&&(a=i,i=e),r&&r(i),E[t].call(i,a)}}if(!b){var E={},D=[],O=S?`get`:C||x?`set`:`value`;if(u?(d||x?E={get:ln(function(){return _(this)},r,`get`),set:function(e){t[4](this,e)}}:E[O]=_,d||ln(E[O],r,w?``:O)):d||(E=Object.getOwnPropertyDescriptor(e,r)),!d&&!u){if((s=g[+l][r])&&(s^i)!==7)throw Error(`Decorating two elements with the same name (`+E[O].name+`) is not supported yet`);g[+l][r]=i<3?1:i}}for(var k=e,A=h.length-1;A>=0;A-=n?2:1){var j=y(h[A],`A decorator`,`be`,!0),M=n?h[A-1]:void 0,N={},P={kind:[`field`,`accessor`,`method`,`getter`,`setter`,`class`][i],name:r,metadata:o,addInitializer:function(e,t){if(e.v)throw TypeError(`attempted to call addInitializer after decoration was finished`);y(t,`An initializer`,`be`,!0),a.push(t)}.bind(null,N)};if(b)s=j.call(M,k,P),N.v=1,y(s,`class decorators`,`return`)&&(k=s);else if(P.static=l,P.private=u,s=P.access={has:u?f.bind():function(e){return r in e}},C||(s.get=u?w?function(e){return p(e),E.value}:T(`get`,0,p):function(e){return e[r]}),w||S||(s.set=u?T(`set`,0,p):function(e,t){e[r]=t}),k=j.call(M,x?{get:E.get,set:E.set}:E[O],P),N.v=1,x){if(typeof k==`object`&&k)(s=y(k.get,`accessor.get`))&&(E.get=s),(s=y(k.set,`accessor.set`))&&(E.set=s),(s=y(k.init,`accessor.init`))&&D.unshift(s);else if(k!==void 0)throw TypeError(`accessor decorators must return an object with get, set, or init properties or undefined`)}else y(k,(d?`field`:`method`)+` decorators`,`return`)&&(d?D.unshift(k):E[O]=k)}return i<2&&c.push(v(D,l,1),v(a,l,0)),d||b||(u?x?c.splice(-1,0,T(`get`,l),T(`set`,l)):c.push(w?E[O]:y.call.bind(E[O])):m(e,r,E)),k}function x(e){return m(e,p,{configurable:!0,enumerable:!0,value:o})}return a!==void 0&&(o=a[p]),o=h(o??null),u=[],d=function(e){e&&u.push(v(e))},f=function(t,r){for(var a=0;a<n.length;a++){var o=n[a],s=o[1],d=7&s;if((8&s)==t&&!d==r){var f=o[2],p=!!o[3],m=16&s;b(t?e:e.prototype,o,m,p?`#`+f:sn(f),d,d<2?[]:t?l||=[]:c||=[],u,!!t,p,r,t&&p?function(t){return un(t)===e}:i)}}},f(8,0),f(0,0),f(8,1),f(0,1),d(c),d(l),s=u,_||x(e),{e:s,get c(){var n=[];return _&&[x(e=b(e,[t],r,e.name,5,n)),v(n,1)]}}}function sn(e){var t=cn(e,`string`);return typeof t==`symbol`?t:t+``}function cn(e,t){if(typeof e!=`object`||!e)return e;var n;if(typeof Symbol<`u`&&(n=e[Symbol.toPrimitive])!==void 0){var r=n.call(e,t||`default`);if(typeof r!=`object`)return r;throw TypeError(`@@toPrimitive must return a primitive value.`)}return(t===`string`?String:Number)(e)}function ln(e,t,n){typeof t==`symbol`&&(t=(t=t.description)?`[`+t+`]`:``);try{Object.defineProperty(e,"name",{configurable:!0,value:n?n+` `+t:t})}catch{}return e}function un(e){if(Object(e)!==e)throw TypeError(`right-hand side of 'in' should be an object, got `+(e===null?`null`:typeof e));return e}var dn;(class{static{[dn,an]=on(this,[r({selector:`tk-guides-index`,styles:`
+  `],expressions:[]}}],imports:[f]})],[]).c}generate=hn;generatedFiles=gn;greeting=_n;useGreeting=vn;templateSyntax=Sn;templateFile=yn;cardHtml=bn;cardCss=xn;useCard=`<app-card title="Hello"></app-card>`;price=Cn;usePrice=wn;rating=Tn;useRating=En;counter=Dn;test=On;static{ln()}});var An;function jn(e,t,n,r,i,a){var o,s,c,l,u,d,f,p=Symbol.metadata||Symbol.for(`Symbol.metadata`),m=Object.defineProperty,h=Object.create,g=[h(null),h(null)],_=t.length;function v(t,n,r){return function(i,a){n&&(a=i,i=e);for(var o=0;o<t.length;o++)a=t[o].apply(i,r?[a]:[]);return r?a:i}}function y(e,t,n,r){if(typeof e!=`function`&&(r||e!==void 0))throw TypeError(t+` must `+(n||`be`)+` a function`+(r?``:` or undefined`));return e}function b(e,t,n,r,i,a,c,l,u,d,f){function p(e){if(!f(e))throw TypeError(`Attempted to access private element on non-instance`)}var h=[].concat(t[0]),_=t[3],b=!c,x=i===1,S=i===3,C=i===4,w=i===2;function T(t,n,r){return function(i,a){return n&&(a=i,i=e),r&&r(i),E[t].call(i,a)}}if(!b){var E={},D=[],O=S?`get`:C||x?`set`:`value`;if(u?(d||x?E={get:Pn(function(){return _(this)},r,`get`),set:function(e){t[4](this,e)}}:E[O]=_,d||Pn(E[O],r,w?``:O)):d||(E=Object.getOwnPropertyDescriptor(e,r)),!d&&!u){if((s=g[+l][r])&&(s^i)!==7)throw Error(`Decorating two elements with the same name (`+E[O].name+`) is not supported yet`);g[+l][r]=i<3?1:i}}for(var k=e,A=h.length-1;A>=0;A-=n?2:1){var j=y(h[A],`A decorator`,`be`,!0),M=n?h[A-1]:void 0,N={},P={kind:[`field`,`accessor`,`method`,`getter`,`setter`,`class`][i],name:r,metadata:o,addInitializer:function(e,t){if(e.v)throw TypeError(`attempted to call addInitializer after decoration was finished`);y(t,`An initializer`,`be`,!0),a.push(t)}.bind(null,N)};if(b)s=j.call(M,k,P),N.v=1,y(s,`class decorators`,`return`)&&(k=s);else if(P.static=l,P.private=u,s=P.access={has:u?f.bind():function(e){return r in e}},C||(s.get=u?w?function(e){return p(e),E.value}:T(`get`,0,p):function(e){return e[r]}),w||S||(s.set=u?T(`set`,0,p):function(e,t){e[r]=t}),k=j.call(M,x?{get:E.get,set:E.set}:E[O],P),N.v=1,x){if(typeof k==`object`&&k)(s=y(k.get,`accessor.get`))&&(E.get=s),(s=y(k.set,`accessor.set`))&&(E.set=s),(s=y(k.init,`accessor.init`))&&D.unshift(s);else if(k!==void 0)throw TypeError(`accessor decorators must return an object with get, set, or init properties or undefined`)}else y(k,(d?`field`:`method`)+` decorators`,`return`)&&(d?D.unshift(k):E[O]=k)}return i<2&&c.push(v(D,l,1),v(a,l,0)),d||b||(u?x?c.splice(-1,0,T(`get`,l),T(`set`,l)):c.push(w?E[O]:y.call.bind(E[O])):m(e,r,E)),k}function x(e){return m(e,p,{configurable:!0,enumerable:!0,value:o})}return a!==void 0&&(o=a[p]),o=h(o??null),u=[],d=function(e){e&&u.push(v(e))},f=function(t,r){for(var a=0;a<n.length;a++){var o=n[a],s=o[1],d=7&s;if((8&s)==t&&!d==r){var f=o[2],p=!!o[3],m=16&s;b(t?e:e.prototype,o,m,p?`#`+f:Mn(f),d,d<2?[]:t?l||=[]:c||=[],u,!!t,p,r,t&&p?function(t){return Fn(t)===e}:i)}}},f(8,0),f(0,0),f(8,1),f(0,1),d(c),d(l),s=u,_||x(e),{e:s,get c(){var n=[];return _&&[x(e=b(e,[t],r,e.name,5,n)),v(n,1)]}}}function Mn(e){var t=Nn(e,`string`);return typeof t==`symbol`?t:t+``}function Nn(e,t){if(typeof e!=`object`||!e)return e;var n;if(typeof Symbol<`u`&&(n=e[Symbol.toPrimitive])!==void 0){var r=n.call(e,t||`default`);if(typeof r!=`object`)return r;throw TypeError(`@@toPrimitive must return a primitive value.`)}return(t===`string`?String:Number)(e)}function Pn(e,t,n){typeof t==`symbol`&&(t=(t=t.description)?`[`+t+`]`:``);try{Object.defineProperty(e,"name",{configurable:!0,value:n?n+` `+t:t})}catch{}return e}function Fn(e){if(Object(e)!==e)throw TypeError(`right-hand side of 'in' should be an object, got `+(e===null?`null`:typeof e));return e}var $;(class{static{[$,An]=jn(this,[r({selector:`tk-guides-index`,styles:`
     tk-guides-index { display: block; }
     .guide-cards {
       margin-top: 2rem;
@@ -1647,4 +1966,4 @@ describe("GreetingComponent", () => {
         `],expressions:[]}}],attributes:[{name:`class`,value:`guide-card`}],classBindings:[],classObjects:[],inputBindings:[{name:`routerlink`,owner:void 0,expression:{kind:`property`,receiver:{kind:`property`,receiver:{kind:`component`},name:`chapter`},name:`href`}}],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[n],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
       `],expressions:[]}}]},{kind:`text`,interpolation:{strings:[`
     `],expressions:[]}}],attributes:[{name:`class`,value:`guide-cards`}],classBindings:[],classObjects:[],inputBindings:[],outputBindings:[],styleBindings:[],attributeBindings:[],twoWayBindings:[],references:[],directives:[],component:t.of(),container:!1},{kind:`text`,interpolation:{strings:[`
-  `],expressions:[]}}],imports:[n]})],[]).c}chapters=i;static{an()}});var fn=[{path:``,component:dn},{path:`creating-a-project`,component:O},{path:`writing-a-component`,component:rn},{path:`services`,component:$},{path:`routes`,component:I},{path:`templates`,component:X},{path:`signals-and-resources`,component:W},{path:`http`,component:V},{path:`directives`,component:R},{path:`testing`,component:q}];export{fn as GUIDE_CHILDREN};
+  `],expressions:[]}}],imports:[n]})],[]).c}chapters=i;static{An()}});var In=[{path:``,component:$},{path:`creating-a-project`,component:O},{path:`writing-a-component`,component:kn},{path:`services`,component:Q},{path:`routes`,component:I},{path:`templates`,component:Gt},{path:`signals-and-resources`,component:J},{path:`http`,component:H},{path:`directives`,component:z},{path:`testing`,component:At},{path:`maybe-and-either`,component:G},{path:`tasks-and-streams`,component:Z}];export{In as GUIDE_CHILDREN};
