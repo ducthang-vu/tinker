@@ -54,9 +54,9 @@ value, the one set or the default:
 ```ts
 const SKIP_AUTH = new HttpContextToken("SKIP_AUTH", () => false);
 
-const context = HttpContext.empty().set(SKIP_AUTH, true);
+const context = new HttpContext().set(SKIP_AUTH, true);
 context.get(SKIP_AUTH); // true
-HttpContext.empty().get(SKIP_AUTH); // false, the default
+new HttpContext().get(SKIP_AUTH); // false, the default
 ```
 
 - A context never changes: `set` and `delete` return a new one.

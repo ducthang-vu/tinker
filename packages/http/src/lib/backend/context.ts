@@ -3,7 +3,7 @@
 // lookup always gives a value: the one set, or the token's default.
 //
 //   const SKIP_AUTH = new HttpContextToken("SKIP_AUTH", () => false);
-//   const context = HttpContext.empty().set(SKIP_AUTH, true);
+//   const context = new HttpContext().set(SKIP_AUTH, true);
 //   context.get(SKIP_AUTH);   // true
 //
 // A context never changes: `set` and `delete` return a new one, so a request never changes
@@ -24,24 +24,24 @@ export class HttpContextToken<T> {
   ) {}
 }
 
-/** The context of a request: a map from tokens to values, which never changes. */
+/**
+ * The context of a request: a map from tokens to values, which never changes. `new HttpContext()`
+ * is the empty one.
+ */
 export class HttpContext {
-  private static readonly EMPTY = new HttpContext(new Map());
+  /** The values, by token. Set only by `holding`, as the context is made: it never changes. */
+  private values: ReadonlyMap<HttpContextToken<unknown>, unknown> = new Map();
 
   /**
-   * The context holding `values`.
+   * A context holding `values`.
    *
    * @param values The values, by token.
+   * @returns The new context.
    */
-  private constructor(private readonly values: ReadonlyMap<HttpContextToken<unknown>, unknown>) {}
-
-  /**
-   * The context that sets no token.
-   *
-   * @returns The empty context.
-   */
-  static empty(): HttpContext {
-    return HttpContext.EMPTY;
+  private static holding(values: ReadonlyMap<HttpContextToken<unknown>, unknown>): HttpContext {
+    const context = new HttpContext();
+    context.values = values;
+    return context;
   }
 
   /**
@@ -72,7 +72,7 @@ export class HttpContext {
    * @returns The new context; this one is unchanged.
    */
   set<T>(token: HttpContextToken<T>, value: T): HttpContext {
-    return new HttpContext(new Map(this.values)
+    return HttpContext.holding(new Map(this.values)
       .set(token, value));
   }
 
@@ -85,6 +85,6 @@ export class HttpContext {
   delete(token: HttpContextToken<unknown>): HttpContext {
     const values = new Map(this.values);
     values.delete(token);
-    return new HttpContext(values);
+    return HttpContext.holding(values);
   }
 }
