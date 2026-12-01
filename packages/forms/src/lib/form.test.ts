@@ -5,6 +5,7 @@ import { path } from "@tinker/functional";
 import {
   greaterThan,
   isEqual,
+  regex,
   smaller,
   strictlyGreaterThan,
   strictlySmaller,
@@ -590,6 +591,70 @@ describe("form: comparisons of a number or a date", () => {
       .toBe(true);
     model.update((x) => ({ ...x, kind: "business" }));
     expect(f.age()
+      .invalid())
+      .toBe(true);
+  });
+});
+
+describe("form: regex", () => {
+  interface Account {
+    readonly email: string;
+    readonly code: string | null;
+    readonly kind: "personal" | "business";
+  }
+  const account = (): Account => ({ email: "ada@example.com", code: "AB12", kind: "personal" });
+  const p = path<Account>();
+  const email = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+  test("a text that matches is valid, and one that does not is an error with the pattern", () => {
+    const model = signal(account());
+    const f = form(model, [regex(p.email, email)]);
+    expect(f.email()
+      .valid())
+      .toBe(true);
+    model.update((x) => ({ ...x, email: "ada.example.com" }));
+    expect(f.email()
+      .errors())
+      .toEqual([{ kind: "regex", pattern: email }]);
+  });
+
+  test("an empty value is not matched, and a null is not matched either", () => {
+    const model = signal(account());
+    const f = form(model, [regex(p.code, /^[A-Z]{2}\d{2}$/)]);
+    model.update((x) => ({ ...x, code: "" }));
+    expect(f.code()
+      .valid())
+      .toBe(true);
+    model.update((x) => ({ ...x, code: null }));
+    expect(f.code()
+      .valid())
+      .toBe(true);
+    model.update((x) => ({ ...x, code: "ab1" }));
+    expect(f.code()
+      .invalid())
+      .toBe(true);
+  });
+
+  test("a global pattern gives the same answer every time", () => {
+    const model = signal(account());
+    const f = form(model, [regex(p.email, /ada/g)]);
+    expect(f.email()
+      .valid())
+      .toBe(true);
+    expect(f.email()
+      .valid())
+      .toBe(true);
+  });
+
+  test("a rule applies only while its condition holds", () => {
+    const model = signal(account());
+    const f = form(model, [regex(p.code, /^[A-Z]{2}\d{2}$/, (x) => x.kind === "business")]);
+    model.update((x) => ({ ...x, code: "ab1" }));
+    expect(f.code()
+      .valid())
+      .toBe(true);
+    model.update((x) => ({ ...x, kind: "business" }));
+    expect(f.code()
       .invalid())
       .toBe(true);
   });

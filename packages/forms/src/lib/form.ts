@@ -127,9 +127,25 @@ export interface CompareRule<S> {
 }
 
 /**
- * A rule of a form, on the node of one path. Make one with `disabled`, `required` or a comparison.
+ * A rule that a text value matches a pattern: while `when` holds, a value that does not match is an
+ * error.
  */
-export type FormRule<S> = DisabledRule<S> | RequiredRule<S> | CompareRule<S>;
+export interface RegexRule<S> {
+  /** The rule's kind. */
+  readonly kind: "regex";
+  /** The path of the node the rule is on. */
+  readonly at: Path<S, unknown, "Lens">;
+  /** The pattern the value must match somewhere. */
+  readonly pattern: RegExp;
+  /** Whether the rule applies, given the whole model. */
+  readonly when: (model: S) => boolean;
+}
+
+/**
+ * A rule of a form, on the node of one path. Make one with `disabled`, `required`, a comparison or
+ * `regex`.
+ */
+export type FormRule<S> = DisabledRule<S> | RequiredRule<S> | CompareRule<S> | RegexRule<S>;
 
 /** Why a field is invalid: its kind of error, and a message for the user if the rule gives one. */
 export interface FieldError {
@@ -137,6 +153,8 @@ export interface FieldError {
   readonly kind: string;
   /** The bound a comparison failed against, for a comparison error. */
   readonly bound?: number | Date;
+  /** The pattern a text failed to match, for a `regex` error. */
+  readonly pattern?: RegExp;
   /** The message to show, if the rule gives one. */
   readonly message?: string;
 }
@@ -255,6 +273,23 @@ export function strictlySmaller<S, A extends number | Date | null | undefined>(
 }
 
 /**
+ * A rule that the node of `at` is text that matches `pattern`, while `when` holds. An empty value
+ * is not matched: `required` reports it.
+ *
+ * @param at The path of the node, from `path<S>()`.
+ * @param pattern The pattern the text must match somewhere in it.
+ * @param when Whether the rule applies, given the whole model.
+ * @returns The rule, to pass to `form`.
+ */
+export function regex<S, A extends string | null | undefined>(
+  at: Path<S, A, "Lens">,
+  pattern: RegExp,
+  when: (model: S) => boolean = () => true,
+): RegexRule<S> {
+  return { kind: "regex", at: at as Path<S, unknown, "Lens">, pattern, when };
+}
+
+/**
  * A rule that the node of `at` equals `bound`, while `when` holds. A date equals a date at the
  * same time.
  *
@@ -305,9 +340,18 @@ interface Check {
  * @param rule The rule.
  * @returns The check it makes.
  */
-const checkOf = <S>(rule: RequiredRule<S> | CompareRule<S>): Check => {
+const checkOf = <S>(rule: RequiredRule<S> | CompareRule<S> | RegexRule<S>): Check => {
   if (rule.kind === "required") {
     return { when: rule.when as (model: unknown) => boolean, fails: isMissing, error: { kind: "required" } };
+  }
+  if (rule.kind === "regex") {
+    return {
+      when: rule.when as (model: unknown) => boolean,
+      // An empty value is not matched: `required` reports it. `search` ignores a pattern's state.
+      fails: (value) => !isMissing(value) && String(value)
+        .search(rule.pattern) === -1,
+      error: { kind: "regex", pattern: rule.pattern },
+    };
   }
   const bound = rule.bound;
   return {

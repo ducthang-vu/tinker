@@ -6,12 +6,23 @@ export {
   form,
   greaterThan,
   isEqual,
+  regex,
   required,
   smaller,
   strictlyGreaterThan,
   strictlySmaller,
 } from "./lib/form.ts";
-export type { CompareKind, CompareRule, FieldError, FieldState, FieldStatus, FieldTree, Form, FormRule } from "./lib/form.ts";
+export type {
+  CompareKind,
+  CompareRule,
+  FieldError,
+  FieldState,
+  FieldStatus,
+  FieldTree,
+  Form,
+  FormRule,
+  RegexRule,
+} from "./lib/form.ts";
 export { markChanged, markTouched } from "./lib/form.ts";
 export { FormField } from "./lib/field.ts";
 export { NativeField } from "./lib/native-field.ts";
