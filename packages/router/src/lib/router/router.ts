@@ -152,7 +152,7 @@ export class Router {
       guards: createGuardStep(injector),
       commit: createCommitStep({
         browser: location,
-        activate: (matched) => this.activate(matched.chain),
+        prepare: (matched) => this.prepareActivation(matched.chain),
       }),
     });
     // One navigation at a time: a newer request supersedes the one still running.
@@ -285,11 +285,27 @@ export class Router {
    * @param chain The levels the current URL matches, root first.
    */
   private activate(chain: readonly LevelMatch[] | undefined): void {
-    this.list.set(activatedFor(this.rootRoute, this.list(), chain));
-    this.leaf.set(matchOfChain(chain));
-    if (chain !== undefined) {
-      this.setTitle(chain);
-    }
+    this.prepareActivation(chain)();
+  }
+
+  /**
+   * Computes the activated routes and the leaf for `chain`, and returns the function that sets them
+   * with the title. Nothing is set until that function is called, so a commit that fails before it
+   * leaves the router as it was.
+   *
+   * @param chain The levels the committed URL matches, root first.
+   * @returns The function that sets the activated routes and the title.
+   */
+  private prepareActivation(chain: readonly LevelMatch[] | undefined): () => void {
+    const list = activatedFor(this.rootRoute, this.list(), chain);
+    const leaf = matchOfChain(chain);
+    return () => {
+      this.list.set(list);
+      this.leaf.set(leaf);
+      if (chain !== undefined) {
+        this.setTitle(chain);
+      }
+    };
   }
 
   /**
