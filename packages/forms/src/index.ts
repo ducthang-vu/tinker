@@ -1,8 +1,17 @@
 // The public entry point for forms: a tree of fields over a signal holding the form's model. Each
 // node's value is a focus of the model, and `disabled` rules say which nodes are disabled.
 
-export { disabled, form, required } from "./lib/form.ts";
-export type { FieldError, FieldState, FieldStatus, FieldTree, Form, FormRule } from "./lib/form.ts";
+export {
+  disabled,
+  form,
+  greaterThan,
+  isEqual,
+  required,
+  smaller,
+  strictlyGreaterThan,
+  strictlySmaller,
+} from "./lib/form.ts";
+export type { CompareKind, CompareRule, FieldError, FieldState, FieldStatus, FieldTree, Form, FormRule } from "./lib/form.ts";
 export { markChanged, markTouched } from "./lib/form.ts";
 export { FormField } from "./lib/field.ts";
 export { NativeField } from "./lib/native-field.ts";
