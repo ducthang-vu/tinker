@@ -3,6 +3,15 @@ import { describe, expect, expectTypeOf, test } from "vitest";
 import { computed, isSignal, type ReadonlySignal, type Signal, signal } from "@tinker/core";
 import { path } from "@tinker/functional";
 import {
+  email,
+  greaterThan,
+  isEqual,
+  maxLength,
+  minLength,
+  regex,
+  smaller,
+  strictlyGreaterThan,
+  strictlySmaller,
   disabled,
   type FieldState,
   type FieldTree,
@@ -475,6 +484,267 @@ describe("form: required", () => {
     const f = form(signal(profile()), [required(p.name)]);
     expect(f.tags()
       .valid())
+      .toBe(true);
+  });
+});
+
+describe("form: comparisons of a number or a date", () => {
+  interface Trip {
+    readonly age: number | null;
+    readonly start: Date;
+    readonly end: Date;
+    readonly kind: "personal" | "business";
+  }
+  const trip = (): Trip => ({ age: 18, start: new Date(0), end: new Date(1000), kind: "personal" });
+  const p = path<Trip>();
+
+  test("greaterThan passes at the bound and above, and fails below it", () => {
+    const model = signal(trip());
+    const f = form(model, [greaterThan(p.age, 18)]);
+    expect(f.age()
+      .valid())
+      .toBe(true);
+    model.update((x) => ({ ...x, age: 17 }));
+    expect(f.age()
+      .errors())
+      .toEqual([{ kind: "greaterThan", bound: 18 }]);
+    model.update((x) => ({ ...x, age: 40 }));
+    expect(f.age()
+      .valid())
+      .toBe(true);
+  });
+
+  test("strictlyGreaterThan fails at the bound itself", () => {
+    const model = signal(trip());
+    const f = form(model, [strictlyGreaterThan(p.age, 18)]);
+    expect(f.age()
+      .invalid())
+      .toBe(true);
+    model.update((x) => ({ ...x, age: 19 }));
+    expect(f.age()
+      .valid())
+      .toBe(true);
+  });
+
+  test("smaller passes at the bound and below, and strictlySmaller fails at the bound", () => {
+    const model = signal(trip());
+    const f = form(model, [smaller(p.age, 18)]);
+    const g = form(model, [strictlySmaller(p.age, 18)]);
+    expect(f.age()
+      .valid())
+      .toBe(true);
+    expect(g.age()
+      .invalid())
+      .toBe(true);
+    model.update((x) => ({ ...x, age: 19 }));
+    expect(f.age()
+      .invalid())
+      .toBe(true);
+  });
+
+  test("isEqual passes only at the bound", () => {
+    const model = signal(trip());
+    const f = form(model, [isEqual(p.age, 18)]);
+    expect(f.age()
+      .valid())
+      .toBe(true);
+    model.update((x) => ({ ...x, age: 19 }));
+    expect(f.age()
+      .invalid())
+      .toBe(true);
+  });
+
+  test("dates compare by their time", () => {
+    const model = signal(trip());
+    const f = form(model, [greaterThan(p.end, new Date(500)), smaller(p.start, new Date(0))]);
+    expect(f.end()
+      .valid())
+      .toBe(true);
+    expect(f.start()
+      .valid())
+      .toBe(true);
+    model.update((x) => ({ ...x, end: new Date(100) }));
+    expect(f.end()
+      .errors())
+      .toEqual([{ kind: "greaterThan", bound: new Date(500) }]);
+    const same = form(signal(trip()), [isEqual(p.end, new Date(1000))]);
+    expect(same.end()
+      .valid())
+      .toBe(true);
+  });
+
+  test("an empty value is not compared, and `required` reports it", () => {
+    const model = signal(trip());
+    const f = form(model, [greaterThan(p.age, 18)]);
+    model.update((x) => ({ ...x, age: null }));
+    expect(f.age()
+      .valid())
+      .toBe(true);
+  });
+
+  test("a comparison applies only while its condition holds, and not on a disabled node", () => {
+    const model = signal(trip());
+    const f = form(model, [greaterThan(p.age, 18, (x) => x.kind === "business"), disabled(p.age, (x) => x.kind === "personal")]);
+    model.update((x) => ({ ...x, age: 5 }));
+    expect(f.age()
+      .disabled())
+      .toBe(true);
+    expect(f.age()
+      .valid())
+      .toBe(true);
+    model.update((x) => ({ ...x, kind: "business" }));
+    expect(f.age()
+      .invalid())
+      .toBe(true);
+  });
+});
+
+describe("form: regex", () => {
+  interface Account {
+    readonly email: string;
+    readonly code: string | null;
+    readonly kind: "personal" | "business";
+  }
+  const account = (): Account => ({ email: "ada@example.com", code: "AB12", kind: "personal" });
+  const p = path<Account>();
+  const email = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+  test("a text that matches is valid, and one that does not is an error with the pattern", () => {
+    const model = signal(account());
+    const f = form(model, [regex(p.email, email)]);
+    expect(f.email()
+      .valid())
+      .toBe(true);
+    model.update((x) => ({ ...x, email: "ada.example.com" }));
+    expect(f.email()
+      .errors())
+      .toEqual([{ kind: "regex", pattern: email }]);
+  });
+
+  test("an empty value is not matched, and a null is not matched either", () => {
+    const model = signal(account());
+    const f = form(model, [regex(p.code, /^[A-Z]{2}\d{2}$/)]);
+    model.update((x) => ({ ...x, code: "" }));
+    expect(f.code()
+      .valid())
+      .toBe(true);
+    model.update((x) => ({ ...x, code: null }));
+    expect(f.code()
+      .valid())
+      .toBe(true);
+    model.update((x) => ({ ...x, code: "ab1" }));
+    expect(f.code()
+      .invalid())
+      .toBe(true);
+  });
+
+  test("a global pattern gives the same answer every time", () => {
+    const model = signal(account());
+    const f = form(model, [regex(p.email, /ada/g)]);
+    expect(f.email()
+      .valid())
+      .toBe(true);
+    expect(f.email()
+      .valid())
+      .toBe(true);
+  });
+
+  test("a rule applies only while its condition holds", () => {
+    const model = signal(account());
+    const f = form(model, [regex(p.code, /^[A-Z]{2}\d{2}$/, (x) => x.kind === "business")]);
+    model.update((x) => ({ ...x, code: "ab1" }));
+    expect(f.code()
+      .valid())
+      .toBe(true);
+    model.update((x) => ({ ...x, kind: "business" }));
+    expect(f.code()
+      .invalid())
+      .toBe(true);
+  });
+});
+
+describe("form: email, minLength and maxLength", () => {
+  interface Member {
+    readonly mail: string;
+    readonly tags: readonly string[];
+    readonly roles: ReadonlySet<string>;
+    readonly kind: "personal" | "business";
+  }
+  const member = (): Member => ({ mail: "ada@example.com", tags: ["a", "b"], roles: new Set(["x"]), kind: "personal" });
+  const p = path<Member>();
+
+  test("email accepts an address with an @ and a dot after it, and rejects the rest", () => {
+    const model = signal(member());
+    const f = form(model, [email(p.mail)]);
+    expect(f.mail()
+      .valid())
+      .toBe(true);
+    model.update((x) => ({ ...x, mail: "ada@example" }));
+    expect(f.mail()
+      .errors())
+      .toEqual([{ kind: "email", pattern: /^[^@\s]+@[^@\s]+\.[^@\s]+$/ }]);
+    model.update((x) => ({ ...x, mail: "" }));
+    expect(f.mail()
+      .valid())
+      .toBe(true);
+  });
+
+  test("minLength measures a text by its characters, a list by its items, and a set by its members", () => {
+    const model = signal(member());
+    const f = form(model, [minLength(p.mail, 5), minLength(p.tags, 2), minLength(p.roles, 2)]);
+    expect(f.mail()
+      .valid())
+      .toBe(true);
+    expect(f.tags()
+      .valid())
+      .toBe(true);
+    expect(f.roles()
+      .errors())
+      .toEqual([{ kind: "minLength", bound: 2 }]);
+    model.update((x) => ({ ...x, mail: "ab", tags: ["a"] }));
+    expect(f.mail()
+      .errors())
+      .toEqual([{ kind: "minLength", bound: 5 }]);
+    expect(f.tags()
+      .errors())
+      .toEqual([{ kind: "minLength", bound: 2 }]);
+  });
+
+  test("maxLength fails a value over the limit, and accepts one at it", () => {
+    const model = signal(member());
+    const f = form(model, [maxLength(p.mail, 16), maxLength(p.tags, 2), maxLength(p.roles, 1)]);
+    expect(f.mail()
+      .valid())
+      .toBe(true);
+    expect(f.tags()
+      .valid())
+      .toBe(true);
+    model.update((x) => ({ ...x, mail: "ada@example.com!!", tags: ["a", "b", "c"], roles: new Set(["x", "y"]) }));
+    expect(f.mail()
+      .errors())
+      .toEqual([{ kind: "maxLength", bound: 16 }]);
+    expect(f.tags()
+      .errors())
+      .toEqual([{ kind: "maxLength", bound: 2 }]);
+    expect(f.roles()
+      .errors())
+      .toEqual([{ kind: "maxLength", bound: 1 }]);
+  });
+
+  test("an empty value is not measured, and a length rule applies only while its condition holds", () => {
+    const model = signal(member());
+    const f = form(model, [minLength(p.mail, 5, (x) => x.kind === "business")]);
+    model.update((x) => ({ ...x, mail: "" }));
+    expect(f.mail()
+      .valid())
+      .toBe(true);
+    model.update((x) => ({ ...x, mail: "ab" }));
+    expect(f.mail()
+      .valid())
+      .toBe(true);
+    model.update((x) => ({ ...x, kind: "business" }));
+    expect(f.mail()
+      .invalid())
       .toBe(true);
   });
 });

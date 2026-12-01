@@ -4,5 +4,5 @@ import * as api from "./index.ts";
 test("exports exactly the public runtime symbols", () => {
   expect(Object.keys(api)
     .sort())
-    .toEqual(["FormField", "NativeField", "disabled", "form", "markChanged", "markTouched", "required"]);
+    .toEqual(["FormField", "NativeField", "disabled", "email", "form", "greaterThan", "isEqual", "markChanged", "markTouched", "maxLength", "minLength", "regex", "required", "smaller", "strictlyGreaterThan", "strictlySmaller"]);
 });

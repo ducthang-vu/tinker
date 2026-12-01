@@ -26,7 +26,7 @@
 // - A key named `then` is not a node, so that a tree is not mistaken for a promise.
 
 import { computed, focus, type ReadonlySignal, signal, type Signal } from "@tinker/core";
-import { path, type Path } from "@tinker/functional";
+import { isEqual as sameValue, path, type Path } from "@tinker/functional";
 
 /** What a node of the tree holds: its value, and whether it is disabled. */
 export interface FieldState<A> {
@@ -108,13 +108,73 @@ export interface RequiredRule<S> {
   readonly when: (model: S) => boolean;
 }
 
-/** A rule of a form, on the node of one path. Make one with `disabled` or `required`. */
-export type FormRule<S> = DisabledRule<S> | RequiredRule<S>;
+/** The comparisons a rule can make of a value with a bound. */
+export type CompareKind = "greaterThan" | "strictlyGreaterThan" | "smaller" | "strictlySmaller" | "isEqual";
+
+/**
+ * A rule that a node's value compares with a bound: while `when` holds, a failing value is an
+ * error.
+ */
+export interface CompareRule<S> {
+  /** The comparison the value must pass. */
+  readonly kind: CompareKind;
+  /** The path of the node the rule is on. */
+  readonly at: Path<S, unknown, "Lens">;
+  /** The number or date the value is compared with. */
+  readonly bound: number | Date;
+  /** Whether the rule applies, given the whole model. */
+  readonly when: (model: S) => boolean;
+}
+
+/**
+ * A rule that a text value matches a pattern: while `when` holds, a value that does not match is an
+ * error.
+ */
+export interface RegexRule<S> {
+  /** The rule's kind. */
+  readonly kind: "regex";
+  /** The path of the node the rule is on. */
+  readonly at: Path<S, unknown, "Lens">;
+  /** The pattern the value must match somewhere. */
+  readonly pattern: RegExp;
+  /** Whether the rule applies, given the whole model. */
+  readonly when: (model: S) => boolean;
+}
+
+/**
+ * A rule that a text or a list has a length of at least `length` (`minLength`), or at most `length`
+ * (`maxLength`). A text counts its characters, a list its items, a set its members.
+ */
+export interface LengthRule<S> {
+  /** The rule's kind: at least, or at most. */
+  readonly kind: "minLength" | "maxLength";
+  /** The path of the node the rule is on. */
+  readonly at: Path<S, unknown, "Lens">;
+  /** The length the value must reach, or must not exceed. */
+  readonly length: number;
+  /** Whether the rule applies, given the whole model. */
+  readonly when: (model: S) => boolean;
+}
+
+/**
+ * A rule of a form, on the node of one path. Make one with `disabled`, `required`, a comparison,
+ * `regex`, `email` or a length rule.
+ */
+export type FormRule<S> = DisabledRule<S>
+  | RequiredRule<S>
+  | CompareRule<S>
+  | RegexRule<S>
+  | EmailRule<S>
+  | LengthRule<S>;
 
 /** Why a field is invalid: its kind of error, and a message for the user if the rule gives one. */
 export interface FieldError {
-  /** The kind of error, such as `"required"`. */
+  /** The kind of error, such as `"required"` or `"greaterThan"`. */
   readonly kind: string;
+  /** The bound a comparison failed against, for a comparison error. */
+  readonly bound?: number | Date;
+  /** The pattern a text failed to match, for a `regex` error. */
+  readonly pattern?: RegExp;
   /** The message to show, if the rule gives one. */
   readonly message?: string;
 }
@@ -166,6 +226,253 @@ export function required<S, A>(
 ): RequiredRule<S> {
   return { kind: "required", at: at as Path<S, unknown, "Lens">, when };
 }
+
+/**
+ * A rule that the node of `at` is greater than or equal to `bound`, while `when` holds. An empty
+ * value is not compared: `required` reports it.
+ *
+ * @param at The path of the node, from `path<S>()`.
+ * @param bound The number or date the value must not be less than.
+ * @param when Whether the rule applies, given the whole model. Without it, the rule always applies.
+ * @returns The rule, to pass to `form`.
+ */
+export function greaterThan<S, A extends number | Date | null | undefined>(
+  at: Path<S, A, "Lens">,
+  bound: NonNullable<A>,
+  when: (model: S) => boolean = () => true,
+): CompareRule<S> {
+  return { kind: "greaterThan", at: at as Path<S, unknown, "Lens">, bound, when };
+}
+
+/**
+ * A rule that the node of `at` is strictly greater than `bound`, while `when` holds.
+ *
+ * @param at The path of the node, from `path<S>()`.
+ * @param bound The number or date the value must be greater than.
+ * @param when Whether the rule applies, given the whole model.
+ * @returns The rule, to pass to `form`.
+ */
+export function strictlyGreaterThan<S, A extends number | Date | null | undefined>(
+  at: Path<S, A, "Lens">,
+  bound: NonNullable<A>,
+  when: (model: S) => boolean = () => true,
+): CompareRule<S> {
+  return { kind: "strictlyGreaterThan", at: at as Path<S, unknown, "Lens">, bound, when };
+}
+
+/**
+ * A rule that the node of `at` is less than or equal to `bound`, while `when` holds.
+ *
+ * @param at The path of the node, from `path<S>()`.
+ * @param bound The number or date the value must not be greater than.
+ * @param when Whether the rule applies, given the whole model.
+ * @returns The rule, to pass to `form`.
+ */
+export function smaller<S, A extends number | Date | null | undefined>(
+  at: Path<S, A, "Lens">,
+  bound: NonNullable<A>,
+  when: (model: S) => boolean = () => true,
+): CompareRule<S> {
+  return { kind: "smaller", at: at as Path<S, unknown, "Lens">, bound, when };
+}
+
+/**
+ * A rule that the node of `at` is strictly less than `bound`, while `when` holds.
+ *
+ * @param at The path of the node, from `path<S>()`.
+ * @param bound The number or date the value must be less than.
+ * @param when Whether the rule applies, given the whole model.
+ * @returns The rule, to pass to `form`.
+ */
+export function strictlySmaller<S, A extends number | Date | null | undefined>(
+  at: Path<S, A, "Lens">,
+  bound: NonNullable<A>,
+  when: (model: S) => boolean = () => true,
+): CompareRule<S> {
+  return { kind: "strictlySmaller", at: at as Path<S, unknown, "Lens">, bound, when };
+}
+
+/**
+ * A rule that the node of `at` is text that matches `pattern`, while `when` holds. An empty value
+ * is not matched: `required` reports it.
+ *
+ * @param at The path of the node, from `path<S>()`.
+ * @param pattern The pattern the text must match somewhere in it.
+ * @param when Whether the rule applies, given the whole model.
+ * @returns The rule, to pass to `form`.
+ */
+export function regex<S, A extends string | null | undefined>(
+  at: Path<S, A, "Lens">,
+  pattern: RegExp,
+  when: (model: S) => boolean = () => true,
+): RegexRule<S> {
+  return { kind: "regex", at: at as Path<S, unknown, "Lens">, pattern, when };
+}
+
+/**
+ * A rule that the node of `at` is an email address, while `when` holds. The check is a simple one:
+ * text with one `@` and a dot after it, with no spaces. It does not check the address exists.
+ *
+ * @param at The path of the node, from `path<S>()`.
+ * @param when Whether the rule applies, given the whole model.
+ * @returns The rule, to pass to `form`.
+ */
+export function email<S, A extends string | null | undefined>(
+  at: Path<S, A, "Lens">,
+  when: (model: S) => boolean = () => true,
+): EmailRule<S> {
+  return { kind: "email", at: at as Path<S, unknown, "Lens">, pattern: /^[^@\s]+@[^@\s]+\.[^@\s]+$/, when };
+}
+
+/** A rule that a text value is an email address: `email`. */
+export interface EmailRule<S> {
+  /** The rule's kind. */
+  readonly kind: "email";
+  /** The path of the node the rule is on. */
+  readonly at: Path<S, unknown, "Lens">;
+  /** The pattern an address must match. */
+  readonly pattern: RegExp;
+  /** Whether the rule applies, given the whole model. */
+  readonly when: (model: S) => boolean;
+}
+
+/**
+ * A rule that a text, list or set has at least `length` items (characters, for a text), while
+ * `when` holds. An empty value is not measured: `required` reports it.
+ *
+ * @param at The path of the node, from `path<S>()`.
+ * @param length The least size the value must have.
+ * @param when Whether the rule applies, given the whole model.
+ * @returns The rule, to pass to `form`.
+ */
+export function minLength<
+  S,
+  A extends string | readonly unknown[] | ReadonlySet<unknown> | null | undefined,
+>(
+  at: Path<S, A, "Lens">,
+  length: number,
+  when: (model: S) => boolean = () => true,
+): LengthRule<S> {
+  return { kind: "minLength", at: at as Path<S, unknown, "Lens">, length, when };
+}
+
+/**
+ * A rule that a text, list or set has at most `length` items (characters, for a text), while
+ * `when` holds. An empty value is not measured: `required` reports it.
+ *
+ * @param at The path of the node, from `path<S>()`.
+ * @param length The largest size the value may have.
+ * @param when Whether the rule applies, given the whole model.
+ * @returns The rule, to pass to `form`.
+ */
+export function maxLength<
+  S,
+  A extends string | readonly unknown[] | ReadonlySet<unknown> | null | undefined,
+>(
+  at: Path<S, A, "Lens">,
+  length: number,
+  when: (model: S) => boolean = () => true,
+): LengthRule<S> {
+  return { kind: "maxLength", at: at as Path<S, unknown, "Lens">, length, when };
+}
+
+/**
+ * A rule that the node of `at` equals `bound`, while `when` holds. A date equals a date at the
+ * same time.
+ *
+ * @param at The path of the node, from `path<S>()`.
+ * @param bound The number or date the value must equal.
+ * @param when Whether the rule applies, given the whole model.
+ * @returns The rule, to pass to `form`.
+ */
+export function isEqual<S, A extends number | Date | null | undefined>(
+  at: Path<S, A, "Lens">,
+  bound: NonNullable<A>,
+  when: (model: S) => boolean = () => true,
+): CompareRule<S> {
+  return { kind: "isEqual", at: at as Path<S, unknown, "Lens">, bound, when };
+}
+
+/** The comparison of a rule's value with its bound, when it holds. */
+const holds: Record<CompareKind, (value: number, bound: number) => boolean> = {
+  greaterThan: (value, bound) => value >= bound,
+  strictlyGreaterThan: (value, bound) => value > bound,
+  smaller: (value, bound) => value <= bound,
+  strictlySmaller: (value, bound) => value < bound,
+  isEqual: (value, bound) => sameValue(value, bound),
+};
+
+/**
+ * A number or date as a number, for comparing: a date is its time.
+ *
+ * @param value The number or date.
+ * @returns The number.
+ */
+const asNumber = (value: number | Date): number =>
+  (value instanceof Date ? value.getTime() : value);
+
+/** A check of a node: while `when` holds, a value that `fails` gives `error`. */
+interface Check {
+  /** Whether the check applies, given the whole model. */
+  readonly when: (model: unknown) => boolean;
+  /** Whether a value fails the check. */
+  readonly fails: (value: unknown) => boolean;
+  /** The error a failing value gives. */
+  readonly error: FieldError;
+}
+
+/**
+ * The check of a `required` or comparison rule.
+ *
+ * @param rule The rule.
+ * @returns The check it makes.
+ */
+/**
+ * The size a length rule measures: the characters of a text, the items of a list, the members of a
+ * set.
+ *
+ * @param value The text, list or set.
+ * @returns Its size.
+ */
+const sizeOf = (value: unknown): number =>
+  value instanceof Set ? value.size : (value as string | readonly unknown[]).length;
+
+const checkOf = <S>(
+  rule: RequiredRule<S> | CompareRule<S> | RegexRule<S> | EmailRule<S> | LengthRule<S>,
+): Check => {
+  if (rule.kind === "required") {
+    return { when: rule.when as (model: unknown) => boolean, fails: isMissing, error: { kind: "required" } };
+  }
+  if (rule.kind === "regex" || rule.kind === "email") {
+    return {
+      when: rule.when as (model: unknown) => boolean,
+      // An empty value is not matched: `required` reports it. `search` ignores a pattern's state.
+      fails: (value) => !isMissing(value) && String(value)
+        .search(rule.pattern) === -1,
+      error: { kind: rule.kind, pattern: rule.pattern },
+    };
+  }
+  // Only a length rule has a `length`: it is narrowed by that, as its kind is two kinds.
+  if ("length" in rule) {
+    const length = rule.length;
+    const tooShort = rule.kind === "minLength";
+    return {
+      when: rule.when as (model: unknown) => boolean,
+      // An empty value is not measured: `required` reports it.
+      fails: (value) => !isMissing(value)
+        && (tooShort ? sizeOf(value) < length : sizeOf(value) > length),
+      error: { kind: rule.kind, bound: length },
+    };
+  }
+  const bound = rule.bound;
+  return {
+    when: rule.when as (model: unknown) => boolean,
+    // An empty value is not compared: `required` reports it.
+    fails: (value) => !isMissing(value)
+      && !holds[rule.kind](asNumber(value as number | Date), asNumber(bound)),
+    error: { kind: rule.kind, bound },
+  };
+};
 
 /**
  * Whether a value is missing for a `required` rule: `null`, `undefined`, or an empty string or
@@ -222,10 +529,13 @@ const nodeOf = new WeakMap<object, Node>();
  */
 export function form<S>(model: Signal<S>, rules: readonly FormRule<S>[] = []): Form<S> {
   const conditions = new Map<Path<S, unknown, "Lens">, ((model: S) => boolean)[]>();
-  const requirements = new Map<Path<S, unknown, "Lens">, ((model: S) => boolean)[]>();
+  const checks = new Map<Path<S, unknown, "Lens">, Check[]>();
   for (const rule of rules) {
-    const byPath = rule.kind === "disabled" ? conditions : requirements;
-    byPath.set(rule.at, [...(byPath.get(rule.at) ?? []), rule.when]);
+    if (rule.kind === "disabled") {
+      conditions.set(rule.at, [...(conditions.get(rule.at) ?? []), rule.when]);
+    } else {
+      checks.set(rule.at, [...(checks.get(rule.at) ?? []), checkOf(rule)]);
+    }
   }
   const nodes = new Map<Path<S, unknown, "Lens">, Node>();
 
@@ -244,13 +554,16 @@ export function form<S>(model: Signal<S>, rules: readonly FormRule<S>[] = []): F
         const disabledState = computed(() => own.some((when) => when(model()))
           || (parent?.state()
             .disabled() ?? false));
-        const required = requirements.get(at) ?? [];
+        const ownChecks = checks.get(at) ?? [];
         // A disabled node is not checked: its errors are none.
-        const errors = computed<readonly FieldError[]>(() =>
-          !disabledState() && isMissing(value())
-          && required.some((when) => when(model()))
-            ? [{ kind: "required" }]
-            : []);
+        const errors = computed<readonly FieldError[]>(() => {
+          const current = value();
+          if (disabledState()) {
+            return [];
+          }
+          return ownChecks.flatMap((check) =>
+            (check.when(model()) && check.fails(current) ? [check.error] : []));
+        });
         const status = computed<FieldStatus>(() => (errors().length > 0 ? "invalid" : "valid"));
         state = {
           value,
