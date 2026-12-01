@@ -3,6 +3,11 @@ import { describe, expect, expectTypeOf, test } from "vitest";
 import { computed, isSignal, type ReadonlySignal, type Signal, signal } from "@tinker/core";
 import { path } from "@tinker/functional";
 import {
+  greaterThan,
+  isEqual,
+  smaller,
+  strictlyGreaterThan,
+  strictlySmaller,
   disabled,
   type FieldState,
   type FieldTree,
@@ -475,6 +480,117 @@ describe("form: required", () => {
     const f = form(signal(profile()), [required(p.name)]);
     expect(f.tags()
       .valid())
+      .toBe(true);
+  });
+});
+
+describe("form: comparisons of a number or a date", () => {
+  interface Trip {
+    readonly age: number | null;
+    readonly start: Date;
+    readonly end: Date;
+    readonly kind: "personal" | "business";
+  }
+  const trip = (): Trip => ({ age: 18, start: new Date(0), end: new Date(1000), kind: "personal" });
+  const p = path<Trip>();
+
+  test("greaterThan passes at the bound and above, and fails below it", () => {
+    const model = signal(trip());
+    const f = form(model, [greaterThan(p.age, 18)]);
+    expect(f.age()
+      .valid())
+      .toBe(true);
+    model.update((x) => ({ ...x, age: 17 }));
+    expect(f.age()
+      .errors())
+      .toEqual([{ kind: "greaterThan", bound: 18 }]);
+    model.update((x) => ({ ...x, age: 40 }));
+    expect(f.age()
+      .valid())
+      .toBe(true);
+  });
+
+  test("strictlyGreaterThan fails at the bound itself", () => {
+    const model = signal(trip());
+    const f = form(model, [strictlyGreaterThan(p.age, 18)]);
+    expect(f.age()
+      .invalid())
+      .toBe(true);
+    model.update((x) => ({ ...x, age: 19 }));
+    expect(f.age()
+      .valid())
+      .toBe(true);
+  });
+
+  test("smaller passes at the bound and below, and strictlySmaller fails at the bound", () => {
+    const model = signal(trip());
+    const f = form(model, [smaller(p.age, 18)]);
+    const g = form(model, [strictlySmaller(p.age, 18)]);
+    expect(f.age()
+      .valid())
+      .toBe(true);
+    expect(g.age()
+      .invalid())
+      .toBe(true);
+    model.update((x) => ({ ...x, age: 19 }));
+    expect(f.age()
+      .invalid())
+      .toBe(true);
+  });
+
+  test("isEqual passes only at the bound", () => {
+    const model = signal(trip());
+    const f = form(model, [isEqual(p.age, 18)]);
+    expect(f.age()
+      .valid())
+      .toBe(true);
+    model.update((x) => ({ ...x, age: 19 }));
+    expect(f.age()
+      .invalid())
+      .toBe(true);
+  });
+
+  test("dates compare by their time", () => {
+    const model = signal(trip());
+    const f = form(model, [greaterThan(p.end, new Date(500)), smaller(p.start, new Date(0))]);
+    expect(f.end()
+      .valid())
+      .toBe(true);
+    expect(f.start()
+      .valid())
+      .toBe(true);
+    model.update((x) => ({ ...x, end: new Date(100) }));
+    expect(f.end()
+      .errors())
+      .toEqual([{ kind: "greaterThan", bound: new Date(500) }]);
+    const same = form(signal(trip()), [isEqual(p.end, new Date(1000))]);
+    expect(same.end()
+      .valid())
+      .toBe(true);
+  });
+
+  test("an empty value is not compared, and `required` reports it", () => {
+    const model = signal(trip());
+    const f = form(model, [greaterThan(p.age, 18)]);
+    model.update((x) => ({ ...x, age: null }));
+    expect(f.age()
+      .valid())
+      .toBe(true);
+  });
+
+  test("a comparison applies only while its condition holds, and not on a disabled node", () => {
+    const model = signal(trip());
+    const f = form(model, [greaterThan(p.age, 18, (x) => x.kind === "business"), disabled(p.age, (x) => x.kind === "personal")]);
+    model.update((x) => ({ ...x, age: 5 }));
+    expect(f.age()
+      .disabled())
+      .toBe(true);
+    expect(f.age()
+      .valid())
+      .toBe(true);
+    model.update((x) => ({ ...x, kind: "business" }));
+    expect(f.age()
+      .invalid())
       .toBe(true);
   });
 });
