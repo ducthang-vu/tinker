@@ -1,8 +1,11 @@
 // The backend: what callers inject to send a request. It runs the interceptors (see
 // interceptors.ts) around the transport, and the transport is one instance: native fetch,
 // under HTTP_TRANSPORT. A test replaces the transport, and the interceptors still run.
+// Each interceptor gets the request with a context, an empty one when the request has none;
+// the context is never sent.
 
 import { inject, Injectable, InjectionToken, type Task } from "@tinker/core";
+import { HttpContext } from "./context.ts";
 import { HTTP_INTERCEPTORS, type HttpOutcome } from "./interceptors.ts";
 import type { HttpRequest, HttpResponse } from "./request.ts";
 import { flatMap, fromPromise, succeed, fail } from "@tinker/functional";
@@ -36,7 +39,7 @@ export class FetchHttpBackend {
   /** Send `request` through the interceptors. Cancelling the task aborts the transport. */
   handle(request: HttpRequest): HttpOutcome {
     const chain = this.interceptors.reduceRight<(request: HttpRequest) => HttpOutcome>(
-      (next, interceptor) => (current) => interceptor(current, next),
+      (next, interceptor) => (current) => interceptor(withContext(current), next),
       (current) => this.send(current),
     );
     return chain(request);
@@ -59,6 +62,16 @@ export class FetchHttpBackend {
           : fail(new HttpError(response)),
     );
   }
+}
+
+/**
+ * The request with a context: its own, or an empty one when it has none.
+ *
+ * @param request The request.
+ * @returns The request, with a context.
+ */
+function withContext(request: HttpRequest): HttpRequest & { readonly context: HttpContext } {
+  return { ...request, context: request.context ?? new HttpContext() };
 }
 
 /** The RequestInit for a request: its verb, headers and body, as fetch takes them. */

@@ -65,7 +65,29 @@ new HttpContext().get(SKIP_AUTH); // false, the default
   default is a new one each time.
 - Tokens are compared by identity: two tokens with the same name are different keys.
 
-A request does not carry a context yet: see `IMPROVEMENTS.md`.
+A request carries a context in `context`, which is never sent. It is optional where a request
+is made, and always there where an interceptor reads it: the backend gives each interceptor an
+empty context when the request has none, so `request.context.get(token)` needs no check.
+
+```ts
+export const SKIP_AUTH = new HttpContextToken("SKIP_AUTH", () => false);
+
+const auth: HttpInterceptor = (request, next) =>
+  request.context.get(SKIP_AUTH)
+    ? next(request)
+    : next({ ...request, headers: { ...request.headers, authorization: token() } });
+
+const news = httpResource("/news", { default: [], context: new HttpContext().set(SKIP_AUTH, true) });
+const login = httpPost("/login", { context: new HttpContext().set(SKIP_AUTH, true) });
+backend.handle({ method: "GET", url: "/public", context: new HttpContext().set(SKIP_AUTH, true) });
+```
+
+- `httpResource` takes `context` in its options, for every request, and in its request form; a
+  request's own context wins over the options'. The mutations take `context` in their options.
+- An interceptor passes a changed context on to the inner ones by passing a new request to `next`:
+  `next({ ...request, context: request.context.set(ATTEMPT, 2) })`.
+- The in-memory transport of `@tinker/http/testing` does not see the context: it is not sent. The
+  interceptors, which run before it, do.
 
 ## Testing
 

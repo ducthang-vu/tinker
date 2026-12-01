@@ -10,14 +10,18 @@
 
 import { InjectionToken, type Task } from "@tinker/core";
 import type { HttpError } from "./backend.ts";
+import type { HttpContext } from "./context.ts";
 import type { HttpRequest, HttpResponse } from "./request.ts";
 
 /** What a request ends with: a response, or a failure. */
 export type HttpOutcome = Task<HttpResponse, HttpError | Error>;
 
-/** An interceptor. `next` sends the request on, and returns its outcome. */
+/**
+ * An interceptor. `next` sends the request on, and returns its outcome. The request always has a
+ * context, which may hold no token: the backend gives it an empty one when it has none.
+ */
 export type HttpInterceptor = (
-  request: HttpRequest,
+  request: HttpRequest & { readonly context: HttpContext },
   next: (request: HttpRequest) => HttpOutcome,
 ) => HttpOutcome;
 

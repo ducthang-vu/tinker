@@ -1,7 +1,16 @@
 import { describe, expect, test } from "vitest";
 import { Injector, provide, runInInjectionContext, signal, type Provider } from "@tinker/core";
 import { tick } from "../../../../core/src/view/internal/test-support.ts";
-import { FetchHttpBackend, HTTP_BACKEND, HTTP_TRANSPORT, httpResource, type HttpResourceSource, type HttpTransport } from "../../index.ts";
+import {
+  FetchHttpBackend,
+  HTTP_BACKEND,
+  HTTP_INTERCEPTORS,
+  HTTP_TRANSPORT,
+  HttpContext,
+  HttpContextToken,
+  httpResource,
+  type HttpInterceptor,
+  type HttpResourceSource, type HttpTransport } from "../../index.ts";
 
 /** A transport that answers each call with `respond(url)`, and records the URLs and inits. */
 function transportWith(respond: (url: string) => Response) {
@@ -15,11 +24,16 @@ function transportWith(respond: (url: string) => Response) {
   return { urls, inits, transport };
 }
 
-/** Create the resources in the context of the backend, with `transport`. */
-function inBackend<T>(transport: HttpTransport, create: () => T): T {
+/** Create the resources in the context of the backend, with `transport` and `interceptors`. */
+function inBackend<T>(
+  transport: HttpTransport,
+  create: () => T,
+  interceptors: readonly HttpInterceptor[] = [],
+): T {
   const providers: Provider[] = [
     provide(HTTP_BACKEND, { useClass: FetchHttpBackend }),
     provide(HTTP_TRANSPORT, { useValue: transport }),
+    ...interceptors.map((interceptor) => provide(HTTP_INTERCEPTORS, { useValue: interceptor })),
   ];
   const { injector } = Injector.create({ providers });
   return runInInjectionContext(injector, create);
@@ -170,5 +184,54 @@ describe("httpResource that skips its request", () => {
       .toBe("idle");
     expect(res.value())
       .toEqual({ url: "/users/1" });
+  });
+});
+
+describe("the context of an httpResource", () => {
+  const TAG = new HttpContextToken("TAG", () => "none");
+
+  /** An interceptor that records the TAG of each request. */
+  function recorder() {
+    const tags: string[] = [];
+    const record: HttpInterceptor = (request, next) => {
+      tags.push(request.context.get(TAG));
+      return next(request);
+    };
+    return { tags, record };
+  }
+
+  test("the context of the options reaches the interceptors", async () => {
+    const { transport } = transportWith(() => json({}));
+    const { tags, record } = recorder();
+    inBackend(transport, () =>
+      httpResource("/a", { default: {}, context: new HttpContext()
+        .set(TAG, "options") }), [record]);
+    await tick();
+    expect(tags)
+      .toEqual(["options"]);
+  });
+
+  test("a request's own context wins over the options'", async () => {
+    const { transport } = transportWith(() => json({}));
+    const { tags, record } = recorder();
+    inBackend(transport, () =>
+      httpResource(
+        () => ({ method: "GET", url: "/a", context: new HttpContext()
+          .set(TAG, "request") }),
+        { default: {}, context: new HttpContext()
+          .set(TAG, "options") },
+      ), [record]);
+    await tick();
+    expect(tags)
+      .toEqual(["request"]);
+  });
+
+  test("with no context, the interceptors get an empty one", async () => {
+    const { transport } = transportWith(() => json({}));
+    const { tags, record } = recorder();
+    inBackend(transport, () => httpResource("/a", { default: {} }), [record]);
+    await tick();
+    expect(tags)
+      .toEqual(["none"]);
   });
 });
