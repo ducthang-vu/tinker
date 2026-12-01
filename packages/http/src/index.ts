@@ -7,6 +7,7 @@ import { FetchHttpBackend, HTTP_BACKEND, HTTP_TRANSPORT } from "./lib/backend/ba
 
 export { FetchHttpBackend, HTTP_BACKEND, HTTP_TRANSPORT, HttpError } from "./lib/backend/backend.ts";
 export type { HttpTransport } from "./lib/backend/backend.ts";
+export { HttpContext, HttpContextToken } from "./lib/backend/context.ts";
 export { HTTP_INTERCEPTORS } from "./lib/backend/interceptors.ts";
 export { httpResource } from "./lib/resource/resource.ts";
 export type { HttpResourceOptions, HttpResourceRequest, HttpResourceSource } from "./lib/resource/resource.ts";

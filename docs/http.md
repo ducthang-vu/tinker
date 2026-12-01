@@ -45,6 +45,28 @@ Interceptors are provided under `HTTP_INTERCEPTORS`, a multi-token, outermost fi
 providers: [provide(HTTP_INTERCEPTORS, { useValue: auth })];
 ```
 
+## Context
+
+An `HttpContext` is what the interceptors know about a request beyond what is sent: a map from
+tokens to values, which can be empty. A token is typed and has a default, so `get` always gives a
+value, the one set or the default:
+
+```ts
+const SKIP_AUTH = new HttpContextToken("SKIP_AUTH", () => false);
+
+const context = HttpContext.empty().set(SKIP_AUTH, true);
+context.get(SKIP_AUTH); // true
+HttpContext.empty().get(SKIP_AUTH); // false, the default
+```
+
+- A context never changes: `set` and `delete` return a new one.
+- `has(token)` tells whether a token is set, even to its default value.
+- The default is a function, called on each lookup of an unset token, so an object or an array
+  default is a new one each time.
+- Tokens are compared by identity: two tokens with the same name are different keys.
+
+A request does not carry a context yet: see `IMPROVEMENTS.md`.
+
 ## Testing
 
 `HTTP_TRANSPORT` is the one instance that touches the network: native `fetch`. A test provides a fake `fetch`, so no

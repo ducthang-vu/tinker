@@ -160,6 +160,18 @@ equal by content: an Iso that builds a new object in `to` notifies on every chan
 
 **To do.** Let a template declare the type of its context, so its names are typed wherever it is rendered, and each outlet's `context` is checked against it.
 
+## HTTP context (`packages/http/src/lib/backend/context.ts`)
+
+### 1. A request does not carry a context
+
+**Problem.** `HttpContext` and `HttpContextToken` exist, but `HttpRequest` has no `context`, so an
+interceptor cannot read one, and a resource or a mutation cannot set one.
+
+**To do.** Add `context` to `HttpRequest` (never serialized), and a `context` option to
+`httpResource`, its request form, and the mutations. Decide whether the backend gives the
+interceptors an empty context when a request has none, so `request.context.get(token)` needs no
+check.
+
 ## HTTP testing (`packages/http/src/testing.ts`)
 
 ### 1. Every request is answered by hand
