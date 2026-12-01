@@ -3,8 +3,11 @@ import { describe, expect, expectTypeOf, test } from "vitest";
 import { computed, isSignal, type ReadonlySignal, type Signal, signal } from "@tinker/core";
 import { path } from "@tinker/functional";
 import {
+  email,
   greaterThan,
   isEqual,
+  maxLength,
+  minLength,
   regex,
   smaller,
   strictlyGreaterThan,
@@ -655,6 +658,92 @@ describe("form: regex", () => {
       .toBe(true);
     model.update((x) => ({ ...x, kind: "business" }));
     expect(f.code()
+      .invalid())
+      .toBe(true);
+  });
+});
+
+describe("form: email, minLength and maxLength", () => {
+  interface Member {
+    readonly mail: string;
+    readonly tags: readonly string[];
+    readonly roles: ReadonlySet<string>;
+    readonly kind: "personal" | "business";
+  }
+  const member = (): Member => ({ mail: "ada@example.com", tags: ["a", "b"], roles: new Set(["x"]), kind: "personal" });
+  const p = path<Member>();
+
+  test("email accepts an address with an @ and a dot after it, and rejects the rest", () => {
+    const model = signal(member());
+    const f = form(model, [email(p.mail)]);
+    expect(f.mail()
+      .valid())
+      .toBe(true);
+    model.update((x) => ({ ...x, mail: "ada@example" }));
+    expect(f.mail()
+      .errors())
+      .toEqual([{ kind: "email", pattern: /^[^@\s]+@[^@\s]+\.[^@\s]+$/ }]);
+    model.update((x) => ({ ...x, mail: "" }));
+    expect(f.mail()
+      .valid())
+      .toBe(true);
+  });
+
+  test("minLength measures a text by its characters, a list by its items, and a set by its members", () => {
+    const model = signal(member());
+    const f = form(model, [minLength(p.mail, 5), minLength(p.tags, 2), minLength(p.roles, 2)]);
+    expect(f.mail()
+      .valid())
+      .toBe(true);
+    expect(f.tags()
+      .valid())
+      .toBe(true);
+    expect(f.roles()
+      .errors())
+      .toEqual([{ kind: "minLength", bound: 2 }]);
+    model.update((x) => ({ ...x, mail: "ab", tags: ["a"] }));
+    expect(f.mail()
+      .errors())
+      .toEqual([{ kind: "minLength", bound: 5 }]);
+    expect(f.tags()
+      .errors())
+      .toEqual([{ kind: "minLength", bound: 2 }]);
+  });
+
+  test("maxLength fails a value over the limit, and accepts one at it", () => {
+    const model = signal(member());
+    const f = form(model, [maxLength(p.mail, 16), maxLength(p.tags, 2), maxLength(p.roles, 1)]);
+    expect(f.mail()
+      .valid())
+      .toBe(true);
+    expect(f.tags()
+      .valid())
+      .toBe(true);
+    model.update((x) => ({ ...x, mail: "ada@example.com!!", tags: ["a", "b", "c"], roles: new Set(["x", "y"]) }));
+    expect(f.mail()
+      .errors())
+      .toEqual([{ kind: "maxLength", bound: 16 }]);
+    expect(f.tags()
+      .errors())
+      .toEqual([{ kind: "maxLength", bound: 2 }]);
+    expect(f.roles()
+      .errors())
+      .toEqual([{ kind: "maxLength", bound: 1 }]);
+  });
+
+  test("an empty value is not measured, and a length rule applies only while its condition holds", () => {
+    const model = signal(member());
+    const f = form(model, [minLength(p.mail, 5, (x) => x.kind === "business")]);
+    model.update((x) => ({ ...x, mail: "" }));
+    expect(f.mail()
+      .valid())
+      .toBe(true);
+    model.update((x) => ({ ...x, mail: "ab" }));
+    expect(f.mail()
+      .valid())
+      .toBe(true);
+    model.update((x) => ({ ...x, kind: "business" }));
+    expect(f.mail()
       .invalid())
       .toBe(true);
   });

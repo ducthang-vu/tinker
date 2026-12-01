@@ -142,10 +142,30 @@ export interface RegexRule<S> {
 }
 
 /**
- * A rule of a form, on the node of one path. Make one with `disabled`, `required`, a comparison or
- * `regex`.
+ * A rule that a text or a list has a length of at least `length` (`minLength`), or at most `length`
+ * (`maxLength`). A text counts its characters, a list its items, a set its members.
  */
-export type FormRule<S> = DisabledRule<S> | RequiredRule<S> | CompareRule<S> | RegexRule<S>;
+export interface LengthRule<S> {
+  /** The rule's kind: at least, or at most. */
+  readonly kind: "minLength" | "maxLength";
+  /** The path of the node the rule is on. */
+  readonly at: Path<S, unknown, "Lens">;
+  /** The length the value must reach, or must not exceed. */
+  readonly length: number;
+  /** Whether the rule applies, given the whole model. */
+  readonly when: (model: S) => boolean;
+}
+
+/**
+ * A rule of a form, on the node of one path. Make one with `disabled`, `required`, a comparison,
+ * `regex`, `email` or a length rule.
+ */
+export type FormRule<S> = DisabledRule<S>
+  | RequiredRule<S>
+  | CompareRule<S>
+  | RegexRule<S>
+  | EmailRule<S>
+  | LengthRule<S>;
 
 /** Why a field is invalid: its kind of error, and a message for the user if the rule gives one. */
 export interface FieldError {
@@ -290,6 +310,73 @@ export function regex<S, A extends string | null | undefined>(
 }
 
 /**
+ * A rule that the node of `at` is an email address, while `when` holds. The check is a simple one:
+ * text with one `@` and a dot after it, with no spaces. It does not check the address exists.
+ *
+ * @param at The path of the node, from `path<S>()`.
+ * @param when Whether the rule applies, given the whole model.
+ * @returns The rule, to pass to `form`.
+ */
+export function email<S, A extends string | null | undefined>(
+  at: Path<S, A, "Lens">,
+  when: (model: S) => boolean = () => true,
+): EmailRule<S> {
+  return { kind: "email", at: at as Path<S, unknown, "Lens">, pattern: /^[^@\s]+@[^@\s]+\.[^@\s]+$/, when };
+}
+
+/** A rule that a text value is an email address: `email`. */
+export interface EmailRule<S> {
+  /** The rule's kind. */
+  readonly kind: "email";
+  /** The path of the node the rule is on. */
+  readonly at: Path<S, unknown, "Lens">;
+  /** The pattern an address must match. */
+  readonly pattern: RegExp;
+  /** Whether the rule applies, given the whole model. */
+  readonly when: (model: S) => boolean;
+}
+
+/**
+ * A rule that a text, list or set has at least `length` items (characters, for a text), while
+ * `when` holds. An empty value is not measured: `required` reports it.
+ *
+ * @param at The path of the node, from `path<S>()`.
+ * @param length The least size the value must have.
+ * @param when Whether the rule applies, given the whole model.
+ * @returns The rule, to pass to `form`.
+ */
+export function minLength<
+  S,
+  A extends string | readonly unknown[] | ReadonlySet<unknown> | null | undefined,
+>(
+  at: Path<S, A, "Lens">,
+  length: number,
+  when: (model: S) => boolean = () => true,
+): LengthRule<S> {
+  return { kind: "minLength", at: at as Path<S, unknown, "Lens">, length, when };
+}
+
+/**
+ * A rule that a text, list or set has at most `length` items (characters, for a text), while
+ * `when` holds. An empty value is not measured: `required` reports it.
+ *
+ * @param at The path of the node, from `path<S>()`.
+ * @param length The largest size the value may have.
+ * @param when Whether the rule applies, given the whole model.
+ * @returns The rule, to pass to `form`.
+ */
+export function maxLength<
+  S,
+  A extends string | readonly unknown[] | ReadonlySet<unknown> | null | undefined,
+>(
+  at: Path<S, A, "Lens">,
+  length: number,
+  when: (model: S) => boolean = () => true,
+): LengthRule<S> {
+  return { kind: "maxLength", at: at as Path<S, unknown, "Lens">, length, when };
+}
+
+/**
  * A rule that the node of `at` equals `bound`, while `when` holds. A date equals a date at the
  * same time.
  *
@@ -340,17 +427,41 @@ interface Check {
  * @param rule The rule.
  * @returns The check it makes.
  */
-const checkOf = <S>(rule: RequiredRule<S> | CompareRule<S> | RegexRule<S>): Check => {
+/**
+ * The size a length rule measures: the characters of a text, the items of a list, the members of a
+ * set.
+ *
+ * @param value The text, list or set.
+ * @returns Its size.
+ */
+const sizeOf = (value: unknown): number =>
+  value instanceof Set ? value.size : (value as string | readonly unknown[]).length;
+
+const checkOf = <S>(
+  rule: RequiredRule<S> | CompareRule<S> | RegexRule<S> | EmailRule<S> | LengthRule<S>,
+): Check => {
   if (rule.kind === "required") {
     return { when: rule.when as (model: unknown) => boolean, fails: isMissing, error: { kind: "required" } };
   }
-  if (rule.kind === "regex") {
+  if (rule.kind === "regex" || rule.kind === "email") {
     return {
       when: rule.when as (model: unknown) => boolean,
       // An empty value is not matched: `required` reports it. `search` ignores a pattern's state.
       fails: (value) => !isMissing(value) && String(value)
         .search(rule.pattern) === -1,
-      error: { kind: "regex", pattern: rule.pattern },
+      error: { kind: rule.kind, pattern: rule.pattern },
+    };
+  }
+  // Only a length rule has a `length`: it is narrowed by that, as its kind is two kinds.
+  if ("length" in rule) {
+    const length = rule.length;
+    const tooShort = rule.kind === "minLength";
+    return {
+      when: rule.when as (model: unknown) => boolean,
+      // An empty value is not measured: `required` reports it.
+      fails: (value) => !isMissing(value)
+        && (tooShort ? sizeOf(value) < length : sizeOf(value) > length),
+      error: { kind: rule.kind, bound: length },
     };
   }
   const bound = rule.bound;

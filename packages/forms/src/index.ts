@@ -3,9 +3,12 @@
 
 export {
   disabled,
+  email,
   form,
   greaterThan,
   isEqual,
+  maxLength,
+  minLength,
   regex,
   required,
   smaller,
@@ -21,6 +24,8 @@ export type {
   FieldTree,
   Form,
   FormRule,
+  EmailRule,
+  LengthRule,
   RegexRule,
 } from "./lib/form.ts";
 export { markChanged, markTouched } from "./lib/form.ts";
