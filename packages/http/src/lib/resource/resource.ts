@@ -5,6 +5,7 @@
 // response body; a failure is in `error`.
 
 import { inject, type Resource, resource } from "@tinker/core";
+import type { Either } from "@tinker/functional";
 import { HTTP_BACKEND, type HttpError } from "../backend/backend.ts";
 import type { HttpContext } from "../backend/context.ts";
 import {
@@ -13,7 +14,7 @@ import {
   type HttpParams,
   type HttpResponseType,
 } from "../backend/request.ts";
-import { map } from "@tinker/functional";
+import { parsedBody } from "./body.ts";
 
 /** The headers of a request, by name. */
 type HeaderMap = Readonly<Record<string, string>>;
@@ -55,6 +56,11 @@ export interface HttpResourceOptions<T> {
   readonly responseType?: HttpResponseType;
   /** The fetch options of every request: credentials, cache, ... */
   readonly fetchOptions?: HttpFetchOptions;
+  /**
+   * Checks the body of each response: a Right holding the value, or a Left holding why it was
+   * refused, which makes the read fail. Without it the body is taken as `T` without a check.
+   */
+  readonly parse?: (body: unknown) => Either<T, Error>;
 }
 
 /**
@@ -64,7 +70,8 @@ export interface HttpResourceOptions<T> {
  * "idle".
  *
  * @param source The URL, or a function of the URL or of a GET or QUERY request.
- * @param options The default value, whether to wait for `reload()`, and headers for every request.
+ * @param options The default value, whether to wait for `reload()`, what every request sends, and
+ *   the check of each body.
  * @returns The resource.
  */
 export function httpResource<T = unknown>(
@@ -72,18 +79,15 @@ export function httpResource<T = unknown>(
   options: HttpResourceOptions<T>,
 ): Resource<T, HttpError | Error> {
   const backend = inject(HTTP_BACKEND);
-  const { params, headers, context, responseType, fetchOptions, ...resourceOptions } = options;
+  const { params, headers, context, responseType, fetchOptions, parse, ...resourceOptions }
+    = options;
   const defaults: RequestDefaults = { params, headers, context, responseType, fetchOptions };
   const read = typeof source === "string" ? () => source : source;
+  const send = (request: HttpRequest) => parsedBody<T>(backend.handle(request), request, parse);
   return resource<T, HttpError | Error>(
     () => {
       const current = read();
-      return current === undefined
-        ? undefined
-        : map(
-            backend.handle(toRequest(current, defaults)),
-            (response) => response.body as T,
-          );
+      return current === undefined ? undefined : send(toRequest(current, defaults));
     },
     resourceOptions,
   );

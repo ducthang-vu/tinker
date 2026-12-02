@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { Injector, provide, runInInjectionContext, signal, type Provider } from "@tinker/core";
+import { Left, Right, type Either } from "@tinker/functional";
 import { tick } from "../../../../core/src/view/internal/test-support.ts";
 import {
   FetchHttpBackend,
@@ -271,5 +272,33 @@ describe("the params and fetch options of an httpResource", () => {
     await tick();
     expect(urls)
       .toEqual(["/todos?done=true"]);
+  });
+});
+
+describe("the parse option of httpResource", () => {
+  /** A user, or why the body is not one. */
+  const user = (body: unknown): Either<{ name: string }, Error> =>
+    typeof body === "object" && body !== null && "name" in body && typeof body.name === "string"
+      ? Right.of({ name: body.name })
+      : Left.of(new Error("expected a user"));
+
+  test("a body parse accepts is the value, as parse gives it", async () => {
+    const { transport } = transportWith(() => json({ name: "Ada", extra: true }));
+    const read = inBackend(transport, () => httpResource("/user", { default: { name: "" }, parse: user }));
+    await tick();
+    expect(read.value())
+      .toEqual({ name: "Ada" });
+  });
+
+  test("a body parse refuses is the error, and the value stays", async () => {
+    const { transport } = transportWith(() => json({ id: 1 }));
+    const read = inBackend(transport, () => httpResource("/user", { default: { name: "" }, parse: user }));
+    await tick();
+    expect(read.state())
+      .toBe("failed");
+    expect(read.error()?.message)
+      .toBe("The body of GET /user is not valid: expected a user");
+    expect(read.value())
+      .toEqual({ name: "" });
   });
 });
