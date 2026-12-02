@@ -2,6 +2,8 @@ import { describe, expect, test } from "vitest";
 import { Computed } from "./computed.ts";
 import { SignalCycleError } from "./errors.ts";
 import { Signal } from "./signal.ts";
+import type { ConsumersContainer } from "./graph/consumers-container.ts";
+import { Watch } from "./watch.ts";
 
 /** A computed that counts how often its computation runs. */
 function counted<T>(fn: () => T): { c: Computed<T>; runs: () => number } {
@@ -288,5 +290,107 @@ describe("cycles", () => {
     loop.set(false);
     expect(box.c.get())
       .toBe(7);
+  });
+});
+
+/** How many consumers a producer still notifies: the source's side of the graph. */
+function subscribers(producer: object): number {
+  return (producer as { consumers: ConsumersContainer }).consumers.size;
+}
+
+/** A watch that reads `c` at once and again on each change, until it is destroyed. */
+function reader<T>(c: Computed<T>): { watch: Watch; seen: T[] } {
+  const seen: T[] = [];
+  const watch = new Watch(
+    () => {
+      seen.push(c.get());
+    },
+    { schedule: (task) => task.run() },
+  );
+  return { watch, seen };
+}
+
+describe("a computed releases its sources when nothing reads it", () => {
+  test("after its last reader is destroyed, the source no longer holds the computed", () => {
+    const source = new Signal(1);
+    const c = new Computed(() => source.get() * 2);
+    const { watch } = reader(c);
+    expect(subscribers(source))
+      .toBe(1);
+    watch.destroy();
+    expect(subscribers(source))
+      .toBe(0);
+    expect(subscribers(c))
+      .toBe(0);
+  });
+
+  test("a chain of computeds releases every link in it", () => {
+    const source = new Signal(1);
+    const a = new Computed(() => source.get() + 1);
+    const b = new Computed(() => a.get() * 2);
+    const { watch } = reader(b);
+    watch.destroy();
+    expect(subscribers(source))
+      .toBe(0);
+    expect(subscribers(a))
+      .toBe(0);
+  });
+
+  test("the computed stays subscribed while any reader is left", () => {
+    const source = new Signal(1);
+    const c = new Computed(() => source.get() * 2);
+    const first = reader(c);
+    const second = reader(c);
+    first.watch.destroy();
+    expect(subscribers(source))
+      .toBe(1);
+    second.watch.destroy();
+    expect(subscribers(source))
+      .toBe(0);
+  });
+
+  test("an untracked read does not subscribe the computed", () => {
+    const source = new Signal(1);
+    const c = new Computed(() => source.get() * 2);
+    expect(c.getUntracked())
+      .toBe(2);
+    expect(subscribers(source))
+      .toBe(0);
+  });
+
+  test("a released computed gives the current value when read again", () => {
+    const source = new Signal(1);
+    const c = new Computed(() => source.get() * 2);
+    reader(c).watch.destroy();
+    source.set(5);
+    expect(c.getUntracked())
+      .toBe(10);
+  });
+
+  test("a released computed whose sources did not change is not recomputed", () => {
+    const source = new Signal(1);
+    const { c, runs } = counted(() => source.get() * 2);
+    reader(c).watch.destroy();
+    expect(c.getUntracked())
+      .toBe(2);
+    expect(c.getUntracked())
+      .toBe(2);
+    expect(runs())
+      .toBe(1);
+  });
+
+  test("a new reader re-attaches a released computed, and it wakes on the next change", () => {
+    const source = new Signal(1);
+    const c = new Computed(() => source.get() * 2);
+    reader(c).watch.destroy();
+    source.set(5);
+    const again = reader(c);
+    expect(again.seen)
+      .toEqual([10]);
+    expect(subscribers(source))
+      .toBe(1);
+    source.set(6);
+    expect(again.seen)
+      .toEqual([10, 12]);
   });
 });
