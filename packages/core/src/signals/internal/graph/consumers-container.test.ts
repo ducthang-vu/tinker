@@ -86,3 +86,42 @@ describe("ConsumersContainer", () => {
       .toBe(0); // added during the walk: not visited this time
   });
 });
+
+describe("ConsumersContainer hooks", () => {
+  test("onFirst runs once, when the first consumer arrives", () => {
+    let first = 0;
+    const consumers = new ConsumersContainer(() => first++);
+    consumers.add(fakeConsumer());
+    consumers.add(fakeConsumer());
+    expect(first)
+      .toBe(1);
+  });
+
+  test("onEmpty runs once, when the last consumer leaves", () => {
+    let empty = 0;
+    const consumers = new ConsumersContainer(undefined, () => empty++);
+    const a = fakeConsumer();
+    const b = fakeConsumer();
+    consumers.add(a);
+    consumers.add(b);
+    consumers.remove(a);
+    expect(empty)
+      .toBe(0);
+    consumers.remove(b);
+    expect(empty)
+      .toBe(1);
+  });
+
+  test("adding a consumer twice, or removing one that is not there, fires nothing", () => {
+    let calls = 0;
+    const consumers = new ConsumersContainer(() => calls++, () => calls++);
+    const a = fakeConsumer();
+    consumers.remove(a);
+    consumers.add(a);
+    consumers.add(a);
+    expect(calls)
+      .toBe(1);
+    expect(consumers.size)
+      .toBe(1);
+  });
+});
