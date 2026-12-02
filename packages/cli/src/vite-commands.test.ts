@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
@@ -64,6 +64,109 @@ describe("buildApp", () => {
 
     expect(build)
       .toHaveBeenCalledWith({ root: "/app", base: "/tinker/" });
+  });
+});
+
+describe("buildApp with i18n settings", () => {
+  const I18N = {
+    prefix: "app",
+    i18n: { sourceLocale: "en", locales: { en: { path: "" }, fr: { path: "fr" } } },
+  };
+  let root: string;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    root = mkdtempSync(join(tmpdir(), "tinker-build-"));
+    writeFileSync(join(root, "tinker.json"), JSON.stringify(I18N));
+  });
+
+  afterEach(() => {
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  test("builds one app per locale, each under its base and into its output folder", async () => {
+    await buildApp(root, { base: "/tinker/" });
+
+    expect(build)
+      .toHaveBeenCalledTimes(2);
+    expect(build)
+      .toHaveBeenNthCalledWith(1, {
+        root,
+        base: "/tinker/",
+        build: { outDir: "dist", emptyOutDir: false },
+      });
+    expect(build)
+      .toHaveBeenNthCalledWith(2, {
+        root,
+        base: "/tinker/fr/",
+        build: { outDir: "dist/fr", emptyOutDir: false },
+      });
+  });
+
+  test("builds only the locale given", async () => {
+    await buildApp(root, { locale: "fr" });
+
+    expect(build)
+      .toHaveBeenCalledTimes(1);
+    expect(build)
+      .toHaveBeenCalledWith({
+        root,
+        base: "/fr/",
+        build: { outDir: "dist/fr", emptyOutDir: false },
+      });
+  });
+
+  test("keeps the output of the other locales when one is built", async () => {
+    mkdirSync(join(root, "dist", "fr"), { recursive: true });
+    writeFileSync(join(root, "dist", "fr", "index.html"), "old");
+    mkdirSync(join(root, "dist", "assets"), { recursive: true });
+    writeFileSync(join(root, "dist", "index.html"), "old");
+
+    await buildApp(root, { locale: "en" });
+
+    expect(existsSync(join(root, "dist", "fr", "index.html")))
+      .toBe(true);
+    expect(existsSync(join(root, "dist", "index.html")))
+      .toBe(false);
+    expect(existsSync(join(root, "dist", "assets")))
+      .toBe(false);
+  });
+
+  test("clears only the folder of a locale that is built", async () => {
+    mkdirSync(join(root, "dist", "fr"), { recursive: true });
+    writeFileSync(join(root, "dist", "fr", "index.html"), "old");
+    writeFileSync(join(root, "dist", "keep.txt"), "kept");
+
+    await buildApp(root, { locale: "fr" });
+
+    expect(existsSync(join(root, "dist", "fr")))
+      .toBe(false);
+    expect(existsSync(join(root, "dist", "keep.txt")))
+      .toBe(true);
+  });
+
+  test("clears the output of a locale whose folder is not there yet", async () => {
+    await buildApp(root);
+
+    expect(build)
+      .toHaveBeenCalledTimes(2);
+  });
+
+  test("refuses --locale for a locale that is not configured", async () => {
+    await expect(buildApp(root, { locale: "de" }))
+      .rejects.toThrow("\"de\" is not one of \"i18n.locales\"");
+    expect(build).not.toHaveBeenCalled();
+  });
+
+  test("refuses --locale for an app with no i18n settings", async () => {
+    const plain = mkdtempSync(join(tmpdir(), "tinker-plain-"));
+    try {
+      await expect(buildApp(plain, { locale: "fr" }))
+        .rejects.toThrow("--locale needs i18n settings in tinker.json");
+      expect(build).not.toHaveBeenCalled();
+    } finally {
+      rmSync(plain, { recursive: true, force: true });
+    }
   });
 });
 

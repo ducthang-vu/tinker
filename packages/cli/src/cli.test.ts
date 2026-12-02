@@ -18,7 +18,7 @@ vi.mock("./vite-commands.ts", () => ({
   serveApp: vi.fn(async () => undefined),
 }));
 
-const USAGE = "Usage: tinker new <name> [--dir <parent>] [--prefix <prefix>] [--test-runner <vitest|node>] [--install] | tinker dev [--port <n>] [--base <path>] | tinker build [--base <path>] | tinker preview [--port <n>] [--base <path>] | tinker generate <kind> <name>";
+const USAGE = "Usage: tinker new <name> [--dir <parent>] [--prefix <prefix>] [--test-runner <vitest|node>] [--install] | tinker dev [--port <n>] [--base <path>] | tinker build [--base <path>] [--locale <code>] | tinker preview [--port <n>] [--base <path>] | tinker generate <kind> <name>";
 
 describe("tinker command", () => {
   let parent: string;
@@ -277,6 +277,13 @@ describe("tinker command", () => {
         .toBe(0);
       expect(buildApp)
         .toHaveBeenCalledWith(process.cwd(), { base: "/tinker/" });
+    });
+
+    test("takes --locale, and passes it on", async () => {
+      expect(await run(["build", "--locale", "fr"], output))
+        .toBe(0);
+      expect(buildApp)
+        .toHaveBeenCalledWith(process.cwd(), { base: undefined, locale: "fr" });
     });
 
     test("refuses a base that does not start and end with /", async () => {

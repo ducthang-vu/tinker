@@ -22,6 +22,9 @@ The app has:
 - `tinker.json`, the app's settings: its selector `prefix`, and its `testRunner` when that is not
   the default `vitest` (a node app records `"testRunner": "node"`). Apps made before
   this file had them under the `tinker` key of `package.json`, which is still read.
+- an optional `i18n` section, which sets the locales the app is built for:
+  `{ "sourceLocale": "en", "locales": { "en": { "path": "" }, "fr": { "path": "fr" } } }`.
+  Each locale needs a `path`, and the source locale must be one of the locales.
 - `package.json`: the scripts `dev` (`tinker dev`), `build` (`tinker build`) and `preview`
   (`tinker preview`), the Tinker
   packages as dependencies, and `@tinker/cli`.
@@ -49,7 +52,10 @@ not name it.
 - `tinker dev [--port <n> | -p <n>] [--base <path>]` serves the app with Vite's dev server, and
   keeps running until it is stopped. The port is a number from 1 to 65535; without `--port` Vite
   picks its default. `--port=<n>` works too.
-- `tinker build [--base <path>]` builds the app into its `dist/` folder.
+- `tinker build [--base <path>] [--locale <code>]` builds the app into its `dist/` folder. With an
+  `i18n` section in `tinker.json`, it builds once per locale: each locale is served under its own
+  `path` (the URL segment, `""` for the root), and written to `dist/<path>`, the root locale to
+  `dist/`. `--locale fr` builds only that locale and keeps the other locales' output.
 - `tinker preview [--port <n> | -p <n>] [--base <path>]` serves the built `dist/` folder, as a
   host would, until it is stopped. It needs `tinker build` first: without `dist/`, it refuses.
 

@@ -3,14 +3,19 @@
 // this package, not of the app, so an app never names it: its config is the Tinker preset (see
 // the `tinkerConfig` of @tinker/compiler).
 
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { build, createServer, preview } from "vite";
+import { type I18nSettings, localeBuilds, type LocaleBuild, readI18n } from "./i18n.ts";
 
-/** The options of the commands: the dev server's port, and the folder the app is served under. */
+/**
+ * The options of the commands: the dev server's port, the folder the app is served under, and the
+ * one locale to build (`build` only, and only for an app with i18n settings).
+ */
 export interface AppOptions {
   readonly port?: number;
   readonly base?: string;
+  readonly locale?: string;
 }
 
 /** Serves the app in `root` with Vite's dev server. It keeps running until the process stops. */
@@ -27,12 +32,64 @@ export async function serveApp(
   server.printUrls();
 }
 
-/** Builds the app in `root` into its `dist` folder, served under `options.base`. */
+/**
+ * Builds the app in `root`. Without i18n settings in its tinker.json, that is one build into
+ * `dist`, served under `options.base`. With them, it is one build per locale, each under its own
+ * path and written to `dist/<path>` (the root locale to `dist`), or only `options.locale` when it
+ * is given. Each output folder is cleared before its build, and no other output is touched.
+ *
+ * @param root The folder of the app.
+ * @param options The base, and the one locale to build.
+ * @throws If `options.locale` is given and the app has no i18n settings, or is not one of them;
+ *   or if a settings file is wrong.
+ */
 export async function buildApp(
   root: string,
   options: AppOptions = {},
 ): Promise<void> {
-  await build({ root, base: options.base });
+  const settings = readI18n(root);
+  if (settings === undefined) {
+    if (options.locale !== undefined) {
+      throw new Error("--locale needs i18n settings in tinker.json");
+    }
+    await build({ root, base: options.base });
+    return;
+  }
+  const builds = localeBuilds(settings, options.base ?? "/", options.locale);
+  clearOutputs(root, settings, builds);
+  for (const entry of builds) {
+    await build({
+      root,
+      base: entry.base,
+      build: { outDir: entry.outDir, emptyOutDir: false },
+    });
+  }
+}
+
+/**
+ * Removes the output of each build before it is written. A root build clears `dist` except the
+ * folders of the other locales, so building one locale keeps the others' output.
+ *
+ * @param root The folder of the app.
+ * @param settings The i18n settings of the app.
+ * @param builds The builds about to be written.
+ */
+function clearOutputs(root: string, settings: I18nSettings, builds: readonly LocaleBuild[]): void {
+  const otherPaths = new Set(
+    settings.locales.map((entry) => entry.path)
+      .filter((path) => path !== ""),
+  );
+  for (const entry of builds) {
+    const folder = join(root, entry.outDir);
+    if (entry.outDir !== "dist") {
+      rmSync(folder, { recursive: true, force: true });
+      continue;
+    }
+    const names = existsSync(folder) ? readdirSync(folder) : [];
+    for (const name of names.filter((item) => !otherPaths.has(item))) {
+      rmSync(join(folder, name), { recursive: true, force: true });
+    }
+  }
 }
 
 /**
