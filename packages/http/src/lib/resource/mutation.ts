@@ -5,6 +5,7 @@
 import { inject, type Task, type Mutation, type MutationOptions, mutation } from "@tinker/core";
 import { HTTP_BACKEND, type HttpError } from "../backend/backend.ts";
 import type { HttpContext } from "../backend/context.ts";
+import { HttpRequest } from "../backend/request.ts";
 import { map } from "@tinker/functional";
 
 /** The URL of a call: fixed, or built from the input of the call. */
@@ -64,13 +65,11 @@ function httpMutation<I, T, U>(
   return mutation<I, T, HttpError | Error, U>(
     (input) =>
       map(
-        backend.handle({
-          method,
-          url: typeof url === "string" ? url : url(input),
-          ...(headers && { headers }),
-          ...(context && { context }),
+        backend.handle(new HttpRequest(method, typeof url === "string" ? url : url(input), {
+          headers,
           body: bodyOf(input),
-        }),
+          context,
+        })),
         (response) => response.body as T,
       ),
     mutationOptions,

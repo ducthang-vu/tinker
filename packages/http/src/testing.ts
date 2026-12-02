@@ -11,7 +11,7 @@ import type { Fixture } from "@tinker/testing";
 import { provide, type Provider } from "@tinker/core";
 import { HTTP_PROVIDERS } from "./index.ts";
 import { HTTP_TRANSPORT, type HttpTransport } from "./lib/backend/backend.ts";
-import type { HttpRequest } from "./lib/backend/request.ts";
+import { HttpRequest } from "./lib/backend/request.ts";
 
 /** What a test answers a request with: the status (200 by default) and the headers. */
 export interface TestResponseInit {
@@ -21,7 +21,10 @@ export interface TestResponseInit {
 
 /** A request the code under test sent, waiting for the test to answer it. */
 export interface TestRequest {
-  /** The request as it was sent: after the interceptors, with a JSON body parsed back. */
+  /**
+   * The request as it was sent: after the interceptors, with a JSON body parsed back. Its context
+   * is empty, since a context is never sent.
+   */
   readonly request: HttpRequest;
   /** Whether the caller aborted the request: a cancelled request is no longer pending. */
   readonly cancelled: boolean;
@@ -147,7 +150,7 @@ function requestOf(url: string, init: RequestInit): HttpRequest {
   const raw = init.body ?? undefined;
   const isJson = (headers["content-type"] ?? "").includes("application/json");
   const body = typeof raw === "string" && isJson ? JSON.parse(raw) : raw;
-  return body === undefined ? { method, url, headers } : { method, url, headers, body };
+  return new HttpRequest(method, url, { headers, body });
 }
 
 /**

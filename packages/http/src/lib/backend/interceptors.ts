@@ -3,14 +3,13 @@
 // the request before `next`, change the response after it, or answer without calling `next`.
 //
 //   const auth: HttpInterceptor = (request, next) =>
-//     next({ ...request, headers: { ...request.headers, authorization: token() } });
+//     next(request.clone({ headers: { ...request.headers, authorization: token() } }));
 //
 // FetchHttpBackend runs the interceptors, outermost first, around the send. Every request goes
 // through it, so an interceptor sees all of them.
 
 import { InjectionToken, type Task } from "@tinker/core";
 import type { HttpError } from "./backend.ts";
-import type { HttpContext } from "./context.ts";
 import type { HttpRequest, HttpResponse } from "./request.ts";
 
 /** What a request ends with: a response, or a failure. */
@@ -18,10 +17,10 @@ export type HttpOutcome = Task<HttpResponse, HttpError | Error>;
 
 /**
  * An interceptor. `next` sends the request on, and returns its outcome. The request always has a
- * context, which may hold no token: the backend gives it an empty one when it has none.
+ * context, which may hold no token; `request.clone({ ... })` keeps it.
  */
 export type HttpInterceptor = (
-  request: HttpRequest & { readonly context: HttpContext },
+  request: HttpRequest,
   next: (request: HttpRequest) => HttpOutcome,
 ) => HttpOutcome;
 

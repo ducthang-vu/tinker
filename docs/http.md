@@ -5,14 +5,14 @@ interceptors, outermost first, around the send, which is `fetch`.
 
 ## Sending a request
 
-A request is a plain object, and the entry point returns a `Task` from `@tinker/functional`.
+A request is an `HttpRequest`, and the entry point returns a `Task` from `@tinker/functional`.
 Nothing is sent until the task runs, and cancelling it aborts the request.
 
 ```ts
 import { run } from "@tinker/functional";
 
 const backend = inject(HTTP_BACKEND);
-const outcome = backend.handle({ method: "GET", url: `/users/${id}` });
+const outcome = backend.handle(new HttpRequest("GET", `/users/${id}`));
 run(outcome, {
   ok: (response) => render(response.body),
   error: (failure) => showError(failure),
@@ -21,8 +21,15 @@ run(outcome, {
 
 - `method` is any verb, sent as given: `"PROPFIND"` is as good as `"GET"`. HTTP methods are
   case-sensitive and open.
-- `headers` and `body` are optional. A string or Blob body is sent as it is. Any other body
-  is sent as JSON, with `content-type: application/json` unless the request sets one.
+- `new HttpRequest(method, url, { headers, body, context })`: the options are optional, and the
+  constructor fills in what is left out, so a request always has `headers` (empty when none are
+  given), `body` (`undefined` when there is none) and `context` (an empty one; see
+  [Context](#context)).
+- A string or Blob body is sent as it is. Any other body is sent as JSON, with
+  `content-type: application/json` unless the request sets one.
+- A request never changes. `request.clone({ ... })` gives a new one with the fields it names
+  (`method`, `url`, `headers`, `body`, `context`) replaced, and every other field kept. A `body`
+  key set to `undefined` removes the body.
 - A response has its `status`, its `headers`, and its `body`. The body is parsed when its
   content type is JSON, is the text otherwise, and is `undefined` when it is empty.
 - A status that is not 2xx fails with an `HttpError`, which carries the whole response. A
@@ -32,11 +39,12 @@ run(outcome, {
 
 An interceptor gets the request and `next`, which sends the request on, and returns the
 outcome. It can change the request before `next`, change the response after it, or answer
-without calling `next`.
+without calling `next`. It changes the request by passing a clone on, which keeps every field
+it does not replace, the context included:
 
 ```ts
 const auth: HttpInterceptor = (request, next) =>
-  next({ ...request, headers: { ...request.headers, authorization: token() } });
+  next(request.clone({ headers: { ...request.headers, authorization: token() } }));
 ```
 
 Interceptors are provided under `HTTP_INTERCEPTORS`, a multi-token, outermost first:
@@ -65,9 +73,9 @@ new HttpContext().get(SKIP_AUTH); // false, the default
   default is a new one each time.
 - Tokens are compared by identity: two tokens with the same name are different keys.
 
-A request carries a context in `context`, which is never sent. It is optional where a request
-is made, and always there where an interceptor reads it: the backend gives each interceptor an
-empty context when the request has none, so `request.context.get(token)` needs no check.
+A request carries a context in `context`, which is never sent. It may be left out where a
+request is made, and is always there where it is read: the constructor of `HttpRequest` gives a
+request an empty context when it is given none, so `request.context.get(token)` needs no check.
 
 ```ts
 export const SKIP_AUTH = new HttpContextToken("SKIP_AUTH", () => false);
@@ -75,19 +83,20 @@ export const SKIP_AUTH = new HttpContextToken("SKIP_AUTH", () => false);
 const auth: HttpInterceptor = (request, next) =>
   request.context.get(SKIP_AUTH)
     ? next(request)
-    : next({ ...request, headers: { ...request.headers, authorization: token() } });
+    : next(request.clone({ headers: { ...request.headers, authorization: token() } }));
 
 const news = httpResource("/news", { default: [], context: new HttpContext().set(SKIP_AUTH, true) });
 const login = httpPost("/login", { context: new HttpContext().set(SKIP_AUTH, true) });
-backend.handle({ method: "GET", url: "/public", context: new HttpContext().set(SKIP_AUTH, true) });
+backend.handle(new HttpRequest("GET", "/public", { context: new HttpContext().set(SKIP_AUTH, true) }));
 ```
 
 - `httpResource` takes `context` in its options, for every request, and in its request form; a
   request's own context wins over the options'. The mutations take `context` in their options.
-- An interceptor passes a changed context on to the inner ones by passing a new request to `next`:
-  `next({ ...request, context: request.context.set(ATTEMPT, 2) })`.
-- The in-memory transport of `@tinker/http/testing` does not see the context: it is not sent. The
-  interceptors, which run before it, do.
+- An interceptor passes a changed context on to the inner ones with a clone:
+  `next(request.clone({ context: request.context.set(ATTEMPT, 2) }))`.
+- The in-memory transport of `@tinker/http/testing` does not see the context: it is not sent, so
+  the `request` of a `TestRequest` has an empty one. The interceptors, which run before it, see
+  it.
 
 ## Testing
 

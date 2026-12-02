@@ -7,7 +7,7 @@
 import { inject, type Resource, resource } from "@tinker/core";
 import { HTTP_BACKEND, type HttpError } from "../backend/backend.ts";
 import type { HttpContext } from "../backend/context.ts";
-import type { HttpRequest } from "../backend/request.ts";
+import { HttpRequest } from "../backend/request.ts";
 import { map } from "@tinker/functional";
 
 /** The headers of a request, by name. */
@@ -89,10 +89,9 @@ function toRequest(
   context: HttpContext | undefined,
 ): HttpRequest {
   const request: HttpResourceRequest = typeof read === "string" ? { method: "GET", url: read } : read;
-  const chosen = request.context ?? context;
-  return {
-    ...request,
+  return new HttpRequest(request.method, request.url, {
     headers: { ...headers, ...request.headers },
-    ...(chosen && { context: chosen }),
-  };
+    body: request.body,
+    context: request.context ?? context,
+  });
 }
