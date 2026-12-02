@@ -11,7 +11,8 @@ import {
   type HttpParams,
   type HttpResponseType,
 } from "../backend/request.ts";
-import { map } from "@tinker/functional";
+import type { Either } from "@tinker/functional";
+import { parsedBody } from "./body.ts";
 
 /** The URL of a call: fixed, or built from the input of the call. */
 export type HttpUrl<I> = string | ((input: I) => string);
@@ -30,6 +31,11 @@ export interface HttpMutationOptions<T, U, I = unknown> extends MutationOptions<
   readonly responseType?: HttpResponseType;
   /** The fetch options of every call: credentials, cache, ... */
   readonly fetchOptions?: HttpFetchOptions;
+  /**
+   * Checks the body of each response: a Right holding the result, or a Left holding why it was
+   * refused, which makes the call fail. Without it the body is taken as `T` without a check.
+   */
+  readonly parse?: (body: unknown) => Either<T, Error>;
 }
 
 /** POST: the input is the JSON body. */
@@ -75,20 +81,20 @@ function httpMutation<I, T, U>(
   options: HttpMutationOptions<T, U, I>,
 ): Mutation<I, T, HttpError | Error> {
   const backend = inject(HTTP_BACKEND);
-  const { params, headers, context, responseType, fetchOptions, ...mutationOptions } = options;
+  const { params, headers, context, responseType, fetchOptions, parse, ...mutationOptions }
+    = options;
   return mutation<I, T, HttpError | Error, U>(
-    (input) =>
-      map(
-        backend.handle(new HttpRequest(method, typeof url === "string" ? url : url(input), {
-          params: typeof params === "function" ? params(input) : params,
-          headers,
-          body: bodyOf(input),
-          responseType,
-          fetchOptions,
-          context,
-        })),
-        (response) => response.body as T,
-      ),
+    (input) => {
+      const request = new HttpRequest(method, typeof url === "string" ? url : url(input), {
+        params: typeof params === "function" ? params(input) : params,
+        headers,
+        body: bodyOf(input),
+        responseType,
+        fetchOptions,
+        context,
+      });
+      return parsedBody<T>(backend.handle(request), request, parse);
+    },
     mutationOptions,
   );
 }

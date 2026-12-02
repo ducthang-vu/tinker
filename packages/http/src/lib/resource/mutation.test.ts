@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { Injector, provide, runInInjectionContext, resource, type Task, type Provider } from "@tinker/core";
 import { tick } from "../../../../core/src/view/internal/test-support.ts";
-import { succeed } from "@tinker/functional";
+import { Left, Right, succeed } from "@tinker/functional";
 import {
   FetchHttpBackend,
   HTTP_BACKEND,
@@ -206,5 +206,33 @@ describe("the params and fetch options of a mutation", () => {
     await tick();
     expect(first(sent).url)
       .toBe("/todos/3?notify=false");
+  });
+});
+
+describe("the parse option of the mutations", () => {
+  /** The id of a created todo, or why the body has none. */
+  const created = (body: unknown) =>
+    typeof body === "object" && body !== null && "id" in body && typeof body.id === "number"
+      ? Right.of<number, Error>(body.id)
+      : Left.of<Error, number>(new Error("expected an id"));
+
+  test("a body parse accepts is the result", async () => {
+    const { transport } = transportWith(() => json({ id: 4, title: "write" }));
+    const create = inBackend(transport, () => httpPost<{ title: string }, number>("/todos", { parse: created }));
+    create.mutate({ title: "write" });
+    await tick();
+    expect(create.result())
+      .toBe(4);
+  });
+
+  test("a body parse refuses fails the call, naming the request", async () => {
+    const { transport } = transportWith(() => json({ title: "write" }));
+    const create = inBackend(transport, () => httpPost<{ title: string }, number>("/todos", { parse: created }));
+    create.mutate({ title: "write" });
+    await tick();
+    expect(create.outcome())
+      .toBe("failed");
+    expect(create.error()?.message)
+      .toBe("The body of POST /todos is not valid: expected an id");
   });
 });

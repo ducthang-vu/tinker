@@ -226,6 +226,7 @@ const found = httpResource<Todo[]>(
 
 `params` and `headers` in the options are sent with every request; a request's own `params` and
 `headers` win over them, name by name. `fetchOptions` in the options go with every request.
+`parse` checks the body of each response (see [Checking the body](#checking-the-body)).
 
 ```ts
 const todos = httpResource<Todo[]>(
@@ -266,6 +267,7 @@ remove.mutate(todo.id);
   ``httpPut((todo) => `/todos/${todo.id}`, { params: (todo) => ({ notify: todo.shared }) })``.
 - **`headers`**, **`fetchOptions`**, **`responseType`** and **`context`** go with every call of
   the mutation.
+- **`parse`** checks the body of each response (see [Checking the body](#checking-the-body)).
 - **The result** is the response body. A status that is not 2xx is the error, and it leaves the
   resource alone.
 - **The options** are the mutation's: `resource`, `onSuccess`. Calls run in parallel, as they do
@@ -273,3 +275,35 @@ remove.mutate(todo.id);
 
 The verbs are separate functions because each one has a different body rule. A verb that is not
 listed is not built in yet.
+
+## Checking the body
+
+Without a check, the body of a response is taken as the type the caller names:
+`httpResource<Todo[]>` trusts the server. `parse` in the options of `httpResource` and of the mutations checks each body.
+It takes the body and returns an `Either`: a `Right` holding the value, which is the resource's
+value or the mutation's result, or a `Left` holding an `Error` that says why the body was refused.
+
+```ts
+const todoList = (body: unknown): Either<Todo[], Error> =>
+  Array.isArray(body) && body.every(isTodo)
+    ? Right.of(body)
+    : Left.of(new Error("expected a list of todos"));
+
+const todos = httpResource("/api/todos", { default: [], parse: todoList });
+```
+
+- The type of the value comes from `parse`, so the call needs no type argument.
+- A refused body is the error, as a failed request is: `The body of GET /api/todos is not valid:
+  expected a list of todos`, with the parser's error as its `cause`. A resource keeps its last
+  value; a mutation leaves the resource alone.
+- `parse` runs on the body as `responseType` reads it, and only for a 2xx response: a status
+  that is not 2xx is still the `HttpError`.
+- A schema library plugs in the same way:
+
+  ```ts
+  const parse = (body: unknown): Either<Todo, Error> => {
+    const result = TodoSchema.safeParse(body);
+    return result.success ? Right.of(result.data) : Left.of(result.error);
+  };
+  ```
+
