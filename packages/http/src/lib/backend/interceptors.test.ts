@@ -11,6 +11,9 @@ import {
 
   type HttpInterceptor,
   type HttpResponse,
+  HttpContext,
+  HttpContextToken,
+  HttpRequest,
 } from "../../index.ts";
 
 /** A fetch that answers with `body` as JSON, and records each call. */
@@ -51,7 +54,7 @@ describe("the backend's interceptors", () => {
   test("with no interceptors, a request is sent with fetch and its body is parsed", async () => {
     const { calls, fetch } = fakeFetch({ id: 1 });
     const response = await run(backendWith(fetch, [])
-      .handle({ method: "GET", url: "/a" }));
+      .handle(new HttpRequest("GET", "/a")));
     expect(calls[0]!.url)
       .toBe("/a");
     expect(calls[0]!.init.method)
@@ -75,7 +78,7 @@ describe("the backend's interceptors", () => {
       return fetch(url, init);
     };
     const backend = backendWith(sending, [logged("outer"), logged("inner")]);
-    await run(backend.handle({ method: "GET", url: "/o" }));
+    await run(backend.handle(new HttpRequest("GET", "/o")));
     expect(log)
       .toEqual(["outer in", "inner in", "send", "inner out", "outer out"]);
   });
@@ -83,9 +86,9 @@ describe("the backend's interceptors", () => {
   test("an interceptor can change the request before it is sent", async () => {
     const { calls, fetch } = fakeFetch();
     const auth: HttpInterceptor = (request, next) =>
-      next({ ...request, headers: { ...request.headers, authorization: "token" } });
+      next(request.clone({ headers: { ...request.headers, authorization: "token" } }));
     await run(backendWith(fetch, [auth])
-      .handle({ method: "POST", url: "/p", body: 1 }));
+      .handle(new HttpRequest("POST", "/p", { body: 1 })));
     expect(calls[0]!.init.headers)
       .toEqual({ "authorization": "token", "content-type": "application/json" });
   });
@@ -98,7 +101,7 @@ describe("the backend's interceptors", () => {
         body: (response.body as { raw: number }).raw,
       }));
     const response = await run(backendWith(fetch, [unwrap])
-      .handle({ method: "GET", url: "/u" }));
+      .handle(new HttpRequest("GET", "/u")));
     expect(response.body)
       .toBe(1);
   });
@@ -108,7 +111,7 @@ describe("the backend's interceptors", () => {
     const cached: HttpInterceptor = () =>
       succeed({ status: 200, headers: {}, body: "from cache" });
     const response = await run(backendWith(fetch, [cached])
-      .handle({ method: "GET", url: "/c" }));
+      .handle(new HttpRequest("GET", "/c")));
     expect(calls)
       .toEqual([]);
     expect(response.body)
@@ -119,7 +122,88 @@ describe("the backend's interceptors", () => {
     const { fetch } = fakeFetch({ error: "down" }, 500);
     const passing: HttpInterceptor = (request, next) => next(request);
     await expect(run(backendWith(fetch, [passing])
-      .handle({ method: "GET", url: "/f" })))
+      .handle(new HttpRequest("GET", "/f"))))
       .rejects.toBeInstanceOf(HttpError);
+  });
+});
+
+const SKIP_AUTH = new HttpContextToken("SKIP_AUTH", () => false);
+
+describe("the context of a request", () => {
+  test("an interceptor gets an empty context when the request has none", async () => {
+    const { fetch } = fakeFetch();
+    const seen: HttpContext[] = [];
+    const record: HttpInterceptor = (request, next) => {
+      seen.push(request.context);
+      return next(request);
+    };
+    await run(backendWith(fetch, [record])
+      .handle(new HttpRequest("GET", "/a")));
+    expect(seen[0])
+      .toBeInstanceOf(HttpContext);
+    expect(seen[0]?.get(SKIP_AUTH))
+      .toBe(false);
+  });
+
+  test("an interceptor gets the request's context", async () => {
+    const { calls, fetch } = fakeFetch();
+    const skip: HttpInterceptor = (request, next) =>
+      request.context.get(SKIP_AUTH)
+        ? next(request)
+        : next(request.clone({ headers: { authorization: "token" } }));
+    const backend = backendWith(fetch, [skip]);
+    await run(backend.handle(new HttpRequest("GET", "/public", {
+      context: new HttpContext()
+        .set(SKIP_AUTH, true),
+    })));
+    await run(backend.handle(new HttpRequest("GET", "/private")));
+    expect(calls.map((call) => call.init.headers))
+      .toEqual([{}, { authorization: "token" }]);
+  });
+
+  test("an interceptor that passes on a clone keeps the context for the inner ones", async () => {
+    const { calls, fetch } = fakeFetch();
+    const seen: boolean[] = [];
+    const rewrite: HttpInterceptor = (request, next) => next(request.clone({ url: "/b" }));
+    const record: HttpInterceptor = (request, next) => {
+      seen.push(request.context.get(SKIP_AUTH));
+      return next(request);
+    };
+    await run(backendWith(fetch, [rewrite, record])
+      .handle(new HttpRequest("GET", "/a", {
+        context: new HttpContext()
+          .set(SKIP_AUTH, true),
+      })));
+    expect(seen)
+      .toEqual([true]);
+    expect(calls[0]!.url)
+      .toBe("/b");
+  });
+
+  test("an interceptor passes a changed context on to the inner ones", async () => {
+    const { fetch } = fakeFetch();
+    const seen: boolean[] = [];
+    const mark: HttpInterceptor = (request, next) =>
+      next(request.clone({ context: request.context.set(SKIP_AUTH, true) }));
+    const record: HttpInterceptor = (request, next) => {
+      seen.push(request.context.get(SKIP_AUTH));
+      return next(request);
+    };
+    await run(backendWith(fetch, [mark, record])
+      .handle(new HttpRequest("GET", "/a")));
+    expect(seen)
+      .toEqual([true]);
+  });
+
+  test("the context is never sent", async () => {
+    const { calls, fetch } = fakeFetch();
+    await run(backendWith(fetch, [])
+      .handle(new HttpRequest("GET", "/a", {
+        context: new HttpContext()
+          .set(SKIP_AUTH, true),
+      })));
+    expect(Object.keys(calls[0]!.init))
+      .not
+      .toContain("context");
   });
 });

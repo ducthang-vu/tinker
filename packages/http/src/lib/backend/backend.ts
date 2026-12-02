@@ -1,6 +1,7 @@
 // The backend: what callers inject to send a request. It runs the interceptors (see
 // interceptors.ts) around the transport, and the transport is one instance: native fetch,
 // under HTTP_TRANSPORT. A test replaces the transport, and the interceptors still run.
+// A request always has a context (see request.ts), and the context is never sent.
 
 import { inject, Injectable, InjectionToken, type Task } from "@tinker/core";
 import { HTTP_INTERCEPTORS, type HttpOutcome } from "./interceptors.ts";

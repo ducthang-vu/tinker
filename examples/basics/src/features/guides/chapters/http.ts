@@ -122,7 +122,7 @@ const INTERCEPTOR = [
   "import { App } from \"./app.ts\";",
   "",
   "const auth: HttpInterceptor = (request, next) =>",
-  "  next({ ...request, headers: { ...request.headers, authorization: \"Bearer demo-token\" } });",
+  "  next(request.clone({ headers: { ...request.headers, authorization: \"Bearer demo-token\" } }));",
   "",
   "bootstrap(App, {",
   "  providers: [...HTTP_PROVIDERS, provide(HTTP_INTERCEPTORS, { useValue: auth })],",
@@ -132,14 +132,14 @@ const INTERCEPTOR = [
 const DIRECT = [
   "import { inject, Injectable } from \"@tinker/core\";",
   "import { run } from \"@tinker/functional\";",
-  "import { HTTP_BACKEND, HttpError } from \"@tinker/http\";",
+  "import { HTTP_BACKEND, HttpError, HttpRequest } from \"@tinker/http\";",
   "",
   "@Injectable({ providedIn: \"root\" })",
   "export class TodoLoader {",
   "  private readonly backend = inject(HTTP_BACKEND);",
   "",
   "  load(onOk: (body: unknown) => void, onError: (message: string) => void): void {",
-  "    run(this.backend.handle({ method: \"GET\", url: \"/todos.json\" }), {",
+  "    run(this.backend.handle(new HttpRequest(\"GET\", \"/todos.json\")), {",
   "      ok: (response) => onOk(response.body),",
   "      error: (failure) => onError(",
   "        failure instanceof HttpError ? String(failure.response.status) : failure.message,",
@@ -249,16 +249,18 @@ const DEMO_TRANSPORT = [
 
       <h2>Interceptors</h2>
       <p>
-        An interceptor sees each request before it is sent, and each answer after it. It can change
-        the request, as this one adds a header to every request, and then calls the next step. The
-        interceptors are given with the interceptor token, which takes several values:
+        An interceptor sees each request before it is sent, and each answer after it. A request
+        never changes, so an interceptor that changes one passes a clone to the next step, as this
+        one does to add a header to every request. The interceptors are given with the interceptor
+        token, which takes several values:
       </p>
       <tk-code-block [code]="interceptor"></tk-code-block>
 
       <h2>Calling the backend directly</h2>
       <p>
-        A service that is not a resource can send a request itself. It injects the backend, and runs
-        the request it gives back, with handlers for the answer and the failure:
+        A service that is not a resource can send a request itself. It makes an HttpRequest from
+        the verb and the URL, gives it to the backend it injects, and runs what the backend gives
+        back, with handlers for the answer and the failure:
       </p>
       <tk-code-block [code]="direct"></tk-code-block>
 

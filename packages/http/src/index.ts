@@ -7,13 +7,15 @@ import { FetchHttpBackend, HTTP_BACKEND, HTTP_TRANSPORT } from "./lib/backend/ba
 
 export { FetchHttpBackend, HTTP_BACKEND, HTTP_TRANSPORT, HttpError } from "./lib/backend/backend.ts";
 export type { HttpTransport } from "./lib/backend/backend.ts";
+export { HttpContext, HttpContextToken } from "./lib/backend/context.ts";
 export { HTTP_INTERCEPTORS } from "./lib/backend/interceptors.ts";
 export { httpResource } from "./lib/resource/resource.ts";
 export type { HttpResourceOptions, HttpResourceRequest, HttpResourceSource } from "./lib/resource/resource.ts";
 export { httpDelete, httpPatch, httpPost, httpPut } from "./lib/resource/mutation.ts";
 export type { HttpMutationOptions, HttpUrl } from "./lib/resource/mutation.ts";
 export type { HttpInterceptor, HttpOutcome } from "./lib/backend/interceptors.ts";
-export type { HttpRequest, HttpResponse, RequestOptions } from "./lib/backend/request.ts";
+export { HttpRequest } from "./lib/backend/request.ts";
+export type { HttpRequestUpdate, HttpResponse, RequestOptions } from "./lib/backend/request.ts";
 
 /** The defaults: the backend, and native fetch as the transport. */
 export const HTTP_PROVIDERS: readonly Provider[] = [

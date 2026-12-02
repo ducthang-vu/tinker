@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { Component, computed, inject, Injector, provide, runInInjectionContext, type Provider } from "@tinker/core";
 import { TestBed } from "@tinker/testing";
 import { flatMap, fromPromise, run } from "@tinker/functional";
-import { HTTP_BACKEND, HTTP_INTERCEPTORS, HTTP_TRANSPORT, HttpError, httpResource } from "./index.ts";
+import { HTTP_BACKEND, HTTP_INTERCEPTORS, HTTP_TRANSPORT, HttpError, HttpRequest, httpResource } from "./index.ts";
 import type { HttpInterceptor, HttpTransport } from "./index.ts";
 import { HttpTestingHarness, memoryTransport, provideHttpTesting, type MemoryTransport } from "./testing.ts";
 
@@ -62,7 +62,7 @@ describe("HttpTestingHarness", () => {
 
   test("respond waits for a request an async interceptor delays", async () => {
     const late: HttpInterceptor = (request, next) =>
-      flatMap(fromPromise(async () => ({ ...request, headers: { "x-late": "1" } })), next);
+      flatMap(fromPromise(async () => request.clone({ headers: { "x-late": "1" } })), next);
     const { fixture, http } = todosApp(provide(HTTP_INTERCEPTORS, { useValue: late }));
     expect(() => http.expectOne("/api/todos"))
       .toThrow("No pending request matches /api/todos; pending: none. If an interceptor");
@@ -82,7 +82,7 @@ describe("HttpTestingHarness", () => {
   test("expectOne throws when several match, and needs no hint", () => {
     const { fixture, http } = todosApp();
     const { backend: b } = backendOf(fixture.get(HTTP_TRANSPORT));
-    run(b.handle({ method: "GET", url: "/api/todos" }), {});
+    run(b.handle(new HttpRequest("GET", "/api/todos")), {});
     expect(() => http.expectOne((request) => request.method === "GET"))
       .toThrow(/^2 pending requests match the predicate; pending: GET \/api\/todos, GET \/api\/todos\.$/);
     fixture.destroy();
@@ -119,12 +119,10 @@ describe("memoryTransport", () => {
     });
     const [request] = transport.pending();
     expect(request?.request)
-      .toEqual({
-        method: "POST",
-        url: "/api/todos",
+      .toEqual(new HttpRequest("POST", "/api/todos", {
         headers: { "content-type": "application/json" },
         body: { title: "Milk" },
-      });
+      }));
     request?.respond({ id: 1 }, { status: 201, headers: { "x-id": "1" } });
     const response = await sent;
     expect(response.status)
@@ -145,7 +143,7 @@ describe("memoryTransport", () => {
     expect(a?.request.body)
       .toBe("plain");
     expect(b?.request)
-      .toEqual({ method: "GET", url: "/b", headers: {} });
+      .toEqual(new HttpRequest("GET", "/b"));
     a?.respond("hello");
     b?.respond();
     expect(await (await first).text())
@@ -200,7 +198,7 @@ describe("memoryTransport", () => {
   test("the backend's non-2xx mapping runs over the in-memory transport", async () => {
     const { backend: b, transport } = backendOf(memoryTransport());
     const outcome = new Promise((resolve) => {
-      run(b.handle({ method: "GET", url: "/x" }), { error: resolve });
+      run(b.handle(new HttpRequest("GET", "/x")), { error: resolve });
     });
     transport.pending()[0]?.respond(undefined, { status: 404 });
     expect(await outcome)

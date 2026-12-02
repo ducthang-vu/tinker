@@ -5,11 +5,15 @@ import { succeed } from "@tinker/functional";
 import {
   FetchHttpBackend,
   HTTP_BACKEND,
+  HTTP_INTERCEPTORS,
   HTTP_TRANSPORT,
+  HttpContext,
+  HttpContextToken,
   httpDelete,
   httpPatch,
   httpPost,
   httpPut,
+  type HttpInterceptor,
   type HttpTransport,
 } from "../../index.ts";
 
@@ -30,11 +34,16 @@ function first(sent: readonly Sent[]): Sent {
   return sent[0] as Sent;
 }
 
-/** Create the mutations in the context of the backend, with `transport`. */
-function inBackend<T>(transport: HttpTransport, create: () => T): T {
+/** Create the mutations in the context of the backend, with `transport` and `interceptors`. */
+function inBackend<T>(
+  transport: HttpTransport,
+  create: () => T,
+  interceptors: readonly HttpInterceptor[] = [],
+): T {
   const providers: Provider[] = [
     provide(HTTP_BACKEND, { useClass: FetchHttpBackend }),
     provide(HTTP_TRANSPORT, { useValue: transport }),
+    ...interceptors.map((interceptor) => provide(HTTP_INTERCEPTORS, { useValue: interceptor })),
   ];
   const { injector } = Injector.create({ providers });
   return runInInjectionContext(injector, create);
@@ -140,5 +149,24 @@ describe("httpDelete", () => {
       .toBeUndefined();
     expect(remove.outcome())
       .toBe("succeeded");
+  });
+});
+
+describe("the context of a mutation", () => {
+  test("the context of the options reaches the interceptors on each call", async () => {
+    const TAG = new HttpContextToken("TAG", () => "none");
+    const tags: string[] = [];
+    const record: HttpInterceptor = (request, next) => {
+      tags.push(request.context.get(TAG));
+      return next(request);
+    };
+    const { transport } = transportWith(() => json({}));
+    const save = inBackend(transport, () =>
+      httpPut<{ id: number }>((input) => `/todos/${input.id}`, { context: new HttpContext()
+        .set(TAG, "save") }), [record]);
+    save.mutate({ id: 1 });
+    await tick();
+    expect(tags)
+      .toEqual(["save"]);
   });
 });
