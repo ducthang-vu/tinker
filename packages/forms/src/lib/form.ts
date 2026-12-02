@@ -45,6 +45,11 @@ export interface FieldState<A> {
    * user made stays, even when the value is put back.
    */
   readonly pristine: ReadonlySignal<boolean>;
+  /**
+   * Whether the form was submitted: by `submit`, or by the user pressing submit on its `<form>`.
+   * The same flag on every node of the form.
+   */
+  readonly submitted: ReadonlySignal<boolean>;
   /** The errors of the node's own rules, while it is enabled. Empty when it is valid. */
   readonly errors: ReadonlySignal<readonly FieldError[]>;
   /** Whether the node is valid or invalid. */
@@ -498,6 +503,8 @@ interface Node {
   readonly parent: Node | undefined;
   /** Whether the node was touched itself, or a node under it was. */
   readonly touched: Signal<boolean>;
+  /** Submits the form this node is in: sets its flag, and touches every field made so far. */
+  readonly submitForm: () => void;
   /** Whether the user changed the node, or a node under it did. Only ever set to false. */
   readonly pristine: Signal<boolean>;
 }
@@ -538,6 +545,15 @@ export function form<S>(model: Signal<S>, rules: readonly FormRule<S>[] = []): F
     }
   }
   const nodes = new Map<Path<S, unknown, "Lens">, Node>();
+  // Whether the form was submitted, and every node made, so a submit touches the fields shown.
+  const submitted = signal(false);
+  const made: Node[] = [];
+  const submitForm = (): void => {
+    submitted.set(true);
+    for (const node of made) {
+      node.touched.set(true);
+    }
+  };
 
   const nodeAt = (at: Path<S, unknown, "Lens">, parent: Node | undefined): Node => {
     const known = nodes.get(at);
@@ -570,6 +586,7 @@ export function form<S>(model: Signal<S>, rules: readonly FormRule<S>[] = []): F
           disabled: disabledState,
           touched: touched.asReadonly(),
           pristine: pristine.asReadonly(),
+          submitted: submitted.asReadonly(),
           errors,
           status,
           valid: computed(() => status() === "valid"),
@@ -590,6 +607,7 @@ export function form<S>(model: Signal<S>, rules: readonly FormRule<S>[] = []): F
       state: stateOf,
       parent,
       touched,
+      submitForm,
       pristine,
       tree: new Proxy(target, {
         get: (symbols, key) => {
@@ -605,6 +623,7 @@ export function form<S>(model: Signal<S>, rules: readonly FormRule<S>[] = []): F
       }),
     };
     nodes.set(at, node);
+    made.push(node);
     nodeOf.set(node.tree, node);
     return node;
   };
@@ -645,4 +664,20 @@ export function markChanged<S, A>(field: FieldTree<S, A>): void {
   for (let current: Node | undefined = node; current !== undefined; current = current.parent) {
     current.pristine.set(false);
   }
+}
+
+/**
+ * Submits the form that `field` is in: sets its `submitted` flag, and touches every field made so
+ * far, so the fields that are shown show their errors. A form submitted by its `<form>` (the
+ * `form` directive) is submitted the same way.
+ *
+ * @param field A node of the form's tree (the root, or any field).
+ * @throws {Error} When `field` is not a node of a form's tree.
+ */
+export function submit<S, A>(field: FieldTree<S, A>): void {
+  const node = nodeOf.get(field);
+  if (node === undefined) {
+    throw new Error("submit: the value is not a node of a form's tree");
+  }
+  node.submitForm();
 }

@@ -20,6 +20,7 @@ import {
   markChanged,
   markTouched,
   required,
+  submit,
 } from "./form.ts";
 
 interface Address {
@@ -746,5 +747,39 @@ describe("form: email, minLength and maxLength", () => {
     expect(f.mail()
       .invalid())
       .toBe(true);
+  });
+});
+
+describe("form: submit", () => {
+  test("the form is not submitted until submit is called, and then it is, for every node", () => {
+    const f = form(signal({ name: "Ada", address: { city: "Paris" } }));
+    expect(f()
+      .submitted())
+      .toBe(false);
+    submit(f.name);
+    expect(f()
+      .submitted())
+      .toBe(true);
+    expect(f.address.city()
+      .submitted())
+      .toBe(true);
+  });
+
+  test("submit touches every field made so far", () => {
+    const f = form(signal({ name: "Ada", address: { city: "Paris" } }));
+    f.name();
+    f.address.city();
+    submit(f);
+    expect(f.name()
+      .touched())
+      .toBe(true);
+    expect(f.address.city()
+      .touched())
+      .toBe(true);
+  });
+
+  test("submit throws on a value that is not a node of a form", () => {
+    expect(() => submit({} as FieldTree<unknown, unknown>))
+      .toThrow("submit: the value is not a node of a form's tree");
   });
 });
