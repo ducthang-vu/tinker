@@ -80,7 +80,7 @@ describe("httpResource", () => {
     expect(res.state())
       .toBe("failed");
     expect(res.error()?.message)
-      .toBe("HTTP 404");
+      .toBe("GET /x/2: HTTP 404");
     expect(res.value())
       .toEqual({ ok: true });
   });

@@ -14,10 +14,22 @@ export type HttpTransport = (url: string, init: RequestInit) => Promise<Response
 /** The transport, a token so a test can replace it. */
 export const HTTP_TRANSPORT = new InjectionToken<HttpTransport>("HTTP_TRANSPORT");
 
-/** A response whose status is not 2xx: the request was sent, and the server refused it. */
+/**
+ * A response whose status is not 2xx: the request was sent, and the server refused it. Its
+ * message names the request and the status, e.g. `GET /api/todos: HTTP 404`.
+ */
 export class HttpError extends Error {
-  constructor(readonly response: HttpResponse<unknown>) {
-    super(`HTTP ${response.status}`);
+  /**
+   * The error.
+   *
+   * @param response The response, with its status, headers and body.
+   * @param request The request the server refused, as the transport sent it.
+   */
+  constructor(
+    readonly response: HttpResponse<unknown>,
+    readonly request: HttpRequest,
+  ) {
+    super(`${request.method} ${request.url}: HTTP ${response.status}`);
     this.name = "HttpError";
   }
 }
@@ -57,7 +69,7 @@ export class FetchHttpBackend {
       (response) =>
         response.status >= 200 && response.status < 300
           ? succeed(response)
-          : fail(new HttpError(response)),
+          : fail(new HttpError(response, request)),
     );
   }
 }

@@ -56,7 +56,7 @@ describe("HttpTestingHarness", () => {
     const { fixture, http } = todosApp();
     await http.respond((request) => request.url.startsWith("/api"), { message: "down" }, { status: 500 });
     expect(fixture.root.text())
-      .toBe("HttpError: HTTP 500");
+      .toBe("HttpError: GET /api/todos: HTTP 500");
     fixture.destroy();
   });
 

@@ -90,7 +90,7 @@ describe("httpPost", () => {
     expect(create.outcome())
       .toBe("failed");
     expect(create.error()?.message)
-      .toBe("HTTP 422");
+      .toBe("POST /todos: HTTP 422");
   });
 
   test("a success updates the resource through onSuccess", async () => {

@@ -43,7 +43,9 @@ run(outcome, {
   | `"arrayBuffer"` | An `ArrayBuffer` of the bytes. |
 
   `httpResource` and the mutations take `responseType` in their options.
-- A status that is not 2xx fails with an `HttpError`, which carries the whole response. When its
+- A status that is not 2xx fails with an `HttpError`, which carries the whole `response` and the
+  `request` as the transport sent it, after the interceptors. Its message names both, e.g.
+  `GET /api/todos: HTTP 404`, so a log line says which request failed. When its
   body says it is JSON and is not valid JSON (an HTML error page from a proxy, say), the body is
   its text, so the caller still gets the `HttpError` with the status.
 - A 2xx response whose body says it is JSON and is not valid JSON fails with an `Error` that
@@ -67,6 +69,24 @@ Interceptors are provided under `HTTP_INTERCEPTORS`, a multi-token, outermost fi
 ```ts
 providers: [provide(HTTP_INTERCEPTORS, { useValue: auth })];
 ```
+
+An interceptor that needs a service is provided with `useFactory`. The factory runs once, where
+`inject` works, and returns the interceptor, which keeps what it injected:
+
+```ts
+providers: [
+  provide(HTTP_INTERCEPTORS, {
+    useFactory: (): HttpInterceptor => {
+      const session = inject(Session);
+      return (request, next) =>
+        next(request.clone({ headers: { ...request.headers, authorization: session.token() } }));
+    },
+  }),
+];
+```
+
+The interceptor itself is a plain function, which may run outside any injection context: it calls
+`inject` only in the factory, never in the function it returns.
 
 ## Context
 

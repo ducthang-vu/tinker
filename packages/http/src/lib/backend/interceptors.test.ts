@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { Injector, inject, provide, runInInjectionContext, type Task, type Provider } from "@tinker/core";
+import { Injector, InjectionToken, inject, provide, runInInjectionContext, type Task, type Provider } from "@tinker/core";
 import { map, succeed, run as runTask } from "@tinker/functional";
 import {
   HTTP_TRANSPORT,
@@ -205,5 +205,49 @@ describe("the context of a request", () => {
     expect(Object.keys(calls[0]!.init))
       .not
       .toContain("context");
+  });
+});
+
+describe("the request of an HttpError", () => {
+  test("is the request as the transport sent it, after the interceptors", async () => {
+    const { fetch } = fakeFetch({ error: "gone" }, 404);
+    const versioned: HttpInterceptor = (request, next) =>
+      next(request.clone({ url: `/v2${request.url}` }));
+    const error = await run(backendWith(fetch, [versioned])
+      .handle(new HttpRequest("DELETE", "/todos/7")))
+      .catch((failure: unknown) => failure);
+    expect((error as HttpError).request.url)
+      .toBe("/v2/todos/7");
+    expect((error as HttpError).message)
+      .toBe("DELETE /v2/todos/7: HTTP 404");
+  });
+});
+
+describe("an interceptor that needs a service", () => {
+  test("is provided with useFactory, which injects the service once", async () => {
+    const TOKEN = new InjectionToken<() => string>("TOKEN");
+    let created = 0;
+    const { calls, fetch } = fakeFetch();
+    const providers: Provider[] = [
+      provide(HTTP_BACKEND, { useClass: FetchHttpBackend }),
+      provide(HTTP_TRANSPORT, { useValue: fetch }),
+      provide(TOKEN, { useValue: () => "secret" }),
+      provide(HTTP_INTERCEPTORS, {
+        useFactory: (): HttpInterceptor => {
+          created++;
+          const token = inject(TOKEN);
+          return (request, next) =>
+            next(request.clone({ headers: { ...request.headers, authorization: token() } }));
+        },
+      }),
+    ];
+    const { injector } = Injector.create({ providers });
+    const backend = runInInjectionContext(injector, () => inject(HTTP_BACKEND));
+    await run(backend.handle(new HttpRequest("GET", "/a")));
+    await run(backend.handle(new HttpRequest("GET", "/b")));
+    expect(calls.map((call) => call.init.headers))
+      .toEqual([{ authorization: "secret" }, { authorization: "secret" }]);
+    expect(created)
+      .toBe(1);
   });
 });
