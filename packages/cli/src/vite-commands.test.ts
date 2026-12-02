@@ -94,12 +94,26 @@ describe("buildApp with i18n settings", () => {
         root,
         base: "/tinker/",
         build: { outDir: "dist", emptyOutDir: false },
+        define: { __TINKER_LOCALE__: "\"en\"" },
       });
     expect(build)
       .toHaveBeenNthCalledWith(2, {
         root,
         base: "/tinker/fr/",
         build: { outDir: "dist/fr", emptyOutDir: false },
+        define: { __TINKER_LOCALE__: "\"fr\"" },
+      });
+  });
+
+  test("serves an app with i18n settings with its source locale", async () => {
+    await serveApp(root);
+
+    expect(createServer)
+      .toHaveBeenCalledWith({
+        root,
+        base: undefined,
+        server: { port: undefined },
+        define: { __TINKER_LOCALE__: "\"en\"" },
       });
   });
 
@@ -113,6 +127,7 @@ describe("buildApp with i18n settings", () => {
         root,
         base: "/fr/",
         build: { outDir: "dist/fr", emptyOutDir: false },
+        define: { __TINKER_LOCALE__: "\"fr\"" },
       });
   });
 

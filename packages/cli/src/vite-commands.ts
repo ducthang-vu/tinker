@@ -9,6 +9,17 @@ import { build, createServer, preview } from "vite";
 import { type I18nSettings, localeBuilds, type LocaleBuild, readI18n } from "./i18n.ts";
 
 /**
+ * The Vite `define` that sets the locale of a build: the app reads it as `__TINKER_LOCALE__`
+ * (see `@tinker/i18n`), so the build's locale is in the code.
+ *
+ * @param locale The locale of the build, such as `fr`.
+ * @returns The `define` option, to spread into Vite's config.
+ */
+function localeDefine(locale: string): { readonly define: Record<string, string> } {
+  return { define: { __TINKER_LOCALE__: JSON.stringify(locale) } };
+}
+
+/**
  * The options of the commands: the dev server's port, the folder the app is served under, and the
  * one locale to build (`build` only, and only for an app with i18n settings).
  */
@@ -23,10 +34,12 @@ export async function serveApp(
   root: string,
   options: AppOptions = {},
 ): Promise<void> {
+  const settings = readI18n(root);
   const server = await createServer({
     root,
     base: options.base,
     server: { port: options.port },
+    ...(settings === undefined ? {} : localeDefine(settings.sourceLocale)),
   });
   await server.listen();
   server.printUrls();
@@ -62,6 +75,7 @@ export async function buildApp(
       root,
       base: entry.base,
       build: { outDir: entry.outDir, emptyOutDir: false },
+      ...localeDefine(entry.locale),
     });
   }
 }
