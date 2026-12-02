@@ -2,7 +2,7 @@
 //
 //   tinker new <name> [--dir <parent>]           writes a new Tinker app into `<parent>/<name>`
 //   tinker dev [--port <n>] [--base <path>]      serves the app in the current folder
-//   tinker build [--base <path>]                 builds the app in the current folder into dist/
+//   tinker build [--base <path>] [--locale <c>]  builds the app in the current folder into dist/
 //
 // `new` uses the current folder as its parent unless `--dir` gives one. `--port` and `--base` may
 // be written `-p` for the port. `--base` is the folder the app is served under, as a path that
@@ -26,7 +26,7 @@ export interface Output {
   readonly error: (line: string) => void;
 }
 
-const USAGE = "Usage: tinker new <name> [--dir <parent>] [--prefix <prefix>] [--test-runner <vitest|node>] [--install] | tinker dev [--port <n>] [--base <path>] | tinker build [--base <path>] | tinker preview [--port <n>] [--base <path>] | tinker generate <kind> <name>";
+const USAGE = "Usage: tinker new <name> [--dir <parent>] [--prefix <prefix>] [--test-runner <vitest|node>] [--install] | tinker dev [--port <n>] [--base <path>] | tinker build [--base <path>] [--locale <code>] | tinker preview [--port <n>] [--base <path>] | tinker generate <kind> <name>";
 
 /** What `tinker --help` prints: each command, and what it does. */
 const HELP = `${USAGE.replace("Usage: ", "Usage:\n  ")
@@ -35,7 +35,8 @@ const HELP = `${USAGE.replace("Usage: ", "Usage:\n  ")
 Commands:
   new <name>      write a new Tinker app into <parent>/<name> (the current folder, or --dir)
   dev             serve the app in the current folder, until it is stopped
-  build           build the app in the current folder into dist/
+  build           build the app in the current folder into dist/ (one build per locale when
+                  tinker.json has i18n settings)
   preview         serve the built dist/ folder, until it is stopped (run build first)
   generate <kind> <name>  write a component, directive, service or function into src/<name>/, and
                           register it in src/app.ts (--dry-run plans it without writing)
@@ -43,6 +44,7 @@ Commands:
 Options:
   -p, --port <n>  the port, a number from 1 to 65535 (dev and preview)
   --base <path>   the folder the app is served under, such as /tinker/ (dev, build, preview)
+  --locale <code> build only this locale, one of i18n.locales in tinker.json (build)
   --dir <parent>  the folder to write the new app into (new)
   --prefix <p>    the prefix of the app's component selectors, default app (new)
   --test-runner <r>  the test runner: vitest (the default) or node (new)
@@ -77,6 +79,8 @@ export function findVersion(folder: string): string {
 /** The options `dev` and `build` take, besides `--base`, which both take. */
 const BASE_OPTION = { base: { type: "string" } } as const;
 const PORT_OPTION = { port: { type: "string", short: "p" } } as const;
+/** The locale `build` makes, when the app has i18n settings. */
+const LOCALE_OPTION = { locale: { type: "string" } } as const;
 
 /** Runs the command with its arguments (without the program name). Returns the exit code. */
 export async function run(args: readonly string[], output: Output): Promise<number> {
@@ -108,7 +112,8 @@ export async function run(args: readonly string[], output: Output): Promise<numb
       previewApp(process.cwd(), options));
   }
   if (command === "build") {
-    return appCommand(rest, output, BASE_OPTION, (options) => buildApp(process.cwd(), options));
+    return appCommand(rest, output, { ...BASE_OPTION, ...LOCALE_OPTION }, (options) =>
+      buildApp(process.cwd(), options));
   }
   output.error(`Unknown command "${command}". ${USAGE}`);
   return 2;
@@ -213,10 +218,11 @@ async function appCommand(
       output.error(USAGE);
       return 2;
     }
-    const { port, base } = values;
+    const { port, base, locale } = values;
     parsed = {
       port: typeof port === "string" ? parsePort(port) : undefined,
       base: typeof base === "string" ? parseBase(base) : undefined,
+      locale: typeof locale === "string" ? locale : undefined,
     };
   } catch (error) {
     output.error((error as Error).message);
