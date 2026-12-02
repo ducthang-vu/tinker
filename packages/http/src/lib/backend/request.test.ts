@@ -83,3 +83,63 @@ describe("HttpRequest.clone", () => {
       .toBe(context);
   });
 });
+
+describe("the params of an HttpRequest", () => {
+  test("none are given: the URL is sent as written", () => {
+    const request = new HttpRequest("GET", "/a");
+    expect(request.params)
+      .toEqual({});
+    expect(request.urlWithParams)
+      .toBe("/a");
+  });
+
+  test("they are encoded and added after a ?, numbers and booleans as their text", () => {
+    const request = new HttpRequest("GET", "/todos", { params: { q: "milk & eggs", page: 2, done: false } });
+    expect(request.urlWithParams)
+      .toBe("/todos?q=milk+%26+eggs&page=2&done=false");
+    expect(request.url)
+      .toBe("/todos");
+  });
+
+  test("several values are repeated keys, and undefined or no values leave the param out", () => {
+    const request = new HttpRequest("GET", "/todos", {
+      params: { tag: ["a", "b"], owner: undefined, none: [] },
+    });
+    expect(request.urlWithParams)
+      .toBe("/todos?tag=a&tag=b");
+  });
+
+  test("a URL that already has a query gets the params after an &", () => {
+    const request = new HttpRequest("GET", "/todos?sort=asc", { params: { page: 1 } });
+    expect(request.urlWithParams)
+      .toBe("/todos?sort=asc&page=1");
+  });
+
+  test("the params go before a fragment", () => {
+    expect(new HttpRequest("GET", "/doc#top", { params: { v: 2 } }).urlWithParams)
+      .toBe("/doc?v=2#top");
+    expect(new HttpRequest("GET", "/doc?a=1#top", { params: { v: 2 } }).urlWithParams)
+      .toBe("/doc?a=1&v=2#top");
+  });
+
+  test("params that all leave themselves out leave the URL as written", () => {
+    expect(new HttpRequest("GET", "/todos?sort=asc", { params: { page: undefined } }).urlWithParams)
+      .toBe("/todos?sort=asc");
+  });
+
+  test("clone keeps the params and the fetch options, or replaces them", () => {
+    const original = new HttpRequest("GET", "/a", { params: { p: 1 }, fetchOptions: { credentials: "include" } });
+    expect(original.clone().urlWithParams)
+      .toBe("/a?p=1");
+    expect(original.clone().fetchOptions)
+      .toEqual({ credentials: "include" });
+    const copy = original.clone({ params: { q: 2 }, fetchOptions: { cache: "no-store" } });
+    expect([copy.urlWithParams, copy.fetchOptions])
+      .toEqual(["/a?q=2", { cache: "no-store" }]);
+  });
+
+  test("the fetch options are empty when none are given", () => {
+    expect(new HttpRequest("GET", "/a").fetchOptions)
+      .toEqual({});
+  });
+});

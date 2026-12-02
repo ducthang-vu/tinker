@@ -12,10 +12,18 @@ export { HTTP_INTERCEPTORS } from "./lib/backend/interceptors.ts";
 export { httpResource } from "./lib/resource/resource.ts";
 export type { HttpResourceOptions, HttpResourceRequest, HttpResourceSource } from "./lib/resource/resource.ts";
 export { httpDelete, httpPatch, httpPost, httpPut } from "./lib/resource/mutation.ts";
-export type { HttpMutationOptions, HttpUrl } from "./lib/resource/mutation.ts";
+export type { HttpMutationOptions, HttpMutationParams, HttpUrl } from "./lib/resource/mutation.ts";
 export type { HttpInterceptor, HttpOutcome } from "./lib/backend/interceptors.ts";
 export { HttpRequest } from "./lib/backend/request.ts";
-export type { HttpRequestUpdate, HttpResponse, HttpResponseType, RequestOptions } from "./lib/backend/request.ts";
+export type {
+  HttpFetchOptions,
+  HttpParams,
+  HttpParamValue,
+  HttpRequestUpdate,
+  HttpResponse,
+  HttpResponseType,
+  RequestOptions,
+} from "./lib/backend/request.ts";
 
 /** The defaults: the backend, and native fetch as the transport. */
 export const HTTP_PROVIDERS: readonly Provider[] = [

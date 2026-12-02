@@ -7,7 +7,12 @@
 import { inject, type Resource, resource } from "@tinker/core";
 import { HTTP_BACKEND, type HttpError } from "../backend/backend.ts";
 import type { HttpContext } from "../backend/context.ts";
-import { HttpRequest, type HttpResponseType } from "../backend/request.ts";
+import {
+  HttpRequest,
+  type HttpFetchOptions,
+  type HttpParams,
+  type HttpResponseType,
+} from "../backend/request.ts";
 import { map } from "@tinker/functional";
 
 /** The headers of a request, by name. */
@@ -18,6 +23,7 @@ export type HttpResourceRequest
   = | {
     readonly method: "GET";
     readonly url: string;
+    readonly params?: HttpParams;
     readonly headers?: HeaderMap;
     readonly body?: undefined;
     readonly context?: HttpContext;
@@ -25,6 +31,7 @@ export type HttpResourceRequest
   | {
     readonly method: "QUERY";
     readonly url: string;
+    readonly params?: HttpParams;
     readonly headers?: HeaderMap;
     readonly body: unknown;
     readonly context?: HttpContext;
@@ -38,12 +45,16 @@ export interface HttpResourceOptions<T> {
   readonly default: T;
   /** Whether the request waits for the first `reload()` instead of running at creation. */
   readonly lazy?: boolean;
+  /** Query parameters sent with every request; a request's own params win over them. */
+  readonly params?: HttpParams;
   /** Headers sent with every request; a request's own headers win over them. */
   readonly headers?: HeaderMap;
   /** The context of every request, for the interceptors; a request's own context wins over it. */
   readonly context?: HttpContext;
   /** How the body of each response is read; `"auto"` when it is not given. */
   readonly responseType?: HttpResponseType;
+  /** The fetch options of every request: credentials, cache, ... */
+  readonly fetchOptions?: HttpFetchOptions;
 }
 
 /**
@@ -61,8 +72,8 @@ export function httpResource<T = unknown>(
   options: HttpResourceOptions<T>,
 ): Resource<T, HttpError | Error> {
   const backend = inject(HTTP_BACKEND);
-  const { headers, context, responseType, ...resourceOptions } = options;
-  const defaults: RequestDefaults = { headers, context, responseType };
+  const { params, headers, context, responseType, fetchOptions, ...resourceOptions } = options;
+  const defaults: RequestDefaults = { params, headers, context, responseType, fetchOptions };
   const read = typeof source === "string" ? () => source : source;
   return resource<T, HttpError | Error>(
     () => {
@@ -80,25 +91,29 @@ export function httpResource<T = unknown>(
 
 /** What the options give every request of a resource. */
 interface RequestDefaults {
+  readonly params?: HttpParams;
   readonly headers?: HeaderMap;
   readonly context?: HttpContext;
   readonly responseType?: HttpResponseType;
+  readonly fetchOptions?: HttpFetchOptions;
 }
 
 /**
  * The request the backend sends for a read.
  *
  * @param read A URL, sent as a GET, or a GET or QUERY request.
- * @param defaults The headers (under the request's own), the context (when the request has none
- *   of its own) and the response type of every request.
+ * @param defaults The params and headers (under the request's own), the context (when the request
+ *   has none of its own), the response type and the fetch options of every request.
  * @returns The request.
  */
 function toRequest(read: string | HttpResourceRequest, defaults: RequestDefaults): HttpRequest {
   const request: HttpResourceRequest = typeof read === "string" ? { method: "GET", url: read } : read;
   return new HttpRequest(request.method, request.url, {
+    params: { ...defaults.params, ...request.params },
     headers: { ...defaults.headers, ...request.headers },
     body: request.body,
     responseType: defaults.responseType,
+    fetchOptions: defaults.fetchOptions,
     context: request.context ?? defaults.context,
   });
 }

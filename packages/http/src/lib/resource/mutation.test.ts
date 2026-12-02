@@ -182,3 +182,29 @@ describe("the response type of a mutation", () => {
       .toBe("{\"id\":1}");
   });
 });
+
+describe("the params and fetch options of a mutation", () => {
+  test("fixed params and fetch options go with each call", async () => {
+    const { sent, transport } = transportWith(() => json({}));
+    const create = inBackend(transport, () =>
+      httpPost<{ title: string }>("/todos", { params: { notify: true }, fetchOptions: { keepalive: true } }));
+    create.mutate({ title: "a" });
+    await tick();
+    expect(first(sent).url)
+      .toBe("/todos?notify=true");
+    expect(first(sent).init)
+      .toMatchObject({ keepalive: true });
+  });
+
+  test("params can be built from the input of the call, like the URL", async () => {
+    const { sent, transport } = transportWith(() => json({}));
+    const save = inBackend(transport, () =>
+      httpPut<{ id: number; shared: boolean }>((todo) => `/todos/${todo.id}`, {
+        params: (todo) => ({ notify: todo.shared }),
+      }));
+    save.mutate({ id: 3, shared: false });
+    await tick();
+    expect(first(sent).url)
+      .toBe("/todos/3?notify=false");
+  });
+});

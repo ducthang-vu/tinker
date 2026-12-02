@@ -21,16 +21,33 @@ run(outcome, {
 
 - `method` is any verb, sent as given: `"PROPFIND"` is as good as `"GET"`. HTTP methods are
   case-sensitive and open.
-- `new HttpRequest(method, url, { headers, body, responseType, context })`: the options are
-  optional, and the constructor fills in what is left out, so a request always has `headers`
-  (empty when none are given), `body` (`undefined` when there is none), `responseType`
-  (`"auto"`) and `context` (an empty one; see [Context](#context)).
+- `new HttpRequest(method, url, { params, headers, body, responseType, fetchOptions, context })`:
+  the options are optional, and the constructor fills in what is left out, so a request always
+  has `params` and `headers` (empty when none are given), `body` (`undefined` when there is
+  none), `responseType` (`"auto"`), `fetchOptions` (empty) and `context` (an empty one; see
+  [Context](#context)).
+- `params` are the query parameters. `url` stays as written, and `urlWithParams` is what the
+  transport is sent: the params encoded (with `URLSearchParams`) and added after a `?`, or after
+  an `&` when the URL already has a query, and before a `#fragment`. A number or a boolean is sent as its text, an array
+  as repeated keys, and `undefined` leaves the param out, so an optional filter needs no check:
+
+  ```ts
+  new HttpRequest("GET", "/todos", { params: { q: "milk & eggs", tag: ["a", "b"], page: 2, owner: undefined } });
+  // sent: /todos?q=milk+%26+eggs&tag=a&tag=b&page=2
+  ```
+
+- `fetchOptions` are what fetch takes besides the verb, headers, body and signal, which the
+  backend sets and these cannot override: `credentials` (`"include"` sends cookies to another
+  origin too), `cache`, `mode`, `redirect`, `referrerPolicy` and `keepalive`. An interceptor can
+  set them for every request: `next(request.clone({ fetchOptions: { ...request.fetchOptions,
+  credentials: "include" } }))`.
 - A body that fetch takes as it is, is sent as it is: a string, a `Blob`, `FormData`,
   `URLSearchParams`, an `ArrayBuffer` or a typed array, a `ReadableStream`. fetch sets the
   content type of `FormData` (with its boundary) and of `URLSearchParams`. Any other body is sent
   as JSON, with `content-type: application/json` unless the request sets one.
 - A request never changes. `request.clone({ ... })` gives a new one with the fields it names
-  (`method`, `url`, `headers`, `body`, `responseType`, `context`) replaced, and every other field
+  (`method`, `url`, `params`, `headers`, `body`, `responseType`, `fetchOptions`, `context`)
+  replaced, and every other field
   kept. A `body` key set to `undefined` removes the body.
 - A response has its `status`, its `headers`, and its `body`. `responseType` says how the body is
   read:
@@ -164,8 +181,12 @@ http.verify();
 - The transport is provided before the fixture is built, so a request the component sends while
   it is created (a field `httpResource(...)`) is pending when `build()` returns. The harness holds
   no state, so one made afterwards finds it.
-- `expectOne(match)` returns the one pending request `match` takes: a URL, matched exactly, or a
-  predicate over the `HttpRequest`. It throws when none or several match, listing what is pending.
+- `expectOne(match)` returns the one pending request `match` takes: a URL or a predicate over the
+  `HttpRequest`. A URL without a query matches the path, whatever the params (`"/todos"` takes
+  `/todos?page=2`); a URL with one matches the path and the query exactly. It throws when none or
+  several match, listing what is pending.
+- The `request` of a `TestRequest` is read back from what was sent: its `url` is the path, and its
+  `params` are the query, decoded, with a repeated name as an array.
 - A `TestRequest` has the `request` as it was sent (after the interceptors, a JSON body parsed
   back), and `respond(body, { status, headers })` or `fail(error)`. A body that fetch takes (a string,
   a `Blob`, bytes, ...) is answered as it is, `undefined` as an empty body, anything else as JSON.
@@ -203,7 +224,15 @@ const found = httpResource<Todo[]>(
 );
 ```
 
-`headers` in the options are sent with every request; a request's own `headers` win over them.
+`params` and `headers` in the options are sent with every request; a request's own `params` and
+`headers` win over them, name by name. `fetchOptions` in the options go with every request.
+
+```ts
+const todos = httpResource<Todo[]>(
+  () => ({ method: "GET", url: "/api/todos", params: { q: term(), page: page() } }),
+  { default: [], params: { size: 50 }, fetchOptions: { credentials: "include" } },
+);
+```
 
 When the function returns `undefined`, nothing is sent: the value is kept and the state is
 `"idle"`. This is how a request waits for its inputs:
@@ -233,7 +262,10 @@ remove.mutate(todo.id);
 ```
 
 - **The URL** is a string, or a function of the input.
-- **`headers`** are sent with every call of the mutation.
+- **`params`** are fixed, or a function of the input, like the URL:
+  ``httpPut((todo) => `/todos/${todo.id}`, { params: (todo) => ({ notify: todo.shared }) })``.
+- **`headers`**, **`fetchOptions`**, **`responseType`** and **`context`** go with every call of
+  the mutation.
 - **The result** is the response body. A status that is not 2xx is the error, and it leaves the
   resource alone.
 - **The options** are the mutation's: `resource`, `onSuccess`. Calls run in parallel, as they do

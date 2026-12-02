@@ -109,6 +109,38 @@ describe("HttpTestingHarness", () => {
   });
 });
 
+describe("the URL of a test request", () => {
+  test("the query of the URL sent is read back as params, repeated names as arrays", () => {
+    const transport = memoryTransport();
+    void transport("/todos?q=milk+%26+eggs&tag=a&tag=b", { method: "GET" });
+    const [request] = transport.pending();
+    expect(request?.request.url)
+      .toBe("/todos");
+    expect(request?.request.params)
+      .toEqual({ q: "milk & eggs", tag: ["a", "b"] });
+  });
+
+  test("a URL without a query matches the path, whatever the params", async () => {
+    const { fixture, http } = todosApp();
+    const { backend: b } = backendOf(fixture.get(HTTP_TRANSPORT));
+    run(b.handle(new HttpRequest("GET", "/search", { params: { q: "milk" } })), {});
+    expect(http.expectOne("/search").request.params)
+      .toEqual({ q: "milk" });
+    fixture.destroy();
+  });
+
+  test("a URL with a query matches the path and the query, exactly", async () => {
+    const { fixture, http } = todosApp();
+    const { backend: b } = backendOf(fixture.get(HTTP_TRANSPORT));
+    run(b.handle(new HttpRequest("GET", "/search", { params: { q: "milk" } })), {});
+    expect(http.expectOne("/search?q=milk").request.url)
+      .toBe("/search");
+    expect(() => http.expectOne("/search?q=eggs"))
+      .toThrow("No pending request matches /search?q=eggs; pending: GET /api/todos, GET /search?q=milk.");
+    fixture.destroy();
+  });
+});
+
 describe("memoryTransport", () => {
   test("records the request with its JSON body parsed back, and answers it", async () => {
     const transport = memoryTransport();

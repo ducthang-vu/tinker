@@ -235,3 +235,35 @@ describe("FetchHttpBackend response types", () => {
       .toEqual([0, 255, 128]);
   });
 });
+
+describe("FetchHttpBackend params and fetch options", () => {
+  test("the transport is sent the URL with its params", async () => {
+    const { calls, fetch } = fakeFetch(() => json({}));
+    await run(backendWith(fetch)
+      .handle(new HttpRequest("GET", "/todos", { params: { page: 2, tag: ["a", "b"] } })));
+    expect(calls[0]!.url)
+      .toBe("/todos?page=2&tag=a&tag=b");
+  });
+
+  test("the fetch options go to fetch, under the verb, headers and body the backend sets", async () => {
+    const { calls, fetch } = fakeFetch(() => json({}));
+    await run(backendWith(fetch)
+      .handle(new HttpRequest("POST", "/a", {
+        body: "x",
+        fetchOptions: { credentials: "include", cache: "no-store", keepalive: true },
+      })));
+    expect(calls[0]!.init)
+      .toMatchObject({ method: "POST", body: "x", credentials: "include", cache: "no-store", keepalive: true });
+    expect(calls[0]!.init.signal)
+      .toBeInstanceOf(AbortSignal);
+  });
+
+  test("an HttpError names the URL with its params", async () => {
+    const { fetch } = fakeFetch(() => json({}, 404));
+    const error = await run(backendWith(fetch)
+      .handle(new HttpRequest("GET", "/todos", { params: { page: 9 } })))
+      .catch((failure: unknown) => failure);
+    expect((error as HttpError).message)
+      .toBe("GET /todos?page=9: HTTP 404");
+  });
+});

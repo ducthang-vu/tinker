@@ -11,7 +11,7 @@ import type { Fixture } from "@tinker/testing";
 import { provide, type Provider } from "@tinker/core";
 import { HTTP_PROVIDERS } from "./index.ts";
 import { HTTP_TRANSPORT, isBodyInit, type HttpTransport } from "./lib/backend/backend.ts";
-import { HttpRequest } from "./lib/backend/request.ts";
+import { HttpRequest, type HttpParams } from "./lib/backend/request.ts";
 
 /** What a test answers a request with: the status (200 by default) and the headers. */
 export interface TestResponseInit {
@@ -44,7 +44,10 @@ export interface MemoryTransport extends HttpTransport {
   pending(): readonly TestRequest[];
 }
 
-/** Which requests a lookup takes: a URL, matched exactly, or a predicate. */
+/**
+ * Which requests a lookup takes: a predicate, or a URL. A URL without a query matches the path,
+ * whatever the params; a URL with one matches the path and the query, exactly.
+ */
 export type RequestMatch = string | ((request: HttpRequest) => boolean);
 
 /** One request the in-memory transport holds, until it is answered, failed or aborted. */
@@ -147,12 +150,52 @@ function responseOf(body: unknown, init: TestResponseInit): Response {
  * @returns The request, with a JSON body parsed back.
  */
 function requestOf(url: string, init: RequestInit): HttpRequest {
+  const [path, query] = splitQuery(url);
   const headers = Object.fromEntries(new Headers(init.headers));
   const method = init.method ?? "GET";
   const raw = init.body ?? undefined;
   const isJson = (headers["content-type"] ?? "").includes("application/json");
   const body = typeof raw === "string" && isJson ? JSON.parse(raw) : raw;
-  return new HttpRequest(method, url, { headers, body });
+  return new HttpRequest(method, path, { params: paramsOf(query), headers, body });
+}
+
+/**
+ * A URL cut at its query.
+ *
+ * @param url The URL as it was sent.
+ * @returns The URL before the `?`, and the query after it (`""` when there is none).
+ */
+function splitQuery(url: string): [string, string] {
+  const at = url.indexOf("?");
+  return at === -1 ? [url, ""] : [url.slice(0, at), url.slice(at + 1)];
+}
+
+/**
+ * The params of a query, decoded: one value by name, or the values of a repeated name.
+ *
+ * @param query The query, without its `?`.
+ * @returns The params.
+ */
+function paramsOf(query: string): HttpParams {
+  const search = new URLSearchParams(query);
+  return Object.fromEntries([...new Set(search.keys())]
+    .map((name) => {
+      const values = search.getAll(name);
+      return [name, values.length === 1 ? values[0] as string : values];
+    }));
+}
+
+/**
+ * Whether a request is at `url`: its path when `url` has no query, its path and query when it
+ * has one.
+ *
+ * @param url The URL to match.
+ * @returns The predicate.
+ */
+function matchesUrl(url: string): (request: HttpRequest) => boolean {
+  return url.includes("?")
+    ? (request) => request.urlWithParams === url
+    : (request) => request.url === url;
 }
 
 /**
@@ -162,7 +205,7 @@ function requestOf(url: string, init: RequestInit): HttpRequest {
  * @returns Its verb and URL, e.g. `GET /api/todos`.
  */
 function describe(request: HttpRequest): string {
-  return `${request.method} ${request.url}`;
+  return `${request.method} ${request.urlWithParams}`;
 }
 
 /**
@@ -238,7 +281,7 @@ export class HttpTestingHarness<T extends object> {
    *   pending requests.
    */
   expectOne(match: RequestMatch): TestRequest {
-    const accepts = typeof match === "string" ? (request: HttpRequest) => request.url === match : match;
+    const accepts = typeof match === "string" ? matchesUrl(match) : match;
     const all = this.transport.pending();
     const found = all.filter((entry) => accepts(entry.request));
     if (found.length === 1) {
