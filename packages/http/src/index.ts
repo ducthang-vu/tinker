@@ -15,7 +15,7 @@ export { httpDelete, httpPatch, httpPost, httpPut } from "./lib/resource/mutatio
 export type { HttpMutationOptions, HttpUrl } from "./lib/resource/mutation.ts";
 export type { HttpInterceptor, HttpOutcome } from "./lib/backend/interceptors.ts";
 export { HttpRequest } from "./lib/backend/request.ts";
-export type { HttpRequestUpdate, HttpResponse, RequestOptions } from "./lib/backend/request.ts";
+export type { HttpRequestUpdate, HttpResponse, HttpResponseType, RequestOptions } from "./lib/backend/request.ts";
 
 /** The defaults: the backend, and native fetch as the transport. */
 export const HTTP_PROVIDERS: readonly Provider[] = [

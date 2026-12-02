@@ -235,3 +235,14 @@ describe("the context of an httpResource", () => {
       .toEqual(["none"]);
   });
 });
+
+describe("the response type of an httpResource", () => {
+  test("the response type of the options reads every body", async () => {
+    const { transport } = transportWith(() => json({ id: 1 }));
+    const res = inBackend(transport, () =>
+      httpResource<string>("/raw", { default: "", responseType: "text" }));
+    await tick();
+    expect(res.value())
+      .toBe("{\"id\":1}");
+  });
+});

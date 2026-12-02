@@ -152,6 +152,17 @@ describe("memoryTransport", () => {
       .toBe("");
   });
 
+  test("a body fetch takes, such as bytes, is answered as it is", async () => {
+    const transport = memoryTransport();
+    const sent = transport("/image", {});
+    transport.pending()[0]?.respond(new Uint8Array([0, 255]), { headers: { "content-type": "image/png" } });
+    const response = await sent;
+    expect(response.headers.get("content-type"))
+      .toBe("image/png");
+    expect([...new Uint8Array(await response.arrayBuffer())])
+      .toEqual([0, 255]);
+  });
+
   test("fail rejects the call, as the network does", async () => {
     const transport = memoryTransport();
     const sent = transport("/a", {});

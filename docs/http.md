@@ -21,19 +21,34 @@ run(outcome, {
 
 - `method` is any verb, sent as given: `"PROPFIND"` is as good as `"GET"`. HTTP methods are
   case-sensitive and open.
-- `new HttpRequest(method, url, { headers, body, context })`: the options are optional, and the
-  constructor fills in what is left out, so a request always has `headers` (empty when none are
-  given), `body` (`undefined` when there is none) and `context` (an empty one; see
-  [Context](#context)).
-- A string or Blob body is sent as it is. Any other body is sent as JSON, with
-  `content-type: application/json` unless the request sets one.
+- `new HttpRequest(method, url, { headers, body, responseType, context })`: the options are
+  optional, and the constructor fills in what is left out, so a request always has `headers`
+  (empty when none are given), `body` (`undefined` when there is none), `responseType`
+  (`"auto"`) and `context` (an empty one; see [Context](#context)).
+- A body that fetch takes as it is, is sent as it is: a string, a `Blob`, `FormData`,
+  `URLSearchParams`, an `ArrayBuffer` or a typed array, a `ReadableStream`. fetch sets the
+  content type of `FormData` (with its boundary) and of `URLSearchParams`. Any other body is sent
+  as JSON, with `content-type: application/json` unless the request sets one.
 - A request never changes. `request.clone({ ... })` gives a new one with the fields it names
-  (`method`, `url`, `headers`, `body`, `context`) replaced, and every other field kept. A `body`
-  key set to `undefined` removes the body.
-- A response has its `status`, its `headers`, and its `body`. The body is parsed when its
-  content type is JSON, is the text otherwise, and is `undefined` when it is empty.
-- A status that is not 2xx fails with an `HttpError`, which carries the whole response. A
-  network failure fails with an `Error`.
+  (`method`, `url`, `headers`, `body`, `responseType`, `context`) replaced, and every other field
+  kept. A `body` key set to `undefined` removes the body.
+- A response has its `status`, its `headers`, and its `body`. `responseType` says how the body is
+  read:
+
+  | `responseType` | The body |
+  |---|---|
+  | `"auto"` (default) | Parsed when the content type is JSON: `application/json`, or any `+json` type such as `application/problem+json`, whatever its parameters and case. The text otherwise, and `undefined` when it is empty. |
+  | `"text"` | The text, whatever the content type; `""` when it is empty. |
+  | `"blob"` | A `Blob`, for a download: an image, a PDF. |
+  | `"arrayBuffer"` | An `ArrayBuffer` of the bytes. |
+
+  `httpResource` and the mutations take `responseType` in their options.
+- A status that is not 2xx fails with an `HttpError`, which carries the whole response. When its
+  body says it is JSON and is not valid JSON (an HTML error page from a proxy, say), the body is
+  its text, so the caller still gets the `HttpError` with the status.
+- A 2xx response whose body says it is JSON and is not valid JSON fails with an `Error` that
+  names the request, with the parse error as its `cause`. A network failure fails with an
+  `Error`.
 
 ## Interceptors
 
@@ -132,8 +147,9 @@ http.verify();
 - `expectOne(match)` returns the one pending request `match` takes: a URL, matched exactly, or a
   predicate over the `HttpRequest`. It throws when none or several match, listing what is pending.
 - A `TestRequest` has the `request` as it was sent (after the interceptors, a JSON body parsed
-  back), and `respond(body, { status, headers })` or `fail(error)`. A string body is sent as text,
-  `undefined` as an empty body, anything else as JSON. A request is answered once.
+  back), and `respond(body, { status, headers })` or `fail(error)`. A body that fetch takes (a string,
+  a `Blob`, bytes, ...) is answered as it is, `undefined` as an empty body, anything else as JSON.
+  A request is answered once.
 - `respond(match, body, init)` on the harness waits for the requests sent so far (an interceptor
   may delay the send), answers, and waits until the app has rendered the answer.
 - A request its caller aborts (a resource that requests again) rejects, has `cancelled` set, and

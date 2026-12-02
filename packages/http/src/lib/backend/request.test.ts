@@ -14,6 +14,8 @@ describe("HttpRequest", () => {
       .toEqual({});
     expect(request.body)
       .toBeUndefined();
+    expect(request.responseType)
+      .toBe("auto");
     expect(request.context.get(TAG))
       .toBe("none");
   });
@@ -55,8 +57,13 @@ describe("HttpRequest.clone", () => {
       url: "/b",
       headers: { c: "3" },
       body: "y",
+      responseType: "blob",
       context: other,
     });
+    expect(copy.responseType)
+      .toBe("blob");
+    expect(original.responseType)
+      .toBe("auto");
     /** The fields of a request, with the TAG of its context. */
     const fields = (request: HttpRequest) =>
       [request.method, request.url, request.headers, request.body, request.context.get(TAG)];
