@@ -29,7 +29,7 @@ export class HttpError extends Error {
     readonly response: HttpResponse<unknown>,
     readonly request: HttpRequest,
   ) {
-    super(`${request.method} ${request.url}: HTTP ${response.status}`);
+    super(`${request.method} ${request.urlWithParams}: HTTP ${response.status}`);
     this.name = "HttpError";
   }
 }
@@ -59,7 +59,11 @@ export class FetchHttpBackend {
     return flatMap(
       fromPromise(async (signal) => {
         const init = serialize(request);
-        const response = await this.transport(request.url, { ...init, signal });
+        const response = await this.transport(request.urlWithParams, {
+          ...request.fetchOptions,
+          ...init,
+          signal,
+        });
         return {
           status: response.status,
           headers: Object.fromEntries(response.headers),
@@ -160,7 +164,9 @@ async function readAuto(response: Response, request: HttpRequest): Promise<unkno
     if (!response.ok) {
       return text;
     }
-    throw new Error(`The body of ${request.method} ${request.url} is not valid JSON`, { cause });
+    throw new Error(`The body of ${request.method} ${request.urlWithParams} is not valid JSON`, {
+      cause,
+    });
   }
 }
 

@@ -246,3 +246,30 @@ describe("the response type of an httpResource", () => {
       .toBe("{\"id\":1}");
   });
 });
+
+describe("the params and fetch options of an httpResource", () => {
+  test("the params of the options go with every request, and a request's own win", async () => {
+    const { urls, inits, transport } = transportWith(() => json([]));
+    const page = signal(1);
+    inBackend(transport, () =>
+      httpResource(
+        () => ({ method: "GET", url: "/todos", params: { page: page(), size: 10 } }),
+        { default: [], params: { size: 50, sort: "asc" }, fetchOptions: { credentials: "include" } },
+      ));
+    await tick();
+    page.set(2);
+    await tick();
+    expect(urls)
+      .toEqual(["/todos?size=10&sort=asc&page=1", "/todos?size=10&sort=asc&page=2"]);
+    expect(inits[0])
+      .toMatchObject({ credentials: "include" });
+  });
+
+  test("a URL source gets the params of the options", async () => {
+    const { urls, transport } = transportWith(() => json([]));
+    inBackend(transport, () => httpResource("/todos", { default: [], params: { done: true } }));
+    await tick();
+    expect(urls)
+      .toEqual(["/todos?done=true"]);
+  });
+});
