@@ -65,6 +65,10 @@ describe("FetchHttpBackend responses", () => {
       .toBe(404);
     expect((error as HttpError).response.body)
       .toEqual({ error: "gone" });
+    expect((error as HttpError).message)
+      .toBe("GET /g: HTTP 404");
+    expect((error as HttpError).request.url)
+      .toBe("/g");
   });
 
   test("a network failure fails with an Error", async () => {

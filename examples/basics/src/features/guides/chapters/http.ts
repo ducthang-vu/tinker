@@ -221,7 +221,8 @@ const DEMO_TRANSPORT = [
       <h2>Failures</h2>
       <p>
         A status that is not 2xx is a failure. It is an HttpError, which holds the whole response,
-        with its status, headers and body. A network failure is an ordinary error. A failed resource
+        with its status, headers and body, and the request that failed; its message names both,
+        such as GET /todo/3.json: HTTP 404. A network failure is an ordinary error. A failed resource
         has the state failed, and its value keeps the last answer that succeeded. The demo below
         answers one of the requests with a 404, the way a server would, so the page shows the failed
         state while the last todo stays on the screen.
