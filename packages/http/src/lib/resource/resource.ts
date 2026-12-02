@@ -7,7 +7,7 @@
 import { inject, type Resource, resource } from "@tinker/core";
 import { HTTP_BACKEND, type HttpError } from "../backend/backend.ts";
 import type { HttpContext } from "../backend/context.ts";
-import { HttpRequest } from "../backend/request.ts";
+import { HttpRequest, type HttpResponseType } from "../backend/request.ts";
 import { map } from "@tinker/functional";
 
 /** The headers of a request, by name. */
@@ -42,6 +42,8 @@ export interface HttpResourceOptions<T> {
   readonly headers?: HeaderMap;
   /** The context of every request, for the interceptors; a request's own context wins over it. */
   readonly context?: HttpContext;
+  /** How the body of each response is read; `"auto"` when it is not given. */
+  readonly responseType?: HttpResponseType;
 }
 
 /**
@@ -59,7 +61,8 @@ export function httpResource<T = unknown>(
   options: HttpResourceOptions<T>,
 ): Resource<T, HttpError | Error> {
   const backend = inject(HTTP_BACKEND);
-  const { headers, context, ...resourceOptions } = options;
+  const { headers, context, responseType, ...resourceOptions } = options;
+  const defaults: RequestDefaults = { headers, context, responseType };
   const read = typeof source === "string" ? () => source : source;
   return resource<T, HttpError | Error>(
     () => {
@@ -67,7 +70,7 @@ export function httpResource<T = unknown>(
       return current === undefined
         ? undefined
         : map(
-            backend.handle(toRequest(current, headers, context)),
+            backend.handle(toRequest(current, defaults)),
             (response) => response.body as T,
           );
     },
@@ -75,23 +78,27 @@ export function httpResource<T = unknown>(
   );
 }
 
+/** What the options give every request of a resource. */
+interface RequestDefaults {
+  readonly headers?: HeaderMap;
+  readonly context?: HttpContext;
+  readonly responseType?: HttpResponseType;
+}
+
 /**
  * The request the backend sends for a read.
  *
  * @param read A URL, sent as a GET, or a GET or QUERY request.
- * @param headers The headers of every request, under the request's own.
- * @param context The context of every request, when the request has none of its own.
+ * @param defaults The headers (under the request's own), the context (when the request has none
+ *   of its own) and the response type of every request.
  * @returns The request.
  */
-function toRequest(
-  read: string | HttpResourceRequest,
-  headers: HeaderMap | undefined,
-  context: HttpContext | undefined,
-): HttpRequest {
+function toRequest(read: string | HttpResourceRequest, defaults: RequestDefaults): HttpRequest {
   const request: HttpResourceRequest = typeof read === "string" ? { method: "GET", url: read } : read;
   return new HttpRequest(request.method, request.url, {
-    headers: { ...headers, ...request.headers },
+    headers: { ...defaults.headers, ...request.headers },
     body: request.body,
-    context: request.context ?? context,
+    responseType: defaults.responseType,
+    context: request.context ?? defaults.context,
   });
 }

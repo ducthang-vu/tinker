@@ -5,7 +5,7 @@
 import { inject, type Task, type Mutation, type MutationOptions, mutation } from "@tinker/core";
 import { HTTP_BACKEND, type HttpError } from "../backend/backend.ts";
 import type { HttpContext } from "../backend/context.ts";
-import { HttpRequest } from "../backend/request.ts";
+import { HttpRequest, type HttpResponseType } from "../backend/request.ts";
 import { map } from "@tinker/functional";
 
 /** The URL of a call: fixed, or built from the input of the call. */
@@ -16,6 +16,8 @@ export interface HttpMutationOptions<T, U> extends MutationOptions<T, U> {
   readonly headers?: Readonly<Record<string, string>>;
   /** The context of every call of the mutation, for the interceptors. */
   readonly context?: HttpContext;
+  /** How the body of each response is read; `"auto"` when it is not given. */
+  readonly responseType?: HttpResponseType;
 }
 
 /** POST: the input is the JSON body. */
@@ -61,13 +63,14 @@ function httpMutation<I, T, U>(
   options: HttpMutationOptions<T, U>,
 ): Mutation<I, T, HttpError | Error> {
   const backend = inject(HTTP_BACKEND);
-  const { headers, context, ...mutationOptions } = options;
+  const { headers, context, responseType, ...mutationOptions } = options;
   return mutation<I, T, HttpError | Error, U>(
     (input) =>
       map(
         backend.handle(new HttpRequest(method, typeof url === "string" ? url : url(input), {
           headers,
           body: bodyOf(input),
+          responseType,
           context,
         })),
         (response) => response.body as T,

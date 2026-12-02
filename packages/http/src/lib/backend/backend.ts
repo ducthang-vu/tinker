@@ -5,7 +5,7 @@
 
 import { inject, Injectable, InjectionToken, type Task } from "@tinker/core";
 import { HTTP_INTERCEPTORS, type HttpOutcome } from "./interceptors.ts";
-import type { HttpRequest, HttpResponse } from "./request.ts";
+import type { HttpRequest, HttpResponse, HttpResponseType } from "./request.ts";
 import { flatMap, fromPromise, succeed, fail } from "@tinker/functional";
 
 /** The transport: what sends one request. Native fetch is the one instance. */
@@ -51,7 +51,7 @@ export class FetchHttpBackend {
         return {
           status: response.status,
           headers: Object.fromEntries(response.headers),
-          body: await readBody(response),
+          body: await READERS[request.responseType](response, request),
         } satisfies HttpResponse;
       }),
       (response) =>
@@ -62,14 +62,39 @@ export class FetchHttpBackend {
   }
 }
 
-/** The RequestInit for a request: its verb, headers and body, as fetch takes them. */
+/**
+ * Whether fetch sends `body` as it is: a string, a Blob, FormData, URLSearchParams, an
+ * ArrayBuffer or a view of one, or a stream. fetch sets the content type of FormData (with its
+ * boundary) and of URLSearchParams itself.
+ *
+ * @privateAPI The backend's and the test transport's; an app does not need it.
+ *
+ * @param body The body of a request.
+ * @returns `true` when the body is sent as it is, `false` when it is sent as JSON.
+ */
+export function isBodyInit(body: unknown): body is BodyInit {
+  return typeof body === "string"
+    || body instanceof Blob
+    || body instanceof FormData
+    || body instanceof URLSearchParams
+    || body instanceof ArrayBuffer
+    || ArrayBuffer.isView(body)
+    || body instanceof ReadableStream;
+}
+
+/**
+ * The RequestInit for a request: its verb, headers and body, as fetch takes them.
+ *
+ * @param request The request.
+ * @returns What fetch takes: a body fetch knows as it is, any other as JSON.
+ */
 function serialize(request: HttpRequest): RequestInit {
   const headers: Record<string, string> = { ...request.headers };
   const { body } = request;
   if (body === undefined) {
     return { method: request.method, headers };
   }
-  if (typeof body === "string" || body instanceof Blob) {
+  if (isBodyInit(body)) {
     return { method: request.method, headers, body };
   }
   if (!hasHeader(headers, "content-type")) {
@@ -84,12 +109,55 @@ function hasHeader(headers: Readonly<Record<string, string>>, name: string): boo
     .some((key) => key.toLowerCase() === name);
 }
 
-/** The body of a response: parsed when it is JSON, the text otherwise, undefined when empty. */
-async function readBody(response: Response): Promise<unknown> {
+/**
+ * Whether a content type is JSON: `application/json`, or a `+json` type such as
+ * `application/problem+json`, whatever its parameters and case.
+ *
+ * @param contentType The content type of a response, or `""` when it has none.
+ * @returns `true` when the body is JSON.
+ */
+function isJson(contentType: string): boolean {
+  const mime = contentType
+    .replace(/;.*$/su, "")
+    .trim()
+    .toLowerCase();
+  return mime === "application/json" || mime.endsWith("+json");
+}
+
+/**
+ * The body of a response read as `"auto"` says: parsed when it is JSON, the text otherwise,
+ * undefined when empty. The body of a response that is not 2xx that is not valid JSON is its
+ * text, so the caller still gets the HttpError with the status.
+ *
+ * @param response The response.
+ * @param request The request, which the error names.
+ * @returns The body.
+ * @throws Error when a 2xx response says it is JSON and is not valid JSON.
+ */
+async function readAuto(response: Response, request: HttpRequest): Promise<unknown> {
   const text = await response.text();
   if (text === "") {
     return undefined;
   }
-  const type = response.headers.get("content-type") ?? "";
-  return type.includes("application/json") ? JSON.parse(text) : text;
+  if (!isJson(response.headers.get("content-type") ?? "")) {
+    return text;
+  }
+  try {
+    return JSON.parse(text);
+  } catch (cause) {
+    if (!response.ok) {
+      return text;
+    }
+    throw new Error(`The body of ${request.method} ${request.url} is not valid JSON`, { cause });
+  }
 }
+
+/** How each response type reads a body. */
+const READERS: Readonly<
+  Record<HttpResponseType, (response: Response, request: HttpRequest) => Promise<unknown>>
+> = {
+  auto: readAuto,
+  text: (response) => response.text(),
+  blob: (response) => response.blob(),
+  arrayBuffer: (response) => response.arrayBuffer(),
+};

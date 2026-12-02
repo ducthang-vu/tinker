@@ -139,3 +139,95 @@ describe("FetchHttpBackend requests", () => {
       .toBe(true);
   });
 });
+
+describe("FetchHttpBackend error bodies", () => {
+  test("a response that is not 2xx with a body that is not valid JSON keeps its text in the HttpError", async () => {
+    const { fetch } = fakeFetch(() =>
+      new Response("<h1>Bad gateway</h1>", { status: 502, headers: { "content-type": "application/json" } }));
+    const error = await run(backendWith(fetch)
+      .handle(new HttpRequest("GET", "/down")))
+      .catch((failure: unknown) => failure);
+    expect(error)
+      .toBeInstanceOf(HttpError);
+    expect((error as HttpError).response)
+      .toMatchObject({ status: 502, body: "<h1>Bad gateway</h1>" });
+  });
+
+  test("a 2xx response that says it is JSON and is not fails with an error naming the request", async () => {
+    const { fetch } = fakeFetch(() =>
+      new Response("{oops", { status: 200, headers: { "content-type": "application/json" } }));
+    const error = await run(backendWith(fetch)
+      .handle(new HttpRequest("GET", "/broken")))
+      .catch((failure: unknown) => failure);
+    expect(error)
+      .toBeInstanceOf(Error);
+    expect((error as Error).message)
+      .toBe("The body of GET /broken is not valid JSON");
+    expect((error as Error).cause)
+      .toBeInstanceOf(SyntaxError);
+  });
+});
+
+describe("FetchHttpBackend request bodies that fetch takes as they are", () => {
+  const form = new FormData();
+  form.append("file", new Blob(["x"]), "a.txt");
+  const bodies: [string, unknown][] = [
+    ["FormData", form],
+    ["URLSearchParams", new URLSearchParams({ q: "milk" })],
+    ["an ArrayBuffer", new ArrayBuffer(2)],
+    ["a typed array", new Uint8Array([1, 2])],
+    ["a ReadableStream", new ReadableStream()],
+    ["a Blob", new Blob(["x"])],
+  ];
+
+  test.each(bodies)("%s is sent as it is, with no JSON content type", async (_name, body) => {
+    const { calls, fetch } = fakeFetch(() => json({}));
+    await run(backendWith(fetch)
+      .handle(new HttpRequest("POST", "/upload", { body })));
+    expect(calls[0]!.init.body)
+      .toBe(body);
+    expect(calls[0]!.init.headers)
+      .toEqual({});
+  });
+});
+
+describe("FetchHttpBackend response types", () => {
+  test("auto parses any +json type, whatever its parameters and case", async () => {
+    const problem = fakeFetch(() =>
+      new Response("{\"title\":\"gone\"}", { status: 200, headers: { "content-type": "Application/Problem+JSON; charset=utf-8" } }));
+    expect((await run(backendWith(problem.fetch)
+      .handle(new HttpRequest("GET", "/p")))).body)
+      .toEqual({ title: "gone" });
+  });
+
+  test("auto keeps a type that only contains json as text", async () => {
+    const jsonp = fakeFetch(() =>
+      new Response("cb({})", { status: 200, headers: { "content-type": "application/jsonp" } }));
+    expect((await run(backendWith(jsonp.fetch)
+      .handle(new HttpRequest("GET", "/j")))).body)
+      .toBe("cb({})");
+  });
+
+  test("text gives the text of a JSON body, and an empty string for an empty one", async () => {
+    const body = fakeFetch(() => json({ id: 1 }));
+    expect((await run(backendWith(body.fetch)
+      .handle(new HttpRequest("GET", "/t", { responseType: "text" })))).body)
+      .toBe("{\"id\":1}");
+    const empty = fakeFetch(() => new Response("", { status: 200 }));
+    expect((await run(backendWith(empty.fetch)
+      .handle(new HttpRequest("GET", "/e", { responseType: "text" })))).body)
+      .toBe("");
+  });
+
+  test("blob and arrayBuffer give the bytes as they are", async () => {
+    const bytes = () => new Response(new Uint8Array([0, 255, 128]), { status: 200, headers: { "content-type": "image/png" } });
+    const blob = (await run(backendWith(fakeFetch(bytes).fetch)
+      .handle(new HttpRequest("GET", "/b", { responseType: "blob" })))).body as Blob;
+    expect([...new Uint8Array(await blob.arrayBuffer())])
+      .toEqual([0, 255, 128]);
+    const buffer = (await run(backendWith(fakeFetch(bytes).fetch)
+      .handle(new HttpRequest("GET", "/a", { responseType: "arrayBuffer" })))).body as ArrayBuffer;
+    expect([...new Uint8Array(buffer)])
+      .toEqual([0, 255, 128]);
+  });
+});

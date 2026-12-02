@@ -170,3 +170,15 @@ describe("the context of a mutation", () => {
       .toEqual(["save"]);
   });
 });
+
+describe("the response type of a mutation", () => {
+  test("the response type of the options reads the body of each call", async () => {
+    const { transport } = transportWith(() => json({ id: 1 }));
+    const exportCsv = inBackend(transport, () =>
+      httpPost<{ year: number }, string>("/export", { responseType: "text" }));
+    exportCsv.mutate({ year: 2026 });
+    await tick();
+    expect(exportCsv.result())
+      .toBe("{\"id\":1}");
+  });
+});

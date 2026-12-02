@@ -6,12 +6,25 @@
 
 import { HttpContext } from "./context.ts";
 
+/**
+ * How the body of a response is read. `"auto"` parses it when its content type is JSON
+ * (`application/json`, or any `+json` type such as `application/problem+json`), gives the text
+ * otherwise, and `undefined` when it is empty. The others read it as a string, a `Blob` or an
+ * `ArrayBuffer`, whatever its content type.
+ */
+export type HttpResponseType = "auto" | "text" | "blob" | "arrayBuffer";
+
 /** The options of a request: the verb and URL are given separately. */
 export interface RequestOptions {
   /** The headers to send. A JSON body sets `content-type` unless one is given here. */
   readonly headers?: Readonly<Record<string, string>>;
-  /** The body. Strings and Blobs are sent as they are; anything else as JSON. */
+  /**
+   * The body. What fetch takes as a body (a string, a `Blob`, `FormData`, `URLSearchParams`, an
+   * `ArrayBuffer` or a view of one, a `ReadableStream`) is sent as it is; anything else as JSON.
+   */
   readonly body?: unknown;
+  /** How the body of the response is read; `"auto"` when it is not given. */
+  readonly responseType?: HttpResponseType;
   /** What the interceptors know about the request, beyond what is sent. It is never sent. */
   readonly context?: HttpContext;
 }
@@ -28,6 +41,8 @@ export class HttpRequest {
   readonly headers: Readonly<Record<string, string>>;
   /** The body; `undefined` when there is none. */
   readonly body: unknown;
+  /** How the body of the response is read; `"auto"` when none is given. */
+  readonly responseType: HttpResponseType;
   /** What the interceptors know about the request; an empty context when none is given. */
   readonly context: HttpContext;
 
@@ -36,7 +51,8 @@ export class HttpRequest {
    *
    * @param method The verb. Any token is sent as given: HTTP methods are case-sensitive and open.
    * @param url The URL.
-   * @param options The headers, the body and the context, each of which may be left out.
+   * @param options The headers, the body, the response type and the context, each of which may
+   *   be left out.
    */
   constructor(
     readonly method: string,
@@ -45,6 +61,7 @@ export class HttpRequest {
   ) {
     this.headers = options.headers ?? {};
     this.body = options.body;
+    this.responseType = options.responseType ?? "auto";
     this.context = options.context ?? new HttpContext();
   }
 
@@ -59,6 +76,7 @@ export class HttpRequest {
     return new HttpRequest(update.method ?? this.method, update.url ?? this.url, {
       headers: update.headers ?? this.headers,
       body: "body" in update ? update.body : this.body,
+      responseType: update.responseType ?? this.responseType,
       context: update.context ?? this.context,
     });
   }

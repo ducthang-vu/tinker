@@ -10,7 +10,7 @@
 import type { Fixture } from "@tinker/testing";
 import { provide, type Provider } from "@tinker/core";
 import { HTTP_PROVIDERS } from "./index.ts";
-import { HTTP_TRANSPORT, type HttpTransport } from "./lib/backend/backend.ts";
+import { HTTP_TRANSPORT, isBodyInit, type HttpTransport } from "./lib/backend/backend.ts";
 import { HttpRequest } from "./lib/backend/request.ts";
 
 /** What a test answers a request with: the status (200 by default) and the headers. */
@@ -29,8 +29,9 @@ export interface TestRequest {
   /** Whether the caller aborted the request: a cancelled request is no longer pending. */
   readonly cancelled: boolean;
   /**
-   * Answer with `body`: JSON unless it is a string, which is sent as text, or `undefined`, which
-   * is an empty body. A status that is not 2xx is an `HttpError` for the caller.
+   * Answer with `body`: what fetch takes as a body (a string, a `Blob`, an `ArrayBuffer`, ...)
+   * is sent as it is, `undefined` is an empty body, and anything else is JSON. A status that is
+   * not 2xx is an `HttpError` for the caller.
    */
   respond(body?: unknown, init?: TestResponseInit): void;
   /** Fail the request as the network does: the transport rejects with `error`. */
@@ -122,13 +123,14 @@ class Pending implements TestRequest {
 /**
  * The response a test answers with.
  *
- * @param body A string is sent as text, `undefined` as an empty body, anything else as JSON.
+ * @param body What fetch takes as a body is sent as it is, `undefined` as an empty body, anything
+ *   else as JSON.
  * @param init The status (200 by default) and headers.
  * @returns The response.
  */
 function responseOf(body: unknown, init: TestResponseInit): Response {
   const status = init.status ?? 200;
-  if (body === undefined || typeof body === "string") {
+  if (body === undefined || isBodyInit(body)) {
     return new Response(body ?? null, { status, headers: init.headers });
   }
   return new Response(JSON.stringify(body), {
