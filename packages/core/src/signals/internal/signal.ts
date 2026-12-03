@@ -47,6 +47,10 @@ export class Signal<T> implements Readable<T>, Producer {
     return this.value;
   }
 
+  addConsumer(consumer: Consumer): void {
+    this.consumers.add(consumer);
+  }
+
   removeConsumer(consumer: Consumer): void {
     this.consumers.remove(consumer);
   }

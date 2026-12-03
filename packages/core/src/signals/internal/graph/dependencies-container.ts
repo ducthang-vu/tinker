@@ -33,6 +33,23 @@ export class DependenciesContainer {
     this.previous = new Map();
   }
 
+  /**
+   * Unsubscribe `consumer` from every dependency, but keep the recorded
+   * versions: `changed()` can still tell later whether anything moved.
+   */
+  unsubscribe(consumer: Consumer): void {
+    for (const producer of this.current.keys()) {
+      producer.removeConsumer(consumer);
+    }
+  }
+
+  /** Subscribe `consumer` to every dependency of the last run again. */
+  subscribe(consumer: Consumer): void {
+    for (const producer of this.current.keys()) {
+      producer.addConsumer(consumer);
+    }
+  }
+
   /** Unsubscribe `consumer` from every dependency and forget them all. */
   clear(consumer: Consumer): void {
     for (const producer of this.current.keys()) {

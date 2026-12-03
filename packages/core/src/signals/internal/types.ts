@@ -16,7 +16,9 @@ export interface Consumer {
 export interface Producer {
   /** Increases every time this producer's value really changes. */
   readonly version: number;
-  /** Stop notifying `consumer`. (Adding happens when the producer is read.) */
+  /** Notify `consumer` of changes. Reading adds the reader; this re-attaches a released one. */
+  addConsumer(consumer: Consumer): void;
+  /** Stop notifying `consumer`. */
   removeConsumer(consumer: Consumer): void;
   /** Bring the value up to date, without counting as a tracked read. */
   sync(): void;

@@ -61,7 +61,8 @@ function cached<This extends CacheState<Return> & Producer & Consumer, Return>(
       throw new SignalCycleError();
     }
     if (this.value !== UNSET) {
-      if (!this.dirty) {
+      // Only a subscribed computed hears about changes, so only it can trust `dirty`.
+      if (!this.dirty && this.consumers.size > 0) {
         return unwrap(this.value);
       }
       if (!this.dependencies.changed()) {
@@ -80,6 +81,10 @@ function cached<This extends CacheState<Return> & Producer & Consumer, Return>(
     } finally {
       // Runs even if the computation throws: keep what that run read.
       this.dependencies.finish(this);
+      // Read with no reader left: do not stay subscribed to the sources.
+      if (this.consumers.size === 0) {
+        this.dependencies.unsubscribe(this);
+      }
       // Never leave COMPUTING behind.
       this.value = old;
     }
@@ -113,10 +118,15 @@ export class Computed<T> implements Consumer, Producer, Readable<T>, CacheState<
   readonly dependencies = new DependenciesContainer();
 
   /**
-   * Consumers that read this computed, and its version.
+   * Consumers that read this computed, and its version. While there is at
+   * least one, this computed is subscribed to its sources; with none, it
+   * lets them go, so they do not keep it alive.
    * @internal Not TypeScript-private, so the @cached decorator can use it.
    */
-  readonly consumers = new ConsumersContainer();
+  readonly consumers = new ConsumersContainer(
+    () => this.dependencies.subscribe(this),
+    () => this.dependencies.unsubscribe(this),
+  );
 
   get version(): number {
     return this.consumers.version;
@@ -162,6 +172,10 @@ export class Computed<T> implements Consumer, Producer, Readable<T>, CacheState<
   }
 
   // As a producer
+
+  addConsumer(consumer: Consumer): void {
+    this.consumers.add(consumer);
+  }
 
   removeConsumer(consumer: Consumer): void {
     this.consumers.remove(consumer);

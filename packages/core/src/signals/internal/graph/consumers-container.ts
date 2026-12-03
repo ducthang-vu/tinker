@@ -12,9 +12,23 @@ export class ConsumersContainer {
   private readonly consumers = new Set<Consumer>();
   private currentVersion = 0;
 
+  /**
+   * @param onFirst Runs when the first consumer arrives (the producer gets its first reader).
+   * @param onEmpty Runs when the last consumer leaves (the producer has no reader left).
+   */
+  constructor(
+    private readonly onFirst: () => void = () => {},
+    private readonly onEmpty: () => void = () => {},
+  ) {}
+
   /** Increases every time the producer's value really changes. */
   get version(): number {
     return this.currentVersion;
+  }
+
+  /** How many consumers are reading the producer. */
+  get size(): number {
+    return this.consumers.size;
   }
 
   /** Record that the producer's value really changed. */
@@ -23,11 +37,22 @@ export class ConsumersContainer {
   }
 
   add(consumer: Consumer): void {
+    if (this.consumers.has(consumer)) {
+      return;
+    }
     this.consumers.add(consumer);
+    if (this.consumers.size === 1) {
+      this.onFirst();
+    }
   }
 
   remove(consumer: Consumer): void {
-    this.consumers.delete(consumer);
+    if (!this.consumers.delete(consumer)) {
+      return;
+    }
+    if (this.consumers.size === 0) {
+      this.onEmpty();
+    }
   }
 
   /**
