@@ -25,8 +25,15 @@
 //   a leaf (see `path` in @tinker/functional). Such a node is a field holding that whole value.
 // - A key named `then` is not a node, so that a tree is not mistaken for a promise.
 
-import { computed, focus, type ReadonlySignal, signal, type Signal } from "@tinker/core";
-import { isEqual as sameValue, path, type Path } from "@tinker/functional";
+import {
+  computed,
+  focus,
+  type ReadonlySignal,
+  signal,
+  type Signal,
+  untracked,
+} from "@tinker/core";
+import { isEqual as sameValue, optic, path, type Path } from "@tinker/functional";
 
 /** What a node of the tree holds: its value, and whether it is disabled. */
 export interface FieldState<A> {
@@ -505,6 +512,10 @@ interface Node {
   readonly touched: Signal<boolean>;
   /** Submits the form this node is in: sets its flag, and touches every field made so far. */
   readonly submitForm: () => void;
+  /** Puts this node's value back to the value the form started with. */
+  readonly resetValue: () => void;
+  /** Clears the flags of the form this node is in: its submitted flag, and each field's flags. */
+  readonly resetFlags: () => void;
   /** Whether the user changed the node, or a node under it did. Only ever set to false. */
   readonly pristine: Signal<boolean>;
 }
@@ -554,6 +565,15 @@ export function form<S>(model: Signal<S>, rules: readonly FormRule<S>[] = []): F
       node.touched.set(true);
     }
   };
+  const resetFlags = (): void => {
+    submitted.set(false);
+    for (const node of made) {
+      node.touched.set(false);
+      node.pristine.set(true);
+    }
+  };
+  // The data the form started with: a reset puts a node's value back to its part of this.
+  const initial = untracked(() => model());
 
   const nodeAt = (at: Path<S, unknown, "Lens">, parent: Node | undefined): Node => {
     const known = nodes.get(at);
@@ -608,6 +628,11 @@ export function form<S>(model: Signal<S>, rules: readonly FormRule<S>[] = []): F
       parent,
       touched,
       submitForm,
+      resetFlags,
+      // Read when reset, not when made: under a value that is null, a node has no part to read yet.
+      resetValue: () => model.update((whole) => optic(at)
+        .set(optic(at)
+          .get(initial), whole)),
       pristine,
       tree: new Proxy(target, {
         get: (symbols, key) => {
@@ -680,4 +705,46 @@ export function submit<S, A>(field: FieldTree<S, A>): void {
     throw new Error("submit: the value is not a node of a form's tree");
   }
   node.submitForm();
+}
+
+/**
+ * Puts the value of a node back to the value the form started with, and of every node under it
+ * (the value of the whole form, for the root). Only the data changes: the flags stay as they are.
+ *
+ * @param field A node of the form's tree.
+ * @throws {Error} When `field` is not a node of a form's tree.
+ */
+export function resetValues<S, A>(field: FieldTree<S, A>): void {
+  const node = nodeOf.get(field);
+  if (node === undefined) {
+    throw new Error("resetValues: the value is not a node of a form's tree");
+  }
+  node.resetValue();
+}
+
+/**
+ * Clears the flags of the form that a node is in: its submitted flag, and every field's touched and
+ * pristine flags, so it looks as if nobody has used it. Only the flags change: the values stay.
+ *
+ * @param field A node of the form's tree.
+ * @throws {Error} When `field` is not a node of a form's tree.
+ */
+export function resetState<S, A>(field: FieldTree<S, A>): void {
+  const node = nodeOf.get(field);
+  if (node === undefined) {
+    throw new Error("resetState: the value is not a node of a form's tree");
+  }
+  node.resetFlags();
+}
+
+/**
+ * Resets the form that a node is in: its values go back to the start, and its flags are cleared.
+ * The same as `resetValues` and then `resetState`.
+ *
+ * @param field A node of the form's tree.
+ * @throws {Error} When `field` is not a node of a form's tree.
+ */
+export function reset<S, A>(field: FieldTree<S, A>): void {
+  resetValues(field);
+  resetState(field);
 }

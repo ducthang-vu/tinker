@@ -28,7 +28,7 @@ export type {
   LengthRule,
   RegexRule,
 } from "./lib/form.ts";
-export { markChanged, markTouched, submit } from "./lib/form.ts";
+export { markChanged, markTouched, reset, resetState, resetValues, submit } from "./lib/form.ts";
 export { FormField } from "./lib/field.ts";
 export { FormRoot } from "./lib/form-root.ts";
 export { NativeField } from "./lib/native-field.ts";
