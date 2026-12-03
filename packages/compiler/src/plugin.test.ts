@@ -1,5 +1,9 @@
-import { resolve } from "node:path";
-import { describe, expect, test, vi } from "vitest";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import type { Part, Translations } from "./i18n/markers.ts";
+import { writeXliff } from "./i18n/xliff.ts";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { Plugin } from "vite";
 import { checkedTemplatesOf, compileComponents, type CheckHost, type CompilerOptions, queriedIn, tinkerCompiler } from "./plugin.ts";
 import { map, type Maybe, fail } from "@tinker/functional";
@@ -1066,5 +1070,183 @@ describe("queriedIn", () => {
   test("is any when a query names its target with a value", () => {
     expect(queriedIn("query(name)"))
       .toBe("any");
+  });
+});
+
+const placeholder = (expression: string): Part => ({ kind: "placeholder", expression });
+
+describe("i18n markers in compileComponents", () => {
+  const translated: Translations = new Map([
+    ["x", [{ kind: "text", value: "Bonjour " }, { kind: "placeholder", expression: "name()" }]],
+  ]);
+
+  test("a marked template is emitted, with its translation, and its marker gone", async () => {
+    const { host, errors, warnings } = recordingHost();
+    const replacements = await compileComponents(
+      `@Component({ template: '<p i18n="@@x">Hello {{ name() }}</p>' }) class A { name = () => "a"; }`,
+      "/app/a.ts",
+      host,
+      { emit: false, translations: translated },
+    );
+    expect(errors)
+      .toEqual([]);
+    expect(warnings)
+      .toEqual([]);
+    expect(replacements)
+      .toHaveLength(1);
+    expect(replacements[0]!.text)
+      .toContain("Bonjour ");
+    expect(replacements[0]!.text).not.toContain("i18n");
+    expect(replacements[0]!.text).not.toContain("Hello");
+  });
+
+  test("a marked template with no translation warns, and its source text is used", async () => {
+    const { host, warnings } = recordingHost();
+    const replacements = await compileComponents(
+      `@Component({ template: '<p i18n="@@y">Hello</p>' }) class A {}`,
+      "/app/a.ts",
+      host,
+      { emit: false, translations: translated },
+    );
+    expect(warnings)
+      .toEqual([`a.ts: <A>: no translation of "y" in this locale, so its source text is used`]);
+    expect(replacements[0]!.text)
+      .toContain("Hello");
+  });
+
+  test("a marked template with no catalog for the build keeps its source text, without warnings", async () => {
+    const { host, warnings } = recordingHost();
+    const replacements = await compileComponents(
+      `@Component({ template: "<p i18n>Hello</p>" }) class A {}`,
+      "/app/a.ts",
+      host,
+      { emit: false },
+    );
+    expect(warnings)
+      .toEqual([]);
+    expect(replacements[0]!.text)
+      .toContain("Hello");
+  });
+
+  test("a template with no markers is not emitted unless emit is on", async () => {
+    const { host } = recordingHost();
+    expect(await compileComponents(`@Component({ template: "<p>Hi</p>" }) class A {}`, "/app/a.ts", host))
+      .toEqual([]);
+  });
+
+  test("a translation with other placeholders fails the build, naming the component", async () => {
+    const { host, errors } = recordingHost();
+    await expect(compileComponents(
+      `@Component({ template: '<p i18n="@@x">Hi</p>' }) class A {}`,
+      "/app/a.ts",
+      host,
+      { emit: false, translations: new Map<string, readonly Part[]>([["x", [placeholder("n")]]]) },
+    )).rejects.toThrow();
+    expect(errors[0])
+      .toBe(
+        `a.ts: <A>: The translation of "x" has the placeholders ["n"], but its source has []`,
+      );
+  });
+
+  test("a marker the compiler cannot read fails the build, naming the component", async () => {
+    const { host, errors } = recordingHost();
+    await expect(compileComponents(
+      `@Component({ template: "<p i18n>Hi <b>x</b></p>" }) class A {}`,
+      "/app/a.ts",
+      host,
+      { emit: false },
+    )).rejects.toThrow();
+    expect(errors[0])
+      .toBe("a.ts: <A>: <p> has an i18n attribute, so its content must be text only");
+  });
+});
+
+/** The transform hook, as Vite calls it. */
+type TransformHook = (this: unknown, code: string, id: string) => Promise<{ code: string } | null>;
+
+describe("the plugin's build with i18n", () => {
+  const COMPONENT = `@Component({ template: '<p i18n="@@greeting">Hello</p>' }) class A {}`;
+  let root: string;
+  const context = {
+    resolve: async () => null,
+    error: (message: string): never => {
+      throw new Error(message);
+    },
+    warn: () => undefined,
+    addWatchFile: () => undefined,
+  };
+
+  beforeEach(() => {
+    root = mkdtempSync(join(tmpdir(), "tinker-plugin-i18n-"));
+  });
+
+  afterEach(() => {
+    rmSync(root, { recursive: true, force: true });
+    delete process.env.TINKER_I18N_EXTRACT;
+  });
+
+  test("a locale build translates the templates with that locale's catalog", async () => {
+    mkdirSync(join(root, "i18n"));
+    writeFileSync(join(root, "i18n", "messages.fr.xlf"), writeXliff({
+      version: "2.0",
+      sourceLocale: "en",
+      targetLocale: "fr",
+      units: [{
+        id: "greeting",
+        meaning: "",
+        description: "",
+        parts: [{ kind: "text", value: "Hello" }],
+        target: [{ kind: "text", value: "Bonjour" }],
+      }],
+    }));
+    const plugin = tinkerCompiler();
+    const configResolved = plugin.configResolved as unknown as (config: unknown) => void;
+    configResolved.call(context, { root, define: { __TINKER_LOCALE__: "\"fr\"" } });
+    const transform = plugin.transform as unknown as TransformHook;
+    const out = await transform.call(context, COMPONENT, "/app/a.ts");
+    expect(out?.code)
+      .toContain("Bonjour");
+    expect(out?.code).not.toContain("i18n");
+  });
+
+  test("a build with no catalog for its locale keeps the source text", async () => {
+    const plugin = tinkerCompiler();
+    const configResolved = plugin.configResolved as unknown as (config: unknown) => void;
+    configResolved.call(context, { root, define: { __TINKER_LOCALE__: "\"de\"" } });
+    const transform = plugin.transform as unknown as TransformHook;
+    const out = await transform.call(context, COMPONENT, "/app/a.ts");
+    expect(out?.code)
+      .toContain("Hello");
+  });
+
+  test("a build that extracts writes the source catalog of the messages it compiled", async () => {
+    process.env.TINKER_I18N_EXTRACT = JSON.stringify({ version: "1.2", sourceLocale: "en" });
+    const plugin = tinkerCompiler();
+    const buildStart = plugin.buildStart as unknown as (this: unknown) => void;
+    const buildEnd = plugin.buildEnd as unknown as (this: unknown) => void;
+    const configResolved = plugin.configResolved as unknown as (config: unknown) => void;
+    configResolved.call(context, { root, define: {} });
+    const transform = plugin.transform as unknown as TransformHook;
+    buildStart.call(context);
+    await transform.call(context, COMPONENT, "/app/a.ts");
+    buildEnd.call(context);
+    const catalog = readFileSync(join(root, "i18n", "messages.xlf"), "utf8");
+    expect(catalog)
+      .toContain("<xliff xmlns=\"urn:oasis:names:tc:xliff:document:1.2\" version=\"1.2\">");
+    expect(catalog)
+      .toContain("<trans-unit id=\"greeting\">");
+    expect(catalog)
+      .toContain("<source>Hello</source>");
+  });
+
+  test("a build without the extraction variable writes no catalog", async () => {
+    const plugin = tinkerCompiler();
+    const configResolved = plugin.configResolved as unknown as (config: unknown) => void;
+    const buildEnd = plugin.buildEnd as unknown as (this: unknown) => void;
+    configResolved.call(context, { root, define: {} });
+    (plugin.buildStart as unknown as (this: unknown) => void).call(context);
+    buildEnd.call(context);
+    expect(existsSync(join(root, "i18n", "messages.xlf")))
+      .toBe(false);
   });
 });
