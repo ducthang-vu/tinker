@@ -124,3 +124,29 @@ export async function previewApp(
   });
   server.printUrls();
 }
+
+/** The environment variable that asks the build to extract (the name the compiler reads). */
+const EXTRACT_ENV = "TINKER_I18N_EXTRACT";
+
+/**
+ * Extracts the messages of the app in `root` into its source catalog, `i18n/messages.xlf`. It runs
+ * one build that writes nothing else: the compiler reads each component's messages as it compiles
+ * it, and writes the catalog when the build ends. The app needs i18n settings in its tinker.json,
+ * for the source locale.
+ *
+ * @param root The folder of the app.
+ * @param version The XLIFF version of the catalog.
+ * @throws If the app has no i18n settings, or the build fails.
+ */
+export async function extractApp(root: string, version: "1.2" | "2.0"): Promise<void> {
+  const settings = readI18n(root);
+  if (settings === undefined) {
+    throw new Error("extract-i18n needs i18n settings in tinker.json, for the source locale");
+  }
+  process.env[EXTRACT_ENV] = JSON.stringify({ version, sourceLocale: settings.sourceLocale });
+  try {
+    await build({ root, build: { write: false } });
+  } finally {
+    delete process.env[EXTRACT_ENV];
+  }
+}

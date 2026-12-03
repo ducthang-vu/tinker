@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { attributeRange, messageId, parseMarker, partsOf, processMarkers, textOf } from "./markers.ts";
+import { attributeRange, messageId, parseMarker, partsOf, processMarkers, messageTextOf } from "./markers.ts";
 import type { Part } from "./markers.ts";
 
 const text = (value: string): Part => ({ kind: "text", value });
@@ -28,9 +28,9 @@ describe("partsOf", () => {
   });
 });
 
-describe("textOf and messageId", () => {
+describe("messageTextOf and messageId", () => {
   test("writes the text with its placeholders as written", () => {
-    expect(textOf([text("Hi "), placeholder("n")]))
+    expect(messageTextOf([text("Hi "), placeholder("n")]))
       .toBe("Hi {{ n }}");
   });
 
