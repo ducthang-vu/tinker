@@ -20,6 +20,9 @@ import {
   markChanged,
   markTouched,
   required,
+  reset,
+  resetState,
+  resetValues,
   submit,
 } from "./form.ts";
 
@@ -781,5 +784,83 @@ describe("form: submit", () => {
   test("submit throws on a value that is not a node of a form", () => {
     expect(() => submit({} as FieldTree<unknown, unknown>))
       .toThrow("submit: the value is not a node of a form's tree");
+  });
+});
+
+describe("form: reset", () => {
+  interface Form2 {
+    readonly name: string;
+    readonly address: { readonly city: string };
+  }
+  const start = (): Form2 => ({ name: "Ada", address: { city: "Paris" } });
+
+  test("resetValues puts a value back to the start, and of the whole form for the root", () => {
+    const model = signal(start());
+    const f = form(model);
+    f.name()
+      .value
+      .set("Bo");
+    f.address.city()
+      .value
+      .set("Rome");
+    resetValues(f.name);
+    expect(model().name)
+      .toBe("Ada");
+    expect(model().address.city)
+      .toBe("Rome");
+    resetValues(f);
+    expect(model())
+      .toEqual(start());
+  });
+
+  test("resetState clears the flags of every field, and the form's submitted flag", () => {
+    const f = form(signal(start()));
+    markChanged(f.name);
+    markTouched(f.address.city);
+    submit(f);
+    expect(f.name()
+      .pristine())
+      .toBe(false);
+    resetState(f);
+    expect(f.name()
+      .pristine())
+      .toBe(true);
+    expect(f.address.city()
+      .touched())
+      .toBe(false);
+    expect(f()
+      .submitted())
+      .toBe(false);
+    expect(f.name()
+      .value())
+      .toBe("Ada");
+  });
+
+  test("reset does both", () => {
+    const model = signal(start());
+    const f = form(model);
+    markChanged(f.name);
+    f.name()
+      .value
+      .set("Bo");
+    submit(f);
+    reset(f);
+    expect(model().name)
+      .toBe("Ada");
+    expect(f.name()
+      .pristine())
+      .toBe(true);
+    expect(f()
+      .submitted())
+      .toBe(false);
+  });
+
+  test("the reset functions throw on a value that is not a node of a form", () => {
+    expect(() => resetValues({} as FieldTree<unknown, unknown>))
+      .toThrow("resetValues: the value is not a node of a form's tree");
+    expect(() => resetState({} as FieldTree<unknown, unknown>))
+      .toThrow("resetState: the value is not a node of a form's tree");
+    expect(() => reset({} as FieldTree<unknown, unknown>))
+      .toThrow("resetValues: the value is not a node of a form's tree");
   });
 });
