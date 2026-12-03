@@ -1,0 +1,394 @@
+// The i18n markers of a template: the `i18n` attribute on an element marks its text as a message.
+//
+//   <button i18n="verb|checkout button@@checkout.save">Save</button>
+//   <p i18n>Hello {{ name() }}</p>
+//
+// The value is `meaning|description@@id`, and each part is optional. Without a `|`, the whole value
+// is the description. Without `@@id`, the id is a hash of the meaning and the text.
+//
+// A message is the element's text, split into text and `{{ }}` placeholders. An element with a
+// translation has its text replaced by the translation (placeholders included), and its `i18n`
+// attribute removed, so the attribute never reaches the DOM. An element with no translation keeps
+// its source text. An i18n element may hold text only: child elements are refused for now.
+
+import { createHash } from "node:crypto";
+import {
+  type AttributeNode,
+  type ElementNode,
+  type Span,
+  type TemplateNode,
+  type TextNode,
+  TinkerTemplateParser,
+} from "@tinker/core/compiler";
+
+/** A piece of a message: text as written, or a `{{ }}` placeholder, by the expression inside. */
+export type Part
+  = | { readonly kind: "text"; readonly value: string }
+    | { readonly kind: "placeholder"; readonly expression: string };
+
+/** One message of a template: its id, its notes for the translator, and its parts. */
+export interface Message {
+  readonly id: string;
+  readonly meaning: string;
+  readonly description: string;
+  readonly parts: readonly Part[];
+}
+
+/** The translations of messages by id: the target parts of each. */
+export type Translations = ReadonlyMap<string, readonly Part[]>;
+
+/** The result of processing a template's markers. */
+export interface MarkerResult {
+  /** The template, with each i18n attribute removed and each translated text replaced. */
+  readonly template: string;
+  /** The messages, in the order of the template. */
+  readonly messages: readonly Message[];
+  /** The ids of the messages that have no translation, when translations were given. */
+  readonly missing: readonly string[];
+}
+
+/** The `{{ }}` interpolation, its expression in the first group. */
+const INTERPOLATION = /\{\{([\s\S]*?)\}\}/g;
+
+/**
+ * Splits text into parts: the text around each `{{ }}`, and each placeholder.
+ *
+ * @param text The text, with its `{{ }}` as written.
+ * @returns The parts, in order; empty text gives no parts.
+ */
+export function partsOf(text: string): Part[] {
+  const parts: Part[] = [];
+  let last = 0;
+  for (const match of text.matchAll(INTERPOLATION)) {
+    const index = match.index!;
+    if (index > last) {
+      parts.push({ kind: "text", value: text.slice(last, index) });
+    }
+    parts.push({ kind: "placeholder", expression: match[1]!.trim() });
+    last = index + match[0].length;
+  }
+  if (last < text.length) {
+    parts.push({ kind: "text", value: text.slice(last) });
+  }
+  return parts;
+}
+
+/**
+ * The text of a message with its placeholders as written: `Hello {{ name }}`.
+ *
+ * @param parts The parts of the message.
+ * @returns The text.
+ */
+export function textOf(parts: readonly Part[]): string {
+  return parts
+    .map((part) => part.kind === "text" ? part.value : `{{ ${part.expression} }}`)
+    .join("");
+}
+
+/**
+ * The id of a message without a custom one: a hash of its meaning and its text, so the same text
+ * with the same meaning has the same id.
+ *
+ * @param meaning The meaning (may be empty).
+ * @param parts The parts of the message.
+ * @returns A 16-character hexadecimal id.
+ */
+export function messageId(meaning: string, parts: readonly Part[]): string {
+  return createHash("sha256")
+    .update(`${meaning}\u0000${textOf(parts)}`)
+    .digest("hex")
+    .slice(0, 16);
+}
+
+/** The notes and the custom id in an `i18n` value. */
+export interface MarkerValue {
+  readonly meaning: string;
+  readonly description: string;
+  readonly id?: string;
+}
+
+/**
+ * Reads an `i18n` value: `meaning|description@@id`, each part optional.
+ *
+ * @param value The value of the attribute, as written.
+ * @returns The meaning, the description, and the id when one is given.
+ * @throws If the id after `@@` is empty.
+ */
+export function parseMarker(value: string): MarkerValue {
+  const at = value.indexOf("@@");
+  const notes = at === -1 ? value : value.slice(0, at);
+  const id = at === -1
+    ? undefined
+    : value.slice(at + 2)
+        .trim();
+  if (id === "") {
+    throw new Error(`i18n="${value}": the id after "@@" is empty`);
+  }
+  const bar = notes.indexOf("|");
+  const meaning = bar === -1
+    ? ""
+    : notes.slice(0, bar)
+        .trim();
+  const description = (bar === -1 ? notes : notes.slice(bar + 1)).trim();
+  return id === undefined ? { meaning, description } : { meaning, description, id };
+}
+
+/**
+ * Processes the i18n markers of a template. Every element with an `i18n` attribute is a message:
+ * its attribute is removed, and, when `translations` are given, its text is replaced by the
+ * translation of its message. Without translations, the template only loses its attributes, and
+ * the messages are the result (extraction).
+ *
+ * A template that does not parse is returned as it is, with no messages: the compiler reports its
+ * syntax errors.
+ *
+ * @param source The template source.
+ * @param translations The translations by message id, or undefined to only extract the messages.
+ * @returns The template, the messages, and the ids with no translation.
+ * @throws If a marked element has no text, has child elements, has two messages with one id, or
+ *   its translation has different placeholders from its source.
+ */
+export function processMarkers(source: string, translations?: Translations): MarkerResult {
+  const { nodes, errors } = new TinkerTemplateParser()
+    .parseAll(source);
+  if (errors.length > 0) {
+    return { template: source, messages: [], missing: [] };
+  }
+  const marked: ElementNode[] = [];
+  collectMarked(nodes, marked);
+  const messages: Message[] = [];
+  const edits: Edit[] = [];
+  const missing: string[] = [];
+  for (const element of marked) {
+    const message = messageOf(element);
+    const seen = messages.find((other) => other.id === message.id);
+    if (seen !== undefined) {
+      if (textOf(seen.parts) !== textOf(message.parts)) {
+        throw new Error(`<${element.name}>: the id "${message.id}" is used for two different texts`);
+      }
+    } else {
+      messages.push(message);
+    }
+    edits.push(...attributeEdit(source, element));
+    if (translations !== undefined) {
+      const target = translations.get(message.id);
+      if (target === undefined) {
+        missing.push(message.id);
+      } else {
+        checkPlaceholders(message, target);
+        edits.push({ ...textSpan(element), text: escapeText(target) });
+      }
+    }
+  }
+  return { template: applyEdits(source, edits), messages, missing };
+}
+
+/** A change to the source: the range `start` to `end` is replaced by `text`. */
+interface Edit {
+  readonly start: number;
+  readonly end: number;
+  readonly text: string;
+}
+
+/**
+ * The elements with an `i18n` attribute, in the order of the template. A marked element is not
+ * searched further: its content is its message.
+ *
+ * @param nodes The nodes to search.
+ * @param found The list the marked elements are added to.
+ */
+function collectMarked(nodes: readonly TemplateNode[], found: ElementNode[]): void {
+  for (const node of nodes) {
+    if (node.kind !== "element") {
+      continue;
+    }
+    if (node.attributes.some((attribute) => attribute.name === "i18n")) {
+      found.push(node);
+    } else {
+      collectMarked(node.children, found);
+    }
+  }
+}
+
+/**
+ * The message of a marked element: its text, and the notes and id of its marker.
+ *
+ * @param element The marked element.
+ * @returns The message, with its id (the custom one, or a hash).
+ * @throws If the element has no text, or child elements.
+ */
+function messageOf(element: ElementNode): Message {
+  const attribute = element.attributes.find((item) => item.name === "i18n")!;
+  if (element.children.length === 0) {
+    throw new Error(`<${element.name}> has an i18n attribute but no text`);
+  }
+  if (element.children.some((child) => child.kind === "element")) {
+    throw new Error(`<${element.name}> has an i18n attribute, so its content must be text only`);
+  }
+  const text = element.children
+    .map((child) => (child as TextNode).value)
+    .join("");
+  const parts = partsOf(text);
+  const marker = parseMarker(attribute.value);
+  return {
+    id: marker.id ?? messageId(marker.meaning, parts),
+    meaning: marker.meaning,
+    description: marker.description,
+    parts,
+  };
+}
+
+/**
+ * The edit that removes the `i18n` attribute from the start tag of a marked element.
+ *
+ * @param source The template source.
+ * @param element The marked element.
+ * @returns The one edit.
+ */
+function attributeEdit(source: string, element: ElementNode): Edit[] {
+  const { start } = spanOf(element);
+  const contentStart = spanOf(element.children[0]!).start;
+  const tag = source.slice(start, contentStart);
+  // The parser read the attribute from this start tag, so it is in it.
+  const range = attributeRange(tag, "i18n")!;
+  return [{ start: start + range.start, end: start + range.end, text: "" }];
+}
+
+/**
+ * The range of the attribute `name` in a start tag, including the space before it. The tag is
+ * read as the parser reads it: quoted values are skipped, so a `name` inside a value is not found.
+ *
+ * @param tag The start tag, from `<` to its end.
+ * @param name The attribute name.
+ * @returns The range, or undefined when the tag has no such attribute.
+ */
+export function attributeRange(
+  tag: string,
+  name: string,
+): { start: number; end: number } | undefined {
+  let index = 1;
+  while (index < tag.length && /[\w:.-]/.test(tag[index]!)) {
+    index += 1;
+  }
+  while (index < tag.length) {
+    const spaces = index;
+    while (index < tag.length && /\s/.test(tag[index]!)) {
+      index += 1;
+    }
+    if (tag[index] === ">" || tag.startsWith("/>", index) || index >= tag.length) {
+      return undefined;
+    }
+    const nameStart = index;
+    while (index < tag.length && !/[\s=>/]/.test(tag[index]!)) {
+      index += 1;
+    }
+    const attributeName = tag.slice(nameStart, index);
+    let end = index;
+    const equals = /^\s*=\s*/.exec(tag.slice(index));
+    if (equals !== null) {
+      const valueStart = index + equals[0].length;
+      const quote = tag[valueStart];
+      end = quote === "\"" || quote === "'"
+        ? tag.indexOf(quote, valueStart + 1) + 1
+        : valueEnd(tag, valueStart);
+    }
+    if (attributeName === name) {
+      return { start: spaces, end };
+    }
+    index = end;
+  }
+  return undefined;
+}
+
+/**
+ * The end of an unquoted attribute value: the first space, `>` or `/>`.
+ *
+ * @param tag The start tag.
+ * @param start Where the value starts.
+ * @returns The offset just after the value.
+ */
+function valueEnd(tag: string, start: number): number {
+  let index = start;
+  while (index < tag.length && !/[\s>]/.test(tag[index]!) && !tag.startsWith("/>", index)) {
+    index += 1;
+  }
+  return index;
+}
+
+/**
+ * The span of the text an element's message covers: from its first text node to its last.
+ *
+ * @param element The marked element.
+ * @returns The range, and the text to put there (the source text, which keeps it).
+ */
+function textSpan(element: ElementNode): Edit {
+  const first = spanOf(element.children[0]!);
+  const last = spanOf(element.children[element.children.length - 1]!);
+  return { start: first.start, end: last.end, text: "" };
+}
+
+/**
+ * The span of a node, which a parsed tree always has.
+ *
+ * @param node The node.
+ * @returns Its span.
+ * @throws If the node has no span: a tree the parser did not make.
+ */
+function spanOf(node: TemplateNode | ElementNode | AttributeNode): Span {
+  // The parser sets a span on every element and text node it makes.
+  return (node as { span: Span }).span;
+}
+
+/**
+ * Checks that a translation has the placeholders of its source, each as often as the source has
+ * it, in any order.
+ *
+ * @param message The message.
+ * @param target The translation's parts.
+ * @throws If the placeholders differ.
+ */
+function checkPlaceholders(message: Message, target: readonly Part[]): void {
+  const expressions = (parts: readonly Part[]) => parts
+    .flatMap((part) => (part.kind === "placeholder" ? [part.expression] : []))
+    .sort();
+  const source = expressions(message.parts);
+  const translated = expressions(target);
+  const same = source.length === translated.length
+    && source.every((item, index) => item === translated[index]);
+  if (!same) {
+    throw new Error(
+      `The translation of "${message.id}" has the placeholders ${JSON.stringify(translated)}, `
+      + `but its source has ${JSON.stringify(source)}`,
+    );
+  }
+}
+
+/**
+ * The text of a translation as template source: text with `&` and `<` written as entities, and
+ * each placeholder as `{{ expression }}`.
+ *
+ * @param parts The translation's parts.
+ * @returns The template text.
+ */
+function escapeText(parts: readonly Part[]): string {
+  return parts
+    .map((part) => part.kind === "text"
+      ? part.value.replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+      : `{{ ${part.expression} }}`)
+    .join("");
+}
+
+/**
+ * Applies edits to a source. They do not overlap; they are applied from the end, so each offset
+ * is still right when its turn comes.
+ *
+ * @param source The source.
+ * @param edits The edits.
+ * @returns The changed source.
+ */
+function applyEdits(source: string, edits: readonly Edit[]): string {
+  return [...edits]
+    .sort((a, b) => b.start - a.start)
+    .reduce((text, edit) => text.slice(0, edit.start) + edit.text + text.slice(edit.end), source);
+}
