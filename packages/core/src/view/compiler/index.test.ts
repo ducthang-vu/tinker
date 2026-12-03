@@ -13,5 +13,7 @@ test("the compiler's public API exports exactly these values", () => {
       "shadowsIn",
       "Selector",
       "TemplateCompileError",
+      "TemplateSyntaxError",
+      "TinkerTemplateParser",
     ]);
 });

@@ -11,3 +11,5 @@ export { Selector } from "../internal/template/selector.ts";
 export type { CompiledNode } from "../internal/template/compile.ts";
 export type { Expression } from "../internal/template/expression.ts";
 export { TemplateCompileError } from "../internal/template/compile-error.ts";
+export { TemplateSyntaxError, TinkerTemplateParser } from "../internal/template/tinker-parser.ts";
+export type { ElementNode, TemplateNode, TextNode, AttributeNode, Span } from "../internal/template/ast.ts";

@@ -1,0 +1,211 @@
+import { describe, expect, test } from "vitest";
+import { attributeRange, messageId, parseMarker, partsOf, processMarkers, textOf } from "./markers.ts";
+import type { Part } from "./markers.ts";
+
+const text = (value: string): Part => ({ kind: "text", value });
+const placeholder = (expression: string): Part => ({ kind: "placeholder", expression });
+
+describe("partsOf", () => {
+  test("splits text around each interpolation", () => {
+    expect(partsOf("Hello {{ name() }}!"))
+      .toEqual([
+        text("Hello "),
+        placeholder("name()"),
+        text("!"),
+      ]);
+  });
+
+  test("gives no parts for empty text, and one text part for text without placeholders", () => {
+    expect(partsOf(""))
+      .toEqual([]);
+    expect(partsOf("Save"))
+      .toEqual([text("Save")]);
+  });
+
+  test("gives placeholders next to each other, and at the start", () => {
+    expect(partsOf("{{ a }}{{b}}"))
+      .toEqual([placeholder("a"), placeholder("b")]);
+  });
+});
+
+describe("textOf and messageId", () => {
+  test("writes the text with its placeholders as written", () => {
+    expect(textOf([text("Hi "), placeholder("n")]))
+      .toBe("Hi {{ n }}");
+  });
+
+  test("hashes the meaning and the text, so the same text with another meaning has another id", () => {
+    const parts = [text("Save")];
+    expect(messageId("", parts))
+      .toBe(messageId("", parts));
+    expect(messageId("verb", parts)).not.toBe(messageId("noun", parts));
+    expect(messageId("", parts))
+      .toMatch(/^[0-9a-f]{16}$/);
+  });
+});
+
+describe("parseMarker", () => {
+  test("reads meaning, description and id, each optional", () => {
+    expect(parseMarker("verb|checkout button@@checkout.save"))
+      .toEqual({
+        meaning: "verb",
+        description: "checkout button",
+        id: "checkout.save",
+      });
+    expect(parseMarker("a note"))
+      .toEqual({ meaning: "", description: "a note" });
+    expect(parseMarker(""))
+      .toEqual({ meaning: "", description: "" });
+    expect(parseMarker("verb|@@x"))
+      .toEqual({ meaning: "verb", description: "", id: "x" });
+    expect(parseMarker("|shown@@x"))
+      .toEqual({ meaning: "", description: "shown", id: "x" });
+  });
+
+  test("refuses an empty id", () => {
+    expect(() => parseMarker("note@@"))
+      .toThrow("the id after \"@@\" is empty");
+  });
+});
+
+describe("attributeRange", () => {
+  test("finds the attribute, with the space before it, and its value", () => {
+    const tag = "<a href=\"/x\" i18n=\"note\" class=y>";
+    const range = attributeRange(tag, "i18n")!;
+    expect(tag.slice(range.start, range.end))
+      .toBe(" i18n=\"note\"");
+  });
+
+  test("is undefined when the tag has no such attribute", () => {
+    expect(attributeRange("<a b>", "i18n"))
+      .toBeUndefined();
+    expect(attributeRange("<a/>", "i18n"))
+      .toBeUndefined();
+    expect(attributeRange("<a b=\"x\"", "i18n"))
+      .toBeUndefined();
+  });
+});
+
+describe("processMarkers", () => {
+  test("a template with no markers is unchanged, with no messages", () => {
+    expect(processMarkers("<p>Hi</p>"))
+      .toEqual({ template: "<p>Hi</p>", messages: [], missing: [] });
+  });
+
+  test("extracts the message of a marked element and removes its attribute", () => {
+    const result = processMarkers("<button i18n=\"verb|checkout button@@checkout.save\">Save</button>");
+    expect(result.template)
+      .toBe("<button>Save</button>");
+    expect(result.messages)
+      .toEqual([{
+        id: "checkout.save",
+        meaning: "verb",
+        description: "checkout button",
+        parts: [text("Save")],
+      }]);
+  });
+
+  test("an interpolation in a marked element is a placeholder in its message", () => {
+    const result = processMarkers("<p i18n>Hello {{ name() }}!</p>");
+    expect(result.messages[0]!.parts)
+      .toEqual([text("Hello "), placeholder("name()"), text("!")]);
+    expect(result.template)
+      .toBe("<p>Hello {{ name() }}!</p>");
+  });
+
+  test("removes only the i18n attribute, whatever the other attributes and quotes are", () => {
+    const result = processMarkers("<a title=\"i18n here\" href=\"/x\" i18n='note' class=\"y\">Go</a>");
+    expect(result.template)
+      .toBe("<a title=\"i18n here\" href=\"/x\" class=\"y\">Go</a>");
+  });
+
+  test("removes an unquoted i18n attribute", () => {
+    expect(processMarkers("<a i18n=note href=/x>Go</a>").template)
+      .toBe("<a href=/x>Go</a>");
+  });
+
+  test("removes an i18n attribute written without a value", () => {
+    expect(processMarkers("<a href=\"/x\" i18n>Go</a>").template)
+      .toBe("<a href=\"/x\">Go</a>");
+  });
+
+  test("finds marked elements inside other elements", () => {
+    const result = processMarkers("<div><span i18n=\"x\">A</span><span i18n=\"y\">B</span></div>");
+    expect(result.messages.map((message) => message.id))
+      .toEqual([
+        messageId("", [text("A")]),
+        messageId("", [text("B")]),
+      ]);
+  });
+
+  test("replaces the text with a translation, placeholders included, and reports none missing", () => {
+    const translations = new Map<string, readonly Part[]>([
+      [messageId("", [text("Hello "), placeholder("name()"), text("!")]), [
+        text("Bonjour "),
+        placeholder("name()"),
+        text(" !"),
+      ]],
+    ]);
+    const result = processMarkers("<p i18n>Hello {{ name() }}!</p>", translations);
+    expect(result.template)
+      .toBe("<p>Bonjour {{ name() }} !</p>");
+    expect(result.missing)
+      .toEqual([]);
+  });
+
+  test("keeps the source text of a message with no translation, and reports it", () => {
+    const result = processMarkers("<button i18n=\"@@save\">Save</button>", new Map());
+    expect(result.template)
+      .toBe("<button>Save</button>");
+    expect(result.missing)
+      .toEqual(["save"]);
+  });
+
+  test("writes a translation's & and < as entities, so the template parses", () => {
+    const translations = new Map<string, readonly Part[]>([["x", [text("a < b & c")]]]);
+    const result = processMarkers("<p i18n=\"@@x\">A</p>", translations);
+    expect(result.template)
+      .toBe("<p>a &lt; b &amp; c</p>");
+  });
+
+  test("a translation may move its placeholders, but not change them", () => {
+    const translations = new Map<string, readonly Part[]>([
+      ["x", [placeholder("b"), text(" then "), placeholder("a")]],
+    ]);
+    const result = processMarkers("<p i18n=\"@@x\">{{ a }} and {{ b }}</p>", translations);
+    expect(result.template)
+      .toBe("<p>{{ b }} then {{ a }}</p>");
+  });
+
+  test("refuses a translation with other placeholders than its source", () => {
+    const translations = new Map<string, readonly Part[]>([["x", [text("Bonjour")]]]);
+    expect(() => processMarkers("<p i18n=\"@@x\">Hi {{ name }}</p>", translations))
+      .toThrow("The translation of \"x\" has the placeholders [], but its source has [\"name\"]");
+  });
+
+  test("refuses an i18n element with no text", () => {
+    expect(() => processMarkers("<p i18n></p>"))
+      .toThrow("<p> has an i18n attribute but no text");
+  });
+
+  test("refuses an i18n element with child elements", () => {
+    expect(() => processMarkers("<p i18n>Hi <b>there</b></p>"))
+      .toThrow("<p> has an i18n attribute, so its content must be text only");
+  });
+
+  test("refuses two different texts with one id", () => {
+    expect(() => processMarkers("<p i18n=\"@@x\">A</p><p i18n=\"@@x\">B</p>"))
+      .toThrow("the id \"x\" is used for two different texts");
+  });
+
+  test("accepts two elements with one id and one text", () => {
+    const result = processMarkers("<p i18n=\"@@x\">A</p><p i18n=\"@@x\">A</p>");
+    expect(result.messages)
+      .toHaveLength(1);
+  });
+
+  test("a template that does not parse is returned as it is, with no messages", () => {
+    expect(processMarkers("<p i18n>Hi <b>"))
+      .toEqual({ template: "<p i18n>Hi <b>", messages: [], missing: [] });
+  });
+});
