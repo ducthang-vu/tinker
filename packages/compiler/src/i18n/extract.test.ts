@@ -1,4 +1,7 @@
-import { describe, expect, test } from "vitest";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { messagesOfSource } from "./extract.ts";
 
 describe("messagesOfSource", () => {
@@ -31,11 +34,46 @@ describe("messagesOfSource", () => {
       .toHaveLength(1);
   });
 
-  test("a directive, and a component whose template is a file, give no messages", () => {
-    expect(messagesOfSource(`
-      @Directive({ selector: "[x]" }) class D {}
-      @Component({ templateUrl: "./a.html" }) class A {}
-    `, "/app/a.ts"))
+  test("a directive gives no messages", () => {
+    expect(messagesOfSource(`@Directive({ selector: "[x]" }) class D {}`, "/app/a.ts"))
       .toEqual([]);
+  });
+
+  describe("templateUrl", () => {
+    let folder: string;
+
+    beforeEach(() => {
+      folder = mkdtempSync(join(tmpdir(), "tinker-extract-"));
+    });
+
+    afterEach(() => {
+      rmSync(folder, { recursive: true, force: true });
+    });
+
+    test("the messages of the HTML file next to the source are listed", () => {
+      writeFileSync(join(folder, "a.html"), `<p i18n="@@hi">Hi</p>`);
+      const messages = messagesOfSource(
+        `@Component({ templateUrl: "./a.html" }) class A {}`,
+        join(folder, "a.ts"),
+      );
+      expect(messages.map((message) => message.id))
+        .toEqual(["hi"]);
+    });
+
+    test("a templateUrl list is not read: it is not a template file", () => {
+      expect(messagesOfSource(
+        `@Component({ templateUrl: ["./a.html"] }) class A {}`,
+        join(folder, "a.ts"),
+      ))
+        .toEqual([]);
+    });
+
+    test("a templateUrl file that cannot be read is an error naming the component and the file", () => {
+      expect(() => messagesOfSource(
+        `@Component({ templateUrl: "./missing.html" }) class A {}`,
+        join(folder, "a.ts"),
+      ))
+        .toThrow("A: cannot read templateUrl \"./missing.html\"");
+    });
   });
 });

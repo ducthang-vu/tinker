@@ -1239,6 +1239,50 @@ describe("the plugin's build with i18n", () => {
       .toContain("<source>Hello</source>");
   });
 
+  test("an extraction updates each locale catalog, and warns of what changed in it", async () => {
+    mkdirSync(join(root, "i18n"));
+    writeFileSync(join(root, "i18n", "messages.fr.xlf"), writeXliff({
+      version: "2.0",
+      sourceLocale: "en",
+      targetLocale: "fr",
+      units: [
+        {
+          id: "greeting",
+          meaning: "",
+          description: "",
+          parts: [{ kind: "text", value: "Hello" }],
+          target: [{ kind: "text", value: "Bonjour" }],
+        },
+        { id: "old", meaning: "", description: "", parts: [{ kind: "text", value: "Old" }] },
+      ],
+    }));
+    writeFileSync(join(root, "i18n", "messages.de.xlf"), writeXliff({
+      version: "2.0",
+      sourceLocale: "en",
+      targetLocale: "de",
+      units: [],
+    }));
+    process.env.TINKER_I18N_EXTRACT = JSON.stringify({ version: "2.0", sourceLocale: "en" });
+    const warnings: string[] = [];
+    const warning = { ...context, warn: (message: string) => warnings.push(message) };
+    const plugin = tinkerCompiler();
+    const buildStart = plugin.buildStart as unknown as (this: unknown) => void;
+    const buildEnd = plugin.buildEnd as unknown as (this: unknown) => void;
+    const configResolved = plugin.configResolved as unknown as (config: unknown) => void;
+    configResolved.call(warning, { root, define: {} });
+    const transform = plugin.transform as unknown as TransformHook;
+    buildStart.call(warning);
+    await transform.call(warning, COMPONENT, "/app/a.ts");
+    buildEnd.call(warning);
+    expect(warnings.sort())
+      .toEqual([
+        "i18n/messages.de.xlf: added without a translation: greeting",
+        "i18n/messages.fr.xlf: removed: old",
+      ]);
+    expect(readFileSync(join(root, "i18n", "messages.fr.xlf"), "utf8"))
+      .toContain("Bonjour");
+  });
+
   test("a build without the extraction variable writes no catalog", async () => {
     const plugin = tinkerCompiler();
     const configResolved = plugin.configResolved as unknown as (config: unknown) => void;

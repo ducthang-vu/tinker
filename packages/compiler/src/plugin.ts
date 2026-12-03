@@ -31,9 +31,10 @@ import MagicString from "magic-string";
 import type { CheckedDirective, CheckedTemplate } from "./types/template-check.ts";
 import { hotCodeFor } from "./hot-code.ts";
 import type { Plugin } from "vite";
-import { translationsIn, sourceCatalogText, mergeMessages, sourceCatalogPath } from "./i18n/catalog.ts";
+import { mergeMessages, sourceCatalogPath, sourceCatalogText, translationsIn, updateLocaleCatalogs } from "./i18n/catalog.ts";
 import { messagesOfSource } from "./i18n/extract.ts";
 import { type Message, type MarkerResult, processMarkers, type Translations } from "./i18n/markers.ts";
+import type { CatalogChange } from "./i18n/catalog.ts";
 import type { XliffVersion } from "./i18n/xliff.ts";
 import {
   type ClassInfo,
@@ -157,6 +158,9 @@ export function tinkerCompiler(options: CompilerOptions = {}): Plugin {
         sourceCatalogPath(root),
         sourceCatalogText(messages, extraction.version, extraction.sourceLocale),
       );
+      for (const change of updateLocaleCatalogs(root, messages)) {
+        this.warn(`i18n/messages.${change.locale}.xlf: ${describeChange(change)}`);
+      }
     },
     // Defines the build constants: whether it is a development build, which core reads for
     // DEV_MODE, and the folder the app is served under, which the router checks the page's
@@ -1028,4 +1032,16 @@ async function selectorInfo(
     return undefined;
   }
   return { selector, isComponent: declaration.kind === "component", exportAs: declaration.exportAs };
+}
+
+/** What changed in a locale catalog, in words: the ids added without a translation and removed. */
+function describeChange(change: CatalogChange): string {
+  const parts: string[] = [];
+  if (change.added.length > 0) {
+    parts.push(`added without a translation: ${change.added.join(", ")}`);
+  }
+  if (change.removed.length > 0) {
+    parts.push(`removed: ${change.removed.join(", ")}`);
+  }
+  return parts.join("; ");
 }
