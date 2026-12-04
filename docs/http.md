@@ -1,12 +1,49 @@
 # HTTP with `@tinker/http`
 
-Every request goes through `HTTP_BACKEND`, which is `FetchHttpBackend`. It runs the
-interceptors, outermost first, around the send, which is `fetch`.
+An app sends requests with `HttpClient`, reads with `httpResource`, and changes the server with
+the mutations (`httpPost`, ...). All of them go through `HTTP_BACKEND`, which is
+`FetchHttpBackend`. It runs the interceptors, outermost first, around the send, which is `fetch`.
+`HTTP_PROVIDERS` provides the client and the backend.
+
+## The client
+
+`HttpClient` is a service with one method per verb, each `request` with the verb filled in. A call
+returns a `Task` from `@tinker/functional`: nothing is sent until the task runs, and cancelling it
+aborts the request. The value is the body of the response.
+
+```ts
+@Injectable()
+class TodoApi {
+  private readonly http = inject(HttpClient);
+
+  list(page: number): Task<Todo[], HttpError | Error> {
+    return this.http.get("/todos", { params: { page }, parse: todoList });
+  }
+
+  create(todo: NewTodo): Task<Todo, HttpError | Error> {
+    return this.http.post("/todos", todo, { parse: todoOf });
+  }
+}
+```
+
+- `get(url, options)` and `delete(url, options)` send no body. `query`, `post`, `put` and `patch`
+  take the body after the URL: `post(url, body, options)`. `request(method, url, options)` sends
+  any verb, with `body` in its options: `request("DELETE", "/todos", { body: ids })`.
+- The options are those of a request (`params`, `headers`, `responseType`, `fetchOptions`,
+  `context`; see below), `parse`, which checks the body (see
+  [Checking the body](#checking-the-body)), and `observe`.
+- `observe: "response"` gives the whole response, with its status and headers, in place of the
+  body: `http.post("/todos", todo, { observe: "response" })` is a
+  `Task<HttpResponse<unknown>, ...>`, whose `headers.location` names what was made.
+- A task is what `resource` and `mutation` take, so a service method plugs into them:
+  `resource(() => api.list(page()), { default: [] })`, `mutation((todo: NewTodo) => api.create(todo))`.
+- The failures are those of the backend: an `HttpError` for a status that is not 2xx, an `Error`
+  for a body that is not valid JSON, a body `parse` refuses, or a network failure.
 
 ## Sending a request
 
-A request is an `HttpRequest`, and the entry point returns a `Task` from `@tinker/functional`.
-Nothing is sent until the task runs, and cancelling it aborts the request.
+Underneath the client, a request is an `HttpRequest`, and `HTTP_BACKEND` sends it. Its task gives
+the whole response, with a body that is not checked.
 
 ```ts
 import { run } from "@tinker/functional";
@@ -59,7 +96,7 @@ run(outcome, {
   | `"blob"` | A `Blob`, for a download: an image, a PDF. |
   | `"arrayBuffer"` | An `ArrayBuffer` of the bytes. |
 
-  `httpResource` and the mutations take `responseType` in their options.
+  The client, `httpResource` and the mutations take `responseType` in their options.
 - A status that is not 2xx fails with an `HttpError`, which carries the whole `response` and the
   `request` as the transport sent it, after the interceptors. Its message names both, e.g.
   `GET /api/todos: HTTP 404`, so a log line says which request failed. When its
@@ -279,9 +316,10 @@ listed is not built in yet.
 ## Checking the body
 
 Without a check, the body of a response is taken as the type the caller names:
-`httpResource<Todo[]>` trusts the server. `parse` in the options of `httpResource` and of the mutations checks each body.
-It takes the body and returns an `Either`: a `Right` holding the value, which is the resource's
-value or the mutation's result, or a `Left` holding an `Error` that says why the body was refused.
+`httpResource<Todo[]>` trusts the server. `parse` in the options of the client, of `httpResource`
+and of the mutations checks each body. It takes the body and returns an `Either`: a `Right`
+holding the value, which is the call's value, the resource's value or the mutation's result, or a
+`Left` holding an `Error` that says why the body was refused.
 
 ```ts
 const todoList = (body: unknown): Either<Todo[], Error> =>

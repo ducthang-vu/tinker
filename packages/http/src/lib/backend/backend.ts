@@ -34,13 +34,13 @@ export class HttpError extends Error {
   }
 }
 
+/** The token callers inject to send a request: the backend, FetchHttpBackend. */
+export const HTTP_BACKEND = new InjectionToken<FetchHttpBackend>("HTTP_BACKEND");
+
 /**
  * The backend every request goes through: the interceptors run in order around the transport.
  * Callers inject HTTP_BACKEND, which is this class.
  */
-/** The token callers inject to send a request: the backend, FetchHttpBackend. */
-export const HTTP_BACKEND = new InjectionToken<FetchHttpBackend>("HTTP_BACKEND");
-
 @Injectable()
 export class FetchHttpBackend {
   private readonly transport = inject(HTTP_TRANSPORT);

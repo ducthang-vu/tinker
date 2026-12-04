@@ -1,10 +1,10 @@
 import { describe, expect, test } from "vitest";
 import { fail, Left, Right, succeed, toPromise, type Either } from "@tinker/functional";
-import { HttpRequest } from "../backend/request.ts";
-import { parsedBody } from "./body.ts";
+import { HttpRequest } from "./request.ts";
+import { parsedBody, parsedResponse } from "./body.ts";
 
 const request = new HttpRequest("GET", "/todos", { params: { page: 2 } });
-const response = (body: unknown) => succeed({ status: 200, headers: {}, body });
+const response = (body: unknown) => succeed({ status: 200, headers: { "x-total": "1" }, body });
 
 /** A list of titles, or why the body is not one. */
 const titles = (body: unknown): Either<string[], Error> =>
@@ -37,5 +37,12 @@ describe("parsedBody", () => {
     await expect(toPromise(parsedBody(fail(new Error("offline")), request, titles)))
       .rejects
       .toThrow("offline");
+  });
+});
+
+describe("parsedResponse", () => {
+  test("keeps the status and headers, with the body as the parser gives it", async () => {
+    expect(await toPromise(parsedResponse(response(["milk"]), request, titles)))
+      .toEqual({ status: 200, headers: { "x-total": "1" }, body: ["milk"] });
   });
 });

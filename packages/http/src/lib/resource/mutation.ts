@@ -12,7 +12,7 @@ import {
   type HttpResponseType,
 } from "../backend/request.ts";
 import type { Either } from "@tinker/functional";
-import { parsedBody } from "./body.ts";
+import { parsedBody } from "../backend/body.ts";
 
 /** The URL of a call: fixed, or built from the input of the call. */
 export type HttpUrl<I> = string | ((input: I) => string);
