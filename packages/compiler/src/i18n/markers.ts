@@ -10,6 +10,14 @@
 // translation has its text replaced by the translation (placeholders included), and its `i18n`
 // attribute removed, so the attribute never reaches the DOM. An element with no translation keeps
 // its source text. An i18n element may hold text only: child elements are refused for now.
+//
+// An attribute is marked by `i18n-<name>` next to a static `<name>` attribute: that value is
+// the message:
+//
+//   <img i18n-alt="@@photo" alt="Photo of the office">
+//
+// Its value is translated like text, but an attribute cannot hold `{{ }}`: the compiler does not
+// interpolate attributes (bind one with `[name]` instead). The `i18n-<name>` marker is removed.
 
 import { createHash } from "node:crypto";
 import {
@@ -136,7 +144,9 @@ export function parseMarker(value: string): MarkerValue {
 /**
  * Processes the i18n markers of a template. Every element with an `i18n` attribute is a message:
  * its attribute is removed, and, when `translations` are given, its text is replaced by the
- * translation of its message. Without translations, the template only loses its attributes, and
+ * translation of its message. Every `i18n-<name>` attribute is a message too: its marker is
+ * removed, and, when `translations` are given, the value of the static `<name>` attribute is
+ * replaced by the translation. Without translations, the template only loses its attributes, and
  * the messages are the result (extraction).
  *
  * A template that does not parse is returned as it is, with no messages: the compiler reports its
@@ -160,23 +170,25 @@ export function processMarkers(source: string, translations?: Translations): Mar
   const edits: Edit[] = [];
   const missing: string[] = [];
   for (const element of marked) {
-    const message = messageOf(element);
-    const seen = messages.find((other) => other.id === message.id);
-    if (seen !== undefined) {
-      if (messageTextOf(seen.parts) !== messageTextOf(message.parts)) {
-        throw new Error(`<${element.name}>: the id "${message.id}" is used for two different texts`);
-      }
-    } else {
-      messages.push(message);
-    }
-    edits.push(...attributeEdit(source, element));
-    if (translations !== undefined) {
-      const target = translations.get(message.id);
-      if (target === undefined) {
-        missing.push(message.id);
+    for (const item of markedOf(source, element)) {
+      const { message } = item;
+      const seen = messages.find((other) => other.id === message.id);
+      if (seen !== undefined) {
+        if (messageTextOf(seen.parts) !== messageTextOf(message.parts)) {
+          throw new Error(`<${element.name}>: the id "${message.id}" is used for two different texts`);
+        }
       } else {
-        checkPlaceholders(message, target);
-        edits.push({ ...textSpan(element), text: escapeText(target) });
+        messages.push(message);
+      }
+      edits.push(...item.removals);
+      if (translations !== undefined) {
+        const target = translations.get(message.id);
+        if (target === undefined) {
+          missing.push(message.id);
+        } else {
+          checkPlaceholders(message, target);
+          edits.push(...item.translate(target));
+        }
       }
     }
   }
@@ -191,8 +203,8 @@ interface Edit {
 }
 
 /**
- * The elements with an `i18n` attribute, in the order of the template. A marked element is not
- * searched further: its content is its message.
+ * The elements with an `i18n` attribute or an `i18n-<name>` attribute, in the order of the
+ * template. An element with `i18n` is not searched further: its content is its message.
  *
  * @param nodes The nodes to search.
  * @param found The list the marked elements are added to.
@@ -202,12 +214,97 @@ function collectMarked(nodes: readonly TemplateNode[], found: ElementNode[]): vo
     if (node.kind !== "element") {
       continue;
     }
-    if (node.attributes.some((attribute) => attribute.name === "i18n")) {
+    const marked = node.attributes.some((attribute) =>
+      attribute.name === "i18n" || isAttributeMarker(attribute.name));
+    if (marked) {
       found.push(node);
-    } else {
+    }
+    if (!node.attributes.some((attribute) => attribute.name === "i18n")) {
       collectMarked(node.children, found);
     }
   }
+}
+
+/** Whether an attribute name marks an attribute's text: `i18n-<name>`. */
+function isAttributeMarker(name: string): boolean {
+  return name.startsWith("i18n-");
+}
+
+/** A message of a marked element, with the edits that remove its markers and translate it. */
+interface Marked {
+  readonly message: Message;
+  /** Removes the element's markers from the output, whether or not there is a translation. */
+  readonly removals: readonly Edit[];
+  /** Puts a translation in the output in place of the source text. */
+  readonly translate: (target: readonly Part[]) => readonly Edit[];
+}
+
+/**
+ * The messages of a marked element: its text (for `i18n`), and each attribute its `i18n-<name>`
+ * marks.
+ *
+ * @param source The template source.
+ * @param element The marked element.
+ * @returns The messages, in the order of the attributes after the text.
+ * @throws If a marker is wrong (see messageOf and attributeMarked).
+ */
+function markedOf(source: string, element: ElementNode): Marked[] {
+  const found: Marked[] = [];
+  if (element.attributes.some((attribute) => attribute.name === "i18n")) {
+    const message = messageOf(element);
+    found.push({
+      message,
+      removals: [removalOf(source, element, "i18n")],
+      translate: (target) => [{ ...textSpan(element), text: escapeText(target) }],
+    });
+  }
+  for (const attribute of element.attributes) {
+    if (isAttributeMarker(attribute.name)) {
+      found.push(attributeMarked(source, element, attribute));
+    }
+  }
+  return found;
+}
+
+/**
+ * The message of an `i18n-<name>` attribute: the value of the static `<name>` attribute of the
+ * element, which must have text and no `{{ }}`, since an attribute is not interpolated.
+ *
+ * @param source The template source.
+ * @param element The marked element.
+ * @param marker The `i18n-<name>` attribute.
+ * @returns The message, and the edits that remove the marker and put a translation in the value.
+ * @throws If the element has no static `<name>` attribute, its value has `{{ }}` or no text, or the
+ *   name after `i18n-` is empty.
+ */
+function attributeMarked(source: string, element: ElementNode, marker: AttributeNode): Marked {
+  const name = marker.name.slice("i18n-".length);
+  const tag = `<${element.name}>`;
+  if (name === "") {
+    throw new Error(`${tag}: "${marker.name}" names no attribute`);
+  }
+  const value = element.attributes.find((attribute) => attribute.name === name);
+  if (value === undefined) {
+    throw new Error(`${tag}: ${marker.name} needs a static ${name} attribute`);
+  }
+  if (value.value.includes("{{")) {
+    throw new Error(`${tag}: ${name} holds {{ }}, which an attribute cannot: bind it with [${name}]`);
+  }
+  if (value.value === "") {
+    throw new Error(`${tag}: ${name} has no text to translate`);
+  }
+  const parts: Part[] = [{ kind: "text", value: value.value }];
+  const { meaning, description, id } = parseMarker(marker.value);
+  return {
+    message: { id: id ?? messageId(meaning, parts), meaning, description, parts },
+    removals: [removalOf(source, element, marker.name)],
+    translate: (target) => {
+      const range = attributeRangeOf(source, element, name);
+      const leading = /^\s*/.exec(source.slice(range.start, range.end))![0];
+      const text = messageTextOf(target);
+      return [{ ...range, text: `${leading}${name}="${escapeAttribute(text)}"` }];
+    },
+  };
 }
 
 /**
@@ -239,19 +336,42 @@ function messageOf(element: ElementNode): Message {
 }
 
 /**
- * The edit that removes the `i18n` attribute from the start tag of a marked element.
+ * The source range of an attribute of a marked element, from the space before it to its end.
+ *
+ * @param source The template source.
+ * @param element The element, which has the attribute.
+ * @param name The attribute's name, as written.
+ * @returns The range, in the source.
+ * @throws If the attribute is not in the element's start tag: a tree the parser did not make.
+ */
+function attributeRangeOf(source: string, element: ElementNode, name: string): Edit {
+  const start = spanOf(element).start;
+  // The attribute is read from the start tag, which ends at its `>`; the parser read it there.
+  const range = attributeRange(source.slice(start, spanOf(element).end), name)!;
+  return { start: start + range.start, end: start + range.end, text: "" };
+}
+
+/**
+ * The edit that removes an attribute from the start tag of a marked element.
  *
  * @param source The template source.
  * @param element The marked element.
- * @returns The one edit.
+ * @param name The attribute's name, as written.
+ * @returns The edit.
  */
-function attributeEdit(source: string, element: ElementNode): Edit[] {
-  const { start } = spanOf(element);
-  const contentStart = spanOf(element.children[0]!).start;
-  const tag = source.slice(start, contentStart);
-  // The parser read the attribute from this start tag, so it is in it.
-  const range = attributeRange(tag, "i18n")!;
-  return [{ start: start + range.start, end: start + range.end, text: "" }];
+function removalOf(source: string, element: ElementNode, name: string): Edit {
+  return attributeRangeOf(source, element, name);
+}
+
+/**
+ * The text of an attribute value as written in a template: `&` and `"` as entities.
+ *
+ * @param text The value.
+ * @returns The escaped value, for a double-quoted attribute.
+ */
+function escapeAttribute(text: string): string {
+  return text.replaceAll("&", "&amp;")
+    .replaceAll("\"", "&quot;");
 }
 
 /**
