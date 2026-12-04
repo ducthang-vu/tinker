@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { build, createServer, preview } from "vite";
-import { buildApp, previewApp, serveApp } from "./vite-commands.ts";
+import { buildApp, extractApp, previewApp, serveApp } from "./vite-commands.ts";
 
 vi.mock("vite", () => ({
   build: vi.fn(async () => undefined),
@@ -215,5 +215,58 @@ describe("previewApp", () => {
       .toHaveBeenCalledWith({ root, base: "/app/", preview: { port: 4173 } });
     expect(server.printUrls)
       .toHaveBeenCalled();
+  });
+});
+
+describe("extractApp", () => {
+  let root: string;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    root = mkdtempSync(join(tmpdir(), "tinker-extract-"));
+  });
+
+  afterEach(() => {
+    rmSync(root, { recursive: true, force: true });
+    delete process.env.TINKER_I18N_EXTRACT;
+  });
+
+  test("refuses an app with no i18n settings, for its source locale", async () => {
+    await expect(extractApp(root, "2.0"))
+      .rejects.toThrow("extract-i18n needs i18n settings in tinker.json, for the source locale");
+    expect(build).not.toHaveBeenCalled();
+  });
+
+  test("runs one build that writes nothing, with the extraction settings in the environment", async () => {
+    writeFileSync(join(root, "tinker.json"), JSON.stringify({
+      prefix: "app",
+      i18n: { sourceLocale: "en", locales: { en: { path: "" } } },
+    }));
+    let seen: string | undefined;
+    vi.mocked(build)
+      .mockImplementationOnce((async () => {
+        seen = process.env.TINKER_I18N_EXTRACT;
+      }) as never);
+    await extractApp(root, "1.2");
+    expect(build)
+      .toHaveBeenCalledTimes(1);
+    expect(build)
+      .toHaveBeenCalledWith({ root, build: { write: false } });
+    expect(JSON.parse(seen!))
+      .toEqual({ version: "1.2", sourceLocale: "en" });
+    expect(process.env.TINKER_I18N_EXTRACT)
+      .toBeUndefined();
+  });
+
+  test("clears the extraction settings even when the build fails", async () => {
+    writeFileSync(join(root, "tinker.json"), JSON.stringify({
+      prefix: "app",
+      i18n: { sourceLocale: "en", locales: { en: { path: "" } } },
+    }));
+    vi.mocked(build)
+      .mockRejectedValueOnce(new Error("broken template"));
+    await expect(extractApp(root, "2.0")).rejects.toThrow("broken template");
+    expect(process.env.TINKER_I18N_EXTRACT)
+      .toBeUndefined();
   });
 });

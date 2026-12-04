@@ -23,4 +23,5 @@ bootstrap(App, { providers: [...i18nProviders()] });
 - The pipes are template functions: `number`, `date` and `currency`. A component lists them in
   `imports`.
 
-Messages (translated text) are not in this package yet.
+Translated text is marked in the templates and built by `@tinker/compiler`; see
+[docs/i18n.md](../../docs/i18n.md).

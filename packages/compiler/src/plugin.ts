@@ -23,14 +23,19 @@
 // imported directive cannot be found. Such a component keeps its template string.
 
 import { type Either, match, map, type Maybe, run } from "@tinker/functional";
-import { readFileSync } from "node:fs";
-import { basename, dirname, resolve } from "node:path";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
 import type { Class } from "@tinker/core";
 import { BUILT_IN_NAMES, type CompiledNode, compileSource, emitCompiled, forbiddenMembersIn, type ImportedSelector, namesIn, shadowsIn, TemplateCompileError, unknownReads } from "@tinker/core/compiler";
 import MagicString from "magic-string";
 import type { CheckedDirective, CheckedTemplate } from "./types/template-check.ts";
 import { hotCodeFor } from "./hot-code.ts";
 import type { Plugin } from "vite";
+import { mergeMessages, sourceCatalogPath, sourceCatalogText, translationsIn, updateLocaleCatalogs } from "./i18n/catalog.ts";
+import { messagesOfSource } from "./i18n/extract.ts";
+import { type Message, type MarkerResult, processMarkers, type Translations } from "./i18n/markers.ts";
+import type { CatalogChange } from "./i18n/catalog.ts";
+import type { XliffVersion } from "./i18n/xliff.ts";
 import {
   type ClassInfo,
   type Declaration,
@@ -82,16 +87,81 @@ export interface CompilerOptions {
 /** How a compile run behaves: see CompilerOptions. */
 export interface CompileMode {
   readonly emit: boolean;
+  /**
+   * The translations of the build's locale, by message id. Undefined when the build has no locale
+   * or no catalog for it: the templates' own text is then used.
+   */
+  readonly translations?: Translations;
+}
+
+/** The extraction a build makes, when `tinker extract-i18n` asks for one. */
+interface Extraction {
+  readonly version: XliffVersion;
+  readonly sourceLocale: string;
+}
+
+/** The environment variable that asks a build to extract its messages: its settings, as JSON. */
+const EXTRACT_ENV = "TINKER_I18N_EXTRACT";
+
+/**
+ * The extraction the environment asks for, if any.
+ *
+ * @returns The extraction, or undefined when none is asked for.
+ */
+function extractionFromEnv(): Extraction | undefined {
+  const raw = process.env[EXTRACT_ENV];
+  return raw === undefined ? undefined : (JSON.parse(raw) as Extraction);
+}
+
+/**
+ * The locale a build is made for, from the `__TINKER_LOCALE__` define the CLI sets.
+ *
+ * @param define The build's define option, as Vite resolves it.
+ * @returns The locale, or undefined when the build has none.
+ */
+function localeOf(define: Record<string, unknown> | undefined): string | undefined {
+  const value = define?.__TINKER_LOCALE__;
+  return typeof value === "string" ? JSON.parse(value) as string : undefined;
 }
 
 /** The plugin: compiles the templates of components in each source file it transforms. */
 export function tinkerCompiler(options: CompilerOptions = {}): Plugin {
-  const mode: CompileMode = { emit: options.emit ?? false };
+  let mode: CompileMode = { emit: options.emit ?? false };
   // Vite's dev server (`vite`, not `vite build`): only then the hot reload code is added.
   let serving = false;
+  let root = process.cwd();
+  let extraction: Extraction | undefined;
+  let extracted: Message[] = [];
   return {
     name: "tinker:compile-templates",
     enforce: "pre",
+    // The translations of the locale the build is made for, when it has a catalog.
+    configResolved(config) {
+      root = config.root;
+      const locale = localeOf(config.define as Record<string, unknown> | undefined);
+      if (locale !== undefined) {
+        mode = { ...mode, translations: translationsIn(config.root, locale) };
+      }
+    },
+    buildStart() {
+      extraction = extractionFromEnv();
+      extracted = [];
+    },
+    // A build that extracts writes the source catalog: every message of the app, once.
+    buildEnd() {
+      if (extraction === undefined) {
+        return;
+      }
+      const messages = mergeMessages(extracted);
+      mkdirSync(join(root, "i18n"), { recursive: true });
+      writeFileSync(
+        sourceCatalogPath(root),
+        sourceCatalogText(messages, extraction.version, extraction.sourceLocale),
+      );
+      for (const change of updateLocaleCatalogs(root, messages)) {
+        this.warn(`i18n/messages.${change.locale}.xlf: ${describeChange(change)}`);
+      }
+    },
     // Defines the build constants: whether it is a development build, which core reads for
     // DEV_MODE, and the folder the app is served under, which the router checks the page's
     // <base> against.
@@ -108,6 +178,9 @@ export function tinkerCompiler(options: CompilerOptions = {}): Plugin {
     async transform(code, id) {
       if (!isSourceWithComponents(code, id)) {
         return null;
+      }
+      if (extraction !== undefined) {
+        extracted.push(...messagesOfSource(code, id));
       }
       const emitted = await emitFile(code, id, {
         resolve: async (source, importer) => (await this.resolve(source, importer))?.id ?? null,
@@ -441,8 +514,9 @@ async function replacementFor(
   if (!inherited.isRead) {
     unchecked(host, where, inherited.reason);
   }
-  return match(compileSource(template.text, list), {
-    Left: (error) => host.error(`${where}: ${describe(error, template.text)}`),
+  const marked = markedTemplate(template.text, mode, where, host);
+  return match(compileSource(marked.template, list), {
+    Left: (error) => host.error(`${where}: ${describe(error, marked.template)}`),
     Right: (nodes) => {
       for (const name of forbiddenMembersIn(nodes)) {
         host.error(`${where}: the template reads "${name}", which a template may not do`);
@@ -451,11 +525,41 @@ async function replacementFor(
         const members = [...declaration.members, ...inherited.members];
         checkNames(nodes, declaration, members, imports.functions, where, host);
       }
-      return mode.emit
+      // A template with i18n markers is always emitted: its markers are gone from the output only
+      // in the emitted tree, so the component never sees them.
+      return mode.emit || marked.marked
         ? emitted(template, emitCompiled(nodes, classes, HELPERS), where, host)
         : undefined;
     },
   });
+}
+
+/**
+ * A template with its i18n markers processed: the markers are removed, and each translated text is
+ * replaced by its translation. Each message with no translation is a warning.
+ *
+ * @param text The template's source.
+ * @param mode The build's mode, with its translations.
+ * @param where The component, for the messages.
+ * @param host The host, for the warnings and the errors.
+ * @returns The template, and whether it had markers.
+ */
+function markedTemplate(
+  text: string,
+  mode: CompileMode,
+  where: string,
+  host: CheckHost,
+): { readonly template: string; readonly marked: boolean } {
+  let result: MarkerResult;
+  try {
+    result = processMarkers(text, mode.translations);
+  } catch (error) {
+    host.error(`${where}: ${(error as Error).message}`);
+  }
+  for (const id of result.missing) {
+    host.warn(`${where}: no translation of "${id}" in this locale, so its source text is used`);
+  }
+  return { template: result.template, marked: result.messages.length > 0 };
 }
 
 /**
@@ -928,4 +1032,16 @@ async function selectorInfo(
     return undefined;
   }
   return { selector, isComponent: declaration.kind === "component", exportAs: declaration.exportAs };
+}
+
+/** What changed in a locale catalog, in words: the ids added without a translation and removed. */
+function describeChange(change: CatalogChange): string {
+  const parts: string[] = [];
+  if (change.added.length > 0) {
+    parts.push(`added without a translation: ${change.added.join(", ")}`);
+  }
+  if (change.removed.length > 0) {
+    parts.push(`removed: ${change.removed.join(", ")}`);
+  }
+  return parts.join("; ");
 }

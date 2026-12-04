@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { spawnSync } from "node:child_process";
 import { findVersion, run } from "./cli.ts";
 import { createApp } from "./new.ts";
-import { buildApp, previewApp, serveApp } from "./vite-commands.ts";
+import { buildApp, extractApp, previewApp, serveApp } from "./vite-commands.ts";
 
 vi.mock("node:child_process", () => ({
   spawnSync: vi.fn(() => ({ status: 0 })),
@@ -14,11 +14,12 @@ vi.mock("node:child_process", () => ({
 
 vi.mock("./vite-commands.ts", () => ({
   buildApp: vi.fn(async () => undefined),
+  extractApp: vi.fn(async () => undefined),
   previewApp: vi.fn(async () => undefined),
   serveApp: vi.fn(async () => undefined),
 }));
 
-const USAGE = "Usage: tinker new <name> [--dir <parent>] [--prefix <prefix>] [--test-runner <vitest|node>] [--install] | tinker dev [--port <n>] [--base <path>] | tinker build [--base <path>] [--locale <code>] | tinker preview [--port <n>] [--base <path>] | tinker generate <kind> <name>";
+const USAGE = "Usage: tinker new <name> [--dir <parent>] [--prefix <prefix>] [--test-runner <vitest|node>] [--install] | tinker dev [--port <n>] [--base <path>] | tinker build [--base <path>] [--locale <code>] | tinker preview [--port <n>] [--base <path>] | tinker generate <kind> <name> | tinker extract-i18n [--xliff <1.2|2.0>]";
 
 describe("tinker command", () => {
   let parent: string;
@@ -526,5 +527,47 @@ describe("tinker command", () => {
       .toBe(2);
     expect(errors[0])
       .toContain(`Unknown command "deploy"`);
+  });
+
+  describe("extract-i18n", () => {
+    test("writes the source catalog, in XLIFF 2.0 by default", async () => {
+      expect(await run(["extract-i18n"], output))
+        .toBe(0);
+      expect(extractApp)
+        .toHaveBeenCalledWith(process.cwd(), "2.0");
+      expect(logged)
+        .toEqual(["Wrote the source catalog to i18n/messages.xlf"]);
+    });
+
+    test("takes --xliff 1.2", async () => {
+      expect(await run(["extract-i18n", "--xliff", "1.2"], output))
+        .toBe(0);
+      expect(extractApp)
+        .toHaveBeenCalledWith(process.cwd(), "1.2");
+    });
+
+    test("refuses an XLIFF version other than 1.2 or 2.0", async () => {
+      expect(await run(["extract-i18n", "--xliff", "3.0"], output))
+        .toBe(2);
+      expect(errors[0])
+        .toBe(`--xliff must be 1.2 or 2.0, got "3.0"`);
+      expect(extractApp).not.toHaveBeenCalled();
+    });
+
+    test("refuses a positional argument with the usage", async () => {
+      expect(await run(["extract-i18n", "fr"], output))
+        .toBe(2);
+      expect(errors[0])
+        .toBe(USAGE);
+    });
+
+    test("a failure, such as an app with no i18n settings, is reported with exit code 1", async () => {
+      vi.mocked(extractApp)
+        .mockRejectedValueOnce(new Error("extract-i18n needs i18n settings in tinker.json"));
+      expect(await run(["extract-i18n"], output))
+        .toBe(1);
+      expect(errors)
+        .toEqual(["extract-i18n needs i18n settings in tinker.json"]);
+    });
   });
 });

@@ -79,7 +79,7 @@ export function partsOf(text: string): Part[] {
  * @param parts The parts of the message.
  * @returns The text.
  */
-export function textOf(parts: readonly Part[]): string {
+export function messageTextOf(parts: readonly Part[]): string {
   return parts
     .map((part) => part.kind === "text" ? part.value : `{{ ${part.expression} }}`)
     .join("");
@@ -95,7 +95,7 @@ export function textOf(parts: readonly Part[]): string {
  */
 export function messageId(meaning: string, parts: readonly Part[]): string {
   return createHash("sha256")
-    .update(`${meaning}\u0000${textOf(parts)}`)
+    .update(`${meaning}\u0000${messageTextOf(parts)}`)
     .digest("hex")
     .slice(0, 16);
 }
@@ -163,7 +163,7 @@ export function processMarkers(source: string, translations?: Translations): Mar
     const message = messageOf(element);
     const seen = messages.find((other) => other.id === message.id);
     if (seen !== undefined) {
-      if (textOf(seen.parts) !== textOf(message.parts)) {
+      if (messageTextOf(seen.parts) !== messageTextOf(message.parts)) {
         throw new Error(`<${element.name}>: the id "${message.id}" is used for two different texts`);
       }
     } else {

@@ -18,7 +18,7 @@ import { type ParseArgsOptionsConfig, parseArgs } from "node:util";
 import { createApp, DEFAULT_PREFIX } from "./new.ts";
 import { DEFAULT_TEST_RUNNER, type TestRunner } from "./templates.ts";
 import { apply, plan } from "./generate.ts";
-import { type AppOptions, buildApp, previewApp, serveApp } from "./vite-commands.ts";
+import { type AppOptions, buildApp, extractApp, previewApp, serveApp } from "./vite-commands.ts";
 
 /** Where the command writes its messages. */
 export interface Output {
@@ -26,7 +26,7 @@ export interface Output {
   readonly error: (line: string) => void;
 }
 
-const USAGE = "Usage: tinker new <name> [--dir <parent>] [--prefix <prefix>] [--test-runner <vitest|node>] [--install] | tinker dev [--port <n>] [--base <path>] | tinker build [--base <path>] [--locale <code>] | tinker preview [--port <n>] [--base <path>] | tinker generate <kind> <name>";
+const USAGE = "Usage: tinker new <name> [--dir <parent>] [--prefix <prefix>] [--test-runner <vitest|node>] [--install] | tinker dev [--port <n>] [--base <path>] | tinker build [--base <path>] [--locale <code>] | tinker preview [--port <n>] [--base <path>] | tinker generate <kind> <name> | tinker extract-i18n [--xliff <1.2|2.0>]";
 
 /** What `tinker --help` prints: each command, and what it does. */
 const HELP = `${USAGE.replace("Usage: ", "Usage:\n  ")
@@ -40,11 +40,14 @@ Commands:
   preview         serve the built dist/ folder, until it is stopped (run build first)
   generate <kind> <name>  write a component, directive, service or function into src/<name>/, and
                           register it in src/app.ts (--dry-run plans it without writing)
+  extract-i18n    write the messages of the app's templates to i18n/messages.xlf (needs i18n in
+                  tinker.json)
 
 Options:
   -p, --port <n>  the port, a number from 1 to 65535 (dev and preview)
   --base <path>   the folder the app is served under, such as /tinker/ (dev, build, preview)
   --locale <code> build only this locale, one of i18n.locales in tinker.json (build)
+  --xliff <v>     the XLIFF version of the catalog: 2.0 (the default) or 1.2 (extract-i18n)
   --dir <parent>  the folder to write the new app into (new)
   --prefix <p>    the prefix of the app's component selectors, default app (new)
   --test-runner <r>  the test runner: vitest (the default) or node (new)
@@ -107,6 +110,9 @@ export async function run(args: readonly string[], output: Output): Promise<numb
   if (command === "generate") {
     return generateCommand(rest, output);
   }
+  if (command === "extract-i18n") {
+    return extractCommand(rest, output);
+  }
   if (command === "preview") {
     return appCommand(rest, output, { ...PORT_OPTION, ...BASE_OPTION }, (options) =>
       previewApp(process.cwd(), options));
@@ -159,6 +165,46 @@ async function newApp(args: readonly string[], output: Output): Promise<number> 
     output.error((error as Error).message);
     return 2;
   }
+}
+
+/** `tinker extract-i18n [--xliff <1.2|2.0>]`: writes the source catalog of the app's messages. */
+async function extractCommand(args: readonly string[], output: Output): Promise<number> {
+  let version: "1.2" | "2.0";
+  try {
+    const { values, positionals } = parseArgs({
+      args,
+      options: { xliff: { type: "string" } },
+      allowPositionals: true,
+      strict: true,
+    });
+    if (positionals.length > 0) {
+      output.error(USAGE);
+      return 2;
+    }
+    version = parseXliff(values.xliff);
+  } catch (error) {
+    output.error((error as Error).message);
+    return 2;
+  }
+  try {
+    await extractApp(process.cwd(), version);
+    output.log("Wrote the source catalog to i18n/messages.xlf");
+    return 0;
+  } catch (error) {
+    output.error((error as Error).message);
+    return 1;
+  }
+}
+
+/** The XLIFF version a `--xliff` value names: 2.0 by default, or 1.2. */
+function parseXliff(value: string | undefined): "1.2" | "2.0" {
+  if (value === undefined || value === "2.0") {
+    return "2.0";
+  }
+  if (value === "1.2") {
+    return "1.2";
+  }
+  throw new Error(`--xliff must be 1.2 or 2.0, got "${value}"`);
 }
 
 /**
