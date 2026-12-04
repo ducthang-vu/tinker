@@ -73,15 +73,19 @@ describe("buildApp with i18n settings", () => {
     i18n: { sourceLocale: "en", locales: { en: { path: "" }, fr: { path: "fr" } } },
   };
   let root: string;
+  let warn: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
     vi.clearAllMocks();
     root = mkdtempSync(join(tmpdir(), "tinker-build-"));
     writeFileSync(join(root, "tinker.json"), JSON.stringify(I18N));
+    warn = vi.spyOn(console, "warn")
+      .mockImplementation(() => undefined);
   });
 
   afterEach(() => {
     rmSync(root, { recursive: true, force: true });
+    warn.mockRestore();
   });
 
   test("builds one app per locale, each under its base and into its output folder", async () => {
@@ -125,7 +129,6 @@ describe("buildApp with i18n settings", () => {
       .toHaveBeenCalledWith("i18n/messages.fr.xlf is missing, so the \"fr\" build uses the source text");
     expect(warn)
       .toHaveBeenCalledTimes(1);
-    warn.mockRestore();
   });
 
   test("does not warn for a locale whose catalog is there, or for the source locale", async () => {

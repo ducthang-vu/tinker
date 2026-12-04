@@ -207,10 +207,12 @@ is never removed.
 **To do.** Have extraction create a missing locale file for each configured locale, and report the
 files of locales that are no longer configured.
 
-### 5. Markers in templates that are not literals are not processed
+### 5. Templates that are not literals are not translated
 
 **Problem.** A template that is a computed string, not a literal or a constant the compiler can
-read, is not read by the compiler, so its `i18n` attributes stay in the output and its text is not translated.
+read, is not read by the compiler, so its `i18n` attributes stay in the output and its text is not
+translated. The build warns that the component is not compiled, but the warning does not say that
+its text is untranslated.
 
-**To do.** Report such a template at build time when it has an `i18n` attribute, and fail the build
-under the strict mode in 2.
+**To do.** Name the translation in that warning, and in strict mode (see 2) fail the build for such
+a template.
