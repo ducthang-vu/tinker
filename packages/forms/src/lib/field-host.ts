@@ -24,6 +24,7 @@
 //   }
 
 import { InjectionToken, type ReadonlySignal } from "@tinker/core";
+import type { FieldError } from "./form.ts";
 
 /** An element or component that a form field can show and change. */
 export interface FieldHost<A> {
@@ -43,6 +44,10 @@ export interface FieldHost<A> {
   readonly disabled?: ReadonlySignal<boolean>;
   /** Set `disabled`. Called by the form; the host disables itself. */
   setDisabled?(disabled: boolean): void;
+  /** The errors of the field. Shown by the host: a native control becomes `:invalid`. */
+  readonly errors?: ReadonlySignal<readonly FieldError[]>;
+  /** Set `errors`. Called by the form whenever they change. */
+  setErrors?(errors: readonly FieldError[]): void;
 }
 
 /** The host of a form field, provided by the component or element the field is on. */

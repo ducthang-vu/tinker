@@ -20,6 +20,7 @@ import {
   signal,
 } from "@tinker/core";
 import { FIELD_HOST, type FieldHost } from "./field-host.ts";
+import type { FieldError } from "./form.ts";
 
 /** The controls a NativeField can be on. */
 type NativeControl = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
@@ -106,6 +107,7 @@ export class NativeField implements FieldHost<unknown> {
   private readonly touchedState = signal(false);
   private readonly pristineState = signal(true);
   private readonly disabledState = signal(false);
+  private readonly errorsState = signal<readonly FieldError[]>([]);
 
   /** Whether the user left the control. */
   readonly touched: ReadonlySignal<boolean> = this.touchedState.asReadonly();
@@ -113,6 +115,8 @@ export class NativeField implements FieldHost<unknown> {
   readonly pristine: ReadonlySignal<boolean> = this.pristineState.asReadonly();
   /** Whether the control is disabled. */
   readonly disabled: ReadonlySignal<boolean> = this.disabledState.asReadonly();
+  /** The errors of the control's field. */
+  readonly errors: ReadonlySignal<readonly FieldError[]> = this.errorsState.asReadonly();
 
   /**
    * Sets `touched`, which the form changes when the user leaves the control.
@@ -130,6 +134,24 @@ export class NativeField implements FieldHost<unknown> {
    */
   setPristine(pristine: boolean): void {
     this.pristineState.set(pristine);
+  }
+
+  /**
+   * Shows the errors of the field: while there are any, the control is `:invalid` (the browser's
+   * own invalid state, with the first error's message), and `aria-invalid` is set. With none, the
+   * control is valid again.
+   *
+   * @param errors The errors of the field.
+   */
+  setErrors(errors: readonly FieldError[]): void {
+    this.errorsState.set(errors);
+    const first = errors[0];
+    this.element.setCustomValidity(first === undefined ? "" : first.message ?? first.kind);
+    if (first === undefined) {
+      this.renderer.removeAttribute(this.element, "aria-invalid");
+    } else {
+      this.renderer.setAttribute(this.element, "aria-invalid", "true");
+    }
   }
 
   /**

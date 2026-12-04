@@ -69,6 +69,12 @@ export class FormField {
           .pristine());
       });
     }
+    if (host.setErrors !== undefined) {
+      this.effects.create(() => {
+        host.setErrors?.(this.field()()
+          .errors());
+      });
+    }
   }
 
   /** The user left the element: its node is touched. */
