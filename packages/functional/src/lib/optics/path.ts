@@ -93,6 +93,8 @@ interface PathState {
   readonly optic: PathOptic;
   /** The route of the path, for printing: its keys, and its other steps. */
   readonly route: string;
+  /** The path this one continues: the path it was made from. None for the root. */
+  readonly parent: object | undefined;
   /** The paths made by `follow` from this one, by the optic followed. */
   readonly followed: WeakMap<object, object>;
 }
@@ -129,10 +131,11 @@ const INSPECT = Symbol.for("nodejs.util.inspect.custom");
  *
  * @param optic The optic from the root to this path.
  * @param route The route of the path, for printing.
+ * @param parent The path this one continues, or none for the root.
  * @returns The path.
  */
-function pathOf(optic: PathOptic, route: string): object {
-  const state: PathState = { optic, route, followed: new WeakMap() };
+function pathOf(optic: PathOptic, route: string, parent: object | undefined): object {
+  const state: PathState = { optic, route, parent, followed: new WeakMap() };
   const steps = new Map<string, object>();
   const printed = (): string => `path(${route})`;
   // The target holds the symbol keys, since `util.inspect` reads a proxy's target, not the proxy.
@@ -141,7 +144,7 @@ function pathOf(optic: PathOptic, route: string): object {
     [Symbol.toPrimitive]: { value: printed },
     [INSPECT]: { value: printed },
   }) as Readonly<Record<symbol, unknown>>;
-  return new Proxy(target, {
+  const self: object = new Proxy(target, {
     get: (symbols, key) => {
       if (typeof key === "symbol") {
         return symbols[key];
@@ -149,17 +152,18 @@ function pathOf(optic: PathOptic, route: string): object {
       let step = steps.get(key);
       if (step === undefined) {
         const next = prop<Record<string, unknown>>()(key) as Optic<unknown, unknown>;
-        step = pathOf(extend(optic, next), route === "" ? key : `${route}.${key}`);
+        step = pathOf(extend(optic, next), route === "" ? key : `${route}.${key}`, self);
         steps.set(key, step);
       }
       return step;
     },
     has: (symbols, key) => key in symbols,
   });
+  return self;
 }
 
 /** The root path: the identity Lens. One for every type, since a path holds no type at run time. */
-const ROOT = pathOf(Lens.of((whole: unknown) => whole, (part: unknown) => part), "");
+const ROOT = pathOf(Lens.of((whole: unknown) => whole, (part: unknown) => part), "", undefined);
 
 /**
  * The path that reads a whole `S` itself. Its keys are the keys of `S`, each a path one step
@@ -220,10 +224,30 @@ export function follow<S, A, B, K extends PathKind>(
   if (followed === undefined) {
     const step = next === PRESENT ? "?" : `[${next.kind}]`;
     const composed = extend(state.optic, next as Optic<unknown, unknown>);
-    followed = pathOf(composed, `${state.route}${step}`);
+    followed = pathOf(composed, `${state.route}${step}`, from);
     state.followed.set(next, followed);
   }
   return followed as Path<S, B>;
+}
+
+/**
+ * The path that `from` continues: the path it was made from, by a key or by `follow` or `present`.
+ * The root path continues none.
+ *
+ * @param from The path.
+ * @returns The path `from` continues, or `undefined` for the root path.
+ * @example
+ * ```ts
+ * import { parentOf, path } from "@tinker/functional";
+ *
+ * const city = path<User>().address.city;
+ * parentOf(city); // path<User>().address
+ * ```
+ */
+export function parentOf<S, A, K extends PathKind>(
+  from: Path<S, A, K>,
+): Path<S, unknown> | undefined {
+  return stateOf(from as Path<unknown, unknown>).parent as Path<S, unknown> | undefined;
 }
 
 /**

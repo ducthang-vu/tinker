@@ -246,6 +246,9 @@ Compare paths with `===` (or `toBe`). A path has no data of its own, so a deep e
 only keys, such as Vitest's `toEqual`, finds any two paths equal. A path prints as its route: `path(address.city)`,
 `path(lines[Optional].qty)`, `path(spouse?.name)`.
 
+`parentOf(path)` is the path a path continues: `parentOf(p.address.city)` is `p.address`, and
+`undefined` for the root. Forms use it to make the nodes above a rule's node before the app reads them.
+
 ## On a signal: `focus`
 
 `focus` in `@tinker/core` applies an optic to a writable signal. It gives a writable signal on the

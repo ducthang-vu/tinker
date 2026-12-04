@@ -867,6 +867,72 @@ describe("form: reset", () => {
   });
 });
 
+describe("form: a group is invalid when a field under it is", () => {
+  const cityOf = (city: string): Signup => ({ ...signup(), address: { city, zip: "75001" } });
+
+  test("a group is invalid while a field under it is, and valid when that field is fixed", () => {
+    const model = signal(cityOf(""));
+    const f = form(model, [required(p.address.city)]);
+    expect(f.address()
+      .status())
+      .toBe("invalid");
+    expect(f.address()
+      .valid())
+      .toBe(false);
+    model.update((x) => ({ ...x, address: { ...x.address, city: "Rome" } }));
+    expect(f.address()
+      .status())
+      .toBe("valid");
+    expect(f.address()
+      .allErrors())
+      .toEqual([]);
+  });
+
+  test("the group's allErrors names the field the error is on, and so does the root's", () => {
+    const f = form(signal(cityOf("")), [required(p.address.city)]);
+    expect(f.address()
+      .allErrors())
+      .toEqual([{ field: f.address.city, error: { kind: "required" } }]);
+    expect(f()
+      .allErrors())
+      .toEqual([{ field: f.address.city, error: { kind: "required" } }]);
+    expect(f()
+      .status())
+      .toBe("invalid");
+  });
+
+  test("a field nobody read yet still makes the form invalid", () => {
+    const f = form(signal(cityOf("")), [required(p.address.city)]);
+    expect(f()
+      .valid())
+      .toBe(false);
+  });
+
+  test("a disabled field under a group is not checked, so it does not make the group invalid", () => {
+    const f = form(signal(cityOf("")), [disabled(p.address.city), required(p.address.city)]);
+    expect(f.address()
+      .status())
+      .toBe("valid");
+  });
+
+  test("a disabled group leaves the fields under it out too", () => {
+    const f = form(signal(cityOf("")), [disabled(p.address), required(p.address.city)]);
+    expect(f()
+      .status())
+      .toBe("valid");
+  });
+
+  test("a group gets a statusChanged event when a field under it becomes invalid", () => {
+    const model = signal(cityOf("Rome"));
+    const f = form(model, [required(p.address.city)]);
+    const seen = listen(f.address().events);
+    model.update((x) => ({ ...x, address: { ...x.address, city: "" } }));
+    const own = seen.filter((event) => event.kind === "statusChanged" && event.field === f.address);
+    expect(own.map((event) => event.kind === "statusChanged" ? event.payload : undefined))
+      .toEqual([{ status: "invalid", errors: [] }]);
+  });
+});
+
 /** Every event a node's stream emits from now on, unwrapped. */
 const listen = (stream: Parameters<typeof subscribe>[0]): FormEvent<unknown>[] => {
   const seen: FormEvent<unknown>[] = [];
