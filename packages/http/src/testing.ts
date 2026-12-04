@@ -42,13 +42,36 @@ export interface TestRequest {
 export interface MemoryTransport extends HttpTransport {
   /** The requests sent and not yet answered or cancelled, in the order they were sent. */
   pending(): readonly TestRequest[];
+  /**
+   * Answers each request `accepts` takes with `body`: the pending ones now, and each one sent
+   * later as it is sent. When several standing answers take a request, the last one set wins.
+   *
+   * @param accepts Which requests the answer is for.
+   * @param body The body of the response, as `TestRequest.respond` takes it.
+   * @param init The status and headers of the response.
+   */
+  answer(accepts: (request: HttpRequest) => boolean, body?: unknown, init?: TestResponseInit): void;
+}
+
+/** The verb and the URL a request is sent with; either can be left out, to take any. */
+export interface RequestShape {
+  readonly method?: string;
+  /** Matched as a URL `RequestMatch` is. */
+  readonly url?: string;
 }
 
 /**
- * Which requests a lookup takes: a predicate, or a URL. A URL without a query matches the path,
- * whatever the params; a URL with one matches the path and the query, exactly.
+ * Which requests a lookup takes: a predicate, a verb and a URL, or a URL. A URL without a query
+ * matches the path, whatever the params; a URL with one matches the path and the query, exactly.
  */
-export type RequestMatch = string | ((request: HttpRequest) => boolean);
+export type RequestMatch = string | RequestShape | ((request: HttpRequest) => boolean);
+
+/** A standing answer: which requests it is for, and the response they get. */
+interface Standing {
+  readonly accepts: (request: HttpRequest) => boolean;
+  readonly body: unknown;
+  readonly init: TestResponseInit;
+}
 
 /** One request the in-memory transport holds, until it is answered, failed or aborted. */
 class Pending implements TestRequest {
@@ -199,6 +222,47 @@ function matchesUrl(url: string): (request: HttpRequest) => boolean {
 }
 
 /**
+ * Whether a request has the verb and the URL of `shape`.
+ *
+ * @param shape The verb and the URL; a field left out takes any.
+ * @returns The predicate.
+ */
+function matchesShape(shape: RequestShape): (request: HttpRequest) => boolean {
+  const url = shape.url === undefined ? () => true : matchesUrl(shape.url);
+  const method = (request: HttpRequest) =>
+    shape.method === undefined || request.method === shape.method;
+  return (request) => method(request) && url(request);
+}
+
+/**
+ * The predicate of a match.
+ *
+ * @param match A URL, a verb and a URL, or a predicate.
+ * @returns The predicate.
+ */
+function acceptsOf(match: RequestMatch): (request: HttpRequest) => boolean {
+  if (typeof match === "function") {
+    return match;
+  }
+  return typeof match === "string" ? matchesUrl(match) : matchesShape(match);
+}
+
+/**
+ * A match, as an error message names it.
+ *
+ * @param match A URL, a verb and a URL, or a predicate.
+ * @returns The URL, e.g. `/api/todos`; the verb and URL, e.g. `GET any URL`; or `the predicate`.
+ */
+function nameOf(match: RequestMatch): string {
+  if (typeof match === "function") {
+    return "the predicate";
+  }
+  return typeof match === "string"
+    ? match
+    : `${match.method ?? "any verb"} ${match.url ?? "any URL"}`;
+}
+
+/**
  * The request, as an error message names it.
  *
  * @param request The request.
@@ -216,6 +280,11 @@ function describe(request: HttpRequest): string {
  */
 export function memoryTransport(): MemoryTransport {
   const pending: Pending[] = [];
+  const standing: Standing[] = [];
+  const answerOf = (request: HttpRequest) =>
+    [...standing]
+      .reverse()
+      .find((one) => one.accepts(request));
   const send: HttpTransport = (url, init) =>
     new Promise<Response>((resolve, reject) => {
       const signal = init.signal ?? undefined;
@@ -233,9 +302,23 @@ export function memoryTransport(): MemoryTransport {
       signal?.addEventListener("abort", onAbort);
       if (signal?.aborted) {
         onAbort();
+        return;
+      }
+      const ready = answerOf(entry.request);
+      if (ready !== undefined) {
+        entry.respond(ready.body, ready.init);
       }
     });
-  return Object.assign(send, { pending: (): readonly TestRequest[] => [...pending] });
+  const answer = (
+    accepts: (request: HttpRequest) => boolean,
+    body?: unknown,
+    init: TestResponseInit = {},
+  ): void => {
+    standing.push({ accepts, body, init });
+    pending.filter((entry) => accepts(entry.request))
+      .forEach((entry) => entry.respond(body, init));
+  };
+  return Object.assign(send, { pending: (): readonly TestRequest[] => [...pending], answer });
 }
 
 /**
@@ -275,13 +358,13 @@ export class HttpTestingHarness<T extends object> {
   /**
    * The one pending request that `match` takes.
    *
-   * @param match A URL, matched exactly, or a predicate over the request.
+   * @param match A URL, a verb and a URL, or a predicate over the request.
    * @returns The request.
    * @throws Error when no pending request matches, or more than one does. The message lists the
    *   pending requests.
    */
   expectOne(match: RequestMatch): TestRequest {
-    const accepts = typeof match === "string" ? matchesUrl(match) : match;
+    const accepts = acceptsOf(match);
     const all = this.transport.pending();
     const found = all.filter((entry) => accepts(entry.request));
     if (found.length === 1) {
@@ -289,7 +372,7 @@ export class HttpTestingHarness<T extends object> {
     }
     const listed = all.map((entry) => describe(entry.request))
       .join(", ") || "none";
-    const wanted = typeof match === "string" ? match : "the predicate";
+    const wanted = nameOf(match);
     const problem = found.length === 0
       ? `No pending request matches ${wanted}`
       : `${found.length} pending requests match ${wanted}`;
@@ -300,10 +383,44 @@ export class HttpTestingHarness<T extends object> {
   }
 
   /**
+   * Checks that no pending request is one `match` takes.
+   *
+   * @param match A URL, a verb and a URL, or a predicate over the request.
+   * @throws Error when a pending request matches, naming each one that does.
+   */
+  expectNone(match: RequestMatch): void {
+    const accepts = acceptsOf(match);
+    const found = this.transport.pending()
+      .filter((entry) => accepts(entry.request));
+    if (found.length > 0) {
+      const listed = found.map((entry) => describe(entry.request))
+        .join(", ");
+      throw new Error(`Expected no pending request to match ${nameOf(match)}; found: ${listed}.`);
+    }
+  }
+
+  /**
+   * Answers every request `match` takes with `body`, from now on: the pending ones (after waiting
+   * for the requests sent so far), and each one the app sends later, as it is sent. A later
+   * `answer` for the same requests wins over an earlier one. Waits until the app has rendered the
+   * answers.
+   *
+   * @param match A URL, a verb and a URL, or a predicate over the request.
+   * @param body The body of each response, as `TestRequest.respond` takes it.
+   * @param init The status and headers of each response.
+   */
+  async answer(match: RequestMatch, body?: unknown, init?: TestResponseInit): Promise<void> {
+    await this.fixture.whenStable();
+    this.transport.answer(acceptsOf(match), body, init);
+    await this.fixture.whenStable();
+    this.fixture.detectChanges();
+  }
+
+  /**
    * Waits for the requests sent so far, answers the one `match` takes with `body`, and waits
    * until the app has rendered the answer.
    *
-   * @param match A URL, matched exactly, or a predicate over the request.
+   * @param match A URL, a verb and a URL, or a predicate over the request.
    * @param body The body of the response, as `TestRequest.respond` takes it.
    * @param init The status and headers of the response.
    */

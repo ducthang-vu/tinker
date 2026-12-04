@@ -109,6 +109,69 @@ describe("HttpTestingHarness", () => {
   });
 });
 
+describe("matching, expectNone and standing answers", () => {
+  test("a verb and a URL match both; a field left out takes any", () => {
+    const { fixture, http } = todosApp();
+    expect(http.expectOne({ method: "GET", url: "/api/todos" }).request.url)
+      .toBe("/api/todos");
+    expect(http.expectOne({ method: "GET" }).request.url)
+      .toBe("/api/todos");
+    expect(() => http.expectOne({ method: "DELETE" }))
+      .toThrow("No pending request matches DELETE any URL; pending: GET /api/todos.");
+    expect(() => http.expectOne({ url: "/other" }))
+      .toThrow("No pending request matches any verb /other;");
+    fixture.destroy();
+  });
+
+  test("expectNone passes when nothing matches, and names what does", async () => {
+    const { fixture, http } = todosApp();
+    http.expectNone({ method: "POST" });
+    expect(() => http.expectNone((request) => request.url.startsWith("/api")))
+      .toThrow("Expected no pending request to match the predicate; found: GET /api/todos.");
+    await http.respond("/api/todos", []);
+    http.expectNone("/api/todos");
+    fixture.destroy();
+  });
+
+  test("answer answers the pending requests, and each one sent later", async () => {
+    const { fixture, http } = todosApp();
+    await http.answer("/api/todos", [{ title: "Milk" }]);
+    expect(fixture.root.text())
+      .toBe("Milk");
+    const { backend: b } = backendOf(fixture.get(HTTP_TRANSPORT));
+    const later = new Promise((resolve) => {
+      run(b.handle(new HttpRequest("GET", "/api/todos")), { ok: resolve });
+    });
+    expect(await later)
+      .toMatchObject({ status: 200, body: [{ title: "Milk" }] });
+    http.verify();
+    fixture.destroy();
+  });
+
+  test("a later answer wins over an earlier one, and a status that is not 2xx is an error", async () => {
+    const { fixture, http } = todosApp();
+    await http.answer("/api/todos", [{ title: "Milk" }]);
+    await http.answer({ method: "GET" }, { message: "down" }, { status: 503 });
+    const { backend: b } = backendOf(fixture.get(HTTP_TRANSPORT));
+    const failure = new Promise((resolve) => {
+      run(b.handle(new HttpRequest("GET", "/api/todos")), { error: resolve });
+    });
+    expect(String(await failure))
+      .toBe("HttpError: GET /api/todos: HTTP 503");
+    fixture.destroy();
+  });
+
+  test("a request whose signal is already aborted is not answered", async () => {
+    const transport = memoryTransport();
+    transport.answer(() => true, "ok");
+    await expect(transport("/a", { signal: AbortSignal.abort(new Error("early")) }))
+      .rejects
+      .toThrow("early");
+    expect(await (await transport("/b", {})).text())
+      .toBe("ok");
+  });
+});
+
 describe("the URL of a test request", () => {
   test("the query of the URL sent is read back as params, repeated names as arrays", () => {
     const transport = memoryTransport();

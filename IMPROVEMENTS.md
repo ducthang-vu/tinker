@@ -162,15 +162,15 @@ equal by content: an Iso that builds a new object in `to` notifies on every chan
 
 ## HTTP testing (`packages/http/src/testing.ts`)
 
-### 1. Every request is answered by hand
+### 1. A test cannot see the context of a request
 
-**Problem.** The in-memory transport keeps each request pending until the test answers it. A test
-whose app sends many requests, or the same request again, answers each one, and there is no way
-to say once what a URL answers. `expectOne` matches a URL exactly (with its query) or a predicate:
-there is no `expectNone`, and no matcher for the verb or the body.
+**Problem.** The in-memory transport reads a request back from what fetch takes: the URL and the
+`RequestInit`. The context is never sent, so a `TestRequest`'s context is always empty, and a
+test cannot check what an interceptor put there.
 
-**To do.** If tests need it, add answers set up front on `MemoryTransport` (a URL or predicate and
-its response, used for each matching request), and `expectNone`. Neither changes the current API.
+**To do.** If tests need it, pass the `HttpRequest` to the transport as a third argument
+(`(url, init, request)`), which fetch ignores, and have the in-memory transport record it. This
+changes the public `HttpTransport` type.
 
 ## Internationalisation (`packages/compiler/src/i18n`, `packages/i18n`)
 

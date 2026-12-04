@@ -218,10 +218,16 @@ http.verify();
 - The transport is provided before the fixture is built, so a request the component sends while
   it is created (a field `httpResource(...)`) is pending when `build()` returns. The harness holds
   no state, so one made afterwards finds it.
-- `expectOne(match)` returns the one pending request `match` takes: a URL or a predicate over the
-  `HttpRequest`. A URL without a query matches the path, whatever the params (`"/todos"` takes
-  `/todos?page=2`); a URL with one matches the path and the query exactly. It throws when none or
-  several match, listing what is pending.
+- `expectOne(match)` returns the one pending request `match` takes, and throws when none or
+  several match, listing what is pending. A match is one of:
+  - a URL. A URL without a query matches the path, whatever the params (`"/todos"` takes
+    `/todos?page=2`); a URL with one matches the path and the query exactly;
+  - a verb and a URL, `{ method: "POST", url: "/todos" }`, where a field left out takes any:
+    `{ method: "DELETE" }` is any DELETE;
+  - a predicate over the `HttpRequest`, for anything else, such as the body:
+    `(request) => request.body.title === "Milk"`.
+- `expectNone(match)` throws when a pending request matches, naming each one: for a request the
+  app must not send, such as a save before the form is valid.
 - The `request` of a `TestRequest` is read back from what was sent: its `url` is the path, and its
   `params` are the query, decoded, with a repeated name as an array.
 - A `TestRequest` has the `request` as it was sent (after the interceptors, a JSON body parsed
@@ -230,6 +236,17 @@ http.verify();
   A request is answered once.
 - `respond(match, body, init)` on the harness waits for the requests sent so far (an interceptor
   may delay the send), answers, and waits until the app has rendered the answer.
+- `answer(match, body, init)` sets up a standing answer: it answers the pending requests `match`
+  takes, and each one the app sends later, as it is sent. A test whose app sends many requests,
+  or the same one again, says once what a URL answers. A later `answer` for the same requests
+  wins over an earlier one, so a test can change the server midway:
+
+  ```ts
+  await http.answer("/api/todos", [{ id: 1, title: "Milk" }]);
+  await http.answer({ method: "POST", url: "/api/todos" }, { id: 2, title: "Eggs" }, { status: 201 });
+  ```
+
+  An answered request is no longer pending, so `verify()` passes for it.
 - A request its caller aborts (a resource that requests again) rejects, has `cancelled` set, and
   is no longer pending.
 - `verify()` throws when a request is still pending, naming each one.
