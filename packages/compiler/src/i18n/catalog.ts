@@ -141,16 +141,21 @@ const LOCALE_FILE = /^messages\..+\.xlf$/;
  *
  * @param root The folder of the app.
  * @param messages The source messages, one per id.
+ * @param locales The configured locales: the catalogs of other locales are left as they are.
  * @returns What changed, per locale; empty when no locale catalog changes.
  * @throws If a locale catalog is not valid XLIFF.
  */
-export function updateLocaleCatalogs(root: string, messages: readonly Message[]): CatalogChange[] {
+export function updateLocaleCatalogs(
+  root: string,
+  messages: readonly Message[],
+  locales: readonly string[],
+): CatalogChange[] {
   const folder = join(root, "i18n");
   if (!existsSync(folder)) {
     return [];
   }
   return readdirSync(folder)
-    .filter((name) => LOCALE_FILE.test(name))
+    .filter((name) => LOCALE_FILE.test(name) && locales.includes(localeOfFile(name)))
     .flatMap((name) => {
       const file = join(folder, name);
       const original = readFileSync(file, "utf8");
@@ -161,10 +166,67 @@ export function updateLocaleCatalogs(root: string, messages: readonly Message[])
       if (update.added.length === 0 && update.removed.length === 0) {
         return [];
       }
-      return [{
-        locale: name.slice("messages.".length, -".xlf".length),
-        added: update.added,
-        removed: update.removed,
-      }];
+      return [{ locale: localeOfFile(name), added: update.added, removed: update.removed }];
     });
+}
+
+/**
+ * Creates the catalog of each configured locale that has none: every message, with no translation
+ * yet, in the version of the source catalog. The source locale is translated from the templates
+ * themselves, so it gets no catalog.
+ *
+ * @param root The folder of the app.
+ * @param locales The configured locales, the source locale included.
+ * @param messages The source messages, one per id.
+ * @param version The XLIFF version of the new catalogs.
+ * @param sourceLocale The locale the messages are written in.
+ * @returns The locales whose catalog was created.
+ */
+export function createMissingLocaleCatalogs(
+  root: string,
+  locales: readonly string[],
+  messages: readonly Message[],
+  version: XliffVersion,
+  sourceLocale: string,
+): string[] {
+  return locales
+    .filter((locale) => locale !== sourceLocale && !existsSync(localeCatalogPath(root, locale)))
+    .map((locale) => {
+      writeFileSync(localeCatalogPath(root, locale), writeXliff({
+        version,
+        sourceLocale,
+        targetLocale: locale,
+        units: messages,
+      }));
+      return locale;
+    });
+}
+
+/**
+ * The locales of the catalog files in `<root>/i18n` that the app no longer configures. Their files
+ * are left as they are: the build does not read them.
+ *
+ * @param root The folder of the app.
+ * @param locales The configured locales, the source locale included.
+ * @returns The locales of the unconfigured files.
+ */
+export function unconfiguredLocaleCatalogs(root: string, locales: readonly string[]): string[] {
+  const folder = join(root, "i18n");
+  if (!existsSync(folder)) {
+    return [];
+  }
+  return readdirSync(folder)
+    .filter((name) => LOCALE_FILE.test(name))
+    .map(localeOfFile)
+    .filter((locale) => !locales.includes(locale));
+}
+
+/**
+ * The locale of a catalog file: `messages.<locale>.xlf` is `<locale>`.
+ *
+ * @param name The file's name.
+ * @returns The locale.
+ */
+function localeOfFile(name: string): string {
+  return name.slice("messages.".length, -".xlf".length);
 }

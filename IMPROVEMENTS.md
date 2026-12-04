@@ -182,16 +182,7 @@ elements.
 
 **To do.** Plural and select forms need a message syntax, which is a design decision for the user.
 
-### 2. Locale files are not created, and removed locales keep their files
-
-**Problem.** Extraction creates only `i18n/messages.xlf` and updates the locale files that exist.
-A new locale file is written by the developer, and the file of a locale removed from `tinker.json`
-is never removed.
-
-**To do.** Have extraction create a missing locale file for each configured locale, and report the
-files of locales that are no longer configured.
-
-### 3. Markers in templates that are not literals are not processed
+### 2. Markers in templates that are not literals are not processed
 
 **Problem.** A template that is a computed string, not a literal or a constant the compiler can
 read, is not read by the compiler, so its `i18n` attributes stay in the output and its text is not translated.

@@ -104,7 +104,9 @@ function requireCatalogs(
     }
     const catalog = join("i18n", `messages.${entry.locale}.xlf`);
     if (!existsSync(join(root, catalog))) {
-      throw new Error(`${catalog} is missing: the "${entry.locale}" build needs its translations`);
+      throw new Error(
+        `${catalog} is missing: run tinker extract-i18n to create it, then translate it`,
+      );
     }
   }
 }
@@ -172,7 +174,11 @@ export async function extractApp(root: string, version: "1.2" | "2.0"): Promise<
   if (settings === undefined) {
     throw new Error("extract-i18n needs i18n settings in tinker.json, for the source locale");
   }
-  process.env[EXTRACT_ENV] = JSON.stringify({ version, sourceLocale: settings.sourceLocale });
+  process.env[EXTRACT_ENV] = JSON.stringify({
+    version,
+    sourceLocale: settings.sourceLocale,
+    locales: settings.locales.map((entry) => entry.locale),
+  });
   try {
     await build({ root, build: { write: false } });
   } finally {

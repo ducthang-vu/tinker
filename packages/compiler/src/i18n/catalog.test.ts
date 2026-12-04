@@ -1,13 +1,15 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import {
+  createMissingLocaleCatalogs,
   localeCatalogPath,
   mergeMessages,
   sourceCatalogPath,
   sourceCatalogText,
   translationsIn,
+  unconfiguredLocaleCatalogs,
   updateLocaleCatalog,
   updateLocaleCatalogs,
 } from "./catalog.ts";
@@ -165,7 +167,7 @@ describe("updateLocaleCatalogs", () => {
   });
 
   test("is empty when the app has no i18n folder", () => {
-    expect(updateLocaleCatalogs(root, [SAVE]))
+    expect(updateLocaleCatalogs(root, [SAVE], ["fr"]))
       .toEqual([]);
   });
 
@@ -173,7 +175,7 @@ describe("updateLocaleCatalogs", () => {
     mkdirSync(join(root, "i18n"));
     writeFileSync(join(root, "i18n", "messages.fr.xlf"), OLD);
     writeFileSync(join(root, "i18n", "messages.de.xlf"), OLD);
-    const changes = updateLocaleCatalogs(root, [SAVE]);
+    const changes = updateLocaleCatalogs(root, [SAVE], ["fr", "de"]);
     expect(changes.map((change) => change.locale)
       .sort())
       .toEqual(["de", "fr"]);
@@ -187,7 +189,7 @@ describe("updateLocaleCatalogs", () => {
     mkdirSync(join(root, "i18n"));
     writeFileSync(join(root, "i18n", "messages.xlf"), OLD);
     writeFileSync(join(root, "i18n", "notes.txt"), "hello");
-    expect(updateLocaleCatalogs(root, [SAVE]))
+    expect(updateLocaleCatalogs(root, [SAVE], ["fr"]))
       .toEqual([]);
     expect(readFileSync(join(root, "i18n", "messages.xlf"), "utf8"))
       .toBe(OLD);
@@ -197,10 +199,83 @@ describe("updateLocaleCatalogs", () => {
     mkdirSync(join(root, "i18n"));
     const current = updateLocaleCatalog(OLD, [SAVE]).text;
     writeFileSync(join(root, "i18n", "messages.fr.xlf"), current);
-    expect(updateLocaleCatalogs(root, [SAVE])
+    expect(updateLocaleCatalogs(root, [SAVE], ["fr"])
       .map((change) => change.locale))
       .toEqual([]);
     expect(readFileSync(join(root, "i18n", "messages.fr.xlf"), "utf8"))
       .toBe(current);
+  });
+});
+
+const EMPTY_CATALOG = writeXliff({ version: "2.0", sourceLocale: "en", targetLocale: "fr", units: [] });
+
+describe("createMissingLocaleCatalogs", () => {
+  let root: string;
+  const SAVE: Message = { id: "save", meaning: "", description: "", parts: [text("Save")] };
+
+  beforeEach(() => {
+    root = mkdtempSync(join(tmpdir(), "tinker-create-"));
+    mkdirSync(join(root, "i18n"));
+  });
+
+  afterEach(() => {
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  test("creates an untranslated catalog for each configured locale that has none", () => {
+    expect(createMissingLocaleCatalogs(root, ["en", "fr"], [SAVE], "2.0", "en"))
+      .toEqual(["fr"]);
+    const catalog = readXliff(readFileSync(join(root, "i18n", "messages.fr.xlf"), "utf8"));
+    expect(catalog.version)
+      .toBe("2.0");
+    expect(catalog.targetLocale)
+      .toBe("fr");
+    expect(catalog.units.map((unit) => unit.id))
+      .toEqual(["save"]);
+    expect(catalog.units[0]!.target)
+      .toBeUndefined();
+  });
+
+  test("keeps the catalog of a locale that has one, and never creates the source locale's", () => {
+    writeFileSync(join(root, "i18n", "messages.fr.xlf"), EMPTY_CATALOG);
+    expect(createMissingLocaleCatalogs(root, ["en", "fr"], [SAVE], "2.0", "en"))
+      .toEqual([]);
+    expect(readFileSync(join(root, "i18n", "messages.fr.xlf"), "utf8"))
+      .toBe(EMPTY_CATALOG);
+    expect(existsSync(join(root, "i18n", "messages.en.xlf")))
+      .toBe(false);
+  });
+
+  test("writes the catalog in the version given", () => {
+    createMissingLocaleCatalogs(root, ["de"], [SAVE], "1.2", "en");
+    expect(readXliff(readFileSync(join(root, "i18n", "messages.de.xlf"), "utf8")).version)
+      .toBe("1.2");
+  });
+});
+
+describe("unconfiguredLocaleCatalogs", () => {
+  let root: string;
+
+  beforeEach(() => {
+    root = mkdtempSync(join(tmpdir(), "tinker-unconfigured-"));
+  });
+
+  afterEach(() => {
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  test("is empty when the app has no i18n folder", () => {
+    expect(unconfiguredLocaleCatalogs(root, ["en"]))
+      .toEqual([]);
+  });
+
+  test("lists the locales of catalog files that are not configured, and no other file", () => {
+    mkdirSync(join(root, "i18n"));
+    writeFileSync(join(root, "i18n", "messages.fr.xlf"), EMPTY_CATALOG);
+    writeFileSync(join(root, "i18n", "messages.de.xlf"), EMPTY_CATALOG);
+    writeFileSync(join(root, "i18n", "messages.xlf"), EMPTY_CATALOG);
+    writeFileSync(join(root, "i18n", "notes.txt"), "hello");
+    expect(unconfiguredLocaleCatalogs(root, ["en", "fr"]))
+      .toEqual(["de"]);
   });
 });
