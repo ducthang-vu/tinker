@@ -90,6 +90,24 @@ export interface StatusChangedEvent<S = unknown> {
   };
 }
 
+/** A node became disabled, or enabled. Emitted by the node, and by each node above it. */
+export interface DisabledChangedEvent<S = unknown> {
+  /** The event's kind. */
+  readonly kind: "disabledChanged";
+  /** The node that became disabled or enabled. */
+  readonly field: FieldTree<S, unknown>;
+  /** The new state. */
+  readonly payload: {
+    /** Whether the node is disabled now. */
+    readonly disabled: boolean;
+    /**
+     * While it is disabled: the node whose own rule disables it, which is the node itself or the
+     * nearest node above it. None once the node is enabled.
+     */
+    readonly by: FieldTree<S, unknown> | undefined;
+  };
+}
+
 /** The form was submitted, by the user or by code. Emitted by the root only. */
 export interface SubmittedEvent<S = unknown> {
   /** The event's kind. */
@@ -122,6 +140,7 @@ export type FormEvent<S = unknown>
   = | ValueChangedEvent<S>
     | TouchedEvent<S>
     | StatusChangedEvent<S>
+    | DisabledChangedEvent<S>
     | SubmittedEvent<S>
     | ResetEvent;
 
@@ -628,6 +647,8 @@ interface Node {
   readonly resetFlags: () => void;
   /** Whether the user changed the node, or a node under it did. Only ever set to false. */
   readonly pristine: Signal<boolean>;
+  /** The node whose own rule disables this one: itself, or the nearest node above it. */
+  readonly disabledBy: ReadonlySignal<FieldTree<unknown, unknown> | undefined>;
   /**
    * The nodes directly under this one that can be invalid: the nodes of the rules, and the nodes
    * between those and this one. Made when the form is, as the rules are; a signal, so the roll-up
@@ -761,9 +782,11 @@ export function form<S>(model: Signal<S>, rules: readonly FormRule<S>[] = []): F
     const pristine = signal(true);
     const emitter = Emitter.create<FormEvent<unknown>, void, never>();
     const value = focus(model, at);
-    const disabledState = computed(() => own.some((when) => when(model()))
-      || (parent?.state()
-        .disabled() ?? false));
+    const ownDisabled = computed(() => own.some((when) => when(model())));
+    const disabledState = computed(() => ownDisabled() || (parent?.state()
+      .disabled() ?? false));
+    const disabledBy = computed<FieldTree<unknown, unknown> | undefined>(() =>
+      (ownDisabled() ? node.tree : parent?.disabledBy()));
     const ownChecks = checks.get(at) ?? [];
     const children = signal<readonly Node[]>([]);
     // A disabled node is not checked: its errors are none.
@@ -818,6 +841,7 @@ export function form<S>(model: Signal<S>, rules: readonly FormRule<S>[] = []): F
         .set(optic(at)
           .get(initial), whole)),
       pristine,
+      disabledBy,
       children,
       tree: new Proxy(target, {
         get: (symbols, key) => {
@@ -872,12 +896,24 @@ export function form<S>(model: Signal<S>, rules: readonly FormRule<S>[] = []): F
         }
         lastStatus = current;
       }, sync);
+      let lastDisabled: boolean | undefined;
+      watch(() => {
+        const current = disabledState();
+        if (lastDisabled !== undefined && lastDisabled !== current) {
+          emitFrom(node, {
+            kind: "disabledChanged",
+            field: node.tree,
+            payload: { disabled: current, by: untracked(() => disabledBy()) },
+          });
+        }
+        lastDisabled = current;
+      }, sync);
     }
     return node;
   };
 
-  // A rule can only be broken on a node that exists, so a node is made for every rule's path, and
-  // for each node between it and the root. The nodes read later are made as the app reads them.
+  // A rule changes a node that must exist, so a node is made for every rule's path, and for each
+  // node between it and the root. The nodes read later are made as the app reads them.
   const ensure = (at: Path<S, unknown, "Lens">): Node => {
     const known = nodes.get(at);
     if (known !== undefined) {
@@ -889,7 +925,7 @@ export function form<S>(model: Signal<S>, rules: readonly FormRule<S>[] = []): F
     parent?.children.update((list) => [...list, node]);
     return node;
   };
-  for (const at of checks.keys()) {
+  for (const at of [...checks.keys(), ...conditions.keys()]) {
     ensure(at);
   }
   return ensure(path<S>() as Path<S, unknown, "Lens">).tree as Form<S>;

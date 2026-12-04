@@ -933,6 +933,63 @@ describe("form: a group is invalid when a field under it is", () => {
   });
 });
 
+describe("form: disabledChanged names the rule that disabled a node", () => {
+  const disabledEvents = (seen: FormEvent<unknown>[]) =>
+    seen.filter((event) => event.kind === "disabledChanged");
+  const payloadOf = (event: FormEvent<unknown>) =>
+    event.kind === "disabledChanged" ? event.payload : undefined;
+
+  test("disabling a group emits on the group and on each node under it, each naming the group", () => {
+    const model = signal(signup());
+    const f = form(model, [disabled(p.address, (s) => s.company === "x")]);
+    // A node exists once the app reads it, as a field does once its element is bound.
+    f.address.city();
+    const seen = listen(f().events);
+    model.update((x) => ({ ...x, company: "x" }));
+    const events = disabledEvents(seen);
+    expect(events.map((event) => event.field === f.address))
+      .toEqual([true, false]);
+    expect(events.map(payloadOf))
+      .toEqual([
+        { disabled: true, by: f.address },
+        { disabled: true, by: f.address },
+      ]);
+  });
+
+  test("a node disabled by its own rule names itself", () => {
+    const model = signal(signup());
+    const f = form(model, [disabled(p.address.city, (s) => s.company === "x")]);
+    const seen = listen(f.address.city().events);
+    model.update((x) => ({ ...x, company: "x" }));
+    expect(disabledEvents(seen)
+      .map(payloadOf))
+      .toEqual([{ disabled: true, by: f.address.city }]);
+  });
+
+  test("enabling emits disabled false, with no node named", () => {
+    const model = signal({ ...signup(), company: "x" });
+    const f = form(model, [disabled(p.address, (s) => s.company === "x")]);
+    f.address.city();
+    const seen = listen(f().events);
+    model.update((x) => ({ ...x, company: "" }));
+    expect(disabledEvents(seen)
+      .map(payloadOf))
+      .toEqual([
+        { disabled: false, by: undefined },
+        { disabled: false, by: undefined },
+      ]);
+  });
+
+  test("a node that stays disabled emits nothing", () => {
+    const model = signal({ ...signup(), company: "x" });
+    const f = form(model, [disabled(p.address, (s) => s.company !== "")]);
+    const seen = listen(f().events);
+    model.update((x) => ({ ...x, company: "y" }));
+    expect(disabledEvents(seen))
+      .toEqual([]);
+  });
+});
+
 /** Every event a node's stream emits from now on, unwrapped. */
 const listen = (stream: Parameters<typeof subscribe>[0]): FormEvent<unknown>[] => {
   const seen: FormEvent<unknown>[] = [];
