@@ -183,22 +183,14 @@ missing from the source catalog.
 **To do.** Resolve the imported constant in `messagesOfSource` the way the build does (through the
 host's `resolve`), and extract its messages.
 
-### 2. A locale with no catalog builds with the source text, silently
-
-**Problem.** When `i18n/messages.<locale>.xlf` does not exist, the build uses the source text and
-gives no warning, so a locale can ship in the wrong language without anyone noticing.
-
-**To do.** Warn once for each configured locale that has no catalog file. A strict mode (see 3)
-would fail the build instead.
-
-### 3. No strict mode for missing translations
+### 2. No strict mode for missing translations
 
 **Problem.** A message with no translation in a locale's catalog warns, and the build goes on
 with the source text. A build for release may need to fail instead.
 
 **To do.** An option that makes a missing translation fail the build, set in `tinker.json`.
 
-### 4. Only text is translated
+### 3. Only text is translated
 
 **Problem.** Attributes (such as `title` or `alt`) cannot be marked, an element with a marked
 text cannot contain other elements, and there are no plural or select forms (ICU messages).
@@ -206,7 +198,7 @@ text cannot contain other elements, and there are no plural or select forms (ICU
 **To do.** Mark attributes with `i18n-<attribute>`, as Angular does. Plural and select forms need a
 message syntax, which is a design decision for the user.
 
-### 5. Locale files are not created, and removed locales keep their files
+### 4. Locale files are not created, and removed locales keep their files
 
 **Problem.** Extraction creates only `i18n/messages.xlf` and updates the locale files that exist.
 A new locale file is written by the developer, and the file of a locale removed from `tinker.json`
@@ -215,10 +207,10 @@ is never removed.
 **To do.** Have extraction create a missing locale file for each configured locale, and report the
 files of locales that are no longer configured.
 
-### 6. Markers in templates that are not literals are not processed
+### 5. Markers in templates that are not literals are not processed
 
 **Problem.** A template that is a computed string, not a literal or a constant the compiler can
 read, is not read by the compiler, so its `i18n` attributes stay in the output and its text is not translated.
 
 **To do.** Report such a template at build time when it has an `i18n` attribute, and fail the build
-under the strict mode in 3.
+under the strict mode in 2.
