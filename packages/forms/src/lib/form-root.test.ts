@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "vitest";
 import { Component, signal } from "@tinker/core";
 import { Engine } from "@tinker/core/testing";
-import { fromNullable, getOrThrow, valueOrThrow } from "@tinker/functional";
+import { fromNullable, getOrThrow, subscribe, valueOrThrow } from "@tinker/functional";
 import { form } from "./form.ts";
 import { FormField } from "./field.ts";
 import { FormRoot } from "./form-root.ts";
@@ -58,5 +58,15 @@ describe("FormRoot", () => {
     expect(ref.instance.f.name()
       .touched())
       .toBe(true);
+  });
+
+  test("the submit event of the form says the user submitted it", () => {
+    const { ref, element } = render();
+    const seen: unknown[] = [];
+    subscribe(ref.instance.f().events, { next: (item) => seen.push(valueOrThrow(item as never)) });
+    element("form")
+      .dispatchEvent(new Event("submit", { cancelable: true }));
+    expect(seen)
+      .toEqual([{ kind: "submitted", source: "ui", payload: { value: { name: "Ada" } } }]);
   });
 });

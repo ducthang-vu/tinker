@@ -44,28 +44,20 @@ import {
   type Stream,
 } from "@tinker/functional";
 
-/** A node's value changed, from the user or from the app. */
+/** Who caused a change: the user (through the form's controls), or the code. */
+export type EventSource = "ui" | "programmatic";
+
+/** A node's value changed: by the user (`source` "ui"), or by the code. */
 export interface ValueChangedEvent<S = unknown> {
   /** The event's kind. */
   readonly kind: "valueChanged";
   /** The node whose value changed. */
   readonly field: FieldTree<S, unknown>;
+  /** Who changed it. */
+  readonly source: EventSource;
   /** The new value. */
   readonly payload: {
     /** The new value. */
-    readonly value: unknown;
-  };
-}
-
-/** The user changed a node's value. */
-export interface ChangedEvent<S = unknown> {
-  /** The event's kind. */
-  readonly kind: "changed";
-  /** The node the user changed. */
-  readonly field: FieldTree<S, unknown>;
-  /** The value the user set. */
-  readonly payload: {
-    /** The value the user set. */
     readonly value: unknown;
   };
 }
@@ -76,6 +68,8 @@ export interface TouchedEvent<S = unknown> {
   readonly kind: "touched";
   /** The node that was touched. */
   readonly field: FieldTree<S, unknown>;
+  /** Who touched it: the user leaving the control, or the code. */
+  readonly source: EventSource;
   /** Nothing: the event says only that it happened. */
   readonly payload: undefined;
 }
@@ -99,6 +93,8 @@ export interface StatusChangedEvent<S = unknown> {
 export interface SubmittedEvent<S = unknown> {
   /** The event's kind. */
   readonly kind: "submitted";
+  /** Who submitted it: the user pressing submit, or the code. */
+  readonly source: EventSource;
   /** The form's value at the time of the submit. */
   readonly payload: {
     /** The form's value. */
@@ -110,6 +106,8 @@ export interface SubmittedEvent<S = unknown> {
 export interface ResetEvent {
   /** The event's kind. */
   readonly kind: "reset";
+  /** Who reset it: the code (a reset has no control yet). */
+  readonly source: EventSource;
   /** Nothing: the event says only that it happened. */
   readonly payload: undefined;
 }
@@ -121,7 +119,6 @@ export interface ResetEvent {
  */
 export type FormEvent<S = unknown>
   = | ValueChangedEvent<S>
-    | ChangedEvent<S>
     | TouchedEvent<S>
     | StatusChangedEvent<S>
     | SubmittedEvent<S>
@@ -619,6 +616,27 @@ interface Node {
 /** Each node tree's node, so `markTouched` can reach it from the tree. */
 const nodeOf = new WeakMap<object, Node>();
 
+/** Who is changing the form now: the user's control, while `fromUi` runs; the code otherwise. */
+let source: EventSource = "programmatic";
+
+/**
+ * Runs `fn` as a change by the user: the events it causes say `source` is "ui". Used by the form's
+ * own controls (`FormField`, `FormRoot`); an app does not need it.
+ *
+ * @privateAPI For the form's own directives. An app's change is programmatic.
+ * @param fn What the user's change does.
+ * @returns What `fn` returns.
+ */
+export function fromUi<T>(fn: () => T): T {
+  const before = source;
+  source = "ui";
+  try {
+    return fn();
+  } finally {
+    source = before;
+  }
+}
+
 /**
  * Emits an event from `node`: it reaches the stream of `node`, and of every node above it, so a
  * parent hears its children.
@@ -638,7 +656,7 @@ const emitFrom = (node: Node, event: FormEvent<unknown>): void => {
  * @param node A node of the form.
  */
 const emitReset = (node: Node): void => {
-  emitFrom(rootOf(node), { kind: "reset", payload: undefined });
+  emitFrom(rootOf(node), { kind: "reset", source, payload: undefined });
 };
 
 /**
@@ -798,7 +816,12 @@ export function form<S>(model: Signal<S>, rules: readonly FormRule<S>[] = []): F
       watch(() => {
         const current = value();
         if (started) {
-          emitFrom(node, { kind: "valueChanged", field: node.tree, payload: { value: current } });
+          emitFrom(node, {
+            kind: "valueChanged",
+            field: node.tree,
+            source,
+            payload: { value: current },
+          });
         }
         started = true;
       }, sync);
@@ -838,7 +861,7 @@ export function markTouched<S, A>(field: FieldTree<S, A>): void {
     current.touched.set(true);
   }
   if (!wasTouched) {
-    emitFrom(node, { kind: "touched", field: node.tree, payload: undefined });
+    emitFrom(node, { kind: "touched", field: node.tree, source, payload: undefined });
   }
 }
 
@@ -858,12 +881,6 @@ export function markChanged<S, A>(field: FieldTree<S, A>): void {
   for (let current: Node | undefined = node; current !== undefined; current = current.parent) {
     current.pristine.set(false);
   }
-  emitFrom(node, {
-    kind: "changed",
-    field: node.tree,
-    payload: { value: node.state()
-      .value() },
-  });
 }
 
 /**
@@ -881,7 +898,7 @@ export function submit<S, A>(field: FieldTree<S, A>): void {
   }
   node.submitForm();
   const top = rootOf(node);
-  emitFrom(top, { kind: "submitted", payload: { value: top.state()
+  emitFrom(top, { kind: "submitted", source, payload: { value: top.state()
     .value() } });
 }
 

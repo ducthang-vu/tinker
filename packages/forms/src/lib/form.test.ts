@@ -21,6 +21,7 @@ import {
   markTouched,
   required,
   type FormEvent,
+  fromUi,
   reset,
   resetState,
   resetValues,
@@ -891,7 +892,7 @@ describe("form: events", () => {
       .value
       .set("Bo");
     expect(seen)
-      .toEqual([{ kind: "valueChanged", field: f.name, payload: { value: "Bo" } }]);
+      .toEqual([{ kind: "valueChanged", field: f.name, source: "programmatic", payload: { value: "Bo" } }]);
   });
 
   test("a child's event reaches its parent and the root, with the child as the field", () => {
@@ -902,19 +903,19 @@ describe("form: events", () => {
       .set("Rome");
     const city = atRoot.find((event) => event.kind === "valueChanged" && event.field === f.address.city);
     expect(city)
-      .toEqual({ kind: "valueChanged", field: f.address.city, payload: { value: "Rome" } });
+      .toEqual({ kind: "valueChanged", field: f.address.city, source: "programmatic", payload: { value: "Rome" } });
   });
 
-  test("a user's change is a changed event; a touch is a touched event, once", () => {
+  test("a change by the user is a valueChanged event with source ui; a touch is one touched event", () => {
     const f = form(signal(trip()));
     const seen = listen(f.name().events);
-    markChanged(f.name);
+    fromUi(() => f.name().value.set("Bo"));
+    fromUi(() => markTouched(f.name));
     markTouched(f.name);
-    markTouched(f.name);
-    expect(seen.filter((event) => event.kind === "changed"))
-      .toEqual([{ kind: "changed", field: f.name, payload: { value: "Ada" } }]);
+    expect(seen.filter((event) => event.kind === "valueChanged"))
+      .toEqual([{ kind: "valueChanged", field: f.name, source: "ui", payload: { value: "Bo" } }]);
     expect(seen.filter((event) => event.kind === "touched"))
-      .toEqual([{ kind: "touched", field: f.name, payload: undefined }]);
+      .toEqual([{ kind: "touched", field: f.name, source: "ui", payload: undefined }]);
   });
 
   test("a status change is a statusChanged event with the new status and its errors", () => {
@@ -936,7 +937,7 @@ describe("form: events", () => {
     const atName = listen(f.name().events);
     submit(f.name);
     expect(atRoot.find((event) => event.kind === "submitted"))
-      .toEqual({ kind: "submitted", payload: { value: trip() } });
+      .toEqual({ kind: "submitted", source: "programmatic", payload: { value: trip() } });
     expect(atName.some((event) => event.kind === "submitted"))
       .toBe(false);
   });
@@ -950,7 +951,7 @@ describe("form: events", () => {
       .set("Bo");
     reset(f);
     expect(atRoot.filter((event) => event.kind === "reset"))
-      .toEqual([{ kind: "reset", payload: undefined }]);
+      .toEqual([{ kind: "reset", source: "programmatic", payload: undefined }]);
     expect(model().name)
       .toBe("Ada");
   });
