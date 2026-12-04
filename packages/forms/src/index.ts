@@ -16,6 +16,13 @@ export {
   strictlySmaller,
 } from "./lib/form.ts";
 export type {
+  EventSource,
+  FormEvent,
+  ResetEvent,
+  StatusChangedEvent,
+  SubmittedEvent,
+  TouchedEvent,
+  ValueChangedEvent,
   CompareKind,
   CompareRule,
   FieldError,

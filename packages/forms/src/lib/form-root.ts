@@ -10,7 +10,7 @@
 // form's validators are the only ones shown.
 
 import { Directive, input } from "@tinker/core";
-import { type Form, submit } from "./form.ts";
+import { type Form, fromUi, submit } from "./form.ts";
 
 @Directive({
   selector: "form[form]",
@@ -34,6 +34,6 @@ export class FormRoot {
    */
   onSubmit(event: Event): void {
     event.preventDefault();
-    submit(this.form());
+    fromUi(() => submit(this.form()));
   }
 }

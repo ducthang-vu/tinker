@@ -13,7 +13,7 @@
 // it reaches the element.
 
 import { Directive, Effects, inject, input } from "@tinker/core";
-import { type FieldTree, markChanged, markTouched } from "./form.ts";
+import { type FieldTree, fromUi, markChanged, markTouched } from "./form.ts";
 import { FIELD_HOST } from "./field-host.ts";
 
 @Directive({
@@ -48,7 +48,7 @@ export class FormField {
     this.effects.create(({ isFirst }) => {
       const value = host.value();
       if (!isFirst) {
-        this.field()().value.set(value);
+        fromUi(() => this.field()().value.set(value));
       }
     });
     if (host.setDisabled !== undefined) {
@@ -79,7 +79,7 @@ export class FormField {
 
   /** The user left the element: its node is touched. */
   onBlur(): void {
-    markTouched(this.field());
+    fromUi(() => markTouched(this.field()));
   }
 
   /**

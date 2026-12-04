@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "vitest";
 import { Component, signal } from "@tinker/core";
 import { Engine } from "@tinker/core/testing";
-import { fromNullable, getOrThrow, valueOrThrow } from "@tinker/functional";
+import { fromNullable, getOrThrow, subscribe, valueOrThrow } from "@tinker/functional";
 import { disabled, form, type FormRule, required } from "./form.ts";
 import { FormField } from "./field.ts";
 import { NativeField } from "./native-field.ts";
@@ -255,5 +255,38 @@ describe("NativeField errors: the control is invalid while the field has errors"
       .setErrors([{ kind: "taken", message: "Already taken" }]);
     expect(control.validationMessage)
       .toBe("Already taken");
+  });
+});
+
+describe("NativeField events: the source is the user's", () => {
+  test("typing is a valueChanged event with source ui, and leaving the control is a touched event with source ui", () => {
+    const { ref, engine, element } = render(`<input [field]="f.name">`);
+    engine.flush();
+    const seen: unknown[] = [];
+    subscribe(ref.instance.f.name().events, {
+      next: (item) => seen.push(valueOrThrow(item as never)),
+    });
+    type(element("input") as HTMLInputElement, "Bo");
+    engine.flush();
+    element("input")
+      .dispatchEvent(new Event("blur"));
+    expect(seen)
+      .toEqual([
+        { kind: "valueChanged", field: ref.instance.f.name, source: "ui", payload: { value: "Bo" } },
+        { kind: "touched", field: ref.instance.f.name, source: "ui", payload: undefined },
+      ]);
+  });
+
+  test("a value the app sets is a valueChanged event with source programmatic", () => {
+    const { ref, engine } = render(`<input [field]="f.name">`);
+    engine.flush();
+    const seen: unknown[] = [];
+    subscribe(ref.instance.f.name().events, {
+      next: (item) => seen.push(valueOrThrow(item as never)),
+    });
+    ref.instance.model.set({ name: "Cy", subscribed: false, bio: "hi", age: 36 });
+    engine.flush();
+    expect(seen)
+      .toEqual([{ kind: "valueChanged", field: ref.instance.f.name, source: "programmatic", payload: { value: "Cy" } }]);
   });
 });

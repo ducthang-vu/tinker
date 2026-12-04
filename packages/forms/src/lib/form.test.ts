@@ -1,7 +1,7 @@
 import { inspect } from "node:util";
 import { describe, expect, expectTypeOf, test } from "vitest";
 import { computed, isSignal, type ReadonlySignal, type Signal, signal } from "@tinker/core";
-import { path } from "@tinker/functional";
+import { path, subscribe, valueOrThrow } from "@tinker/functional";
 import {
   email,
   greaterThan,
@@ -20,6 +20,8 @@ import {
   markChanged,
   markTouched,
   required,
+  type FormEvent,
+  fromUi,
   reset,
   resetState,
   resetValues,
@@ -861,6 +863,96 @@ describe("form: reset", () => {
     expect(() => resetState({} as FieldTree<unknown, unknown>))
       .toThrow("resetState: the value is not a node of a form's tree");
     expect(() => reset({} as FieldTree<unknown, unknown>))
-      .toThrow("resetValues: the value is not a node of a form's tree");
+      .toThrow("reset: the value is not a node of a form's tree");
+  });
+});
+
+/** Every event a node's stream emits from now on, unwrapped. */
+const listen = (stream: Parameters<typeof subscribe>[0]): FormEvent<unknown>[] => {
+  const seen: FormEvent<unknown>[] = [];
+  subscribe(stream as never, {
+    next: (item) => seen.push(valueOrThrow(item as never) as FormEvent<unknown>),
+  });
+  return seen;
+};
+
+describe("form: events", () => {
+  interface Trip {
+    readonly name: string;
+    readonly address: { readonly city: string };
+  }
+  const trip = (): Trip => ({ name: "Ada", address: { city: "Paris" } });
+  const tripPath = path<Trip>();
+
+  test("a value change in code is a valueChanged event with the new value", () => {
+    const model = signal(trip());
+    const f = form(model);
+    const seen = listen(f.name().events);
+    f.name()
+      .value
+      .set("Bo");
+    expect(seen)
+      .toEqual([{ kind: "valueChanged", field: f.name, source: "programmatic", payload: { value: "Bo" } }]);
+  });
+
+  test("a child's event reaches its parent and the root, with the child as the field", () => {
+    const f = form(signal(trip()));
+    const atRoot = listen(f().events);
+    f.address.city()
+      .value
+      .set("Rome");
+    const city = atRoot.find((event) => event.kind === "valueChanged" && event.field === f.address.city);
+    expect(city)
+      .toEqual({ kind: "valueChanged", field: f.address.city, source: "programmatic", payload: { value: "Rome" } });
+  });
+
+  test("a change by the user is a valueChanged event with source ui; a touch is one touched event", () => {
+    const f = form(signal(trip()));
+    const seen = listen(f.name().events);
+    fromUi(() => f.name().value.set("Bo"));
+    fromUi(() => markTouched(f.name));
+    markTouched(f.name);
+    expect(seen.filter((event) => event.kind === "valueChanged"))
+      .toEqual([{ kind: "valueChanged", field: f.name, source: "ui", payload: { value: "Bo" } }]);
+    expect(seen.filter((event) => event.kind === "touched"))
+      .toEqual([{ kind: "touched", field: f.name, source: "ui", payload: undefined }]);
+  });
+
+  test("a status change is a statusChanged event with the new status and its errors", () => {
+    const model = signal(trip());
+    const f = form(model, [required(tripPath.name)]);
+    const seen = listen(f.name().events);
+    model.update((x) => ({ ...x, name: "" }));
+    expect(seen.find((event) => event.kind === "statusChanged"))
+      .toEqual({
+        kind: "statusChanged",
+        field: f.name,
+        payload: { status: "invalid", errors: [{ kind: "required" }] },
+      });
+  });
+
+  test("submit is a submitted event on the root, with the form's value", () => {
+    const f = form(signal(trip()));
+    const atRoot = listen(f().events);
+    const atName = listen(f.name().events);
+    submit(f.name);
+    expect(atRoot.find((event) => event.kind === "submitted"))
+      .toEqual({ kind: "submitted", source: "programmatic", payload: { value: trip() } });
+    expect(atName.some((event) => event.kind === "submitted"))
+      .toBe(false);
+  });
+
+  test("a reset is one reset event on the root, after the values or the flags are reset", () => {
+    const model = signal(trip());
+    const f = form(model);
+    const atRoot = listen(f().events);
+    f.name()
+      .value
+      .set("Bo");
+    reset(f);
+    expect(atRoot.filter((event) => event.kind === "reset"))
+      .toEqual([{ kind: "reset", source: "programmatic", payload: undefined }]);
+    expect(model().name)
+      .toBe("Ada");
   });
 });

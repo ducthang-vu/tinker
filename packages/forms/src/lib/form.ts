@@ -32,8 +32,97 @@ import {
   signal,
   type Signal,
   untracked,
+  type WatchScheduler,
+  watch,
 } from "@tinker/core";
-import { isEqual as sameValue, optic, path, type Path } from "@tinker/functional";
+import {
+  Emitter,
+  isEqual as sameValue,
+  optic,
+  path,
+  type Path,
+  type Stream,
+} from "@tinker/functional";
+
+/** Who caused a change: the user (through the form's controls), or the code. */
+export type EventSource = "ui" | "programmatic";
+
+/** A node's value changed: by the user (`source` "ui"), or by the code. */
+export interface ValueChangedEvent<S = unknown> {
+  /** The event's kind. */
+  readonly kind: "valueChanged";
+  /** The node whose value changed. */
+  readonly field: FieldTree<S, unknown>;
+  /** Who changed it. */
+  readonly source: EventSource;
+  /** The new value. */
+  readonly payload: {
+    /** The new value. */
+    readonly value: unknown;
+  };
+}
+
+/** The user left a node (it was touched). Emitted once, the first time. */
+export interface TouchedEvent<S = unknown> {
+  /** The event's kind. */
+  readonly kind: "touched";
+  /** The node that was touched. */
+  readonly field: FieldTree<S, unknown>;
+  /** Who touched it: the user leaving the control, or the code. */
+  readonly source: EventSource;
+  /** Nothing: the event says only that it happened. */
+  readonly payload: undefined;
+}
+
+/** A node's status changed: it became valid or invalid. */
+export interface StatusChangedEvent<S = unknown> {
+  /** The event's kind. */
+  readonly kind: "statusChanged";
+  /** The node whose status changed. */
+  readonly field: FieldTree<S, unknown>;
+  /** The new status. */
+  readonly payload: {
+    /** The new status. */
+    readonly status: FieldStatus;
+    /** The errors the node has now. */
+    readonly errors: readonly FieldError[];
+  };
+}
+
+/** The form was submitted, by the user or by code. Emitted by the root only. */
+export interface SubmittedEvent<S = unknown> {
+  /** The event's kind. */
+  readonly kind: "submitted";
+  /** Who submitted it: the user pressing submit, or the code. */
+  readonly source: EventSource;
+  /** The form's value at the time of the submit. */
+  readonly payload: {
+    /** The form's value. */
+    readonly value: S;
+  };
+}
+
+/** The form was reset: its values, its flags, or both. Emitted by the root only. */
+export interface ResetEvent {
+  /** The event's kind. */
+  readonly kind: "reset";
+  /** Who reset it: the code (a reset has no control yet). */
+  readonly source: EventSource;
+  /** Nothing: the event says only that it happened. */
+  readonly payload: undefined;
+}
+
+/**
+ * A change in a form, emitted by the node it is about, and by each node above it, so a parent hears
+ * its children. Each kind has its own payload. The form-wide events (`submitted`, `reset`) are
+ * emitted by the root only.
+ */
+export type FormEvent<S = unknown>
+  = | ValueChangedEvent<S>
+    | TouchedEvent<S>
+    | StatusChangedEvent<S>
+    | SubmittedEvent<S>
+    | ResetEvent;
 
 /** What a node of the tree holds: its value, and whether it is disabled. */
 export interface FieldState<A> {
@@ -57,6 +146,8 @@ export interface FieldState<A> {
    * The same flag on every node of the form.
    */
   readonly submitted: ReadonlySignal<boolean>;
+  /** The events of this node and of the nodes under it, as they happen. */
+  readonly events: Stream<FormEvent<unknown>, void, never>;
   /** The errors of the node's own rules, while it is enabled. Empty when it is valid. */
   readonly errors: ReadonlySignal<readonly FieldError[]>;
   /** Whether the node is valid or invalid. */
@@ -503,7 +594,7 @@ const INSPECT = Symbol.for("nodejs.util.inspect.custom");
 /** One node of a form while it is being built: its state, read when the node is first called. */
 interface Node {
   /** The node, as the app sees it. */
-  readonly tree: object;
+  readonly tree: FieldTree<unknown, unknown>;
   /** The node's state, made once. */
   readonly state: () => FieldState<unknown>;
   /** The node above this one, or none for the root. */
@@ -512,6 +603,8 @@ interface Node {
   readonly touched: Signal<boolean>;
   /** Submits the form this node is in: sets its flag, and touches every field made so far. */
   readonly submitForm: () => void;
+  /** Emits an event from this node: it reaches this node's stream, and every node above it. */
+  readonly emitter: Emitter<FormEvent<unknown>, void, never>;
   /** Puts this node's value back to the value the form started with. */
   readonly resetValue: () => void;
   /** Clears the flags of the form this node is in: its submitted flag, and each field's flags. */
@@ -522,6 +615,63 @@ interface Node {
 
 /** Each node tree's node, so `markTouched` can reach it from the tree. */
 const nodeOf = new WeakMap<object, Node>();
+
+/** Who is changing the form now: the user's control, while `fromUi` runs; the code otherwise. */
+let source: EventSource = "programmatic";
+
+/**
+ * Runs `fn` as a change by the user: the events it causes say `source` is "ui". Used by the form's
+ * own controls (`FormField`, `FormRoot`); an app does not need it.
+ *
+ * @privateAPI For the form's own directives. An app's change is programmatic.
+ * @param fn What the user's change does.
+ * @returns What `fn` returns.
+ */
+export function fromUi<T>(fn: () => T): T {
+  const before = source;
+  source = "ui";
+  try {
+    return fn();
+  } finally {
+    source = before;
+  }
+}
+
+/**
+ * Emits an event from `node`: it reaches the stream of `node`, and of every node above it, so a
+ * parent hears its children.
+ *
+ * @param node The node the event is about.
+ * @param event The event.
+ */
+const emitFrom = (node: Node, event: FormEvent<unknown>): void => {
+  for (let current: Node | undefined = node; current !== undefined; current = current.parent) {
+    current.emitter.emit(event);
+  }
+};
+
+/**
+ * Emits the `reset` event of the form a node is in: from its root, once.
+ *
+ * @param node A node of the form.
+ */
+const emitReset = (node: Node): void => {
+  emitFrom(rootOf(node), { kind: "reset", source, payload: undefined });
+};
+
+/**
+ * The root of the form a node is in.
+ *
+ * @param node A node of the form.
+ * @returns The root node.
+ */
+const rootOf = (node: Node): Node => {
+  let top = node;
+  while (top.parent !== undefined) {
+    top = top.parent;
+  }
+  return top;
+};
 
 /**
  * A form over `model`: the root of a tree whose nodes mirror the keys of the model. Call a node
@@ -575,6 +725,9 @@ export function form<S>(model: Signal<S>, rules: readonly FormRule<S>[] = []): F
   // The data the form started with: a reset puts a node's value back to its part of this.
   const initial = untracked(() => model());
 
+  // Synchronous: a change is reported as it happens, not later.
+  const sync: WatchScheduler = { schedule: (task) => task.run() };
+
   const nodeAt = (at: Path<S, unknown, "Lens">, parent: Node | undefined): Node => {
     const known = nodes.get(at);
     if (known !== undefined) {
@@ -583,50 +736,47 @@ export function form<S>(model: Signal<S>, rules: readonly FormRule<S>[] = []): F
     const own = conditions.get(at) ?? [];
     const touched = signal(false);
     const pristine = signal(true);
-    let state: FieldState<unknown> | undefined;
-    const stateOf = (): FieldState<unknown> => {
-      if (state === undefined) {
-        const value = focus(model, at);
-        const disabledState = computed(() => own.some((when) => when(model()))
-          || (parent?.state()
-            .disabled() ?? false));
-        const ownChecks = checks.get(at) ?? [];
-        // A disabled node is not checked: its errors are none.
-        const errors = computed<readonly FieldError[]>(() => {
-          const current = value();
-          if (disabledState()) {
-            return [];
-          }
-          return ownChecks.flatMap((check) =>
-            (check.when(model()) && check.fails(current) ? [check.error] : []));
-        });
-        const status = computed<FieldStatus>(() => (errors().length > 0 ? "invalid" : "valid"));
-        state = {
-          value,
-          disabled: disabledState,
-          touched: touched.asReadonly(),
-          pristine: pristine.asReadonly(),
-          submitted: submitted.asReadonly(),
-          errors,
-          status,
-          valid: computed(() => status() === "valid"),
-          invalid: computed(() => status() === "invalid"),
-        };
+    const emitter = Emitter.create<FormEvent<unknown>, void, never>();
+    const value = focus(model, at);
+    const disabledState = computed(() => own.some((when) => when(model()))
+      || (parent?.state()
+        .disabled() ?? false));
+    const ownChecks = checks.get(at) ?? [];
+    // A disabled node is not checked: its errors are none.
+    const errors = computed<readonly FieldError[]>(() => {
+      const current = value();
+      if (disabledState()) {
+        return [];
       }
-      return state;
+      return ownChecks.flatMap((check) =>
+        (check.when(model()) && check.fails(current) ? [check.error] : []));
+    });
+    const status = computed<FieldStatus>(() => (errors().length > 0 ? "invalid" : "valid"));
+    const state: FieldState<unknown> = {
+      value,
+      disabled: disabledState,
+      touched: touched.asReadonly(),
+      pristine: pristine.asReadonly(),
+      submitted: submitted.asReadonly(),
+      events: emitter.stream,
+      errors,
+      status,
+      valid: computed(() => status() === "valid"),
+      invalid: computed(() => status() === "invalid"),
     };
     const printed = (): string => `field(${String(at)
       .slice("path(".length, -1)})`;
     // The target is the state reader itself, so calling the node calls it. It also holds the
     // symbol keys, since `util.inspect` reads a proxy's target, not the proxy.
-    const target = Object.defineProperties(() => stateOf(), {
+    const target = Object.defineProperties(() => state, {
       [Symbol.toPrimitive]: { value: printed },
       [INSPECT]: { value: printed },
     });
     const node: Node = {
-      state: stateOf,
+      state: () => state,
       parent,
       touched,
+      emitter,
       submitForm,
       resetFlags,
       // Read when reset, not when made: under a value that is null, a node has no part to read yet.
@@ -650,6 +800,44 @@ export function form<S>(model: Signal<S>, rules: readonly FormRule<S>[] = []): F
     nodes.set(at, node);
     made.push(node);
     nodeOf.set(node.tree, node);
+    // The node reports its own changes, from the model: by the user or by the app. A node under a
+    // value that is null has no part to read, so it has nothing to watch.
+    const readable = ((): boolean => {
+      try {
+        value();
+        return true;
+      } catch {
+        return false;
+      }
+    })();
+    if (readable) {
+      // Each run after the first is a change; the first run is the node's start, not reported.
+      let started = false;
+      watch(() => {
+        const current = value();
+        if (started) {
+          emitFrom(node, {
+            kind: "valueChanged",
+            field: node.tree,
+            source,
+            payload: { value: current },
+          });
+        }
+        started = true;
+      }, sync);
+      let lastStatus: FieldStatus | undefined;
+      watch(() => {
+        const current = status();
+        if (lastStatus !== undefined && lastStatus !== current) {
+          emitFrom(node, {
+            kind: "statusChanged",
+            field: node.tree,
+            payload: { status: current, errors: untracked(() => errors()) },
+          });
+        }
+        lastStatus = current;
+      }, sync);
+    }
     return node;
   };
 
@@ -668,8 +856,12 @@ export function markTouched<S, A>(field: FieldTree<S, A>): void {
   if (node === undefined) {
     throw new Error("markTouched: the value is not a node of a form's tree");
   }
+  const wasTouched = node.touched();
   for (let current: Node | undefined = node; current !== undefined; current = current.parent) {
     current.touched.set(true);
+  }
+  if (!wasTouched) {
+    emitFrom(node, { kind: "touched", field: node.tree, source, payload: undefined });
   }
 }
 
@@ -705,6 +897,9 @@ export function submit<S, A>(field: FieldTree<S, A>): void {
     throw new Error("submit: the value is not a node of a form's tree");
   }
   node.submitForm();
+  const top = rootOf(node);
+  emitFrom(top, { kind: "submitted", source, payload: { value: top.state()
+    .value() } });
 }
 
 /**
@@ -720,6 +915,7 @@ export function resetValues<S, A>(field: FieldTree<S, A>): void {
     throw new Error("resetValues: the value is not a node of a form's tree");
   }
   node.resetValue();
+  emitReset(node);
 }
 
 /**
@@ -735,6 +931,7 @@ export function resetState<S, A>(field: FieldTree<S, A>): void {
     throw new Error("resetState: the value is not a node of a form's tree");
   }
   node.resetFlags();
+  emitReset(node);
 }
 
 /**
@@ -745,6 +942,11 @@ export function resetState<S, A>(field: FieldTree<S, A>): void {
  * @throws {Error} When `field` is not a node of a form's tree.
  */
 export function reset<S, A>(field: FieldTree<S, A>): void {
-  resetValues(field);
-  resetState(field);
+  const node = nodeOf.get(field);
+  if (node === undefined) {
+    throw new Error("reset: the value is not a node of a form's tree");
+  }
+  node.resetValue();
+  node.resetFlags();
+  emitReset(node);
 }
