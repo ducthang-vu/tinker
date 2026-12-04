@@ -323,6 +323,7 @@ export async function compileComponents(
     }
     const template = await templateOf(declaration, source, filename, host);
     if (template === undefined) {
+      failOnMarkedUnreadTemplate(declaration, source, code, where, host);
       skip(host, where, "its template is not a literal");
       continue;
     }
@@ -448,6 +449,45 @@ async function templateOf(
   const ref = declaration.templateRef;
   const text = await constantValue(ref.name, source, filename, host);
   return text === undefined ? undefined : { text, start: ref.start, end: ref.end };
+}
+
+/**
+ * Fails the build when a template the compiler cannot read may hold i18n markers. Such markers are
+ * never translated, so the build cannot ship them. The source checked is the computed expression
+ * itself, or the computed constant of this file it names. A constant of another file is not read
+ * here, so it is only skipped.
+ *
+ * @param declaration The component.
+ * @param source The file's syntax.
+ * @param code The file's source.
+ * @param where The component, for the error.
+ * @param host The host, for the error.
+ * @throws Through the host, when the unreadable template has an i18n marker.
+ */
+function failOnMarkedUnreadTemplate(
+  declaration: Declaration,
+  source: SourceInfo,
+  code: string,
+  where: string,
+  host: CheckHost,
+): void {
+  const span = declaration.computedTemplate ?? computedConstantOf(declaration, source);
+  if (span !== undefined && /\bi18n\b/.test(code.slice(span.start, span.end))) {
+    host.error(`${where}: its template is computed, so its i18n markers cannot be read: write it as a literal`);
+  }
+}
+
+/** The place of the computed constant of this file that a component's template names, if any. */
+function computedConstantOf(
+  declaration: Declaration,
+  source: SourceInfo,
+): { start: number; end: number } | undefined {
+  const name = declaration.templateRef?.name;
+  const expression = name === undefined ? undefined : source.expressions.get(name);
+  if (expression === undefined) {
+    return undefined;
+  }
+  return { start: expression.start as number, end: expression.end as number };
 }
 
 /** A component that cannot be checked: a warning, and it is not compiled: it runs as written. */

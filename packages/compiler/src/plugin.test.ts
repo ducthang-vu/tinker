@@ -1126,6 +1126,57 @@ describe("i18n markers in compileComponents", () => {
       .toContain("Photo du bureau");
   });
 
+  test("a computed template with an i18n marker fails the build, since its markers cannot be translated", async () => {
+    const { host } = recordingHost();
+    await expect(compileComponents(
+      `@Component({ template: "<p i18n>" + name + "</p>" }) class A { name = "x"; }`,
+      "/app/a.ts",
+      host,
+      { emit: false },
+    )).rejects.toThrow("a.ts: <A>: its template is computed, so its i18n markers cannot be read");
+  });
+
+  test("a computed template with no i18n marker is skipped with a warning", async () => {
+    const { host, warnings } = recordingHost();
+    await compileComponents(
+      `@Component({ template: "<p>" + name + "</p>" }) class A { name = "x"; }`,
+      "/app/a.ts",
+      host,
+      { emit: false },
+    );
+    expect(warnings)
+      .toEqual([`a.ts: <A> is not compiled: its template is not a literal`]);
+  });
+
+  test("a computed constant of this file with an i18n marker fails the build", async () => {
+    const { host } = recordingHost();
+    await expect(compileComponents(
+      `const TEMPLATE = "<p i18n>" + name + "</p>"; @Component({ template: TEMPLATE }) class A { name = "x"; }`,
+      "/app/a.ts",
+      host,
+      { emit: false },
+    )).rejects.toThrow("its template is computed, so its i18n markers cannot be read");
+  });
+
+  test("a component with no template is skipped with a warning, not checked", async () => {
+    const { host, warnings } = recordingHost();
+    await compileComponents(`@Component({ selector: "a-b" }) class A {}`, "/app/a.ts", host, { emit: false });
+    expect(warnings)
+      .toEqual([`a.ts: <A> is not compiled: its template is not a literal`]);
+  });
+
+  test("a constant of another file that cannot be read is skipped, not checked", async () => {
+    const { host, warnings } = recordingHost();
+    await compileComponents(
+      `import { TEMPLATE } from "./shared"; @Component({ template: TEMPLATE }) class A {}`,
+      "/app/a.ts",
+      host,
+      { emit: false },
+    );
+    expect(warnings)
+      .toEqual([`a.ts: <A> is not compiled: its template is not a literal`]);
+  });
+
   test("a marked template with no catalog for the build keeps its source text, without warnings", async () => {
     const { host, warnings } = recordingHost();
     const replacements = await compileComponents(

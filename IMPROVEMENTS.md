@@ -181,10 +181,3 @@ count or a choice cannot be translated. An element with a marked text also canno
 elements.
 
 **To do.** Plural and select forms need a message syntax, which is a design decision for the user.
-
-### 2. Markers in templates that are not literals are not processed
-
-**Problem.** A template that is a computed string, not a literal or a constant the compiler can
-read, is not read by the compiler, so its `i18n` attributes stay in the output and its text is not translated.
-
-**To do.** Report such a template at build time when it has an `i18n` attribute, and fail the build.
