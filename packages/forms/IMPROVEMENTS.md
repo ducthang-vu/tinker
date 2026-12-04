@@ -16,15 +16,15 @@ check runs.
 is neither valid nor invalid then. Debounce the check on each change, and drop a result that a newer
 value has made stale.
 
-### 2. Submitting does not check or save the model
+### 2. Saving the model is not part of the form
 
-**Problem.** `submit` sets the `submitted` flag and touches every field, but it does not refuse an
-invalid model, and it does not hand the model to anything. A save has no `pending` state, and an
-error from the server cannot be shown on the field it belongs to.
+**Problem.** `submit` sets the `submitted` flag and touches every field, and emits `submitted` with
+the value. It does not save anything, so a save has no `pending` state, and an error from the server
+cannot be shown on the field it belongs to.
 
-**To do.** `submit` returns an `Either`: the model when every node is valid, the `allErrors` when
-not. A mutation on the form takes the valid model and saves it, with `pending` while it runs, and
-maps the server's errors onto the fields as errors with a `source` of "server".
+**To do.** A mutation on the form that saves the model, with `pending` while it runs, and that maps
+the server's errors onto the fields as errors with a `source` of "server". Where the save refuses an
+invalid model is part of that design. `submit` itself does not refuse: a submit is an attempt.
 
 ### 3. Native controls not covered by `[field]`
 
