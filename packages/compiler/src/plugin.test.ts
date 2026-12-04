@@ -1232,7 +1232,7 @@ describe("the plugin's build with i18n", () => {
   });
 
   test("a build that extracts writes the source catalog of the messages it compiled", async () => {
-    process.env.TINKER_I18N_EXTRACT = JSON.stringify({ version: "1.2", sourceLocale: "en" });
+    process.env.TINKER_I18N_EXTRACT = JSON.stringify({ version: "1.2", sourceLocale: "en", locales: ["en"] });
     const plugin = tinkerCompiler();
     const buildStart = plugin.buildStart as unknown as (this: unknown) => void;
     const buildEnd = plugin.buildEnd as unknown as (this: unknown) => void;
@@ -1274,7 +1274,7 @@ describe("the plugin's build with i18n", () => {
       targetLocale: "de",
       units: [],
     }));
-    process.env.TINKER_I18N_EXTRACT = JSON.stringify({ version: "2.0", sourceLocale: "en" });
+    process.env.TINKER_I18N_EXTRACT = JSON.stringify({ version: "2.0", sourceLocale: "en", locales: ["en", "fr", "de"] });
     const warnings: string[] = [];
     const warning = { ...context, warn: (message: string) => warnings.push(message) };
     const plugin = tinkerCompiler();
@@ -1293,6 +1293,54 @@ describe("the plugin's build with i18n", () => {
       ]);
     expect(readFileSync(join(root, "i18n", "messages.fr.xlf"), "utf8"))
       .toContain("Bonjour");
+  });
+
+  test("an extraction creates the catalog of a configured locale that has none, with no translation", async () => {
+    process.env.TINKER_I18N_EXTRACT = JSON.stringify({ version: "2.0", sourceLocale: "en", locales: ["en", "es"] });
+    const warnings: string[] = [];
+    const warning = { ...context, warn: (message: string) => warnings.push(message) };
+    const plugin = tinkerCompiler();
+    const buildStart = plugin.buildStart as unknown as (this: unknown) => void;
+    const buildEnd = plugin.buildEnd as unknown as (this: unknown) => void;
+    const configResolved = plugin.configResolved as unknown as (config: unknown) => void;
+    configResolved.call(warning, { root, define: {} });
+    const transform = plugin.transform as unknown as TransformHook;
+    buildStart.call(warning);
+    await transform.call(warning, COMPONENT, "/app/a.ts");
+    buildEnd.call(warning);
+    expect(warnings)
+      .toEqual(["i18n/messages.es.xlf: created, with no translation yet"]);
+    const created = readFileSync(join(root, "i18n", "messages.es.xlf"), "utf8");
+    expect(created)
+      .toContain("trgLang=\"es\"");
+    expect(created)
+      .not.toContain("<target");
+  });
+
+  test("an extraction keeps the catalog of a locale no longer configured, and warns of it", async () => {
+    mkdirSync(join(root, "i18n"));
+    writeFileSync(join(root, "i18n", "messages.de.xlf"), writeXliff({
+      version: "2.0",
+      sourceLocale: "en",
+      targetLocale: "de",
+      units: [],
+    }));
+    process.env.TINKER_I18N_EXTRACT = JSON.stringify({ version: "2.0", sourceLocale: "en", locales: ["en"] });
+    const warnings: string[] = [];
+    const warning = { ...context, warn: (message: string) => warnings.push(message) };
+    const plugin = tinkerCompiler();
+    const buildStart = plugin.buildStart as unknown as (this: unknown) => void;
+    const buildEnd = plugin.buildEnd as unknown as (this: unknown) => void;
+    const configResolved = plugin.configResolved as unknown as (config: unknown) => void;
+    configResolved.call(warning, { root, define: {} });
+    const transform = plugin.transform as unknown as TransformHook;
+    buildStart.call(warning);
+    await transform.call(warning, COMPONENT, "/app/a.ts");
+    buildEnd.call(warning);
+    expect(warnings)
+      .toEqual(["i18n/messages.de.xlf: its locale is not in tinker.json, so it is not built"]);
+    expect(existsSync(join(root, "i18n", "messages.de.xlf")))
+      .toBe(true);
   });
 
   test("a build without the extraction variable writes no catalog", async () => {

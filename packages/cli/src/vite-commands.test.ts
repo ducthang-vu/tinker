@@ -125,7 +125,7 @@ describe("buildApp with i18n settings", () => {
     writeFileSync(join(root, "dist", "keep.txt"), "kept");
 
     await expect(buildApp(root))
-      .rejects.toThrow("i18n/messages.fr.xlf is missing: the \"fr\" build needs its translations");
+      .rejects.toThrow("i18n/messages.fr.xlf is missing: run tinker extract-i18n to create it");
     expect(build)
       .not.toHaveBeenCalled();
     expect(existsSync(join(root, "dist", "keep.txt")))
@@ -277,7 +277,7 @@ describe("extractApp", () => {
     expect(build)
       .toHaveBeenCalledWith({ root, build: { write: false } });
     expect(JSON.parse(seen!))
-      .toEqual({ version: "1.2", sourceLocale: "en" });
+      .toEqual({ version: "1.2", sourceLocale: "en", locales: ["en"] });
     expect(process.env.TINKER_I18N_EXTRACT)
       .toBeUndefined();
   });

@@ -31,7 +31,15 @@ import MagicString from "magic-string";
 import type { CheckedDirective, CheckedTemplate } from "./types/template-check.ts";
 import { hotCodeFor } from "./hot-code.ts";
 import type { Plugin } from "vite";
-import { mergeMessages, sourceCatalogPath, sourceCatalogText, translationsIn, updateLocaleCatalogs } from "./i18n/catalog.ts";
+import {
+  createMissingLocaleCatalogs,
+  mergeMessages,
+  sourceCatalogPath,
+  sourceCatalogText,
+  translationsIn,
+  unconfiguredLocaleCatalogs,
+  updateLocaleCatalogs,
+} from "./i18n/catalog.ts";
 import { messagesOfSource } from "./i18n/extract.ts";
 import { type Message, type MarkerResult, processMarkers, type Translations } from "./i18n/markers.ts";
 import type { CatalogChange } from "./i18n/catalog.ts";
@@ -99,6 +107,8 @@ export interface CompileMode {
 interface Extraction {
   readonly version: XliffVersion;
   readonly sourceLocale: string;
+  /** Every configured locale, the source locale included. */
+  readonly locales: readonly string[];
 }
 
 /** The environment variable that asks a build to extract its messages: its settings, as JSON. */
@@ -159,8 +169,16 @@ export function tinkerCompiler(options: CompilerOptions = {}): Plugin {
         sourceCatalogPath(root),
         sourceCatalogText(messages, extraction.version, extraction.sourceLocale),
       );
-      for (const change of updateLocaleCatalogs(root, messages)) {
+      for (const change of updateLocaleCatalogs(root, messages, extraction.locales)) {
         this.warn(`i18n/messages.${change.locale}.xlf: ${describeChange(change)}`);
+      }
+      const { locales, sourceLocale, version } = extraction;
+      const created = createMissingLocaleCatalogs(root, locales, messages, version, sourceLocale);
+      for (const locale of created) {
+        this.warn(`i18n/messages.${locale}.xlf: created, with no translation yet`);
+      }
+      for (const locale of unconfiguredLocaleCatalogs(root, locales)) {
+        this.warn(`i18n/messages.${locale}.xlf: its locale is not in tinker.json, so it is not built`);
       }
     },
     // Defines the build constants: whether it is a development build, which core reads for
