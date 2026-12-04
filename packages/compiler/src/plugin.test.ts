@@ -1100,18 +1100,16 @@ describe("i18n markers in compileComponents", () => {
     expect(replacements[0]!.text).not.toContain("Hello");
   });
 
-  test("a marked template with no translation warns, and its source text is used", async () => {
-    const { host, warnings } = recordingHost();
-    const replacements = await compileComponents(
+  test("a marked template with no translation fails the build, naming the component and the message", async () => {
+    const { host, errors } = recordingHost();
+    await expect(compileComponents(
       `@Component({ template: '<p i18n="@@y">Hello</p>' }) class A {}`,
       "/app/a.ts",
       host,
       { emit: false, translations: translated },
-    );
-    expect(warnings)
-      .toEqual([`a.ts: <A>: no translation of "y" in this locale, so its source text is used`]);
-    expect(replacements[0]!.text)
-      .toContain("Hello");
+    )).rejects.toThrow(`a.ts: <A>: no translation of "y" in this locale`);
+    expect(errors)
+      .toEqual([`a.ts: <A>: no translation of "y" in this locale`]);
   });
 
   test("a marked template with no catalog for the build keeps its source text, without warnings", async () => {

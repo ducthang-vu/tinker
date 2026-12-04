@@ -495,7 +495,8 @@ async function replacementFor(
 
 /**
  * A template with its i18n markers processed: the markers are removed, and each translated text is
- * replaced by its translation. Each message with no translation is a warning.
+ * replaced by its translation. A message with no translation, in a build that has translations, is
+ * an error: the build fails.
  *
  * @param text The template's source.
  * @param mode The build's mode, with its translations.
@@ -516,7 +517,7 @@ function markedTemplate(
     host.error(`${where}: ${(error as Error).message}`);
   }
   for (const id of result.missing) {
-    host.warn(`${where}: no translation of "${id}" in this locale, so its source text is used`);
+    host.error(`${where}: no translation of "${id}" in this locale`);
   }
   return { template: result.template, marked: result.messages.length > 0 };
 }

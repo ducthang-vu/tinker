@@ -54,7 +54,8 @@ export async function serveApp(
  * @param root The folder of the app.
  * @param options The base, and the one locale to build.
  * @throws If `options.locale` is given and the app has no i18n settings, or is not one of them;
- *   or if a settings file is wrong.
+ *   or if a settings file is wrong; or if the catalog of a locale other than the source locale is
+ *   missing. Nothing is written when it throws.
  */
 export async function buildApp(
   root: string,
@@ -69,7 +70,7 @@ export async function buildApp(
     return;
   }
   const builds = localeBuilds(settings, options.base ?? "/", options.locale);
-  warnMissingCatalogs(root, settings, builds);
+  requireCatalogs(root, settings, builds);
   clearOutputs(root, settings, builds);
   for (const entry of builds) {
     await build({
@@ -82,15 +83,17 @@ export async function buildApp(
 }
 
 /**
- * Warns about each build of a locale other than the source locale whose catalog file is missing.
- * Such a build has no translations, so its text is the source text. The file is named as the
- * compiler reads it: `i18n/messages.<locale>.xlf`, relative to the app.
+ * Requires the catalog of each build of a locale other than the source locale. Each such build is
+ * translated from its catalog, and every message must have a translation, so a missing file fails
+ * the build. The file is named as the compiler reads it: `i18n/messages.<locale>.xlf`, relative to
+ * the app.
  *
  * @param root The folder of the app.
  * @param settings The i18n settings of the app.
  * @param builds The builds about to be written.
+ * @throws If the catalog of a locale other than the source locale is missing.
  */
-function warnMissingCatalogs(
+function requireCatalogs(
   root: string,
   settings: I18nSettings,
   builds: readonly LocaleBuild[],
@@ -101,7 +104,7 @@ function warnMissingCatalogs(
     }
     const catalog = join("i18n", `messages.${entry.locale}.xlf`);
     if (!existsSync(join(root, catalog))) {
-      console.warn(`${catalog} is missing, so the "${entry.locale}" build uses the source text`);
+      throw new Error(`${catalog} is missing: the "${entry.locale}" build needs its translations`);
     }
   }
 }
