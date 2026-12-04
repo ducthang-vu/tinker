@@ -174,7 +174,7 @@ its response, used for each matching request), and `expectNone`. Neither changes
 
 ## Internationalisation (`packages/compiler/src/i18n`, `packages/i18n`)
 
-### 1. Only text is translated
+### 1. Attributes and plural forms are not translated
 
 **Problem.** Attributes (such as `title` or `alt`) cannot be marked, an element with a marked
 text cannot contain other elements, and there are no plural or select forms (ICU messages).
