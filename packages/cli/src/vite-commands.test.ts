@@ -78,6 +78,8 @@ describe("buildApp with i18n settings", () => {
     vi.clearAllMocks();
     root = mkdtempSync(join(tmpdir(), "tinker-build-"));
     writeFileSync(join(root, "tinker.json"), JSON.stringify(I18N));
+    mkdirSync(join(root, "i18n"));
+    writeFileSync(join(root, "i18n", "messages.fr.xlf"), "<xliff/>");
   });
 
   afterEach(() => {
@@ -117,26 +119,26 @@ describe("buildApp with i18n settings", () => {
       });
   });
 
-  test("warns that the catalog of a locale other than the source locale is missing", async () => {
-    const warn = vi.spyOn(console, "warn")
-      .mockImplementation(() => undefined);
-    await buildApp(root);
-    expect(warn)
-      .toHaveBeenCalledWith("i18n/messages.fr.xlf is missing, so the \"fr\" build uses the source text");
-    expect(warn)
-      .toHaveBeenCalledTimes(1);
-    warn.mockRestore();
+  test("fails the build when the catalog of a locale other than the source locale is missing, before writing anything", async () => {
+    rmSync(join(root, "i18n", "messages.fr.xlf"));
+    mkdirSync(join(root, "dist"));
+    writeFileSync(join(root, "dist", "keep.txt"), "kept");
+
+    await expect(buildApp(root))
+      .rejects.toThrow("i18n/messages.fr.xlf is missing: the \"fr\" build needs its translations");
+    expect(build)
+      .not.toHaveBeenCalled();
+    expect(existsSync(join(root, "dist", "keep.txt")))
+      .toBe(true);
   });
 
-  test("does not warn for a locale whose catalog is there, or for the source locale", async () => {
-    mkdirSync(join(root, "i18n"));
-    writeFileSync(join(root, "i18n", "messages.fr.xlf"), "<xliff/>");
-    const warn = vi.spyOn(console, "warn")
-      .mockImplementation(() => undefined);
-    await buildApp(root);
-    expect(warn)
-      .not.toHaveBeenCalled();
-    warn.mockRestore();
+  test("does not need a catalog for the source locale", async () => {
+    rmSync(join(root, "i18n", "messages.fr.xlf"));
+
+    await buildApp(root, { locale: "en" });
+
+    expect(build)
+      .toHaveBeenCalledTimes(1);
   });
 
   test("builds only the locale given", async () => {
