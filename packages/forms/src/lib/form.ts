@@ -39,6 +39,7 @@ import {
   Emitter,
   isEqual as sameValue,
   optic,
+  parentOf,
   path,
   type Path,
   type Stream,
@@ -84,7 +85,7 @@ export interface StatusChangedEvent<S = unknown> {
   readonly payload: {
     /** The new status. */
     readonly status: FieldStatus;
-    /** The errors the node has now. */
+    /** The errors of the node's own rules now. */
     readonly errors: readonly FieldError[];
   };
 }
@@ -148,9 +149,17 @@ export interface FieldState<A> {
   readonly submitted: ReadonlySignal<boolean>;
   /** The events of this node and of the nodes under it, as they happen. */
   readonly events: Stream<FormEvent<unknown>, void, never>;
-  /** The errors of the node's own rules, while it is enabled. Empty when it is valid. */
+  /**
+   * The errors of the node's own rules, while it is enabled. Empty when there are none. A group's
+   * own errors are none of its children's: see `allErrors`.
+   */
   readonly errors: ReadonlySignal<readonly FieldError[]>;
-  /** Whether the node is valid or invalid. */
+  /**
+   * The errors of the node and of every node under it, each with its node, while the node is
+   * enabled. Empty when there are none: a group is invalid when any field under it is.
+   */
+  readonly allErrors: ReadonlySignal<readonly NodeError[]>;
+  /** Whether the node is valid or invalid: invalid while `allErrors` is not empty. */
   readonly status: ReadonlySignal<FieldStatus>;
   /** Whether the node is valid. */
   readonly valid: ReadonlySignal<boolean>;
@@ -280,6 +289,14 @@ export interface FieldError {
   readonly pattern?: RegExp;
   /** The message to show, if the rule gives one. */
   readonly message?: string;
+}
+
+/** An error of a node in a form, with the node it is on: the node's own, or one under it. */
+export interface NodeError {
+  /** The node the error is on. */
+  readonly field: FieldTree<unknown, unknown>;
+  /** The error. */
+  readonly error: FieldError;
 }
 
 /** Whether a node is valid or invalid. */
@@ -611,6 +628,12 @@ interface Node {
   readonly resetFlags: () => void;
   /** Whether the user changed the node, or a node under it did. Only ever set to false. */
   readonly pristine: Signal<boolean>;
+  /**
+   * The nodes directly under this one that can be invalid: the nodes of the rules, and the nodes
+   * between those and this one. Made when the form is, as the rules are; a signal, so the roll-up
+   * reads them as they are.
+   */
+  readonly children: Signal<readonly Node[]>;
 }
 
 /** Each node tree's node, so `markTouched` can reach it from the tree. */
@@ -742,6 +765,7 @@ export function form<S>(model: Signal<S>, rules: readonly FormRule<S>[] = []): F
       || (parent?.state()
         .disabled() ?? false));
     const ownChecks = checks.get(at) ?? [];
+    const children = signal<readonly Node[]>([]);
     // A disabled node is not checked: its errors are none.
     const errors = computed<readonly FieldError[]>(() => {
       const current = value();
@@ -751,7 +775,16 @@ export function form<S>(model: Signal<S>, rules: readonly FormRule<S>[] = []): F
       return ownChecks.flatMap((check) =>
         (check.when(model()) && check.fails(current) ? [check.error] : []));
     });
-    const status = computed<FieldStatus>(() => (errors().length > 0 ? "invalid" : "valid"));
+    // The node's own errors, then those under it. A disabled node has none under it either, since
+    // the nodes under it are disabled too.
+    const allErrors = computed<readonly NodeError[]>(() => [
+      ...errors()
+        .map((error) => ({ field: node.tree, error })),
+      ...children()
+        .flatMap((child) => child.state()
+          .allErrors()),
+    ]);
+    const status = computed<FieldStatus>(() => (allErrors().length > 0 ? "invalid" : "valid"));
     const state: FieldState<unknown> = {
       value,
       disabled: disabledState,
@@ -760,6 +793,7 @@ export function form<S>(model: Signal<S>, rules: readonly FormRule<S>[] = []): F
       submitted: submitted.asReadonly(),
       events: emitter.stream,
       errors,
+      allErrors,
       status,
       valid: computed(() => status() === "valid"),
       invalid: computed(() => status() === "invalid"),
@@ -784,6 +818,7 @@ export function form<S>(model: Signal<S>, rules: readonly FormRule<S>[] = []): F
         .set(optic(at)
           .get(initial), whole)),
       pristine,
+      children,
       tree: new Proxy(target, {
         get: (symbols, key) => {
           if (typeof key === "symbol") {
@@ -841,7 +876,23 @@ export function form<S>(model: Signal<S>, rules: readonly FormRule<S>[] = []): F
     return node;
   };
 
-  return nodeAt(path<S>() as Path<S, unknown, "Lens">, undefined).tree as Form<S>;
+  // A rule can only be broken on a node that exists, so a node is made for every rule's path, and
+  // for each node between it and the root. The nodes read later are made as the app reads them.
+  const ensure = (at: Path<S, unknown, "Lens">): Node => {
+    const known = nodes.get(at);
+    if (known !== undefined) {
+      return known;
+    }
+    const above = parentOf(at) as Path<S, unknown, "Lens"> | undefined;
+    const parent = above === undefined ? undefined : ensure(above);
+    const node = nodeAt(at, parent);
+    parent?.children.update((list) => [...list, node]);
+    return node;
+  };
+  for (const at of checks.keys()) {
+    ensure(at);
+  }
+  return ensure(path<S>() as Path<S, unknown, "Lens">).tree as Form<S>;
 }
 
 /**

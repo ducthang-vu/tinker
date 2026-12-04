@@ -29,6 +29,7 @@ export type {
   FieldState,
   FieldStatus,
   FieldTree,
+  NodeError,
   Form,
   FormRule,
   EmailRule,

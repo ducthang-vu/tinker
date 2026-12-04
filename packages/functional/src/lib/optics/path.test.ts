@@ -5,7 +5,7 @@ import { None, Some } from "../monad/maybe.ts";
 import { isEqual } from "../monad/monad.ts";
 import { at, byKey, prop } from "./accessors.ts";
 import { Iso, Lens, Optional } from "./optics.ts";
-import { follow, optic, path, type Path, present } from "./path.ts";
+import { follow, optic, parentOf, path, type Path, present } from "./path.ts";
 
 interface Address {
   readonly city: string;
@@ -303,6 +303,26 @@ describe("present", () => {
   test("gives the same path for the same path", () => {
     expect(present(p.spouse))
       .toBe(present(p.spouse));
+  });
+});
+
+describe("parentOf", () => {
+  test("gives the path a key was made from, and none for the root", () => {
+    const city = path<User>().address.city;
+    expect(parentOf(city))
+      .toBe(path<User>().address);
+    expect(parentOf(path<User>().address))
+      .toBe(path<User>());
+    expect(parentOf(path<User>()))
+      .toBeUndefined();
+  });
+
+  test("gives the path a follow or present was made from", () => {
+    const address = path<User>().address;
+    expect(parentOf(follow(address, prop<Address>()("zip"))))
+      .toBe(address);
+    expect(parentOf(present(path<User>().spouse)))
+      .toBe(path<User>().spouse);
   });
 });
 

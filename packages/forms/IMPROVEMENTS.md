@@ -6,23 +6,25 @@ the [root IMPROVEMENTS.md](../../IMPROVEMENTS.md).
 
 ## The form (`src/lib/form.ts`)
 
-### 1. No validation
+### 1. No async validators
 
-**Problem.** A node has a value and a disabled state, and nothing else: no errors, no valid or
-pending status, and no `submit` that refuses an invalid model.
+**Problem.** Every rule is synchronous, so a value that needs a check elsewhere (an email that must
+be unique, a code that must exist) cannot be validated. A node has no `pending` status while such a
+check runs.
 
-**To do.** Add validators as rules (`required(p.name)`, `validate(p.period, rule)`), each giving a
-`Maybe` of an error. A rule on a record's node checks its fields together, and its errors can be
-shown on one field (`reportOn`). Then `status`, `valid`, `invalid`, `errors`, and `submit`
-returning an `Either`. Disabled nodes are left out of the check.
+**To do.** Let a rule return a promise. A node is `pending` while its check runs, and its `status`
+is neither valid nor invalid then. Debounce the check on each change, and drop a result that a newer
+value has made stale.
 
-### 2. No touched or dirty state
+### 2. Submitting does not check or save the model
 
-**Problem.** A node does not know whether it was blurred, or whether its value differs from the
-one the form started with.
+**Problem.** `submit` sets the `submitted` flag and touches every field, but it does not refuse an
+invalid model, and it does not hand the model to anything. A save has no `pending` state, and an
+error from the server cannot be shown on the field it belongs to.
 
-**To do.** Store `touched` per node, set by the `[field]` directive on blur. Compute `dirty` by
-comparing the value with a baseline taken when the form is made, which `reset(form, value?)` moves.
+**To do.** `submit` returns an `Either`: the model when every node is valid, the `allErrors` when
+not. A mutation on the form takes the valid model and saves it, with `pending` while it runs, and
+maps the server's errors onto the fields as errors with a `source` of "server".
 
 ### 3. Native controls not covered by `[field]`
 
@@ -37,17 +39,21 @@ group is one node, for example by a node of the group's value.
 ### 4. No nodes for the items of a list
 
 **Problem.** A list is one field holding the whole list: its items have no nodes, so an item
-cannot be disabled, or bound to its own input.
+cannot be disabled, bound to its own input, or checked by a rule.
 
 **To do.** Give a list's node its items as nodes, keyed by a `track(p.lines, (line) => line.id)`
-rule so a node follows its item when the list is reordered, and by the index without one.
+rule so a node follows its item when the list is reordered, and by the index without one. A group's
+`children` is a signal, so the roll-up picks up the items as they are added.
 
 ### 5. Rules are fixed when the form is made
 
 **Problem.** `form(model, rules)` reads the rules once. A rule cannot be added or removed later,
-though its condition can read any signal.
+though its condition can read any signal. The roll-up depends on this: the node of every rule's path
+and the nodes above it are made when the form is, so a rule added later would have no node above it
+in the roll-up.
 
-**To do.** Nothing yet: a condition that reads a signal covers the cases seen so far.
+**To do.** Nothing yet: a condition that reads a signal covers the cases seen so far. A rule set
+that changes would need the nodes above a new rule made when it is added.
 
 ### 6. A key named `then` has no node
 
@@ -55,3 +61,10 @@ though its condition can read any signal.
 `await` would call it. The tree has no node for `then`.
 
 **To do.** Nothing, unless a model needs such a key: then reach it through `focus(model, path)`.
+
+### 7. The callback form of `form` is not built
+
+**Problem.** `form(model, rules)` takes its rules as an array. A callback that receives the paths,
+`form(model, (p) => [required(p.name)])`, reads more naturally and keeps the paths in one place.
+
+**To do.** Add the overload, with the array form kept. Agreed, not built.

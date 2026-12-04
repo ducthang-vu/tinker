@@ -27,6 +27,7 @@ f.address.city().value();    // ""
 - [The tree](#the-tree)
 - [Values](#values)
 - [Disabled](#disabled)
+- [Validation and status](#validation-and-status)
 - [What it does not do yet](#what-it-does-not-do-yet)
 
 ## The tree
@@ -77,13 +78,40 @@ const f = form(model, [
 - A disabled node disables every node under it, so `disabled(p.address)` disables the city and
   the zip, and `disabled(p)` the whole form.
 - A node with several rules is disabled when any of them holds.
-- `disabled` describes the node: it does not stop a write to its value. The `[field]` directive,
-  planned next, will use it to disable the element.
+- `disabled` describes the node: it does not stop a write to its value. The `[field]` directive
+  disables the element through its host (see `FIELD_HOST`).
+
+## Validation and status
+
+Rules check a node's value. Each takes the node's path, then its bound, and an optional `when` that
+says whether the rule applies, given the whole model:
+
+- `required(path)`: the value is not `null`, `undefined`, or an empty text or list;
+- `greaterThan`, `strictlyGreaterThan`, `smaller`, `strictlySmaller` and `isEqual`: a number or a
+  date against a bound;
+- `regex(path, pattern)` and `email(path)`: a text that matches;
+- `minLength` and `maxLength`: the length of a text, a list or a set.
+
+A rule does not check a value that is missing: `required` reports that. A disabled node is not
+checked.
+
+Each node has `errors`, its own rules' errors, and `allErrors`: the errors of the node and of every
+node under it, each with the node it is on, as `{ field, error }`. A node's `status` is `"invalid"`
+while `allErrors` is not empty, so a group is invalid when any enabled field under it is:
+
+```ts
+const f = form(model, [required(p.address.city)]);
+f.address().status();   // "invalid" while the city is empty
+f().allErrors();        // [{ field: f.address.city, error: { kind: "required" } }]
+```
+
+Every rule's node exists from the moment the form is made, even before the app reads it, so the
+roll-up never misses a field.
 
 ## What it does not do yet
 
 `NativeField` (the `input`, `textarea` and `select` directive) binds a node to a native control:
 text-like inputs, number inputs, checkboxes, radio buttons, `textarea` and `select`. A component
 binds the same way by providing `FIELD_HOST`. The planned work, and what is left out, is in
-[IMPROVEMENTS.md](IMPROVEMENTS.md): validation, touched and dirty state, and nodes for the items of
-a list.
+[IMPROVEMENTS.md](IMPROVEMENTS.md): async validators, submitting the model, and nodes for the items
+of a list.
