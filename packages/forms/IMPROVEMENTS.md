@@ -68,3 +68,12 @@ that changes would need the nodes above a new rule made when it is added.
 `form(model, (p) => [required(p.name)])`, reads more naturally and keeps the paths in one place.
 
 **To do.** Add the overload, with the array form kept. Agreed, not built.
+
+### 8. Events come only from nodes that exist
+
+**Problem.** A node is made when a rule needs it or the app first reads it, so a node nobody has
+read has no stream. When a group is disabled, its unread children emit no `disabledChanged`, and a
+parent listening to the group hears only the nodes that exist.
+
+**To do.** Decide whether a form should make every node of its model when it is made, so the
+events are complete, or whether the events of unread nodes are none on purpose.
