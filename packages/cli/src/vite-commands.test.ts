@@ -117,6 +117,28 @@ describe("buildApp with i18n settings", () => {
       });
   });
 
+  test("warns that the catalog of a locale other than the source locale is missing", async () => {
+    const warn = vi.spyOn(console, "warn")
+      .mockImplementation(() => undefined);
+    await buildApp(root);
+    expect(warn)
+      .toHaveBeenCalledWith("i18n/messages.fr.xlf is missing, so the \"fr\" build uses the source text");
+    expect(warn)
+      .toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+
+  test("does not warn for a locale whose catalog is there, or for the source locale", async () => {
+    mkdirSync(join(root, "i18n"));
+    writeFileSync(join(root, "i18n", "messages.fr.xlf"), "<xliff/>");
+    const warn = vi.spyOn(console, "warn")
+      .mockImplementation(() => undefined);
+    await buildApp(root);
+    expect(warn)
+      .not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
   test("builds only the locale given", async () => {
     await buildApp(root, { locale: "fr" });
 

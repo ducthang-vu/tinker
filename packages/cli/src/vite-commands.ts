@@ -69,6 +69,7 @@ export async function buildApp(
     return;
   }
   const builds = localeBuilds(settings, options.base ?? "/", options.locale);
+  warnMissingCatalogs(root, settings, builds);
   clearOutputs(root, settings, builds);
   for (const entry of builds) {
     await build({
@@ -77,6 +78,31 @@ export async function buildApp(
       build: { outDir: entry.outDir, emptyOutDir: false },
       ...localeDefine(entry.locale),
     });
+  }
+}
+
+/**
+ * Warns about each build of a locale other than the source locale whose catalog file is missing.
+ * Such a build has no translations, so its text is the source text. The file is named as the
+ * compiler reads it: `i18n/messages.<locale>.xlf`, relative to the app.
+ *
+ * @param root The folder of the app.
+ * @param settings The i18n settings of the app.
+ * @param builds The builds about to be written.
+ */
+function warnMissingCatalogs(
+  root: string,
+  settings: I18nSettings,
+  builds: readonly LocaleBuild[],
+): void {
+  for (const entry of builds) {
+    if (entry.locale === settings.sourceLocale) {
+      continue;
+    }
+    const catalog = join("i18n", `messages.${entry.locale}.xlf`);
+    if (!existsSync(join(root, catalog))) {
+      console.warn(`${catalog} is missing, so the "${entry.locale}" build uses the source text`);
+    }
   }
 }
 
