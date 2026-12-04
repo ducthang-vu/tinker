@@ -14,7 +14,7 @@ import {
   type HttpParams,
   type HttpResponseType,
 } from "../backend/request.ts";
-import { parsedBody } from "./body.ts";
+import { parsedBody } from "../backend/body.ts";
 
 /** The headers of a request, by name. */
 type HeaderMap = Readonly<Record<string, string>>;

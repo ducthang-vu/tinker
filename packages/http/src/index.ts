@@ -1,14 +1,17 @@
-// The public entry point for HTTP. Callers inject HTTP_BACKEND, which runs the interceptors
-// (HTTP_INTERCEPTORS) around the transport (HTTP_TRANSPORT: native fetch). A test replaces the
-// transport, so no request leaves the test.
+// The public entry point for HTTP. Apps inject HttpClient, which sends through HTTP_BACKEND; the
+// backend runs the interceptors (HTTP_INTERCEPTORS) around the transport (HTTP_TRANSPORT: native
+// fetch). A test replaces the transport, so no request leaves the test.
 
 import { type Provider, provide } from "@tinker/core";
 import { FetchHttpBackend, HTTP_BACKEND, HTTP_TRANSPORT } from "./lib/backend/backend.ts";
+import { HttpClient } from "./lib/client/client.ts";
 
 export { FetchHttpBackend, HTTP_BACKEND, HTTP_TRANSPORT, HttpError } from "./lib/backend/backend.ts";
 export type { HttpTransport } from "./lib/backend/backend.ts";
 export { HttpContext, HttpContextToken } from "./lib/backend/context.ts";
 export { HTTP_INTERCEPTORS } from "./lib/backend/interceptors.ts";
+export { HttpClient } from "./lib/client/client.ts";
+export type { HttpClientOptions, HttpClientRequestOptions } from "./lib/client/client.ts";
 export { httpResource } from "./lib/resource/resource.ts";
 export type { HttpResourceOptions, HttpResourceRequest, HttpResourceSource } from "./lib/resource/resource.ts";
 export { httpDelete, httpPatch, httpPost, httpPut } from "./lib/resource/mutation.ts";
@@ -25,8 +28,9 @@ export type {
   RequestOptions,
 } from "./lib/backend/request.ts";
 
-/** The defaults: the backend, and native fetch as the transport. */
+/** The defaults: the client, the backend, and native fetch as the transport. */
 export const HTTP_PROVIDERS: readonly Provider[] = [
+  provide(HttpClient, { useClass: HttpClient }),
   provide(HTTP_BACKEND, { useClass: FetchHttpBackend }),
   provide(HTTP_TRANSPORT, { useValue: (url, init) => globalThis.fetch(url, init) }),
 ];
