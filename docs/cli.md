@@ -64,6 +64,13 @@ not name it.
 the page's `<base>` element, which the router reads, so the app routes correctly under that
 folder. A path that does not start and end with `/` is refused.
 
+## `tinker extract-i18n [--xliff <1.2|2.0>]`
+
+Run in the app's folder, with an `i18n` section in `tinker.json`. It writes the source catalog
+`i18n/messages.xlf` with every message of the source locale's templates, in the given XLIFF
+version (2.0 by default), and updates each existing `i18n/messages.<locale>.xlf` against it. See
+[docs/i18n.md](i18n.md).
+
 ## `tinker generate <kind> <name> [--dry-run]`
 
 Run in an app's folder (its `tinker.json` has the prefix). It writes the new item's files (see the kinds below),

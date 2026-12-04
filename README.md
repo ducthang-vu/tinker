@@ -77,6 +77,7 @@ module; each module also lists its own in its `index.ts`.
 | [`packages/http/src`](packages/http/src/index.ts) | HTTP: `HTTP_BACKEND` (`FetchHttpBackend`) runs the interceptors (`HTTP_INTERCEPTORS`) around `HTTP_TRANSPORT` (native `fetch`); see [docs/http.md](docs/http.md) |
 | [`packages/forms/src`](packages/forms/src/index.ts) | `@tinker/forms`: `form(model, rules)`, a tree of fields over a signal holding the form's model; each node's value is a `focus` of it, and `disabled(path, when?)` rules disable a node and the nodes under it; see [its README](packages/forms/README.md) |
 | [`packages/compiler`](packages/compiler/src/index.ts) | `@tinker/compiler`: a Vite plugin that checks each template at build time (and can replace it with its compiled tree), and the `tinker-check` and `tinker-compile` commands for a library's files; see [docs/compiler.md](docs/compiler.md) |
+| [`packages/i18n/src`](packages/i18n/src/index.ts) | `@tinker/i18n`: `LOCALE_ID`, the `Formatter` (`IntlFormatter`), and the `number`, `date` and `currency` pipes; translation is built by `@tinker/compiler` from `i18n` markers, see [docs/i18n.md](docs/i18n.md) |
 | [`packages/testing/src`](packages/testing/src/index.ts) | the test bed (`TestBed`), testing elements, `ComponentBuilder`, and mocks (`MockComponentBuilder`, `MockDirectiveBuilder`); see [docs/testing.md](docs/testing.md) |
 
 ### The view, in short
@@ -314,6 +315,7 @@ Run its focused tests with `npm run test:repo-map`.
 - [docs/architecture.md](docs/architecture.md): how components, directives,
   native nodes, `View`s and `ViewContainerRef`s relate, with diagrams.
 - [docs/hosting.md](docs/hosting.md): how a host must serve a Tinker app, so its deep links work.
+- [docs/i18n.md](docs/i18n.md): how text is marked for translation, and how each locale is built.
 - [IMPROVEMENTS.md](IMPROVEMENTS.md): known gaps and planned work.
 
 Not there yet: two-way binding `[(value)]` on plain elements, and the gaps listed in
