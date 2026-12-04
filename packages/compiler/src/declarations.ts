@@ -11,6 +11,7 @@
 
 import { parseSync } from "@babel/core";
 import * as t from "@babel/types";
+import { readFileSync } from "node:fs";
 
 /** A template written as a literal, with the place it is in the source. */
 export interface TemplateSource {
@@ -548,4 +549,54 @@ function importsOf(statement: t.Statement): ImportBinding[] {
       : specifier.imported.value;
     return [{ local: specifier.local.name, imported, source: statement.source.value }];
   });
+}
+
+/** What reads a constant of another file: resolves an import of `source` from `importer`. */
+export interface ImportResolver {
+  /** The file an import of `source` from `importer` is, or null when it is not found. */
+  resolve(source: string, importer: string): Promise<string | null>;
+}
+
+/**
+ * The text of the constant `name` as the file sees it: its literal, its initializer
+ * evaluated with the constants it uses, or the constant it imports from another file.
+ * A name that depends on itself has no text.
+ */
+export async function constantValue(
+  name: string,
+  source: SourceInfo,
+  filename: string,
+  host: ImportResolver,
+  seen: ReadonlySet<string> = new Set(),
+): Promise<string | undefined> {
+  const key = `${filename}\0${name}`;
+  if (seen.has(key)) {
+    return undefined;
+  }
+  const inner = new Set(seen)
+    .add(key);
+  const literal = source.constants.get(name);
+  if (literal !== undefined) {
+    return literal;
+  }
+  const expression = source.expressions.get(name);
+  if (expression !== undefined) {
+    const texts = new Map<string, string>();
+    for (const dependency of identifiersIn(expression)) {
+      const text = await constantValue(dependency, source, filename, host, inner);
+      if (text !== undefined) {
+        texts.set(dependency, text);
+      }
+    }
+    return textOf(expression, (dependency) => texts.get(dependency));
+  }
+  const binding = source.imports.find((imported) => imported.local === name);
+  if (binding === undefined) {
+    return undefined;
+  }
+  const file = await host.resolve(binding.source, filename);
+  if (file === null) {
+    return undefined;
+  }
+  return constantValue(binding.imported, readSource(readFileSync(file, "utf8"), file), file, host, inner);
 }

@@ -38,6 +38,7 @@ import type { CatalogChange } from "./i18n/catalog.ts";
 import type { XliffVersion } from "./i18n/xliff.ts";
 import {
   type ClassInfo,
+  constantValue,
   type Declaration,
   identifiersIn,
   readSource,
@@ -179,11 +180,13 @@ export function tinkerCompiler(options: CompilerOptions = {}): Plugin {
       if (!isSourceWithComponents(code, id)) {
         return null;
       }
+      const resolve = async (source: string, importer: string) =>
+        (await this.resolve(source, importer))?.id ?? null;
       if (extraction !== undefined) {
-        extracted.push(...messagesOfSource(code, id));
+        extracted.push(...await messagesOfSource(code, id, { resolve }));
       }
       const emitted = await emitFile(code, id, {
-        resolve: async (source, importer) => (await this.resolve(source, importer))?.id ?? null,
+        resolve,
         error: (message) => this.error(message),
         warn: (message) => this.warn(message),
         watch: (file) => this.addWatchFile(file),
@@ -427,50 +430,6 @@ async function templateOf(
   const ref = declaration.templateRef;
   const text = await constantValue(ref.name, source, filename, host);
   return text === undefined ? undefined : { text, start: ref.start, end: ref.end };
-}
-
-/**
- * The text of the constant `name` as the file sees it: its literal, its initializer
- * evaluated with the constants it uses, or the constant it imports from another file.
- * A name that depends on itself has no text.
- */
-async function constantValue(
-  name: string,
-  source: SourceInfo,
-  filename: string,
-  host: CheckHost,
-  seen: ReadonlySet<string> = new Set(),
-): Promise<string | undefined> {
-  const key = `${filename}\0${name}`;
-  if (seen.has(key)) {
-    return undefined;
-  }
-  const inner = new Set(seen)
-    .add(key);
-  const literal = source.constants.get(name);
-  if (literal !== undefined) {
-    return literal;
-  }
-  const expression = source.expressions.get(name);
-  if (expression !== undefined) {
-    const texts = new Map<string, string>();
-    for (const dependency of identifiersIn(expression)) {
-      const text = await constantValue(dependency, source, filename, host, inner);
-      if (text !== undefined) {
-        texts.set(dependency, text);
-      }
-    }
-    return textOf(expression, (dependency) => texts.get(dependency));
-  }
-  const binding = source.imports.find((imported) => imported.local === name);
-  if (binding === undefined) {
-    return undefined;
-  }
-  const file = await host.resolve(binding.source, filename);
-  if (file === null) {
-    return undefined;
-  }
-  return constantValue(binding.imported, readSource(readFileSync(file, "utf8"), file), file, host, inner);
 }
 
 /** A component that cannot be checked: a warning, and it is not compiled: it runs as written. */
