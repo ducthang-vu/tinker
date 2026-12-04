@@ -208,4 +208,111 @@ describe("processMarkers", () => {
     expect(processMarkers("<p i18n>Hi <b>"))
       .toEqual({ template: "<p i18n>Hi <b>", messages: [], missing: [] });
   });
+
+  describe("i18n-<name> attributes", () => {
+    test("the value of the attribute is a message, and its marker is removed", () => {
+      const result = processMarkers(`<img i18n-alt="@@photo" alt="Photo of the office">`);
+      expect(result.template)
+        .toBe(`<img alt="Photo of the office">`);
+      expect(result.messages.map((message) => message.id))
+        .toEqual(["photo"]);
+      expect(result.messages[0]!.parts)
+        .toEqual([text("Photo of the office")]);
+    });
+
+    test("a translation replaces the value of the attribute, and reports none missing", () => {
+      const translations = new Map<string, readonly Part[]>([["photo", [text("Photo du bureau")]]]);
+      const result = processMarkers(`<img alt="Photo of the office" i18n-alt="@@photo">`, translations);
+      expect(result.template)
+        .toBe(`<img alt="Photo du bureau">`);
+      expect(result.missing)
+        .toEqual([]);
+    });
+
+    test("a translation's & and \" are written as entities, so the template parses", () => {
+      const translations = new Map<string, readonly Part[]>([["x", [text(`Tom & "Jerry"`)]]]);
+      const result = processMarkers(`<a i18n-title="@@x" title="Tom and Jerry">Go</a>`, translations);
+      expect(result.template)
+        .toBe(`<a title="Tom &amp; &quot;Jerry&quot;">Go</a>`);
+    });
+
+    test("an attribute message with no translation keeps its source value, and is reported", () => {
+      const result = processMarkers(`<img i18n-alt="@@photo" alt="Photo">`, new Map());
+      expect(result.template)
+        .toBe(`<img alt="Photo">`);
+      expect(result.missing)
+        .toEqual(["photo"]);
+    });
+
+    test("an element can mark its text and an attribute", () => {
+      const translations = new Map<string, readonly Part[]>([
+        ["save", [text("Enregistrer")]],
+        ["tip", [text("Sauver")]],
+      ]);
+      const result = processMarkers(
+        `<button i18n="@@save" i18n-title="@@tip" title="Save">Save</button>`,
+        translations,
+      );
+      expect(result.template)
+        .toBe(`<button title="Sauver">Enregistrer</button>`);
+    });
+
+    test("an attribute message without an id gets the hash of its meaning and text", () => {
+      const result = processMarkers(`<img i18n-alt="Photo" alt="Photo of the office">`);
+      expect(result.messages[0]!.id)
+        .toBe(messageId("", [text("Photo of the office")]));
+    });
+
+    test("an attribute message can be marked with meaning and description", () => {
+      const result = processMarkers(`<img i18n-alt="greeting|a photo@@photo" alt="Photo">`);
+      expect(result.messages[0]!.meaning)
+        .toBe("greeting");
+      expect(result.messages[0]!.description)
+        .toBe("a photo");
+    });
+
+    test("an attribute message is not interpolated, so it cannot hold a placeholder", () => {
+      expect(() => processMarkers(`<img i18n-alt="@@photo" alt="Photo of {{ name() }}">`))
+        .toThrow("alt holds {{ }}, which an attribute cannot: bind it with [alt]");
+    });
+
+    test("refuses an i18n-<name> attribute with no static attribute of that name", () => {
+      expect(() => processMarkers(`<img i18n-alt="@@photo" [alt]="photo()">`))
+        .toThrow("<img>: i18n-alt needs a static alt attribute");
+    });
+
+    test("refuses an i18n-<name> attribute with an empty value", () => {
+      expect(() => processMarkers(`<img i18n-alt="@@photo" alt="">`))
+        .toThrow("<img>: alt has no text to translate");
+    });
+
+    test("refuses an i18n-<name> attribute that names no attribute", () => {
+      expect(() => processMarkers(`<img i18n-="x" alt="Photo">`))
+        .toThrow("<img>: \"i18n-\" names no attribute");
+    });
+
+    test("refuses a translation of an attribute with placeholders", () => {
+      const translations = new Map<string, readonly Part[]>([["photo", [placeholder("name()")]]]);
+      expect(() => processMarkers(`<img i18n-alt="@@photo" alt="Photo">`, translations))
+        .toThrow("The translation of \"photo\" has the placeholders");
+    });
+
+    test("refuses two attribute messages with one id and different texts", () => {
+      expect(() => processMarkers(`<img i18n-alt="@@x" alt="A"><img i18n-alt="@@x" alt="B">`))
+        .toThrow("the id \"x\" is used for two different texts");
+    });
+
+    test("an attribute of a self-closing element is marked too", () => {
+      const translations = new Map<string, readonly Part[]>([["photo", [text("Photo")]]]);
+      const result = processMarkers(`<img i18n-alt="@@photo" alt="Picture"/>`, translations);
+      expect(result.template)
+        .toBe(`<img alt="Photo"/>`);
+    });
+
+    test("finds an attribute marker inside an element that has no text marker", () => {
+      const result = processMarkers(`<div><img i18n-alt="@@photo" alt="Photo"></div>`);
+      expect(result.messages.map((message) => message.id))
+        .toEqual(["photo"]);
+    });
+  });
 });

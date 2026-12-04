@@ -174,13 +174,13 @@ its response, used for each matching request), and `expectNone`. Neither changes
 
 ## Internationalisation (`packages/compiler/src/i18n`, `packages/i18n`)
 
-### 1. Only text is translated
+### 1. Plural and select forms are not translated
 
-**Problem.** Attributes (such as `title` or `alt`) cannot be marked, an element with a marked
-text cannot contain other elements, and there are no plural or select forms (ICU messages).
+**Problem.** There are no plural or select forms (ICU messages), so a message that depends on a
+count or a choice cannot be translated. An element with a marked text also cannot contain other
+elements.
 
-**To do.** Mark attributes with `i18n-<attribute>`, as Angular does. Plural and select forms need a
-message syntax, which is a design decision for the user.
+**To do.** Plural and select forms need a message syntax, which is a design decision for the user.
 
 ### 2. Locale files are not created, and removed locales keep their files
 

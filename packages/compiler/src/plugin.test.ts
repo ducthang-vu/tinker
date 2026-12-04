@@ -1112,6 +1112,20 @@ describe("i18n markers in compileComponents", () => {
       .toEqual([`a.ts: <A>: no translation of "y" in this locale`]);
   });
 
+  test("a marked attribute is translated, and its i18n-<name> marker never reaches the compiled template", async () => {
+    const { host } = recordingHost();
+    const replacements = await compileComponents(
+      `@Component({ template: '<img i18n-alt="@@photo" alt="Photo">' }) class A {}`,
+      "/app/a.ts",
+      host,
+      { emit: false, translations: new Map([["photo", [{ kind: "text", value: "Photo du bureau" }]]]) },
+    );
+    expect(replacements[0]!.text)
+      .not.toContain("i18n-alt");
+    expect(replacements[0]!.text)
+      .toContain("Photo du bureau");
+  });
+
   test("a marked template with no catalog for the build keeps its source text, without warnings", async () => {
     const { host, warnings } = recordingHost();
     const replacements = await compileComponents(
