@@ -46,6 +46,8 @@ export interface Declaration {
   readonly template: TemplateSource | undefined;
   /** The template, when it is a constant of another file, to resolve. */
   readonly templateRef?: ValueRef;
+  /** The template, when it is computed (neither a literal nor a name): where it is, to check it. */
+  readonly computedTemplate?: { readonly start: number; readonly end: number };
   /** The names in `imports`, when they are all plain identifiers. */
   readonly imports: readonly string[] | undefined;
   /** The `styleUrls` property, when the decorator has one. */
@@ -318,6 +320,7 @@ function decoratorInfo(
     selectorName: nameOf(selector, constants),
     template: templateOf(template, constants),
     templateRef: refOf(template, constants),
+    computedTemplate: computedOf(template, constants),
     imports: identifiersOf(propertyOf(options, "imports")),
     exportAs: literalOf(exportAs, constants),
     exportAsIsDynamic: exportAs !== undefined && literalOf(exportAs, constants) === undefined,
@@ -462,6 +465,20 @@ function templateOf(
   return text === undefined || value === undefined
     ? undefined
     : { text, start: value.start as number, end: value.end as number };
+}
+
+/** The place of a template computed at run time: neither a literal nor a name, or undefined. */
+function computedOf(
+  value: t.Expression | undefined,
+  constants: ReadonlyMap<string, string>,
+): { start: number; end: number } | undefined {
+  if (value === undefined || literalOf(value, constants) !== undefined) {
+    return undefined;
+  }
+  if (nameOf(value, constants) !== undefined) {
+    return undefined;
+  }
+  return { start: value.start as number, end: value.end as number };
 }
 
 /** The reference to a constant of another file that `value` names, with where it is. */
