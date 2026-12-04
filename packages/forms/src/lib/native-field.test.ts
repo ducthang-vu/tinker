@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import { Component, signal } from "@tinker/core";
 import { Engine } from "@tinker/core/testing";
 import { fromNullable, getOrThrow, valueOrThrow } from "@tinker/functional";
-import { disabled, form, type FormRule } from "./form.ts";
+import { disabled, form, type FormRule, required } from "./form.ts";
 import { FormField } from "./field.ts";
 import { NativeField } from "./native-field.ts";
 import { path } from "@tinker/functional";
@@ -212,5 +212,48 @@ describe("NativeField on a number input: the value is always a number", () => {
       .toBe("");
     expect(Number.isNaN(ref.instance.model().age))
       .toBe(true);
+  });
+});
+
+describe("NativeField errors: the control is invalid while the field has errors", () => {
+  const nativeOf = (engine: ReturnType<typeof Engine.create>, element: Element): NativeField => {
+    const context = getOrThrow(engine.getContext(element), () => new Error("no context"));
+    return context.directives.find((d) => d instanceof NativeField) as NativeField;
+  };
+
+  test("a missing required value makes the control invalid, with the error's message", () => {
+    const { ref, engine, element } = render(`<input [field]="f.name">`, [required(p.name)]);
+    ref.instance.model.set({ name: "", subscribed: false, bio: "hi", age: 36 });
+    engine.flush();
+    const control = element("input") as HTMLInputElement;
+    expect(control.validity.customError)
+      .toBe(true);
+    expect(control.validationMessage)
+      .toBe("required");
+    expect(control.getAttribute("aria-invalid"))
+      .toBe("true");
+  });
+
+  test("a valid value clears the error", () => {
+    const { ref, engine, element } = render(`<input [field]="f.name">`, [required(p.name)]);
+    ref.instance.model.set({ name: "", subscribed: false, bio: "hi", age: 36 });
+    engine.flush();
+    ref.instance.model.set({ name: "Ada", subscribed: false, bio: "hi", age: 36 });
+    engine.flush();
+    const control = element("input") as HTMLInputElement;
+    expect(control.validity.valid)
+      .toBe(true);
+    expect(control.hasAttribute("aria-invalid"))
+      .toBe(false);
+  });
+
+  test("an error's message is the message the browser shows", () => {
+    const { engine, element } = render(`<input [field]="f.name">`);
+    engine.flush();
+    const control = element("input") as HTMLInputElement;
+    nativeOf(engine, control)
+      .setErrors([{ kind: "taken", message: "Already taken" }]);
+    expect(control.validationMessage)
+      .toBe("Already taken");
   });
 });
