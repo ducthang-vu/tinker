@@ -25,7 +25,7 @@ describe("serveApp", () => {
     await serveApp("/app");
 
     expect(createServer)
-      .toHaveBeenCalledWith({ root: "/app", base: undefined, server: { port: undefined } });
+      .toHaveBeenCalledWith({ root: "/app", base: undefined, server: { port: undefined }, plugins: [expect.objectContaining({ name: "tinker-require-compiler" })] });
     expect(server.listen)
       .toHaveBeenCalled();
     expect(server.printUrls)
@@ -36,14 +36,14 @@ describe("serveApp", () => {
     await serveApp("/app", { port: 5000 });
 
     expect(createServer)
-      .toHaveBeenCalledWith({ root: "/app", base: undefined, server: { port: 5000 } });
+      .toHaveBeenCalledWith({ root: "/app", base: undefined, server: { port: 5000 }, plugins: [expect.objectContaining({ name: "tinker-require-compiler" })] });
   });
 
   test("serves under the given base", async () => {
     await serveApp("/app", { base: "/tinker/" });
 
     expect(createServer)
-      .toHaveBeenCalledWith({ root: "/app", base: "/tinker/", server: { port: undefined } });
+      .toHaveBeenCalledWith({ root: "/app", base: "/tinker/", server: { port: undefined }, plugins: [expect.objectContaining({ name: "tinker-require-compiler" })] });
   });
 });
 
@@ -56,14 +56,14 @@ describe("buildApp", () => {
     await buildApp("/app");
 
     expect(build)
-      .toHaveBeenCalledWith({ root: "/app", base: undefined });
+      .toHaveBeenCalledWith({ root: "/app", base: undefined, plugins: [expect.objectContaining({ name: "tinker-require-compiler" })] });
   });
 
   test("builds the app under the given base", async () => {
     await buildApp("/app", { base: "/tinker/" });
 
     expect(build)
-      .toHaveBeenCalledWith({ root: "/app", base: "/tinker/" });
+      .toHaveBeenCalledWith({ root: "/app", base: "/tinker/", plugins: [expect.objectContaining({ name: "tinker-require-compiler" })] });
   });
 });
 
@@ -97,6 +97,7 @@ describe("buildApp with i18n settings", () => {
         base: "/tinker/",
         build: { outDir: "dist", emptyOutDir: false },
         define: { __TINKER_LOCALE__: "\"en\"" },
+        plugins: [expect.objectContaining({ name: "tinker-require-compiler" }), expect.objectContaining({ name: "tinker-html-lang" })],
       });
     expect(build)
       .toHaveBeenNthCalledWith(2, {
@@ -104,7 +105,28 @@ describe("buildApp with i18n settings", () => {
         base: "/tinker/fr/",
         build: { outDir: "dist/fr", emptyOutDir: false },
         define: { __TINKER_LOCALE__: "\"fr\"" },
+        plugins: [expect.objectContaining({ name: "tinker-require-compiler" }), expect.objectContaining({ name: "tinker-html-lang" })],
       });
+  });
+
+  test("a build fails, naming the app's vite.config.ts, when its config has no Tinker compiler", async () => {
+    await buildApp(root);
+    const plugin = vi.mocked(build).mock.calls[0]![0]!.plugins![0]! as unknown as {
+      configResolved: (config: { plugins: { name: string }[] }) => void;
+    };
+    expect(() => plugin.configResolved({ plugins: [{ name: "vite:other" }] }))
+      .toThrow(`${join(root, "vite.config.ts")} has no Tinker compiler`);
+    expect(() => plugin.configResolved({ plugins: [{ name: "tinker:compile-templates" }] }))
+      .not.toThrow();
+  });
+
+  test("a locale's build writes its locale as the lang of its page", async () => {
+    await buildApp(root);
+    const options = vi.mocked(build).mock.calls[1]![0] as unknown as {
+      plugins: { transformIndexHtml: (html: string) => string }[];
+    };
+    expect(options.plugins[1]!.transformIndexHtml("<html lang=\"en\">\n<head>"))
+      .toBe("<html lang=\"fr\">\n<head>");
   });
 
   test("serves an app with i18n settings with its source locale", async () => {
@@ -114,6 +136,7 @@ describe("buildApp with i18n settings", () => {
       .toHaveBeenCalledWith({
         root,
         base: undefined,
+        plugins: [expect.objectContaining({ name: "tinker-require-compiler" })],
         server: { port: undefined },
         define: { __TINKER_LOCALE__: "\"en\"" },
       });
@@ -152,6 +175,7 @@ describe("buildApp with i18n settings", () => {
         base: "/fr/",
         build: { outDir: "dist/fr", emptyOutDir: false },
         define: { __TINKER_LOCALE__: "\"fr\"" },
+        plugins: [expect.objectContaining({ name: "tinker-require-compiler" }), expect.objectContaining({ name: "tinker-html-lang" })],
       });
   });
 
@@ -275,7 +299,7 @@ describe("extractApp", () => {
     expect(build)
       .toHaveBeenCalledTimes(1);
     expect(build)
-      .toHaveBeenCalledWith({ root, build: { write: false } });
+      .toHaveBeenCalledWith({ root, build: { write: false }, plugins: [expect.objectContaining({ name: "tinker-require-compiler" })] });
     expect(JSON.parse(seen!))
       .toEqual({ version: "1.2", sourceLocale: "en", locales: ["en"] });
     expect(process.env.TINKER_I18N_EXTRACT)
