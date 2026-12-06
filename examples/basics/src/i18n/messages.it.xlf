@@ -25,18 +25,6 @@
         <target>Tinker, un framework frontend didattico costruito in TypeScript.</target>
       </segment>
     </unit>
-    <unit id="notfound.title">
-      <segment>
-        <source>Page not found</source>
-        <target>Pagina non trovata</target>
-      </segment>
-    </unit>
-    <unit id="notfound.lede">
-      <segment>
-        <source><ph id="1" equiv="&lt;0&gt;"/>Back to the examples<ph id="2" equiv="&lt;/0&gt;"/></source>
-        <target><ph id="1" equiv="&lt;0&gt;"/>Torna agli esempi<ph id="2" equiv="&lt;/0&gt;"/></target>
-      </segment>
-    </unit>
     <unit id="examples.eyebrow">
       <segment>
         <source>Practical examples</source>
@@ -56,6 +44,18 @@
         <ph id="1" equiv="&lt;0&gt;"/>examples/basics/src/features/examples/demos<ph id="2" equiv="&lt;/0&gt;"/>, one folder per topic.
       </source>
         <target>Ogni scheda è una piccola parte funzionante di Tinker. Il codice sorgente di ciascuna si trova in <ph id="1" equiv="&lt;0&gt;"/>examples/basics/src/features/examples/demos<ph id="2" equiv="&lt;/0&gt;"/>, una cartella per argomento.</target>
+      </segment>
+    </unit>
+    <unit id="notfound.title">
+      <segment>
+        <source>Page not found</source>
+        <target>Pagina non trovata</target>
+      </segment>
+    </unit>
+    <unit id="notfound.lede">
+      <segment>
+        <source><ph id="1" equiv="&lt;0&gt;"/>Back to the examples<ph id="2" equiv="&lt;/0&gt;"/></source>
+        <target><ph id="1" equiv="&lt;0&gt;"/>Torna agli esempi<ph id="2" equiv="&lt;/0&gt;"/></target>
       </segment>
     </unit>
   </file>
