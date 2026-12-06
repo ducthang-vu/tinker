@@ -1214,13 +1214,13 @@ describe("i18n markers in compileComponents", () => {
   test("a marker the compiler cannot read fails the build, naming the component", async () => {
     const { host, errors } = recordingHost();
     await expect(compileComponents(
-      `@Component({ template: "<p i18n>Hi <b>x</b></p>" }) class A {}`,
+      `@Component({ template: "<p i18n>Hi <b><i>x</i></b></p>" }) class A {}`,
       "/app/a.ts",
       host,
       { emit: false },
     )).rejects.toThrow();
     expect(errors[0])
-      .toBe("a.ts: <A>: <p> has an i18n attribute, so its content must be text only");
+      .toBe("a.ts: <A>: <b> is in a message and holds an element: an element in a message holds only text");
   });
 });
 

@@ -181,13 +181,31 @@ describe("readXliff", () => {
 
   test("refuses a placeholder with no equivalent text", () => {
     expect(() => readXliff("<xliff version=\"2.0\" srcLang=\"en\"><file><unit id=\"a\"><segment><target><ph id=\"1\"/></target></segment></unit></file></xliff>"))
-      .toThrow("the equivalent text \"\", not {{ … }}");
+      .toThrow("the equivalent text \"\", which is neither {{ … }} nor a tag");
   });
 
   test("refuses a target element other than a placeholder, or a placeholder without {{ }}", () => {
     expect(() => readXliff("<xliff version=\"2.0\" srcLang=\"en\"><file><unit id=\"a\"><segment><target><b/></target></segment></unit></file></xliff>"))
       .toThrow("A translation holds <b>");
     expect(() => readXliff("<xliff version=\"2.0\" srcLang=\"en\"><file><unit id=\"a\"><segment><target><ph id=\"1\" equiv=\"x\"/></target></segment></unit></file></xliff>"))
-      .toThrow("the equivalent text \"x\", not {{ … }}");
+      .toThrow("the equivalent text \"x\", which is neither {{ … }} nor a tag");
+  });
+});
+
+describe("inline elements in a catalog", () => {
+  const tag = (index: number, role: "open" | "close", markup = ""): Part => ({ kind: "tag", index, role, markup });
+
+  test("writes each tag as a placeholder whose equivalent text is its label, in 2.0 and 1.2", () => {
+    const parts: Part[] = [text("Read "), tag(0, "open", "<a href=\"/g\">"), text("the guide"), tag(0, "close", "</a>")];
+    expect(writeXliff({ version: "2.0", sourceLocale: "en", units: [{ id: "a", meaning: "", description: "", parts }] }))
+      .toContain("<source>Read <ph id=\"1\" equiv=\"&lt;0&gt;\"/>the guide<ph id=\"2\" equiv=\"&lt;/0&gt;\"/></source>");
+    expect(writeXliff({ version: "1.2", sourceLocale: "en", units: [{ id: "a", meaning: "", description: "", parts }] }))
+      .toContain("<source>Read <x id=\"1\" equiv-text=\"&lt;0&gt;\"/>the guide<x id=\"2\" equiv-text=\"&lt;/0&gt;\"/></source>");
+  });
+
+  test("reads a translation's tags as tags, with no markup of their own", () => {
+    const xml = "<xliff version=\"2.0\" srcLang=\"en\"><file><unit id=\"a\"><segment><target><ph id=\"1\" equiv=\"&lt;0&gt;\"/>le guide<ph id=\"2\" equiv=\"&lt;/0&gt;\"/></target></segment></unit></file></xliff>";
+    expect(readXliff(xml).units[0]!.target)
+      .toEqual([tag(0, "open"), text("le guide"), tag(0, "close")]);
   });
 });

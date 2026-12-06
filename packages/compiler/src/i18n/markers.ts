@@ -6,10 +6,13 @@
 // The value is `meaning|description@@id`, and each part is optional. Without a `|`, the whole value
 // is the description. Without `@@id`, the id is a hash of the meaning and the text.
 //
-// A message is the element's text, split into text and `{{ }}` placeholders. An element with a
-// translation has its text replaced by the translation (placeholders included), and its `i18n`
-// attribute removed, so the attribute never reaches the DOM. An element with no translation keeps
-// its source text. An i18n element may hold text only: child elements are refused for now.
+// A message is the element's text, split into text, `{{ }}` placeholders, and tags. An inline
+// element inside the text (a link, say) is a pair of tags, written as `<0>` and `</0>` in the
+// message, so a translator moves them and does not change them; the compiler puts each element's
+// own markup back. An element with a translation has its text replaced by the translation
+// (placeholders and tags included), and its `i18n` attribute removed, so the attribute never
+// reaches the DOM. An element with no translation keeps its source text. An inline element holds
+// text only.
 //
 // An attribute is marked by `i18n-<name>` next to a static `<name>` attribute: that value is
 // the message:
@@ -28,12 +31,17 @@ import {
   type TextNode,
   TinkerTemplateParser,
 } from "@tinker/core/compiler";
-import { argumentsOf, hasChoice, parseIcu, templateOf } from "./icu.ts";
+import { argumentsOf, hasChoice, parseIcu, tagLabel, templateOf } from "./icu.ts";
 
-/** A piece of a message: text as written, or a `{{ }}` placeholder, by the expression inside. */
+/**
+ * A piece of a message: text as written, a `{{ }}` placeholder by the expression inside, or a tag
+ * of an inline element. A tag is numbered in the order of the elements of its message, and its
+ * `markup` is the tag as the source writes it: a translation has none, and takes the source's.
+ */
 export type Part
   = | { readonly kind: "text"; readonly value: string }
-    | { readonly kind: "placeholder"; readonly expression: string };
+    | { readonly kind: "placeholder"; readonly expression: string }
+    | { readonly kind: "tag"; readonly index: number; readonly role: "open" | "close"; readonly markup: string };
 
 /** One message of a template: its id, its notes for the translator, and its parts. */
 export interface Message {
@@ -90,7 +98,16 @@ export function partsOf(text: string): Part[] {
  */
 export function messageTextOf(parts: readonly Part[]): string {
   return parts
-    .map((part) => part.kind === "text" ? part.value : `{{ ${part.expression} }}`)
+    .map((part) => {
+      switch (part.kind) {
+        case "text":
+          return part.value;
+        case "placeholder":
+          return `{{ ${part.expression} }}`;
+        case "tag":
+          return tagLabel(part.index, part.role);
+      }
+    })
     .join("");
 }
 
@@ -156,8 +173,8 @@ export function parseMarker(value: string): MarkerValue {
  * @param source The template source.
  * @param translations The translations by message id, or undefined to only extract the messages.
  * @returns The template, the messages, and the ids with no translation.
- * @throws If a marked element has no text, has child elements, has two messages with one id, or
- *   its translation has different placeholders from its source.
+ * @throws If a marked element has no text, an inline element in it is not text only, two messages
+ *   have one id, or its translation has different placeholders or tags from its source.
  */
 export function processMarkers(
   source: string,
@@ -258,11 +275,14 @@ interface Marked {
 function markedOf(source: string, element: ElementNode, locale: string | undefined): Marked[] {
   const found: Marked[] = [];
   if (element.attributes.some((attribute) => attribute.name === "i18n")) {
-    const message = messageOf(element);
+    const message = messageOf(source, element);
     found.push({
       message,
       removals: [removalOf(source, element, "i18n")],
-      translate: (target) => [{ ...textSpan(element), text: templateOf(parseIcu(target), locale) }],
+      translate: (target) => [{
+        ...textSpan(element),
+        text: templateOf(parseIcu(withMarkup(target, message.parts)), locale),
+      }],
     });
   }
   for (const attribute of element.attributes) {
@@ -320,22 +340,17 @@ function attributeMarked(source: string, element: ElementNode, marker: Attribute
 /**
  * The message of a marked element: its text, and the notes and id of its marker.
  *
+ * @param source The template source.
  * @param element The marked element.
  * @returns The message, with its id (the custom one, or a hash).
- * @throws If the element has no text, or child elements.
+ * @throws If the element has no text, or an inline element in it is not text only.
  */
-function messageOf(element: ElementNode): Message {
+function messageOf(source: string, element: ElementNode): Message {
   const attribute = element.attributes.find((item) => item.name === "i18n")!;
   if (element.children.length === 0) {
     throw new Error(`<${element.name}> has an i18n attribute but no text`);
   }
-  if (element.children.some((child) => child.kind === "element")) {
-    throw new Error(`<${element.name}> has an i18n attribute, so its content must be text only`);
-  }
-  const text = element.children
-    .map((child) => (child as TextNode).value)
-    .join("");
-  const parts = partsOf(text);
+  const parts = partsOfContent(source, element);
   parseIcu(parts);
   const marker = parseMarker(attribute.value);
   return {
@@ -344,6 +359,109 @@ function messageOf(element: ElementNode): Message {
     description: marker.description,
     parts,
   };
+}
+
+/**
+ * The parts of a marked element's content: its text, and each inline element in it as its start
+ * tag, its text, and its end tag. The tags are numbered in order.
+ *
+ * @param source The template source.
+ * @param element The marked element.
+ * @returns The parts.
+ * @throws If an inline element is not text only, or has an i18n marker.
+ */
+function partsOfContent(source: string, element: ElementNode): Part[] {
+  const parts: Part[] = [];
+  let text = "";
+  let index = 0;
+  for (const child of element.children) {
+    if (child.kind !== "element") {
+      text += (child as TextNode).value;
+      continue;
+    }
+    checkInline(child);
+    parts.push(...partsOf(text));
+    text = "";
+    parts.push({ kind: "tag", index, role: "open", markup: openMarkup(source, child) });
+    parts.push(...partsOf(textOf(child)));
+    parts.push({ kind: "tag", index, role: "close", markup: closeMarkup(source, child) });
+    index += 1;
+  }
+  parts.push(...partsOf(text));
+  return parts;
+}
+
+/**
+ * Checks that an inline element of a message holds text, and has no marker of its own.
+ *
+ * @param element The inline element.
+ * @throws If it has no text, holds an element, or has an i18n marker.
+ */
+function checkInline(element: ElementNode): void {
+  if (element.children.length === 0) {
+    throw new Error(`<${element.name}> is in a message with no text: an element in a message must hold text`);
+  }
+  if (element.children.some((child) => child.kind === "element")) {
+    throw new Error(`<${element.name}> is in a message and holds an element: an element in a message holds only text`);
+  }
+  if (element.attributes.some((attribute) => attribute.name === "i18n" || isAttributeMarker(attribute.name))) {
+    throw new Error(`<${element.name}> is in a message, so it cannot have an i18n marker`);
+  }
+}
+
+/**
+ * The text of an element with only text in it.
+ *
+ * @param element The element.
+ * @returns The text.
+ */
+function textOf(element: ElementNode): string {
+  return element.children
+    .map((child) => (child as TextNode).value)
+    .join("");
+}
+
+/**
+ * The start tag of an element as the source writes it: from its `<` to the first character of its
+ * text.
+ *
+ * @param source The template source.
+ * @param element The element.
+ * @returns The start tag.
+ */
+function openMarkup(source: string, element: ElementNode): string {
+  return source.slice(spanOf(element).start, spanOf(element.children[0]!).start);
+}
+
+/**
+ * The end tag of an element as the source writes it: from the end of its text to its end.
+ *
+ * @param source The template source.
+ * @param element The element.
+ * @returns The end tag.
+ */
+function closeMarkup(source: string, element: ElementNode): string {
+  const last = element.children[element.children.length - 1]!;
+  return source.slice(spanOf(last).end, spanOf(element).end);
+}
+
+/**
+ * A translation with the source markup of each tag, which is what the compiler writes.
+ *
+ * @param target The translation's parts.
+ * @param source The source message's parts, which hold the markup.
+ * @returns The translation, with each tag's markup from the source.
+ */
+function withMarkup(target: readonly Part[], source: readonly Part[]): Part[] {
+  const markup = new Map<string, string>();
+  for (const part of source) {
+    if (part.kind === "tag") {
+      markup.set(tagLabel(part.index, part.role), part.markup);
+    }
+  }
+  return target.map((part) => part.kind === "tag"
+    ? { ...part, markup: markup.get(tagLabel(part.index, part.role))! }
+    : part);
 }
 
 /**
@@ -471,18 +589,18 @@ function spanOf(node: TemplateNode | ElementNode | AttributeNode): Span {
 }
 
 /**
- * Checks that a translation has the placeholders of its source, each as often as the source has
- * it, in any order.
+ * Checks that a translation has the placeholders and tags of its source, each as often as the
+ * source has it, in any order; and that each inline element's end tag follows its start tag.
  *
  * @param message The message.
  * @param target The translation's parts.
- * @throws If the placeholders differ.
+ * @throws If the placeholders or tags differ, or an end tag comes before its start tag.
  */
 function checkPlaceholders(message: Message, target: readonly Part[]): void {
   const source = argumentsOf(parseIcu(message.parts))
     .sort();
-  const translated = argumentsOf(parseIcu(target))
-    .sort();
+  const inOrder = argumentsOf(parseIcu(target));
+  const translated = [...inOrder].sort();
   const same = source.length === translated.length
     && source.every((item, index) => item === translated[index]);
   if (!same) {
@@ -490,6 +608,12 @@ function checkPlaceholders(message: Message, target: readonly Part[]): void {
       `The translation of "${message.id}" has the placeholders ${JSON.stringify(translated)}, `
       + `but its source has ${JSON.stringify(source)}`,
     );
+  }
+  for (const label of inOrder) {
+    const open = /^<(\d+)>$/.exec(label);
+    if (open !== null && inOrder.indexOf(`</${open[1]}>`) < inOrder.indexOf(label)) {
+      throw new Error(`The translation of "${message.id}" closes <${open[1]}> before it opens it`);
+    }
   }
 }
 

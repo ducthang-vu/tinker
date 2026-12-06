@@ -188,9 +188,16 @@ describe("processMarkers", () => {
       .toThrow("<p> has an i18n attribute but no text");
   });
 
-  test("refuses an i18n element with child elements", () => {
-    expect(() => processMarkers("<p i18n>Hi <b>there</b></p>"))
-      .toThrow("<p> has an i18n attribute, so its content must be text only");
+  test("refuses an inline element that holds an element", () => {
+    expect(() => processMarkers("<p i18n>Hi <b><i>there</i></b></p>"))
+      .toThrow("<b> is in a message and holds an element");
+  });
+
+  test("refuses an inline element with no text, or with an i18n marker", () => {
+    expect(() => processMarkers("<p i18n>a<br>b</p>"))
+      .toThrow("<br> is in a message with no text");
+    expect(() => processMarkers("<p i18n>a <b i18n=\"x\">b</b></p>"))
+      .toThrow("<b> is in a message, so it cannot have an i18n marker");
   });
 
   test("refuses two different texts with one id", () => {
@@ -364,5 +371,63 @@ describe("ICU messages in marked text", () => {
   test("an attribute with a stray brace fails", () => {
     expect(() => processMarkers(`<img i18n-alt="@@x" alt="a } b">`))
       .toThrow("write it as '}'");
+  });
+});
+
+describe("inline elements in a message", () => {
+  const SOURCE = `<p i18n="@@link">Read <a href="/guide">the guide</a> now</p>`;
+
+  test("the message holds the element's tags, and the output keeps the element's markup", () => {
+    const result = processMarkers(SOURCE);
+    expect(result.template)
+      .toBe(`<p>Read <a href="/guide">the guide</a> now</p>`);
+    expect(result.messages[0]!.parts)
+      .toEqual([
+        { kind: "text", value: "Read " },
+        { kind: "tag", index: 0, role: "open", markup: "<a href=\"/guide\">" },
+        { kind: "text", value: "the guide" },
+        { kind: "tag", index: 0, role: "close", markup: "</a>" },
+        { kind: "text", value: " now" },
+      ]);
+  });
+
+  test("a translation moves the tags, and the output takes each tag's markup from the source", () => {
+    const translations = new Map<string, readonly Part[]>([
+      ["link", [
+        { kind: "text", value: "Lire " },
+        { kind: "tag", index: 0, role: "open", markup: "" },
+        { kind: "text", value: "le guide" },
+        { kind: "tag", index: 0, role: "close", markup: "" },
+        { kind: "text", value: " maintenant" },
+      ]],
+    ]);
+    expect(processMarkers(SOURCE, translations, "fr").template)
+      .toBe(`<p>Lire <a href="/guide">le guide</a> maintenant</p>`);
+  });
+
+  test("a translation with a tag missing is refused", () => {
+    const translations = new Map<string, readonly Part[]>([
+      ["link", [{ kind: "text", value: "Lire le guide" }]],
+    ]);
+    expect(() => processMarkers(SOURCE, translations))
+      .toThrow("has the placeholders");
+  });
+
+  test("a translation that closes a tag before it opens it is refused", () => {
+    const translations = new Map<string, readonly Part[]>([
+      ["link", [
+        { kind: "tag", index: 0, role: "close", markup: "" },
+        { kind: "text", value: "le guide" },
+        { kind: "tag", index: 0, role: "open", markup: "" },
+      ]],
+    ]);
+    expect(() => processMarkers(SOURCE, translations))
+      .toThrow("closes <0> before it opens it");
+  });
+
+  test("a select or plural can hold an inline element in one of its cases", () => {
+    const result = processMarkers(`<p i18n>{n(), plural, one {<b>item</b>} other {<b>items</b>}}</p>`, undefined, "en");
+    expect(result.template)
+      .toBe(`<p>@match $plural(n(), "en") { @case "one" { <b>item</b> } @default { <b>items</b> } }</p>`);
   });
 });
