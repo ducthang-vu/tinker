@@ -8,8 +8,8 @@ import { RouterLink } from "@tinker/router";
   template: `
     <section class="intro">
       <p class="eyebrow">404</p>
-      <h1>Page not found</h1>
-      <p class="lede"><a routerlink="/">Back to the examples</a></p>
+      <h1 i18n="@@notfound.title">Page not found</h1>
+      <p class="lede" i18n="@@notfound.lede"><a routerlink="/">Back to the examples</a></p>
     </section>
   `,
   imports: [RouterLink],

@@ -11,16 +11,16 @@ import { RouterLink, RouterOutlet } from "@tinker/router";
       <div class="site-header-inner">
         <a class="brand" routerlink="/"><span class="brand-mark" aria-hidden="true">◆</span> Tinker</a>
         <nav class="nav" aria-label="Pages">
-          <a routerlink="/">Examples</a>
-          <a routerlink="/guides">Guides</a>
-          <a routerlink="/api">API reference</a>
+          <a routerlink="/" i18n="@@nav.examples">Examples</a>
+          <a routerlink="/guides" i18n="@@nav.guides">Guides</a>
+          <a routerlink="/api" i18n="@@nav.api">API reference</a>
         </nav>
       </div>
     </header>
     <main class="page">
       <router-outlet></router-outlet>
     </main>
-    <footer class="site-footer">Tinker, a learning frontend framework built in TypeScript.</footer>
+    <footer class="site-footer" i18n="@@footer">Tinker, a learning frontend framework built in TypeScript.</footer>
   `,
   imports: [RouterLink, RouterOutlet],
 })
