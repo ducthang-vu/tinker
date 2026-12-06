@@ -101,6 +101,11 @@ export interface CompileMode {
    * or no catalog for it: the templates' own text is then used.
    */
   readonly translations?: Translations;
+  /**
+   * The build's locale, such as `fr`, which a plural's category is found in. Undefined when the
+   * build has no locale: the browser's is then used.
+   */
+  readonly locale?: string;
 }
 
 /** The extraction a build makes, when `tinker extract-i18n` asks for one. */
@@ -151,7 +156,7 @@ export function tinkerCompiler(options: CompilerOptions = {}): Plugin {
       root = config.root;
       const locale = localeOf(config.define as Record<string, unknown> | undefined);
       if (locale !== undefined) {
-        mode = { ...mode, translations: translationsIn(config.root, locale) };
+        mode = { ...mode, translations: translationsIn(config.root, locale), locale };
       }
     },
     buildStart() {
@@ -570,7 +575,7 @@ function markedTemplate(
 ): { readonly template: string; readonly marked: boolean } {
   let result: MarkerResult;
   try {
-    result = processMarkers(text, mode.translations);
+    result = processMarkers(text, mode.translations, mode.locale);
   } catch (error) {
     host.error(`${where}: ${(error as Error).message}`);
   }

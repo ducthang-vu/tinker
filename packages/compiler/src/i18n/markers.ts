@@ -28,6 +28,7 @@ import {
   type TextNode,
   TinkerTemplateParser,
 } from "@tinker/core/compiler";
+import { argumentsOf, hasChoice, parseIcu, templateOf } from "./icu.ts";
 
 /** A piece of a message: text as written, or a `{{ }}` placeholder, by the expression inside. */
 export type Part
@@ -158,7 +159,11 @@ export function parseMarker(value: string): MarkerValue {
  * @throws If a marked element has no text, has child elements, has two messages with one id, or
  *   its translation has different placeholders from its source.
  */
-export function processMarkers(source: string, translations?: Translations): MarkerResult {
+export function processMarkers(
+  source: string,
+  translations?: Translations,
+  locale?: string,
+): MarkerResult {
   const { nodes, errors } = new TinkerTemplateParser()
     .parseAll(source);
   if (errors.length > 0) {
@@ -170,7 +175,7 @@ export function processMarkers(source: string, translations?: Translations): Mar
   const edits: Edit[] = [];
   const missing: string[] = [];
   for (const element of marked) {
-    for (const item of markedOf(source, element)) {
+    for (const item of markedOf(source, element, locale)) {
       const { message } = item;
       const seen = messages.find((other) => other.id === message.id);
       if (seen !== undefined) {
@@ -181,14 +186,16 @@ export function processMarkers(source: string, translations?: Translations): Mar
         messages.push(message);
       }
       edits.push(...item.removals);
-      if (translations !== undefined) {
-        const target = translations.get(message.id);
-        if (target === undefined) {
-          missing.push(message.id);
-        } else {
-          checkPlaceholders(message, target);
-          edits.push(...item.translate(target));
-        }
+      const target = translations?.get(message.id);
+      if (translations !== undefined && target === undefined) {
+        missing.push(message.id);
+      }
+      if (target !== undefined) {
+        checkPlaceholders(message, target);
+        edits.push(...item.translate(target));
+      } else if (hasChoice(parseIcu(message.parts))) {
+        // A select or plural in the source is compiled even without a translation.
+        edits.push(...item.translate(message.parts));
       }
     }
   }
@@ -248,14 +255,14 @@ interface Marked {
  * @returns The messages, in the order of the attributes after the text.
  * @throws If a marker is wrong (see messageOf and attributeMarked).
  */
-function markedOf(source: string, element: ElementNode): Marked[] {
+function markedOf(source: string, element: ElementNode, locale: string | undefined): Marked[] {
   const found: Marked[] = [];
   if (element.attributes.some((attribute) => attribute.name === "i18n")) {
     const message = messageOf(element);
     found.push({
       message,
       removals: [removalOf(source, element, "i18n")],
-      translate: (target) => [{ ...textSpan(element), text: escapeText(target) }],
+      translate: (target) => [{ ...textSpan(element), text: templateOf(parseIcu(target), locale) }],
     });
   }
   for (const attribute of element.attributes) {
@@ -294,6 +301,9 @@ function attributeMarked(source: string, element: ElementNode, marker: Attribute
     throw new Error(`${tag}: ${name} has no text to translate`);
   }
   const parts: Part[] = [{ kind: "text", value: value.value }];
+  if (hasChoice(parseIcu(parts))) {
+    throw new Error(`${tag}: ${name} holds a plural or select, which only text can hold`);
+  }
   const { meaning, description, id } = parseMarker(marker.value);
   return {
     message: { id: id ?? messageId(meaning, parts), meaning, description, parts },
@@ -326,6 +336,7 @@ function messageOf(element: ElementNode): Message {
     .map((child) => (child as TextNode).value)
     .join("");
   const parts = partsOf(text);
+  parseIcu(parts);
   const marker = parseMarker(attribute.value);
   return {
     id: marker.id ?? messageId(marker.meaning, parts),
@@ -468,11 +479,10 @@ function spanOf(node: TemplateNode | ElementNode | AttributeNode): Span {
  * @throws If the placeholders differ.
  */
 function checkPlaceholders(message: Message, target: readonly Part[]): void {
-  const expressions = (parts: readonly Part[]) => parts
-    .flatMap((part) => (part.kind === "placeholder" ? [part.expression] : []))
+  const source = argumentsOf(parseIcu(message.parts))
     .sort();
-  const source = expressions(message.parts);
-  const translated = expressions(target);
+  const translated = argumentsOf(parseIcu(target))
+    .sort();
   const same = source.length === translated.length
     && source.every((item, index) => item === translated[index]);
   if (!same) {
@@ -481,22 +491,6 @@ function checkPlaceholders(message: Message, target: readonly Part[]): void {
       + `but its source has ${JSON.stringify(source)}`,
     );
   }
-}
-
-/**
- * The text of a translation as template source: text with `&` and `<` written as entities, and
- * each placeholder as `{{ expression }}`.
- *
- * @param parts The translation's parts.
- * @returns The template text.
- */
-function escapeText(parts: readonly Part[]): string {
-  return parts
-    .map((part) => part.kind === "text"
-      ? part.value.replaceAll("&", "&amp;")
-          .replaceAll("<", "&lt;")
-      : `{{ ${part.expression} }}`)
-    .join("");
 }
 
 /**

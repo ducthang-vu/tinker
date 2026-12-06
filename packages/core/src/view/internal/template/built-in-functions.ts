@@ -37,9 +37,24 @@ function $flow(...fns: unknown[]): AnyFunction {
   return composeFunctions(first, ...rest);
 }
 
+/**
+ * `$plural(count, locale)`: the plural category of a count in a locale, as `Intl.PluralRules` gives
+ * it: `one`, `few`, `other` and so on. A plural message picks its form by it. Without a locale, the
+ * browser's. A count that is not a number has the category `other`.
+ *
+ * @param count The count, such as the items in a list.
+ * @param locale The locale, such as `"fr"`, or none.
+ * @returns The category.
+ */
+function $plural(count: unknown, locale?: unknown): string {
+  return new Intl.PluralRules(typeof locale === "string" ? locale : undefined)
+    .select(Number(count));
+}
+
 /** The built-in template functions, by the name a template calls them by. */
 export const BUILT_IN_FUNCTIONS: Readonly<Record<string, (...args: unknown[]) => unknown>> = {
   $flow,
+  $plural,
 };
 
 /** The names of the built-in template functions: a member or an import may not take one of them. */
