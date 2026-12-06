@@ -316,3 +316,53 @@ describe("processMarkers", () => {
     });
   });
 });
+
+describe("ICU messages in marked text", () => {
+  const PLURAL = "{count(), plural, one {# item} other {# items}}";
+
+  test("a source plural is compiled to a @match, even with no translation", () => {
+    const result = processMarkers(`<p i18n>${PLURAL}</p>`, undefined, "en");
+    expect(result.template)
+      .toBe(`<p>@match $plural(count(), "en") { @case "one" { {{ count() }} item } @default { {{ count() }} items } }</p>`);
+    expect(result.messages[0]!.parts)
+      .toEqual([text(PLURAL)]);
+  });
+
+  test("a translated plural replaces the source, compiled in the build's locale", () => {
+    const translations = new Map<string, readonly Part[]>([
+      [messageId("", [text(PLURAL)]), [text("{count(), plural, one {# élément} other {# éléments}}")]],
+    ]);
+    const result = processMarkers(`<p i18n>${PLURAL}</p>`, translations, "fr");
+    expect(result.template)
+      .toBe(`<p>@match $plural(count(), "fr") { @case "one" { {{ count() }} élément } @default { {{ count() }} éléments } }</p>`);
+  });
+
+  test("a select is compiled to a @match on its argument", () => {
+    const result = processMarkers(`<p i18n>{gender(), select, female {She} other {They}} replied</p>`);
+    expect(result.template)
+      .toBe(`<p>@match gender() { @case "female" { She } @default { They } } replied</p>`);
+  });
+
+  test("a translation may not change the arguments of its source", () => {
+    const translations = new Map<string, readonly Part[]>([
+      [messageId("", [text(PLURAL)]), [text("{total(), plural, one {# élément} other {# éléments}}")]],
+    ]);
+    expect(() => processMarkers(`<p i18n>${PLURAL}</p>`, translations, "fr"))
+      .toThrow("The translation of");
+  });
+
+  test("a message with a broken block fails, naming what is wrong", () => {
+    expect(() => processMarkers(`<p i18n>{count(), plural, one {# item}</p>`))
+      .toThrow("an i18n plural has no \"}\" to close it");
+  });
+
+  test("an attribute cannot hold a plural or select", () => {
+    expect(() => processMarkers(`<img i18n-alt="@@x" alt="${PLURAL}">`))
+      .toThrow("alt holds a plural or select, which only text can hold");
+  });
+
+  test("an attribute with a stray brace fails", () => {
+    expect(() => processMarkers(`<img i18n-alt="@@x" alt="a } b">`))
+      .toThrow("write it as '}'");
+  });
+});

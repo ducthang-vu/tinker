@@ -734,3 +734,49 @@ describe("a block header may hold markup-like text", () => {
     app.destroy();
   });
 });
+
+describe("the blocks an ICU message compiles to", () => {
+  test("a plural with an exact case, in the build's locale", async () => {
+    @Component({
+      selector: "tk-plural",
+      template: `@if (count() === 0) { No items } @else { @match $plural(count(), "en") { @case "one" { {{ count() }} item } @default { {{ count() }} items } } }`,
+    })
+    class Plural {
+      readonly count = signal(0);
+    }
+    const el = document.createElement("section");
+    const app = bootstrap(Plural, { host: el });
+    await tick();
+    expect(el.textContent!.trim())
+      .toBe("No items");
+    app.root.instance.count.set(1);
+    await tick();
+    expect(el.textContent!.trim())
+      .toBe("1 item");
+    app.root.instance.count.set(5);
+    await tick();
+    expect(el.textContent!.trim())
+      .toBe("5 items");
+    app.destroy();
+  });
+
+  test("a select matches its argument's word", async () => {
+    @Component({
+      selector: "tk-select",
+      template: `@match gender() { @case "female" { She replied } @default { They replied } }`,
+    })
+    class Select {
+      readonly gender = signal("female");
+    }
+    const el = document.createElement("section");
+    const app = bootstrap(Select, { host: el });
+    await tick();
+    expect(el.textContent!.trim())
+      .toBe("She replied");
+    app.root.instance.gender.set("other");
+    await tick();
+    expect(el.textContent!.trim())
+      .toBe("They replied");
+    app.destroy();
+  });
+});

@@ -174,10 +174,11 @@ its response, used for each matching request), and `expectNone`. Neither changes
 
 ## Internationalisation (`packages/compiler/src/i18n`, `packages/i18n`)
 
-### 1. Plural and select forms are not translated
+### 1. An element with marked text cannot contain other elements
 
-**Problem.** There are no plural or select forms (ICU messages), so a message that depends on a
-count or a choice cannot be translated. An element with a marked text also cannot contain other
-elements.
+**Problem.** The text of a marked element is text only: an element inside it is a build error, so
+a sentence with a link or emphasis in it cannot be marked as one message.
 
-**To do.** Plural and select forms need a message syntax, which is a design decision for the user.
+**To do.** Supporting it means choosing how an inline element is written in a message (a placeholder
+in the catalog, as `<ph>` or `<x>` in XLIFF, and how the compiler maps it back). That is a design
+decision for the user.

@@ -328,6 +328,20 @@ describe("evaluate: pipes and the built-in flow", () => {
       .toBe(8);
   });
 
+  test("plural gives the category of a count in a locale", () => {
+    expect(run(`$plural(count, "en")`, { count: 1 }))
+      .toBe("one");
+    expect(run(`$plural(count, "ru")`, { count: 2 }))
+      .toBe("few");
+    expect(run(`$plural(count)`, { count: 0 }))
+      .toBe("other");
+  });
+
+  test("plural gives other for a count that is not a number", () => {
+    expect(run(`$plural(count, "en")`, { count: undefined }))
+      .toBe("other");
+  });
+
   test("a member named flow hides the built-in", () => {
     expect(run("$flow(4)", { $flow: (n: number) => `member ${n}` }))
       .toBe("member 4");

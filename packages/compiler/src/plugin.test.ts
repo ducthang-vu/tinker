@@ -1272,6 +1272,37 @@ describe("the plugin's build with i18n", () => {
     expect(out?.code).not.toContain("i18n");
   });
 
+  test("a locale build compiles a plural of its catalog in that locale", async () => {
+    mkdirSync(join(root, "i18n"));
+    writeFileSync(join(root, "i18n", "messages.fr.xlf"), writeXliff({
+      version: "2.0",
+      sourceLocale: "en",
+      targetLocale: "fr",
+      units: [{
+        id: "items",
+        meaning: "",
+        description: "",
+        parts: [{ kind: "text", value: "{count(), plural, one {# item} other {# items}}" }],
+        target: [{ kind: "text", value: "{count(), plural, one {# élément} other {# éléments}}" }],
+      }],
+    }));
+    const plugin = tinkerCompiler();
+    const configResolved = plugin.configResolved as unknown as (config: unknown) => void;
+    configResolved.call(context, { root, define: { __TINKER_LOCALE__: "\"fr\"" } });
+    const transform = plugin.transform as unknown as TransformHook;
+    const out = await transform.call(
+      context,
+      `@Component({ template: '<p i18n="@@items">{count(), plural, one {# item} other {# items}}</p>' }) class A { count = () => 1 }`,
+      "/app/a.ts",
+    );
+    expect(out?.code)
+      .toContain(`"name": "$plural"`);
+    expect(out?.code)
+      .toContain(`{ "kind": "literal", "value": "fr" }`);
+    expect(out?.code)
+      .toContain("élément");
+  });
+
   test("a build with no catalog for its locale keeps the source text", async () => {
     const plugin = tinkerCompiler();
     const configResolved = plugin.configResolved as unknown as (config: unknown) => void;
