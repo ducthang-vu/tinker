@@ -56,14 +56,14 @@ describe("buildApp", () => {
     await buildApp("/app");
 
     expect(build)
-      .toHaveBeenCalledWith({ root: "/app", base: undefined, plugins: [expect.objectContaining({ name: "tinker-require-compiler" })] });
+      .toHaveBeenCalledWith({ root: "/app", base: undefined, build: { outDir: "dist" }, plugins: [expect.objectContaining({ name: "tinker-require-compiler" })] });
   });
 
   test("builds the app under the given base", async () => {
     await buildApp("/app", { base: "/tinker/" });
 
     expect(build)
-      .toHaveBeenCalledWith({ root: "/app", base: "/tinker/", plugins: [expect.objectContaining({ name: "tinker-require-compiler" })] });
+      .toHaveBeenCalledWith({ root: "/app", base: "/tinker/", build: { outDir: "dist" }, plugins: [expect.objectContaining({ name: "tinker-require-compiler" })] });
   });
 });
 
@@ -260,9 +260,77 @@ describe("previewApp", () => {
     await previewApp(root, { port: 4173, base: "/app/" });
 
     expect(preview)
-      .toHaveBeenCalledWith({ root, base: "/app/", preview: { port: 4173 } });
+      .toHaveBeenCalledWith({ root, base: "/app/", build: { outDir: "dist" }, preview: { port: 4173 }, plugins: [] });
     expect(server.printUrls)
       .toHaveBeenCalled();
+  });
+
+  describe("with i18n settings", () => {
+    /** Starts the preview of an app with an Italian build, and returns its middleware. */
+    async function middlewareOf(
+      base?: string,
+    ): Promise<(req: { url?: string }, res: unknown, next: () => void) => void> {
+      writeFileSync(join(root, "tinker.json"), JSON.stringify({
+        i18n: { sourceLocale: "en", locales: { en: { path: "" }, it: { path: "it" } } },
+      }));
+      mkdirSync(join(root, "dist", "it"), { recursive: true });
+      writeFileSync(join(root, "dist", "it", "index.html"), "it");
+      await previewApp(root, { base });
+      const plugin = vi.mocked(preview).mock.calls[0]![0]!.plugins![0]! as unknown as {
+        configurePreviewServer: (server: { middlewares: { use: (fn: unknown) => void } }) => void;
+      };
+      let middleware: unknown;
+      plugin.configurePreviewServer({
+        middlewares: {
+          use: (fn) => {
+            middleware = fn;
+          },
+        },
+      });
+      return middleware as (req: { url?: string }, res: unknown, next: () => void) => void;
+    }
+
+    test("a path under a locale that is not a file is served that locale's page, with the URL kept", async () => {
+      const middleware = await middlewareOf("/");
+      const req: { url?: string } = { url: "/it/nonexistente" };
+      const next = vi.fn();
+      middleware(req, undefined, next);
+      expect(req.url)
+        .toBe("/it/");
+      expect(next)
+        .toHaveBeenCalled();
+    });
+
+    test("a file, an asset and a root path are passed on unchanged", async () => {
+      const middleware = await middlewareOf("/");
+      writeFileSync(join(root, "dist", "it", "real.txt"), "x");
+      for (const url of ["/it/real.txt", "/it/app.js", "/guides", "/it"]) {
+        const req: { url?: string } = { url };
+        const next = vi.fn();
+        middleware(req, undefined, next);
+        expect(req.url)
+          .toBe(url);
+        expect(next)
+          .toHaveBeenCalled();
+      }
+    });
+
+    test("with no base given, the locales are served under the root", async () => {
+      const middleware = await middlewareOf();
+      const req: { url?: string } = { url: "/it/missing" };
+      middleware(req, undefined, vi.fn());
+      expect(req.url)
+        .toBe("/it/");
+    });
+
+    test("under a base, the locale's paths are under the base too", async () => {
+      const middleware = await middlewareOf("/tinker/");
+      const req: { url?: string } = { url: "/tinker/it/missing" };
+      const next = vi.fn();
+      middleware(req, undefined, next);
+      expect(req.url)
+        .toBe("/tinker/it/");
+    });
   });
 });
 

@@ -11,13 +11,12 @@ const config = tinkerConfig();
 export default defineConfig({
   resolve: { alias: [...config.aliases] },
   plugins: [...config.plugins] as Plugin[],
-  root: "src",
   base,
   server: {
     open: "/",
   },
   build: {
-    outDir: "../../../dist/example",
+    outDir: "../../dist/example",
     emptyOutDir: true,
   },
 });

@@ -171,23 +171,3 @@ there is no `expectNone`, and no matcher for the verb or the body.
 
 **To do.** If tests need it, add answers set up front on `MemoryTransport` (a URL or predicate and
 its response, used for each matching request), and `expectNone`. Neither changes the current API.
-
-## Developer experience with i18n (`packages/cli/src/vite-commands.ts`, `examples/basics/src`)
-
-### 1. The example's source folder is a second app root
-
-**Problem.** The example's Vite config sets `root: "src"`, but the CLI reads `tinker.json`, the
-`i18n/` catalogs and the Vite config from the app root. To run the CLI there, `examples/basics/src`
-has its own `vite.config.ts` with the same preset, so the preset is written twice.
-
-**To do.** Give the example the layout a generated app has (root holds `vite.config.ts` and
-`tinker.json`, `src/` holds the code), so one config serves both `npm run dev` and `tinker build`.
-
-### 2. `tinker preview` serves the root page for unknown locale paths
-
-**Problem.** `tinker preview` falls back to the root build's `index.html` for any path it does not
-serve. A URL under a locale that does not exist, such as `/it/nonexistente` when Italian is built,
-shows the English app, and the user cannot tell whether a translation is missing.
-
-**To do.** Serve each locale's `index.html` for paths under that locale's path, and a 404 for any
-other unknown path, as a static host would.
