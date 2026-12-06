@@ -5,8 +5,47 @@
 
 import { existsSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { build, createServer, preview } from "vite";
+import { build, createServer, preview, type Plugin } from "vite";
 import { type I18nSettings, localeBuilds, type LocaleBuild, readI18n } from "./i18n.ts";
+
+/** The name of the Tinker compiler's plugin, which the app's Vite config must include. */
+const COMPILER_PLUGIN = "tinker:compile-templates";
+
+/**
+ * A Vite plugin that stops a build or a server whose config has no Tinker compiler. Without it the
+ * templates are not compiled: an extraction then writes no catalog, and a build translates nothing,
+ * and both look as if they worked.
+ *
+ * @param root The folder of the app, whose vite.config.ts should hold the preset.
+ * @returns The plugin.
+ */
+function requireCompiler(root: string): Plugin {
+  return {
+    name: "tinker-require-compiler",
+    configResolved(config) {
+      if (!config.plugins.some((plugin) => plugin.name === COMPILER_PLUGIN)) {
+        throw new Error(
+          `${join(root, "vite.config.ts")} has no Tinker compiler: add the preset from @tinker/compiler `
+          + "(tinkerConfig().plugins) to its plugins",
+        );
+      }
+    },
+  };
+}
+
+/**
+ * A Vite plugin that writes the locale of a build as the `lang` of its page, so the page of a
+ * locale says the language it is written in.
+ *
+ * @param locale The locale of the build, such as `fr`.
+ * @returns The plugin.
+ */
+function htmlLang(locale: string): Plugin {
+  return {
+    name: "tinker-html-lang",
+    transformIndexHtml: (html) => html.replace(/<html lang="[^"]*"/, `<html lang="${locale}"`),
+  };
+}
 
 /**
  * The Vite `define` that sets the locale of a build: the app reads it as `__TINKER_LOCALE__`
@@ -38,6 +77,7 @@ export async function serveApp(
   const server = await createServer({
     root,
     base: options.base,
+    plugins: [requireCompiler(root)],
     server: { port: options.port },
     ...(settings === undefined ? {} : localeDefine(settings.sourceLocale)),
   });
@@ -66,7 +106,7 @@ export async function buildApp(
     if (options.locale !== undefined) {
       throw new Error("--locale needs i18n settings in tinker.json");
     }
-    await build({ root, base: options.base });
+    await build({ root, base: options.base, plugins: [requireCompiler(root)] });
     return;
   }
   const builds = localeBuilds(settings, options.base ?? "/", options.locale);
@@ -78,6 +118,7 @@ export async function buildApp(
       base: entry.base,
       build: { outDir: entry.outDir, emptyOutDir: false },
       ...localeDefine(entry.locale),
+      plugins: [requireCompiler(root), htmlLang(entry.locale)],
     });
   }
 }
@@ -180,7 +221,7 @@ export async function extractApp(root: string, version: "1.2" | "2.0"): Promise<
     locales: settings.locales.map((entry) => entry.locale),
   });
   try {
-    await build({ root, build: { write: false } });
+    await build({ root, build: { write: false }, plugins: [requireCompiler(root)] });
   } finally {
     delete process.env[EXTRACT_ENV];
   }
