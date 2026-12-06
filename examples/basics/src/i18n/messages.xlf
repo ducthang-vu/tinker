@@ -21,16 +21,6 @@
         <source>Tinker, a learning frontend framework built in TypeScript.</source>
       </segment>
     </unit>
-    <unit id="notfound.title">
-      <segment>
-        <source>Page not found</source>
-      </segment>
-    </unit>
-    <unit id="notfound.lede">
-      <segment>
-        <source><ph id="1" equiv="&lt;0&gt;"/>Back to the examples<ph id="2" equiv="&lt;/0&gt;"/></source>
-      </segment>
-    </unit>
     <unit id="examples.eyebrow">
       <segment>
         <source>Practical examples</source>
@@ -47,6 +37,16 @@
         Each card is a small, working part of Tinker. The source of each is in
         <ph id="1" equiv="&lt;0&gt;"/>examples/basics/src/features/examples/demos<ph id="2" equiv="&lt;/0&gt;"/>, one folder per topic.
       </source>
+      </segment>
+    </unit>
+    <unit id="notfound.title">
+      <segment>
+        <source>Page not found</source>
+      </segment>
+    </unit>
+    <unit id="notfound.lede">
+      <segment>
+        <source><ph id="1" equiv="&lt;0&gt;"/>Back to the examples<ph id="2" equiv="&lt;/0&gt;"/></source>
       </segment>
     </unit>
   </file>
