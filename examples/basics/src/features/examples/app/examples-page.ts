@@ -12,9 +12,9 @@ import { Todos } from "../demos/todos/todos.ts";
   selector: "tk-examples",
   template: `
     <header class="intro">
-      <p class="eyebrow">Practical examples</p>
-      <h1>Examples</h1>
-      <p class="lede">
+      <p class="eyebrow" i18n="@@examples.eyebrow">Practical examples</p>
+      <h1 i18n="@@examples.title">Examples</h1>
+      <p class="lede" i18n="@@examples.lede">
         Each card is a small, working part of Tinker. The source of each is in
         <code>examples/basics/src/features/examples/demos</code>, one folder per topic.
       </p>

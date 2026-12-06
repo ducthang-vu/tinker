@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:2.0" version="2.0" srcLang="en">
+  <file id="messages">
+    <unit id="nav.examples">
+      <segment>
+        <source>Examples</source>
+      </segment>
+    </unit>
+    <unit id="nav.guides">
+      <segment>
+        <source>Guides</source>
+      </segment>
+    </unit>
+    <unit id="nav.api">
+      <segment>
+        <source>API reference</source>
+      </segment>
+    </unit>
+    <unit id="footer">
+      <segment>
+        <source>Tinker, a learning frontend framework built in TypeScript.</source>
+      </segment>
+    </unit>
+    <unit id="examples.eyebrow">
+      <segment>
+        <source>Practical examples</source>
+      </segment>
+    </unit>
+    <unit id="examples.title">
+      <segment>
+        <source>Examples</source>
+      </segment>
+    </unit>
+    <unit id="examples.lede">
+      <segment>
+        <source>
+        Each card is a small, working part of Tinker. The source of each is in
+        <ph id="1" equiv="&lt;0&gt;"/>examples/basics/src/features/examples/demos<ph id="2" equiv="&lt;/0&gt;"/>, one folder per topic.
+      </source>
+      </segment>
+    </unit>
+    <unit id="notfound.title">
+      <segment>
+        <source>Page not found</source>
+      </segment>
+    </unit>
+    <unit id="notfound.lede">
+      <segment>
+        <source><ph id="1" equiv="&lt;0&gt;"/>Back to the examples<ph id="2" equiv="&lt;/0&gt;"/></source>
+      </segment>
+    </unit>
+  </file>
+</xliff>

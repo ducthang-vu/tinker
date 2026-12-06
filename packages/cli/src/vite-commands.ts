@@ -106,7 +106,12 @@ export async function buildApp(
     if (options.locale !== undefined) {
       throw new Error("--locale needs i18n settings in tinker.json");
     }
-    await build({ root, base: options.base, plugins: [requireCompiler(root)] });
+    await build({
+      root,
+      base: options.base,
+      build: { outDir: "dist" },
+      plugins: [requireCompiler(root)],
+    });
     return;
   }
   const builds = localeBuilds(settings, options.base ?? "/", options.locale);
@@ -189,12 +194,55 @@ export async function previewApp(
   if (!existsSync(join(root, "dist"))) {
     throw new Error(`There is no dist folder in ${root}: run tinker build first`);
   }
+  const fallback = localeFallback(root, options.base ?? "/");
   const server = await preview({
     root,
     base: options.base,
+    build: { outDir: "dist" },
     preview: { port: options.port },
+    plugins: fallback === undefined ? [] : [fallback],
   });
   server.printUrls();
+}
+
+/**
+ * A Vite plugin for `tinker preview` of an app with i18n settings: a path under a locale's path
+ * that is not a file is served that locale's page, so the app's own not-found page is shown in
+ * that locale. Other paths keep the single-page fallback of the root build. The request's URL is
+ * rewritten to the locale's root, so the address in the browser stays as it was.
+ *
+ * @param root The folder of the app.
+ * @param base The folder the app is served under.
+ * @returns The plugin, or undefined for an app with no i18n settings.
+ */
+function localeFallback(root: string, base: string): Plugin | undefined {
+  const settings = readI18n(root);
+  if (settings === undefined) {
+    return undefined;
+  }
+  const routes = localeBuilds(settings, base)
+    .filter((entry) => entry.base !== base);
+  return {
+    name: "tinker-locale-fallback",
+    configurePreviewServer(server) {
+      server.middlewares.use((req, _response, next) => {
+        const url = req.url!;
+        const route = routes.find((entry) =>
+          url === entry.base.slice(0, -1) || url.startsWith(entry.base));
+        if (route === undefined) {
+          next();
+          return;
+        }
+        const path = url.slice(route.base.length - 1);
+        if (path.includes(".") || existsSync(join(root, route.outDir, path))) {
+          next();
+          return;
+        }
+        req.url = route.base;
+        next();
+      });
+    },
+  };
 }
 
 /** The environment variable that asks the build to extract (the name the compiler reads). */
