@@ -2,10 +2,12 @@
 // notes for the translator, and (once translated) its target. Version 2.0 is written by default;
 // version 1.2 is written and read too, for tools that only take it. Each placeholder is an inline
 // element with its expression as its equivalent text, so a translator sees `{{ name() }}` and
-// moves it without changing it.
+// moves it without changing it. An inline element's tags are inline elements the same way, with
+// their labels (`<0>`, `</0>`) as their equivalent text.
 
 import { escapeXml, parseXml, type XmlElement } from "./xml.ts";
 import type { Message, Part } from "./markers.ts";
+import { tagLabel } from "./icu.ts";
 
 /** The XLIFF versions the step writes and reads. */
 export type XliffVersion = "1.2" | "2.0";
@@ -151,30 +153,45 @@ ${units}
 }
 
 /**
- * The inline content of a 2.0 segment: text, and each placeholder as a `<ph>` with its expression.
+ * The inline content of a 2.0 segment: text, and each placeholder and tag as a `<ph>`.
  *
  * @param parts The parts.
  * @returns The XML.
  */
 function inlineV2(parts: readonly Part[]): string {
-  let count = 0;
-  return parts.map((part) => part.kind === "text"
-    ? escapeXml(part.value)
-    : `<ph id="${(count += 1)}" equiv="${escapeXml(`{{ ${part.expression} }}`)}"/>`)
-    .join("");
+  return inlineOf(parts, "ph", "equiv");
 }
 
 /**
- * The inline content of a 1.2 segment: text, and each placeholder as an `<x>` with its expression.
+ * The inline content of a 1.2 segment: text, and each placeholder and tag as an `<x>`.
  *
  * @param parts The parts.
  * @returns The XML.
  */
 function inlineV1(parts: readonly Part[]): string {
+  return inlineOf(parts, "x", "equiv-text");
+}
+
+/**
+ * The inline content of a segment: its text, and each placeholder and tag as an inline element of
+ * the given name, its equivalent text being what the translator sees.
+ *
+ * @param parts The parts.
+ * @param name The inline element's name: `ph` or `x`.
+ * @param equiv The attribute of the equivalent text: `equiv` or `equiv-text`.
+ * @returns The XML.
+ */
+function inlineOf(parts: readonly Part[], name: string, equiv: string): string {
   let count = 0;
-  return parts.map((part) => part.kind === "text"
-    ? escapeXml(part.value)
-    : `<x id="${(count += 1)}" equiv-text="${escapeXml(`{{ ${part.expression} }}`)}"/>`)
+  return parts.map((part) => {
+    if (part.kind === "text") {
+      return escapeXml(part.value);
+    }
+    const shown = part.kind === "placeholder"
+      ? `{{ ${part.expression} }}`
+      : tagLabel(part.index, part.role);
+    return `<${name} id="${(count += 1)}" ${equiv}="${escapeXml(shown)}"/>`;
+  })
     .join("");
 }
 
@@ -219,12 +236,13 @@ function noteOf(unit: XmlElement, kind: string): string {
 
 /**
  * The parts of a target: its text, and each `<ph>` or `<x>` as the placeholder its equivalent
- * text names.
+ * text names, or as the tag `<0>` or `</0>` names. A tag's markup is empty here: the compiler
+ * takes it from the source.
  *
  * @param element The target element.
  * @returns The parts.
- * @throws If an element other than `<ph>` or `<x>` is in the target, or a placeholder's equivalent
- *   text is not `{{ … }}`.
+ * @throws If an element other than `<ph>` or `<x>` is in the target, or an inline element's
+ *   equivalent text is neither `{{ … }}` nor a tag label.
  */
 function partsOf(element: XmlElement): Part[] {
   return element.children.map((child): Part => {
@@ -232,12 +250,17 @@ function partsOf(element: XmlElement): Part[] {
       return { kind: "text", value: child };
     }
     if (child.name !== "ph" && child.name !== "x") {
-      throw new Error(`A translation holds <${child.name}>, which is not supported: use text and placeholders`);
+      throw new Error(`A translation holds <${child.name}>, which is not supported: use text, placeholders and tags`);
     }
     const equiv = child.attributes.equiv ?? child.attributes["equiv-text"] ?? "";
+    const tag = /^(<\/?)(\d+)>$/.exec(equiv);
+    if (tag !== null) {
+      const role = tag[1] === "<" ? "open" : "close";
+      return { kind: "tag", index: Number(tag[2]), role, markup: "" };
+    }
     const match = /^\{\{([\s\S]*)\}\}$/.exec(equiv);
     if (match === null) {
-      throw new Error(`A placeholder in a translation has the equivalent text "${equiv}", not {{ … }}`);
+      throw new Error(`An inline element in a translation has the equivalent text "${equiv}", which is neither {{ … }} nor a tag`);
     }
     return { kind: "placeholder", expression: match[1]!.trim() };
   })

@@ -18,6 +18,7 @@ import type { Part } from "./markers.ts";
 export type IcuNode
   = | { readonly kind: "text"; readonly value: string }
     | { readonly kind: "placeholder"; readonly expression: string }
+    | { readonly kind: "tag"; readonly index: number; readonly role: "open" | "close"; readonly markup: string }
     | { readonly kind: "hash"; readonly argument: string }
     | { readonly kind: "choice"; readonly type: "plural" | "select"; readonly argument: string; readonly cases: readonly IcuCase[] };
 
@@ -30,7 +31,8 @@ export interface IcuCase {
 /** A character of the text, or a placeholder: the message's parts, one token each. */
 type Token
   = | { readonly kind: "char"; readonly value: string }
-    | { readonly kind: "placeholder"; readonly expression: string };
+    | { readonly kind: "placeholder"; readonly expression: string }
+    | { readonly kind: "tag"; readonly index: number; readonly role: "open" | "close"; readonly markup: string };
 
 /** The plural categories of CLDR, which a plural's case may name. */
 const PLURAL_CATEGORIES: ReadonlySet<string> = new Set(["zero", "one", "two", "few", "many", "other"]);
@@ -65,6 +67,9 @@ export function argumentsOf(nodes: readonly IcuNode[]): string[] {
   return nodes.flatMap((node) => {
     if (node.kind === "placeholder") {
       return [node.expression];
+    }
+    if (node.kind === "tag") {
+      return [tagLabel(node.index, node.role)];
     }
     if (node.kind === "choice") {
       return [node.argument, ...node.cases.flatMap((item) => argumentsOf(item.nodes))];
@@ -101,6 +106,8 @@ export function templateOf(nodes: readonly IcuNode[], locale?: string): string {
         return `{{ ${node.expression} }}`;
       case "hash":
         return `{{ ${node.argument} }}`;
+      case "tag":
+        return node.markup;
       case "choice":
         return node.type === "select"
           ? selectTemplate(node, locale)
@@ -112,9 +119,16 @@ export function templateOf(nodes: readonly IcuNode[], locale?: string): string {
 
 /** The tokens of the parts: each character of the text, and each placeholder. */
 function tokensOf(parts: readonly Part[]): Token[] {
-  return parts.flatMap((part): Token[] => part.kind === "placeholder"
-    ? [{ kind: "placeholder", expression: part.expression }]
-    : [...part.value].map((value) => ({ kind: "char", value })));
+  return parts.flatMap((part): Token[] => {
+    switch (part.kind) {
+      case "text":
+        return [...part.value].map((value) => ({ kind: "char", value }));
+      case "placeholder":
+        return [{ kind: "placeholder", expression: part.expression }];
+      case "tag":
+        return [{ kind: "tag", index: part.index, role: part.role, markup: part.markup }];
+    }
+  });
 }
 
 /** The parser: reads the tokens into nodes, from the first token. */
@@ -156,6 +170,11 @@ class IcuParser {
       if (token.kind === "placeholder") {
         flush();
         out.push({ kind: "placeholder", expression: token.expression });
+        continue;
+      }
+      if (token.kind === "tag") {
+        flush();
+        out.push({ kind: "tag", index: token.index, role: token.role, markup: token.markup });
         continue;
       }
       const next = this.tokens[this.pos];
@@ -246,6 +265,9 @@ class IcuParser {
       if (token.kind === "placeholder") {
         throw new Error(`${what} of an i18n block cannot hold a placeholder: ${token.expression}`);
       }
+      if (token.kind === "tag") {
+        throw new Error(`${what} of an i18n block cannot hold a tag: ${tagLabel(token.index, token.role)}`);
+      }
       if (stops.includes(token.value)) {
         return text.trim();
       }
@@ -267,6 +289,18 @@ class IcuParser {
       this.pos += 1;
     }
   }
+}
+
+/**
+ * The label of a tag in a message: `<0>` for the start tag of the first inline element, `</0>` for
+ * its end tag. It is what a translator sees and keeps.
+ *
+ * @param index The element's number in its message.
+ * @param role Whether this is its start tag or its end tag.
+ * @returns The label.
+ */
+export function tagLabel(index: number, role: "open" | "close"): string {
+  return role === "open" ? `<${index}>` : `</${index}>`;
 }
 
 /**

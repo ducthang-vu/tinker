@@ -171,14 +171,3 @@ there is no `expectNone`, and no matcher for the verb or the body.
 
 **To do.** If tests need it, add answers set up front on `MemoryTransport` (a URL or predicate and
 its response, used for each matching request), and `expectNone`. Neither changes the current API.
-
-## Internationalisation (`packages/compiler/src/i18n`, `packages/i18n`)
-
-### 1. An element with marked text cannot contain other elements
-
-**Problem.** The text of a marked element is text only: an element inside it is a build error, so
-a sentence with a link or emphasis in it cannot be marked as one message.
-
-**To do.** Supporting it means choosing how an inline element is written in a message (a placeholder
-in the catalog, as `<ph>` or `<x>` in XLIFF, and how the compiler maps it back). That is a design
-decision for the user.

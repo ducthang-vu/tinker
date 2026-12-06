@@ -176,3 +176,20 @@ describe("a plural with several exact cases", () => {
       .toBe("@if (n() === 0) { none } @else if (n() === 1) { one } @else { @match $plural(n(), \"en\") { @default { many } } }");
   });
 });
+
+describe("tags in an ICU message", () => {
+  const tag = (index: number, role: "open" | "close", markup: string): Part => ({ kind: "tag", index, role, markup });
+
+  test("a tag is its label among the arguments, and its markup in the template", () => {
+    const parts: Part[] = [tag(0, "open", "<b>"), text("x"), tag(0, "close", "</b>")];
+    expect(argumentsOf(parseIcu(parts)))
+      .toEqual(["<0>", "</0>"]);
+    expect(compile(parts))
+      .toBe("<b>x</b>");
+  });
+
+  test("a tag cannot be the argument of a select or plural", () => {
+    expect(() => parseIcu([text("{"), tag(0, "open", "<b>"), text(", select, other {x}}")]))
+      .toThrow("cannot hold a tag: <0>");
+  });
+});
