@@ -171,3 +171,35 @@ there is no `expectNone`, and no matcher for the verb or the body.
 
 **To do.** If tests need it, add answers set up front on `MemoryTransport` (a URL or predicate and
 its response, used for each matching request), and `expectNone`. Neither changes the current API.
+
+## Developer experience with i18n (`packages/cli/src/vite-commands.ts`, `examples/basics/src`)
+
+### 1. Extraction and build do nothing when the app has no Tinker preset
+
+**Problem.** `tinker extract-i18n` prints "Wrote the source catalog" but writes no file when the
+app's root has no `vite.config.ts` with the Tinker preset: the CLI calls Vite with no plugins, so
+no template is compiled and nothing is collected. `tinker build` has the same silent gap: it
+builds the app without compiling its templates. Nothing warns that zero messages or templates were
+found.
+
+**To do.** Fail when the app root has no preset, naming the file to add. When extraction collects
+no messages from an app that has marked text in its settings, warn, and count the templates it
+compiled in the message.
+
+### 2. The example's source folder is a second app root
+
+**Problem.** The example's Vite config sets `root: "src"`, but the CLI reads `tinker.json`, the
+`i18n/` catalogs and the Vite config from the app root. To run the CLI there, `examples/basics/src`
+has its own `vite.config.ts` with the same preset, so the preset is written twice.
+
+**To do.** Give the example the layout a generated app has (root holds `vite.config.ts` and
+`tinker.json`, `src/` holds the code), so one config serves both `npm run dev` and `tinker build`.
+
+### 3. `tinker preview` serves the root page for unknown locale paths
+
+**Problem.** `tinker preview` falls back to the root build's `index.html` for any path it does not
+serve. A URL under a locale that does not exist, such as `/it/nonexistente` when Italian is built,
+shows the English app, and the user cannot tell whether a translation is missing.
+
+**To do.** Serve each locale's `index.html` for paths under that locale's path, and a 404 for any
+other unknown path, as a static host would.
