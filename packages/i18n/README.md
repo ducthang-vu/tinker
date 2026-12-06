@@ -22,6 +22,8 @@ bootstrap(App, { providers: [...i18nProviders()] });
   `i18nProviders({ formatter: HouseFormatter })` to change how values are shown.
 - The pipes are template functions: `number`, `date` and `currency`. A component lists them in
   `imports`.
+- `pluralCategory(count, locale)` gives the CLDR plural category of a count in a locale (`one`,
+  `few`, `other`, and so on), by `Intl.PluralRules`. It is the rule a plural message is chosen by.
 
 Translated text is marked in the templates and built by `@tinker/compiler`; see
 [docs/i18n.md](../../docs/i18n.md).

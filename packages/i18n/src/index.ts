@@ -4,3 +4,4 @@ export { LOCALE_ID } from "./locale.ts";
 export { Formatter, IntlFormatter } from "./formatter.ts";
 export { CurrencyPipe, DatePipe, NumberPipe } from "./pipes.ts";
 export { type I18nOptions, i18nProviders } from "./providers.ts";
+export { type PluralCategory, pluralCategory } from "./plural.ts";
