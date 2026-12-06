@@ -19,7 +19,7 @@ const LOADER = [
   "@Component({",
   "  selector: \"app-loader\",",
   "  template: `",
-  "    <p>{{ status() }}</p>",
+  "    <p i18n>{{ status() }}</p>",
   "    <button (click)=\"load()\">Load</button>",
   "    <button (click)=\"cancel()\">Cancel</button>",
   "  `,",
@@ -109,8 +109,8 @@ const SWITCH = [
   "@Component({",
   "  selector: \"app-search\",",
   "  template: `",
-  "    <p>Last: {{ last() }}</p>",
-  "    <p>Superseded: {{ superseded() }}</p>",
+  "    <p i18n>Last: {{ last() }}</p>",
+  "    <p i18n>Superseded: {{ superseded() }}</p>",
   "  `,",
   "})",
   "export class SearchComponent {",
@@ -146,55 +146,55 @@ const SWITCH = [
   selector: "tk-tasks-and-streams",
   template: `
     <article class="chapter">
-      <p class="eyebrow">Guides · Chapter 11</p>
-      <h1>Tasks, streams and emitters</h1>
-      <p class="lede">
+      <p class="eyebrow" i18n>Guides · Chapter 11</p>
+      <h1 i18n>Tasks, streams and emitters</h1>
+      <p class="lede" i18n>
         A task is a value that arrives later: it succeeds once, or fails, and it can be cancelled
         before it finishes. A stream delivers many values over time. An emitter is the owner of a
         stream: it emits values, and hands out the stream to be subscribed to. The first section is
         the simplest use: a task that loads data, which the user can cancel.
       </p>
 
-      <h2>The simplest use</h2>
-      <p>
+      <h2 i18n>The simplest use</h2>
+      <p i18n>
         A task does nothing until it is run. <code>run</code> starts it, and gives the handlers for
         the success and the failure. It returns a function that cancels the task, which stops a request
         still in flight. Here a Load button starts the task, and a Cancel button stops it:
       </p>
       <tk-code-block [code]="loader"></tk-code-block>
-      <p>
+      <p i18n>
         A task that has not finished when it is cancelled reports nothing, so the page keeps the
         status the cancel set. A load that finished before the cancel shows its result.
       </p>
 
-      <h2>Chaining tasks</h2>
-      <p>
+      <h2 i18n>Chaining tasks</h2>
+      <p i18n>
         <code>flatMap</code> runs the next task when the first one succeeds, and a failure stops the
         chain. Each step returns a task, so a request and the reading of its body read as one
         sequence:
       </p>
       <tk-code-block [code]="chain"></tk-code-block>
 
-      <h2>Sharing values with an emitter</h2>
-      <p>
+      <h2 i18n>Sharing values with an emitter</h2>
+      <p i18n>
         An emitter is the owner's side of a stream. The owner calls <code>emit</code>, and hands out
         only the <code>stream</code>, so nothing else can emit into it. A service can own an emitter, and
         keep the latest value in a signal, so every component that reads the signal sees the value:
       </p>
       <tk-code-block [code]="emitter"></tk-code-block>
-      <p>
+      <p i18n>
         The stream of the service is subscribed to once, when the service is made. The subscription is
         cancelled in the service's cleanup method, when its injector is destroyed.
       </p>
 
-      <h2>Switching to the newest request</h2>
-      <p>
+      <h2 i18n>Switching to the newest request</h2>
+      <p i18n>
         <code>switchMap</code> runs a task for each value of a stream. When a new value arrives while
         a task is still running, the old task is cancelled. Each result says which value it belongs
         to, and whether it was superseded, so the component can count the requests it dropped:
       </p>
       <tk-code-block [code]="switch"></tk-code-block>
-      <p>
+      <p i18n>
         Typing "a" and then "ab" quickly gives one result, for "ab": the search for "a" is superseded
         before it finishes. This is the pattern for a search box, where only the latest query counts.
       </p>

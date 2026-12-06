@@ -71,7 +71,7 @@ const TODO = [
   "",
   "@Component({",
   "  selector: \"app-todo\",",
-  "  template: `<p>Todo {{ id() }}</p>`,",
+  "  template: `<p i18n>Todo {{ id() }}</p>`,",
   "})",
   "export class TodoComponent {",
   "  readonly id = routeParam(\"id\");",
@@ -129,43 +129,43 @@ const NOT_FOUND = [
   selector: "tk-routes-and-navigation",
   template: `
     <article class="chapter">
-      <p class="eyebrow">Guides · Chapter 4</p>
-      <h1>Routes and navigation</h1>
-      <p class="lede">
+      <p class="eyebrow" i18n>Guides · Chapter 4</p>
+      <h1 i18n>Routes and navigation</h1>
+      <p class="lede" i18n>
         The router shows a page for each URL. You list the routes once, give them to the router
         when the app starts, and show the page that matches in an outlet. The first section is the
         simplest use: two pages, each at its own URL. The rest covers parameters, navigating from
         code, lazy routes, and the page for a URL no route takes.
       </p>
 
-      <h2>The simplest use</h2>
-      <p>
+      <h2 i18n>The simplest use</h2>
+      <p i18n>
         The router is a package of its own. A generated app does not list it, so add it to the
         app's dependencies, and install again. In this repository, do this in the app inside
         <code>examples/</code>, as chapter 1 describes:
       </p>
       <tk-code-block [code]="addRouter"></tk-code-block>
-      <p>Make the two pages with the generator:</p>
+      <p i18n>Make the two pages with the generator:</p>
       <tk-code-block [code]="generatePages"></tk-code-block>
-      <p>
+      <p i18n>
         List the routes. A route with an empty path shows for the root URL. Its
         <code>component</code> is the page:
       </p>
       <tk-code-block [code]="routes"></tk-code-block>
-      <p>Give the routes to the router when the app starts, in <code>src/main.ts</code>:</p>
+      <p i18n>Give the routes to the router when the app starts, in <code>src/main.ts</code>:</p>
       <tk-code-block [code]="main"></tk-code-block>
-      <p>
+      <p i18n>
         The root component shows links, and an outlet where the page of the current URL appears:
       </p>
       <tk-code-block [code]="app"></tk-code-block>
-      <p>
+      <p i18n>
         Following the About link shows the About page at <code>/about</code>. A link is an
         anchor with the <code>routerlink</code> attribute, and the router handles the click without
         a page reload.
       </p>
 
-      <h2>Parameters</h2>
-      <p>
+      <h2 i18n>Parameters</h2>
+      <p i18n>
         A route path is one segment of the URL. A route for <code>/todos/7</code> is therefore
         nested: the route <code>todos</code> holds a route <code>:id</code>, which takes any
         segment. The value of the param is read by the page with <code>routeParam</code>, which
@@ -173,34 +173,34 @@ const NOT_FOUND = [
       </p>
       <tk-code-block [code]="paramRoute"></tk-code-block>
       <tk-code-block [code]="todo"></tk-code-block>
-      <p>
+      <p i18n>
         <code>routeParam</code> takes the name of the param, without the colon. The page for
         <code>/todos/7</code> then shows Todo 7, and the page for <code>/todos/3</code> shows Todo 3.
       </p>
 
-      <h2>Navigating from code</h2>
-      <p>
+      <h2 i18n>Navigating from code</h2>
+      <p i18n>
         To move to a page from a method, inject the router, and build the destination with
         <code>AppPathBuilder</code>. The builder is listed in the component's providers, and
         <code>navigate</code> takes the path it built:
       </p>
       <tk-code-block [code]="navigate"></tk-code-block>
-      <p>
+      <p i18n>
         <code>navigate</code> returns a promise of the outcome. The outcome says whether the
         navigation happened, or was cancelled, or was rejected, for example because no route takes
         the path. A rejected navigation changes nothing.
       </p>
 
-      <h2>Links that show the current page</h2>
-      <p>
+      <h2 i18n>Links that show the current page</h2>
+      <p i18n>
         <code>routerLinkActive</code> adds classes to a link while its page is shown. Without
         <code>routerLinkActiveExact</code>, the link to <code>/todos</code> is also active on
         <code>/todos/7</code>. Setting it to true makes the link active only for its own path:
       </p>
       <tk-code-block [code]="links"></tk-code-block>
 
-      <h2>Lazy routes</h2>
-      <p>
+      <h2 i18n>Lazy routes</h2>
+      <p i18n>
         A route can load its routes only when the URL reaches it. The code of those pages is then
         not part of the first download of the app. The example app's API reference works this way.
         The route has no component of its own, only the function that loads its routes:
@@ -208,15 +208,15 @@ const NOT_FOUND = [
       <tk-code-block [code]="lazyRoute"></tk-code-block>
       <tk-code-block [code]="shopRoutes"></tk-code-block>
 
-      <h2>A URL no route takes</h2>
-      <p>
+      <h2 i18n>A URL no route takes</h2>
+      <p i18n>
         A route with the path <code>**</code> takes any URL. Put it last: the router tries the
         routes in order, and the first one that takes the URL wins.
       </p>
       <tk-code-block [code]="notFound"></tk-code-block>
 
-      <h2>Guards and redirects</h2>
-      <p>
+      <h2 i18n>Guards and redirects</h2>
+      <p i18n>
         A route can also decide whether a navigation may go on, with guards, or send it somewhere
         else, with a redirect route. These are described in the router's README, in the guards and
         redirects section of <code>packages/router/README.md</code>.

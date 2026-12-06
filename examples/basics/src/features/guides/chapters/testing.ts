@@ -13,7 +13,7 @@ const GREETING = [
   "",
   "@Component({",
   "  selector: \"tk-greeting\",",
-  "  template: `<p>Hello, {{ name() }}!</p><button (click)=\"greet()\">Greet</button><p>{{ greeted() }}</p>`,",
+  "  template: `<p i18n>Hello, {{ name() }}!</p><button (click)=\"greet()\">Greet</button><p i18n>{{ greeted() }}</p>`,",
   "})",
   "export class GreetingComponent {",
   "  readonly name = input<string>();",
@@ -134,7 +134,7 @@ const MOCK_SOURCE = [
   "",
   "@Component({",
   "  selector: \"tk-gauge\",",
-  "  template: `<p>gauge</p>`,",
+  "  template: `<p i18n>gauge</p>`,",
   "})",
   "export class Gauge {",
   "  show(level: number): void {",
@@ -164,7 +164,7 @@ const USERS_SOURCE = [
   "@Component({",
   "  selector: \"tk-users\",",
   "  template: `",
-  "    @match users.state() { @case \"loading\" { <p>Loading</p> } @default { <p>{{ users.value().length }} users</p> } }",
+  "    @match users.state() { @case \"loading\" { <p i18n>Loading</p> } @default { <p i18n>{{ users.value().length }} users</p> } }",
   "  `,",
   "})",
   "export class UsersComponent {",
@@ -180,7 +180,7 @@ const SAVE_SOURCE = [
   "",
   "@Component({",
   "  selector: \"tk-saver\",",
-  "  template: `<button (click)=\"save.mutate('x')\">Save</button><p>{{ save.outcome() }}</p>`,",
+  "  template: `<button (click)=\"save.mutate('x')\">Save</button><p i18n>{{ save.outcome() }}</p>`,",
   "})",
   "export class SaverComponent {",
   "  readonly save = inject(SAVE);",
@@ -191,16 +191,16 @@ const SAVE_SOURCE = [
   selector: "tk-testing",
   template: `
     <article class="chapter">
-      <p class="eyebrow">Guides · Chapter 9</p>
-      <h1>Testing</h1>
-      <p class="lede">
+      <p class="eyebrow" i18n>Guides · Chapter 9</p>
+      <h1 i18n>Testing</h1>
+      <p class="lede" i18n>
         A test renders a component the way the app does, then reads the page and clicks it. Tests
         are plain functions that use the TestBed from the testing package. The first section is the
         simplest use: a test that renders a greeting and clicks its button.
       </p>
 
-      <h2>The simplest use</h2>
-      <p>
+      <h2 i18n>The simplest use</h2>
+      <p i18n>
         <code>TestBed.component</code> renders a component and returns a fixture. The fixture's
         <code>root</code> reads the page: its text, and its elements. An input is set before the
         component is rendered, with <code>inputs</code>. An event is dispatched on an element, which
@@ -208,24 +208,24 @@ const SAVE_SOURCE = [
       </p>
       <tk-code-block [code]="greeting"></tk-code-block>
       <tk-code-block [code]="greetingTest"></tk-code-block>
-      <p>
+      <p i18n>
         The test destroys its fixture at the end. The example app's tests do the same, so a fixture
         does not outlive its test.
       </p>
-      <p class="note">
+      <p class="note" i18n>
         A test needs a DOM to render into. This repository's test setup provides one, and the
         example app's tests are examples of tests written this way.
       </p>
 
-      <h2>Services and tokens</h2>
-      <p>
+      <h2 i18n>Services and tokens</h2>
+      <p i18n>
         A test can replace a service or a configuration value, with <code>providers</code>, before
         the component is built. The component reads the value the test gives:
       </p>
       <tk-code-block [code]="serviceTest"></tk-code-block>
 
-      <h2>Mocks</h2>
-      <p>
+      <h2 i18n>Mocks</h2>
+      <p i18n>
         A mock replaces a child component for one test. It keeps the child's selector, and it renders
         nothing. Its methods are given with <code>methods</code>, and a spy can be one of them, so the
         test can check the calls the parent makes. <code>TestBed.override</code> puts the mock in
@@ -233,13 +233,13 @@ const SAVE_SOURCE = [
       </p>
       <tk-code-block [code]="mockSource"></tk-code-block>
       <tk-code-block [code]="mockTest"></tk-code-block>
-      <p>
+      <p i18n>
         A mock lists its methods and inputs by hand, so a name that the real class does not have
         is refused. A mock does not copy the child's providers, imports or host bindings.
       </p>
 
-      <h2>Fake resources</h2>
-      <p>
+      <h2 i18n>Fake resources</h2>
+      <p i18n>
         <code>fakeResource</code> is a real resource that the test drives. Its loader does not load
         anything. The test settles the load with <code>resolve</code>, <code>fail</code>, or
         <code>triggerAndResolve</code>, and the component shows the state that results:
@@ -247,8 +247,8 @@ const SAVE_SOURCE = [
       <tk-code-block [code]="usersSource"></tk-code-block>
       <tk-code-block [code]="fakeResourceTest"></tk-code-block>
 
-      <h2>Fake mutations</h2>
-      <p>
+      <h2 i18n>Fake mutations</h2>
+      <p i18n>
         <code>fakeMutation</code> works the same way for writes. The test sees each call's input in
         <code>calls</code>, and decides what the server answered, with <code>resolve</code> or
         <code>fail</code>. A success updates the resource the mutation names, as it does in the app:
@@ -256,15 +256,15 @@ const SAVE_SOURCE = [
       <tk-code-block [code]="saveSource"></tk-code-block>
       <tk-code-block [code]="fakeMutationTest"></tk-code-block>
 
-      <h2>Directives</h2>
-      <p>
+      <h2 i18n>Directives</h2>
+      <p i18n>
         A directive is tested inside a host component whose template is written in the test. The
         builder takes the directive, and the test renders the host:
       </p>
       <tk-code-block [code]="directiveTest"></tk-code-block>
 
-      <h2>Waiting and timers</h2>
-      <p>
+      <h2 i18n>Waiting and timers</h2>
+      <p i18n>
         <code>whenStable</code> waits until the writes the test has made are rendered, so the test
         can check the page after a fake load or write. A timer's write is not waited for: the test
         must advance the timer itself, or test the write without the timer.

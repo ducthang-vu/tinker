@@ -32,10 +32,10 @@ const LOOKUP = [
   "  selector: \"app-lookup\",",
   "  template: `",
   "    @match found() {",
-  "      @case some(name) { <p>Hello, {{ name }}</p> }",
-  "      @case none { <p>Who is that?</p> }",
+  "      @case some(name) { <p i18n>Hello, {{ name }}</p> }",
+  "      @case none { <p i18n>Who is that?</p> }",
   "    }",
-  "    <p>Greeting: {{ greeting() }}</p>",
+  "    <p i18n>Greeting: {{ greeting() }}</p>",
   "    <button (click)=\"lookup(1)\">Look up 1</button>",
   "    <button (click)=\"lookup(2)\">Look up 2</button>",
   "  `,",
@@ -111,36 +111,36 @@ const COMPOSE = [
   selector: "tk-maybe-and-either",
   template: `
     <article class="chapter">
-      <p class="eyebrow">Guides · Chapter 10</p>
-      <h1>Values that may be missing or fail</h1>
-      <p class="lede">
+      <p class="eyebrow" i18n>Guides · Chapter 10</p>
+      <h1 i18n>Values that may be missing or fail</h1>
+      <p class="lede" i18n>
         A lookup may find nothing, and an operation may fail. The functional package gives each
         case a type, so the code must say what happens in each one. Maybe is for a value that may be
         missing, and Either is for a value that may be an error. The first section is the simplest
         use: a lookup shown in a match block.
       </p>
 
-      <h2>The simplest use</h2>
-      <p>
+      <h2 i18n>The simplest use</h2>
+      <p i18n>
         The functional package is a package of its own. A generated app does not list it, so add it
         to the app's dependencies, and install again. In this repository, do this in the app inside
         <code>examples/</code>, as chapter 1 describes:
       </p>
       <tk-code-block [code]="addFunctional"></tk-code-block>
-      <p>
+      <p i18n>
         A lookup that may find nothing returns a Maybe. It is a Some holding the value, or a None.
         The template shows each case with a pattern: some binds the value, and none matches the
         absence. Here the component looks a user up, and the page shows the name, or a question:
       </p>
       <tk-code-block [code]="lookup"></tk-code-block>
-      <p>
+      <p i18n>
         The greeting is read in code with <code>getOrElse</code>, which gives the value of a Maybe,
         or the fallback when it is a None. <code>map</code> changes the value inside a Maybe without
         opening it, so a None stays a None.
       </p>
 
-      <h2>An operation that may fail</h2>
-      <p>
+      <h2 i18n>An operation that may fail</h2>
+      <p i18n>
         An Either is a Right holding the success, or a Left holding the error. A function that may
         fail returns one, rather than throwing. The template matches the two cases with the patterns
         ok and error:
@@ -148,31 +148,31 @@ const COMPOSE = [
       <tk-code-block [code]="either"></tk-code-block>
       <tk-code-block [code]="eitherTemplate"></tk-code-block>
 
-      <h2>Steps on the success path</h2>
-      <p>
+      <h2 i18n>Steps on the success path</h2>
+      <p i18n>
         <code>flatMap</code> runs its step only on a Right, and passes a Left through unchanged. So a
         chain of steps reads as the success path, and the first failure ends it. <code>mapLeft</code>
         changes the error, and <code>match</code> reads a value in code, with a function for each case:
       </p>
       <tk-code-block [code]="chain"></tk-code-block>
-      <p>
+      <p i18n>
         The package reads a Maybe or an Either only with <code>match</code>, or with <code>use</code>
         for effects, so every case is handled. The template's patterns read them in the same way.
       </p>
 
-      <h2>Composing functions</h2>
-      <p>
+      <h2 i18n>Composing functions</h2>
+      <p i18n>
         <code>pipe</code> passes a value through functions, from left to right, and returns the last
         result. <code>flow</code> builds the same chain as a function, which can be named and reused:
       </p>
       <tk-code-block [code]="compose"></tk-code-block>
-      <p>
+      <p i18n>
         Both give the same result for the same input. Use pipe for a one-off chain, and flow when the
         chain is used more than once.
       </p>
 
-      <h2>Where the rest is</h2>
-      <p>
+      <h2 i18n>Where the rest is</h2>
+      <p i18n>
         The package also has optics, which read and write one part of a value without changing the
         rest. Its README describes them, with the laws they follow. Tasks and streams, which deliver
         values later, are in the next chapter.
