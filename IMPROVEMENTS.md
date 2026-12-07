@@ -220,3 +220,14 @@ as a side effect, so a lint run can change the tree.
 
 **To do.** Generate the API reference in the test and build steps only, or check it in `--check`
 mode in lint.
+
+### 7. The example's home cards and the API reference are not translated
+
+**Problem.** The five demo cards on the home page (counter, clock, todos, patterns, notice) are
+not marked, so they stay in English in the Italian build. Their templates show Tinker's template
+forms, and some labels come from code, such as `last change: +1`, so marking them changes what
+they teach. The API reference is generated from the English TSDoc, so it is English in every build.
+
+**To do.** Mark the demo labels and headings and translate them, keeping the template forms the
+demos show. For the API reference, either translate the TSDoc (a large job) or keep it in English
+and say so on the page.
