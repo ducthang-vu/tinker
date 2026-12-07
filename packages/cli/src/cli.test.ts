@@ -19,7 +19,7 @@ vi.mock("./vite-commands.ts", () => ({
   serveApp: vi.fn(async () => undefined),
 }));
 
-const USAGE = "Usage: tinker new <name> [--dir <parent>] [--prefix <prefix>] [--test-runner <vitest|node>] [--install] | tinker dev [--port <n>] [--base <path>] | tinker build [--base <path>] [--locale <code>] | tinker preview [--port <n>] [--base <path>] | tinker generate <kind> <name> | tinker extract-i18n [--xliff <1.2|2.0>]";
+const USAGE = "Usage: tinker new <name> [--dir <parent>] [--prefix <prefix>] [--test-runner <vitest|node>] [--install] | tinker dev [--port <n>] [--base <path>] | tinker build [--base <path>] [--locale <code>] | tinker preview [--port <n>] [--base <path>] | tinker generate <kind> <name> | tinker extract-i18n [--xliff <1.2|2.0>] | tinker i18n-status";
 
 describe("tinker command", () => {
   let parent: string;
@@ -571,6 +571,83 @@ describe("tinker command", () => {
       .toBe(2);
     expect(errors[0])
       .toContain(`Unknown command "deploy"`);
+  });
+
+  describe("i18n-status", () => {
+    const xliffWith = (ids: string[]) => `<?xml version="1.0" encoding="UTF-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:2.0" version="2.0" srcLang="en">
+<file id="f">${ids.map((id) => `<unit id="${id}"><segment><source>${id}</source></segment></unit>`)
+  .join("")}</file>
+</xliff>
+`;
+
+    test("prints each locale's progress, and exits 0", async () => {
+      const cwd = process.cwd();
+      const app = join(parent, "status-app");
+      mkdirSync(join(app, "i18n"), { recursive: true });
+      writeFileSync(join(app, "tinker.json"), JSON.stringify({
+        i18n: { sourceLocale: "en", locales: { en: { path: "" }, fr: { path: "fr" } } },
+      }));
+      writeFileSync(join(app, "i18n", "messages.xlf"), xliffWith(["a", "b"]));
+      writeFileSync(join(app, "i18n", "messages.fr.xlf"), xliffWith(["a", "b"]));
+      process.chdir(app);
+      try {
+        expect(await run(["i18n-status"], output))
+          .toBe(0);
+        expect(logged)
+          .toEqual(["fr: 0 of 2 translated; missing a, b"]);
+        expect(errors)
+          .toEqual([]);
+      } finally {
+        process.chdir(cwd);
+      }
+    });
+
+    test("refuses an app with no i18n settings, with exit code 1", async () => {
+      const cwd = process.cwd();
+      process.chdir(parent);
+      try {
+        expect(await run(["i18n-status"], output))
+          .toBe(1);
+        expect(errors)
+          .toEqual(["i18n-status needs i18n settings in tinker.json"]);
+      } finally {
+        process.chdir(cwd);
+      }
+    });
+
+    test("reports a missing source catalog with exit code 1", async () => {
+      const cwd = process.cwd();
+      const app = join(parent, "no-source");
+      mkdirSync(join(app, "i18n"), { recursive: true });
+      writeFileSync(join(app, "tinker.json"), JSON.stringify({
+        i18n: { sourceLocale: "en", locales: { en: { path: "" }, fr: { path: "fr" } } },
+      }));
+      writeFileSync(join(app, "i18n", "messages.fr.xlf"), xliffWith(["a"]));
+      process.chdir(app);
+      try {
+        expect(await run(["i18n-status"], output))
+          .toBe(1);
+        expect(errors[0])
+          .toContain("is missing: run extract-i18n first");
+      } finally {
+        process.chdir(cwd);
+      }
+    });
+
+    test("refuses an unknown option, with exit code 2", async () => {
+      expect(await run(["i18n-status", "--locale", "fr"], output))
+        .toBe(2);
+      expect(errors[0])
+        .toContain("Unknown option");
+    });
+
+    test("refuses a positional argument with the usage", async () => {
+      expect(await run(["i18n-status", "fr"], output))
+        .toBe(2);
+      expect(errors[0])
+        .toBe(USAGE);
+    });
   });
 
   describe("extract-i18n", () => {

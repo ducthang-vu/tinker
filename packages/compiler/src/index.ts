@@ -5,3 +5,4 @@
 
 export { tinkerCompiler } from "./plugin.ts";
 export { type TinkerAlias, type TinkerConfig, tinkerConfig } from "./vite.ts";
+export { type CatalogProgress, catalogProgress } from "./i18n/progress.ts";

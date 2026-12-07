@@ -18,6 +18,8 @@ import { type ParseArgsOptionsConfig, parseArgs } from "node:util";
 import { createApp, DEFAULT_PREFIX } from "./new.ts";
 import { DEFAULT_TEST_RUNNER, type TestRunner } from "./templates.ts";
 import { apply, plan } from "./generate.ts";
+import { statusLines } from "./i18n-status.ts";
+import { readI18n } from "./i18n.ts";
 import { type AppOptions, buildApp, extractApp, previewApp, serveApp } from "./vite-commands.ts";
 
 /** Where the command writes its messages. */
@@ -26,7 +28,7 @@ export interface Output {
   readonly error: (line: string) => void;
 }
 
-const USAGE = "Usage: tinker new <name> [--dir <parent>] [--prefix <prefix>] [--test-runner <vitest|node>] [--install] | tinker dev [--port <n>] [--base <path>] | tinker build [--base <path>] [--locale <code>] | tinker preview [--port <n>] [--base <path>] | tinker generate <kind> <name> | tinker extract-i18n [--xliff <1.2|2.0>]";
+const USAGE = "Usage: tinker new <name> [--dir <parent>] [--prefix <prefix>] [--test-runner <vitest|node>] [--install] | tinker dev [--port <n>] [--base <path>] | tinker build [--base <path>] [--locale <code>] | tinker preview [--port <n>] [--base <path>] | tinker generate <kind> <name> | tinker extract-i18n [--xliff <1.2|2.0>] | tinker i18n-status";
 
 /** What `tinker --help` prints: each command, and what it does. */
 const HELP = `${USAGE.replace("Usage: ", "Usage:\n  ")
@@ -42,6 +44,8 @@ Commands:
                           register it in src/app.ts (--dry-run plans it without writing)
   extract-i18n    write the messages of the app's templates to i18n/messages.xlf (needs i18n in
                   tinker.json)
+  i18n-status     how many messages each locale has translated, and which are missing (needs i18n
+                  in tinker.json; reads the catalogs, builds nothing)
 
 Options:
   -p, --port <n>  the port, a number from 1 to 65535 (dev and preview)
@@ -113,6 +117,9 @@ export async function run(args: readonly string[], output: Output): Promise<numb
   }
   if (command === "extract-i18n") {
     return extractCommand(rest, output);
+  }
+  if (command === "i18n-status") {
+    return i18nStatusCommand(rest, output);
   }
   if (command === "preview") {
     return appCommand(rest, output, { ...PORT_OPTION, ...BASE_OPTION }, (options) =>
@@ -190,6 +197,39 @@ async function extractCommand(args: readonly string[], output: Output): Promise<
   try {
     await extractApp(process.cwd(), version);
     output.log("Wrote the source catalog to i18n/messages.xlf");
+    return 0;
+  } catch (error) {
+    output.error((error as Error).message);
+    return 1;
+  }
+}
+
+/** `tinker i18n-status`: prints how far each locale's catalog has got, against the source. */
+async function i18nStatusCommand(args: readonly string[], output: Output): Promise<number> {
+  try {
+    const { positionals } = parseArgs({
+      args,
+      options: {},
+      allowPositionals: true,
+      strict: true,
+    });
+    if (positionals.length > 0) {
+      output.error(USAGE);
+      return 2;
+    }
+  } catch (error) {
+    output.error((error as Error).message);
+    return 2;
+  }
+  try {
+    const settings = readI18n(process.cwd());
+    if (settings === undefined) {
+      output.error("i18n-status needs i18n settings in tinker.json");
+      return 1;
+    }
+    for (const line of statusLines(process.cwd(), settings)) {
+      output.log(line);
+    }
     return 0;
   } catch (error) {
     output.error((error as Error).message);
