@@ -160,14 +160,8 @@ httpPost("/todos", { timeout: 10_000 });
 new HttpRequest("GET", "/todos", { timeout: 10_000 });
 ```
 
-`provideTimeout(milliseconds)` gives every request that does not set its own timeout a default
-one. It is opt in:
-
-```ts
-bootstrap(App, { providers: [...HTTP_PROVIDERS, ...provideTimeout(10_000)] });
-```
-
-- A timeout set on a call, a resource, a request or a mutation wins over the default.
+- A resource's `timeout` in its options goes with every request it sends, and a request's own
+  `timeout` wins over it.
 - The timeout is a field of the request, so an interceptor reads it (`request.timeout`) and can
   change it (`request.clone({ timeout })`). The backend applies it after the interceptors, around
   the send and the reading of the body, so a body that stops arriving times out too.

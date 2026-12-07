@@ -145,6 +145,20 @@ describe("HttpClient", () => {
       .toEqual(["mine", "none"]);
   });
 
+  test("the timeout option reaches the request", async () => {
+    const timeouts: (number | undefined)[] = [];
+    const look: HttpInterceptor = (request, next) => {
+      timeouts.push(request.timeout);
+      return next(request);
+    };
+    const { transport } = transportWith(() => json({}));
+    const http = clientOver(transport, provide(HTTP_INTERCEPTORS, { useValue: look }));
+    await toPromise(http.post("/a", {}, { timeout: 3000 }));
+    await toPromise(http.get("/b"));
+    expect(timeouts)
+      .toEqual([3000, undefined]);
+  });
+
   test("nothing is sent until the task runs, and cancelling it aborts the request", () => {
     const signals: AbortSignal[] = [];
     const transport: HttpTransport = (_url, init) => {

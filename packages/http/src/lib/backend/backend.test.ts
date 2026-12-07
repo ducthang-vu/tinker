@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { Injector, runInInjectionContext } from "@tinker/core";
-import { run as runTask, type Task } from "@tinker/functional";
+import { run as runTask, TimeoutError, type Task } from "@tinker/functional";
 import { HTTP_TRANSPORT, FetchHttpBackend, HttpError, HttpRequest, type HttpTransport } from "../../index.ts";
 
 /** A fetch that answers with `response` and records each call. */
@@ -265,5 +265,54 @@ describe("FetchHttpBackend params and fetch options", () => {
       .catch((failure: unknown) => failure);
     expect((error as HttpError).message)
       .toBe("GET /todos?page=9: HTTP 404");
+  });
+});
+
+/** A transport that answers after `delay` ms, or never; it rejects a call whose signal aborts. */
+function slowTransport(delay?: number) {
+  const signals: AbortSignal[] = [];
+  const transport: HttpTransport = (_url, init) =>
+    new Promise((resolve, reject) => {
+      const signal = init.signal as AbortSignal;
+      signals.push(signal);
+      signal.addEventListener("abort", () => reject(signal.reason));
+      if (delay !== undefined) {
+        setTimeout(() => resolve(new Response("done")), delay);
+      }
+    });
+  return { signals, transport };
+}
+
+describe("the timeout of a request", () => {
+  test("past it, the request is aborted and fails with a TimeoutError", async () => {
+    const { signals, transport } = slowTransport();
+    const failure = await run(backendWith(transport)
+      .handle(new HttpRequest("GET", "/slow", { timeout: 20 })))
+      .catch((error: unknown) => error);
+    expect(failure)
+      .toBeInstanceOf(TimeoutError);
+    expect(failure)
+      .toMatchObject({ milliseconds: 20 });
+    expect(signals[0]?.aborted)
+      .toBe(true);
+  });
+
+  test("a body that stops arriving times out too", async () => {
+    const stalled: HttpTransport = async () =>
+      new Response(new ReadableStream({
+        start: (controller) => controller.enqueue(new Uint8Array([104])),
+      }));
+    await expect(run(backendWith(stalled)
+      .handle(new HttpRequest("GET", "/stalled", { timeout: 20, responseType: "text" }))))
+      .rejects
+      .toBeInstanceOf(TimeoutError);
+  });
+
+  test("a response within it is the outcome; without one, there is no limit", async () => {
+    const backend = backendWith(slowTransport(10).transport);
+    expect((await run(backend.handle(new HttpRequest("GET", "/quick", { timeout: 1000 })))).body)
+      .toBe("done");
+    expect((await run(backend.handle(new HttpRequest("GET", "/quick")))).body)
+      .toBe("done");
   });
 });

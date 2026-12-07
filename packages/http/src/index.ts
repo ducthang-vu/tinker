@@ -20,7 +20,6 @@ export { httpDelete, httpPatch, httpPost, httpPut } from "./lib/resource/mutatio
 export type { HttpMutationOptions, HttpMutationParams, HttpUrl } from "./lib/resource/mutation.ts";
 export type { HttpInterceptor, HttpOutcome } from "./lib/backend/interceptors.ts";
 export { HttpRequest } from "./lib/backend/request.ts";
-export { provideTimeout } from "./lib/backend/timeout.ts";
 export { HTTP_XSRF_CONFIG } from "./lib/backend/xsrf.ts";
 export type { HttpXsrfConfig } from "./lib/backend/xsrf.ts";
 export type {
