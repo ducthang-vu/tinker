@@ -45,10 +45,25 @@ export interface MemoryTransport extends HttpTransport {
 }
 
 /**
- * Which requests a lookup takes: a predicate, or a URL. A URL without a query matches the path,
- * whatever the params; a URL with one matches the path and the query, exactly.
+ * What a request is sent with. A field left out takes any value; each one given must match.
  */
-export type RequestMatch = string | ((request: HttpRequest) => boolean);
+export interface RequestShape {
+  /** The verb, exactly: `"POST"`. */
+  readonly method?: string;
+  /** The URL, as a URL `RequestMatch` is matched. */
+  readonly url?: string;
+  /** Headers the request has, among others. Names are matched in any case, values exactly. */
+  readonly headers?: Readonly<Record<string, string>>;
+  /** The body, equal by content: a JSON body is compared as data, any other body by identity. */
+  readonly body?: unknown;
+}
+
+/**
+ * Which requests a lookup takes: a URL, a shape (the verb, URL, headers and body), or a predicate.
+ * A URL without a query matches the path, whatever the params; a URL with one matches the path and
+ * the query, exactly.
+ */
+export type RequestMatch = string | RequestShape | ((request: HttpRequest) => boolean);
 
 /** One request the in-memory transport holds, until it is answered, failed or aborted. */
 class Pending implements TestRequest {
@@ -199,6 +214,103 @@ function matchesUrl(url: string): (request: HttpRequest) => boolean {
 }
 
 /**
+ * Whether two values are equal as data: arrays and plain objects by their content, anything else
+ * by identity (`Object.is`).
+ *
+ * @param a A value.
+ * @param b The other value.
+ * @returns `true` when they are equal.
+ */
+function equalData(a: unknown, b: unknown): boolean {
+  if (Array.isArray(a) && Array.isArray(b)) {
+    return a.length === b.length && a.every((item, index) => equalData(item, b[index]));
+  }
+  if (isPlainObject(a) && isPlainObject(b)) {
+    const keys = Object.keys(a);
+    return keys.length === Object.keys(b).length
+      && keys.every((key) => Object.hasOwn(b, key) && equalData(a[key], b[key]));
+  }
+  return Object.is(a, b);
+}
+
+/**
+ * Whether a value is a plain object: made by a literal or `JSON.parse`, not by a class.
+ *
+ * @param value The value.
+ * @returns `true` for a plain object.
+ */
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+  const prototype: unknown = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+}
+
+/**
+ * Whether a request has what `shape` gives: each field given must match.
+ *
+ * @param shape The verb, URL, headers and body to match.
+ * @returns The predicate.
+ */
+function matchesShape(shape: RequestShape): (request: HttpRequest) => boolean {
+  const sent = Object.entries(shape.headers ?? {});
+  const checks: readonly ((request: HttpRequest) => boolean)[] = [
+    (request) => shape.method === undefined || request.method === shape.method,
+    (request) => shape.url === undefined || matchesUrl(shape.url)(request),
+    (request) =>
+      sent.every(([name, value]) => headerOf(request, name) === value),
+    (request) => !("body" in shape) || equalData(request.body, shape.body),
+  ];
+  return (request) => checks.every((check) => check(request));
+}
+
+/**
+ * A header of a request, by a name in any case.
+ *
+ * @param request The request.
+ * @param name The header's name.
+ * @returns Its value, or `undefined` when the request does not have it.
+ */
+function headerOf(request: HttpRequest, name: string): string | undefined {
+  const wanted = name.toLowerCase();
+  return Object.entries(request.headers)
+    .find(([key]) => key.toLowerCase() === wanted)?.[1];
+}
+
+/**
+ * The predicate of a match.
+ *
+ * @param match A URL, a shape, or a predicate.
+ * @returns The predicate.
+ */
+function acceptsOf(match: RequestMatch): (request: HttpRequest) => boolean {
+  if (typeof match === "function") {
+    return match;
+  }
+  return typeof match === "string" ? matchesUrl(match) : matchesShape(match);
+}
+
+/**
+ * A match, as an error message names it.
+ *
+ * @param match A URL, a shape, or a predicate.
+ * @returns The URL, e.g. `/api/todos`; the shape, e.g. `POST any URL with body {"title":"Milk"}`;
+ *   or `the predicate`.
+ */
+function nameOf(match: RequestMatch): string {
+  if (typeof match === "function") {
+    return "the predicate";
+  }
+  if (typeof match === "string") {
+    return match;
+  }
+  const headers = match.headers === undefined ? "" : ` with headers ${JSON.stringify(match.headers)}`;
+  const body = "body" in match ? ` with body ${JSON.stringify(match.body)}` : "";
+  return `${match.method ?? "any verb"} ${match.url ?? "any URL"}${headers}${body}`;
+}
+
+/**
  * The request, as an error message names it.
  *
  * @param request The request.
@@ -275,13 +387,13 @@ export class HttpTestingHarness<T extends object> {
   /**
    * The one pending request that `match` takes.
    *
-   * @param match A URL, matched exactly, or a predicate over the request.
+   * @param match A URL, a shape (the verb, URL, headers and body), or a predicate over the request.
    * @returns The request.
    * @throws Error when no pending request matches, or more than one does. The message lists the
    *   pending requests.
    */
   expectOne(match: RequestMatch): TestRequest {
-    const accepts = typeof match === "string" ? matchesUrl(match) : match;
+    const accepts = acceptsOf(match);
     const all = this.transport.pending();
     const found = all.filter((entry) => accepts(entry.request));
     if (found.length === 1) {
@@ -289,7 +401,7 @@ export class HttpTestingHarness<T extends object> {
     }
     const listed = all.map((entry) => describe(entry.request))
       .join(", ") || "none";
-    const wanted = typeof match === "string" ? match : "the predicate";
+    const wanted = nameOf(match);
     const problem = found.length === 0
       ? `No pending request matches ${wanted}`
       : `${found.length} pending requests match ${wanted}`;
@@ -303,7 +415,7 @@ export class HttpTestingHarness<T extends object> {
    * Waits for the requests sent so far, answers the one `match` takes with `body`, and waits
    * until the app has rendered the answer.
    *
-   * @param match A URL, matched exactly, or a predicate over the request.
+   * @param match A URL, a shape (the verb, URL, headers and body), or a predicate over the request.
    * @param body The body of the response, as `TestRequest.respond` takes it.
    * @param init The status and headers of the response.
    */
