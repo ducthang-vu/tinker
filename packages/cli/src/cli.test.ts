@@ -264,6 +264,50 @@ describe("tinker command", () => {
     });
   });
 
+  describe("TINKER_BASE", () => {
+    afterEach(() => {
+      delete process.env.TINKER_BASE;
+    });
+
+    test("gives the base when --base is not given, for every command", async () => {
+      process.env.TINKER_BASE = "/tinker/";
+      expect(await run(["build"], output))
+        .toBe(0);
+      expect(await run(["dev"], output))
+        .toBe(0);
+      expect(buildApp)
+        .toHaveBeenCalledWith(process.cwd(), { base: "/tinker/" });
+      expect(serveApp)
+        .toHaveBeenCalledWith(process.cwd(), { port: undefined, base: "/tinker/" });
+    });
+
+    test("--base wins over it", async () => {
+      process.env.TINKER_BASE = "/tinker/";
+      expect(await run(["build", "--base", "/app/"], output))
+        .toBe(0);
+      expect(buildApp)
+        .toHaveBeenCalledWith(process.cwd(), { base: "/app/" });
+    });
+
+    test("an empty value is no base", async () => {
+      process.env.TINKER_BASE = "";
+      expect(await run(["build"], output))
+        .toBe(0);
+      expect(buildApp)
+        .toHaveBeenCalledWith(process.cwd(), { base: undefined });
+    });
+
+    test("an invalid value fails, and names the variable", async () => {
+      process.env.TINKER_BASE = "tinker";
+      expect(await run(["build"], output))
+        .toBe(2);
+      expect(errors.join("\n"))
+        .toContain(`TINKER_BASE must start and end with "/"`);
+      expect(buildApp)
+        .not.toHaveBeenCalled();
+    });
+  });
+
   describe("build", () => {
     test("builds the app in the current folder, at the root base", async () => {
       expect(await run(["build"], output))

@@ -48,14 +48,60 @@ function htmlLang(locale: string): Plugin {
 }
 
 /**
- * The Vite `define` that sets the locale of a build: the app reads it as `__TINKER_LOCALE__`
- * (see `@tinker/i18n`), so the build's locale is in the code.
+ * The globals of the app for one locale: the locale (`__TINKER_LOCALE__`, which `@tinker/i18n`
+ * reads) and the configured locales, as `{ id, path }` (`__TINKER_LOCALES__`), so the app can list
+ * them without reading tinker.json.
  *
+ * @param settings The i18n settings of the app.
  * @param locale The locale of the build, such as `fr`.
+ * @returns The globals and their values, as code.
+ */
+function appGlobals(settings: I18nSettings, locale: string): Record<string, string> {
+  const locales = settings.locales.map((entry) => ({ id: entry.locale, path: entry.path }));
+  return {
+    __TINKER_LOCALE__: JSON.stringify(locale),
+    __TINKER_LOCALES__: JSON.stringify(locales),
+  };
+}
+
+/**
+ * The Vite `define` of a build of `locale`, from `appGlobals`.
+ *
+ * @param settings The i18n settings of the app.
+ * @param locale The locale of the build.
  * @returns The `define` option, to spread into Vite's config.
  */
-function localeDefine(locale: string): { readonly define: Record<string, string> } {
-  return { define: { __TINKER_LOCALE__: JSON.stringify(locale) } };
+function localeDefine(
+  settings: I18nSettings,
+  locale: string,
+): { readonly define: Record<string, string> } {
+  return { define: appGlobals(settings, locale) };
+}
+
+/**
+ * A Vite plugin that substitutes the app's globals in the modules of the dev server. Vite's
+ * `define` does not reach the app's source while serving, so a dev server would read the globals as
+ * unset. It runs after the TypeScript is stripped, so the `declare` lines of the app are gone.
+ *
+ * @param globals The globals and their values, as code (see `appGlobals`).
+ * @returns The plugin.
+ */
+function devGlobals(globals: Readonly<Record<string, string>>): Plugin {
+  return {
+    name: "tinker-dev-globals",
+    apply: "serve",
+    enforce: "post",
+    transform(code, id) {
+      if (id.includes("/node_modules/") || !/\.[cm]?[jt]sx?(\?|$)/.test(id)) {
+        return null;
+      }
+      let out = code;
+      for (const [name, value] of Object.entries(globals)) {
+        out = out.replaceAll(name, value);
+      }
+      return out === code ? null : { code: out, map: null };
+    },
+  };
 }
 
 /**
@@ -74,12 +120,14 @@ export async function serveApp(
   options: AppOptions = {},
 ): Promise<void> {
   const settings = readI18n(root);
+  const globals = settings === undefined
+    ? []
+    : [devGlobals(appGlobals(settings, settings.sourceLocale))];
   const server = await createServer({
     root,
     base: options.base,
-    plugins: [requireCompiler(root)],
+    plugins: [requireCompiler(root), ...globals],
     server: { port: options.port },
-    ...(settings === undefined ? {} : localeDefine(settings.sourceLocale)),
   });
   await server.listen();
   server.printUrls();
@@ -122,7 +170,7 @@ export async function buildApp(
       root,
       base: entry.base,
       build: { outDir: entry.outDir, emptyOutDir: false },
-      ...localeDefine(entry.locale),
+      ...localeDefine(settings, entry.locale),
       plugins: [requireCompiler(root), htmlLang(entry.locale)],
     });
   }

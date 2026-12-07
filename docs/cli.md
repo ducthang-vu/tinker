@@ -60,9 +60,11 @@ not name it.
   host would, until it is stopped. It needs `tinker build` first: without `dist/`, it refuses.
 
 `--base` is the folder the app is served under. It starts and ends with `/`, such as
-`/tinker/` for a project site on GitHub Pages; the default is `/`. Both commands write it into
-the page's `<base>` element, which the router reads, so the app routes correctly under that
-folder. A path that does not start and end with `/` is refused.
+`/tinker/` for a project site on GitHub Pages; the default is `/`. When `--base` is not given,
+the `TINKER_BASE` environment variable gives it, so the three commands read one setting. The
+commands write it into the page's `<base>` element, which the router reads, so the app routes
+correctly under that folder. A path that does not start and end with `/` is refused, whichever
+of the two gave it.
 
 ## `tinker extract-i18n [--xliff <1.2|2.0>]`
 
