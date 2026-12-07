@@ -33,17 +33,43 @@ function requireCompiler(root: string): Plugin {
   };
 }
 
+/** A page of the app in one locale: its code, and the URL path it is served at, such as `/fr/`. */
+interface LocalePage {
+  readonly locale: string;
+  readonly href: string;
+}
+
+/**
+ * The `<link rel="alternate">` tags that tell search engines where each locale's page is: one
+ * `hreflang` per locale, and `x-default` for the source locale, which serves a visitor whose
+ * language is none of them.
+ *
+ * @param pages The page of each configured locale.
+ * @param sourceLocale The locale the templates are written in.
+ * @returns The tags, one per line.
+ */
+function alternateLinks(pages: readonly LocalePage[], sourceLocale: string): string {
+  // The source locale is one of the configured locales (parseI18n requires it), so it has a page.
+  const source = pages.find((page) => page.locale === sourceLocale)!;
+  const tags = pages.map((page) => `<link rel="alternate" hreflang="${page.locale}" href="${page.href}">`);
+  tags.push(`<link rel="alternate" hreflang="x-default" href="${source.href}">`);
+  return tags.join("\n");
+}
+
 /**
  * A Vite plugin that writes the locale of a build as the `lang` of its page, so the page of a
- * locale says the language it is written in.
+ * locale says the language it is written in, and links the page to the pages of the other locales.
  *
  * @param locale The locale of the build, such as `fr`.
+ * @param alternates The pages of every configured locale, the build's own included.
  * @returns The plugin.
  */
-function htmlLang(locale: string): Plugin {
+function htmlLang(locale: string, alternates: string): Plugin {
   return {
     name: "tinker-html-lang",
-    transformIndexHtml: (html) => html.replace(/<html lang="[^"]*"/, `<html lang="${locale}"`),
+    transformIndexHtml: (html) => html
+      .replace(/<html lang="[^"]*"/, `<html lang="${locale}"`)
+      .replace("</head>", `${alternates}\n</head>`),
   };
 }
 
@@ -162,7 +188,12 @@ export async function buildApp(
     });
     return;
   }
-  const builds = localeBuilds(settings, options.base ?? "/", options.locale);
+  const base = options.base ?? "/";
+  const builds = localeBuilds(settings, base, options.locale);
+  // Every page links to the pages of all the locales, even when only one locale is built.
+  const pages = localeBuilds(settings, base)
+    .map((entry) => ({ locale: entry.locale, href: entry.base }));
+  const alternates = alternateLinks(pages, settings.sourceLocale);
   requireCatalogs(root, settings, builds);
   clearOutputs(root, settings, builds);
   for (const entry of builds) {
@@ -171,7 +202,7 @@ export async function buildApp(
       base: entry.base,
       build: { outDir: entry.outDir, emptyOutDir: false },
       ...localeDefine(settings, entry.locale),
-      plugins: [requireCompiler(root), htmlLang(entry.locale)],
+      plugins: [requireCompiler(root), htmlLang(entry.locale, alternates)],
     });
   }
 }

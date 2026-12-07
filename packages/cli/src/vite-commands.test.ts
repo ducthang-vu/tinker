@@ -129,6 +129,24 @@ describe("buildApp with i18n settings", () => {
       .toBe("<html lang=\"fr\">\n<head>");
   });
 
+  test("each page links to the page of every locale, and the source locale is the x-default", async () => {
+    // Only the French build is made, but its page still links to the English page, and back.
+    await buildApp(root, { base: "/tinker/", locale: "fr" });
+    const options = vi.mocked(build).mock.calls[0]![0] as unknown as {
+      plugins: { transformIndexHtml: (html: string) => string }[];
+    };
+    const html = options.plugins[1]!.transformIndexHtml("<html lang=\"en\">\n<head>\n</head>");
+    expect(html)
+      .toBe([
+        "<html lang=\"fr\">",
+        "<head>",
+        "<link rel=\"alternate\" hreflang=\"en\" href=\"/tinker/\">",
+        "<link rel=\"alternate\" hreflang=\"fr\" href=\"/tinker/fr/\">",
+        "<link rel=\"alternate\" hreflang=\"x-default\" href=\"/tinker/\">",
+        "</head>",
+      ].join("\n"));
+  });
+
   test("serves an app with i18n settings with its source locale, substituted in its modules", async () => {
     await serveApp(root);
 
