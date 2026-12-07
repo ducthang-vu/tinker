@@ -79,6 +79,17 @@ describe("mergeMessages", () => {
     expect(() => mergeMessages([MESSAGE, { ...MESSAGE, parts: [text("Other")] }]))
       .toThrow("The i18n id \"a\" is used for two different texts");
   });
+
+  test("sorts the messages by id, whichever order they were found in", () => {
+    const b = { ...MESSAGE, id: "b" };
+    const c = { ...MESSAGE, id: "c" };
+    expect(mergeMessages([c, MESSAGE, b])
+      .map((message) => message.id))
+      .toEqual(["a", "b", "c"]);
+    expect(mergeMessages([b, c, MESSAGE])
+      .map((message) => message.id))
+      .toEqual(["a", "b", "c"]);
+  });
 });
 
 describe("sourceCatalogText", () => {

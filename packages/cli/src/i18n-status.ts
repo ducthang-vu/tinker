@@ -7,19 +7,31 @@ import type { I18nSettings } from "./i18n.ts";
 /** How many missing messages a locale's line names before it says how many more there are. */
 const NAMED = 10;
 
+/** The status of the app's locales: one line each, and whether every locale is complete. */
+export interface StatusReport {
+  readonly lines: string[];
+  /** Whether every locale other than the source locale has every message translated. */
+  readonly complete: boolean;
+}
+
 /**
- * One line per locale other than the source locale: how many of its messages are translated, and
- * which are not.
+ * The status of each locale other than the source locale: how many of its messages are translated,
+ * and which are not.
  *
  * @param root The folder of the app.
  * @param settings The i18n settings of the app.
- * @returns The lines, in tinker.json's order.
+ * @returns The lines, in tinker.json's order, and whether every locale is complete.
  * @throws If a catalog or the source catalog is not valid XLIFF, or the source catalog is missing.
  */
-export function statusLines(root: string, settings: I18nSettings): string[] {
-  return settings.locales
+export function statusReport(root: string, settings: I18nSettings): StatusReport {
+  const progress = settings.locales
     .filter((entry) => entry.locale !== settings.sourceLocale)
-    .map((entry) => describeProgress(entry.locale, catalogProgress(root, entry.locale)));
+    .map((entry) => ({ locale: entry.locale, progress: catalogProgress(root, entry.locale) }));
+  return {
+    lines: progress.map(({ locale, progress: done }) => describeProgress(locale, done)),
+    complete: progress.every(({ progress: done }) =>
+      done !== undefined && done.missing.length === 0),
+  };
 }
 
 /**

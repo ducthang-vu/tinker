@@ -19,7 +19,7 @@ vi.mock("./vite-commands.ts", () => ({
   serveApp: vi.fn(async () => undefined),
 }));
 
-const USAGE = "Usage: tinker new <name> [--dir <parent>] [--prefix <prefix>] [--test-runner <vitest|node>] [--install] | tinker dev [--port <n>] [--base <path>] | tinker build [--base <path>] [--locale <code>] | tinker preview [--port <n>] [--base <path>] | tinker generate <kind> <name> | tinker extract-i18n [--xliff <1.2|2.0>] | tinker i18n-status";
+const USAGE = "Usage: tinker new <name> [--dir <parent>] [--prefix <prefix>] [--test-runner <vitest|node>] [--install] | tinker dev [--port <n>] [--base <path>] | tinker build [--base <path>] [--locale <code>] | tinker preview [--port <n>] [--base <path>] | tinker generate <kind> <name> | tinker extract-i18n [--xliff <1.2|2.0>] [--check] | tinker i18n-status [--check]";
 
 describe("tinker command", () => {
   let parent: string;
@@ -635,6 +635,52 @@ describe("tinker command", () => {
       }
     });
 
+    test("--check passes when every locale is fully translated", async () => {
+      const cwd = process.cwd();
+      const app = join(parent, "status-complete");
+      mkdirSync(join(app, "i18n"), { recursive: true });
+      writeFileSync(join(app, "tinker.json"), JSON.stringify({
+        i18n: { sourceLocale: "en", locales: { en: { path: "" }, fr: { path: "fr" } } },
+      }));
+      writeFileSync(join(app, "i18n", "messages.xlf"), xliffWith(["a"]));
+      writeFileSync(join(app, "i18n", "messages.fr.xlf"), xliffWith(["a"])
+        .replace(
+          "<segment><source>a</source></segment>",
+          "<segment><source>a</source><target>A</target></segment>",
+        ));
+      process.chdir(app);
+      try {
+        expect(await run(["i18n-status", "--check"], output))
+          .toBe(0);
+        expect(logged)
+          .toEqual(["fr: all 1 translated"]);
+      } finally {
+        process.chdir(cwd);
+      }
+    });
+
+    test("--check fails, and prints the status, when a locale is not fully translated", async () => {
+      const cwd = process.cwd();
+      const app = join(parent, "status-partial");
+      mkdirSync(join(app, "i18n"), { recursive: true });
+      writeFileSync(join(app, "tinker.json"), JSON.stringify({
+        i18n: { sourceLocale: "en", locales: { en: { path: "" }, fr: { path: "fr" } } },
+      }));
+      writeFileSync(join(app, "i18n", "messages.xlf"), xliffWith(["a"]));
+      writeFileSync(join(app, "i18n", "messages.fr.xlf"), xliffWith(["a"]));
+      process.chdir(app);
+      try {
+        expect(await run(["i18n-status", "--check"], output))
+          .toBe(1);
+        expect(logged)
+          .toEqual(["fr: 0 of 1 translated; missing a"]);
+        expect(errors[0])
+          .toContain("Some locales are not fully translated");
+      } finally {
+        process.chdir(cwd);
+      }
+    });
+
     test("refuses an unknown option, with exit code 2", async () => {
       expect(await run(["i18n-status", "--locale", "fr"], output))
         .toBe(2);
@@ -665,6 +711,46 @@ describe("tinker command", () => {
         .toBe(0);
       expect(extractApp)
         .toHaveBeenCalledWith(process.cwd(), "1.2");
+    });
+
+    test("--check writes nothing, and says the catalogs are up to date", async () => {
+      const cwd = process.cwd();
+      const app = join(parent, "check-clean");
+      mkdirSync(join(app, "i18n"), { recursive: true });
+      writeFileSync(join(app, "i18n", "messages.xlf"), "source");
+      process.chdir(app);
+      try {
+        expect(await run(["extract-i18n", "--check"], output))
+          .toBe(0);
+        expect(logged)
+          .toEqual(["The catalogs are up to date"]);
+        expect(readFileSync(join(app, "i18n", "messages.xlf"), "utf8"))
+          .toBe("source");
+      } finally {
+        process.chdir(cwd);
+      }
+    });
+
+    test("--check fails when extraction would change a catalog, and leaves it as it was", async () => {
+      const cwd = process.cwd();
+      const app = join(parent, "check-drift");
+      mkdirSync(join(app, "i18n"), { recursive: true });
+      writeFileSync(join(app, "i18n", "messages.xlf"), "source");
+      vi.mocked(extractApp)
+        .mockImplementationOnce(async () => {
+          writeFileSync(join(app, "i18n", "messages.xlf"), "changed");
+        });
+      process.chdir(app);
+      try {
+        expect(await run(["extract-i18n", "--check"], output))
+          .toBe(1);
+        expect(errors[0])
+          .toContain("The catalogs are out of date: messages.xlf");
+        expect(readFileSync(join(app, "i18n", "messages.xlf"), "utf8"))
+          .toBe("source");
+      } finally {
+        process.chdir(cwd);
+      }
     });
 
     test("refuses an XLIFF version other than 1.2 or 2.0", async () => {

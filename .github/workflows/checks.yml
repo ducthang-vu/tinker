@@ -64,3 +64,11 @@ jobs:
             cp "$file" /tmp/example-bundle.mjs
             node --check /tmp/example-bundle.mjs
           done
+
+      # The catalogs must be what extraction writes, and every locale fully translated. The CLI
+      # was built by the example build above (its prebuild).
+      - name: Catalogs are up to date, and every locale is translated
+        working-directory: examples/basics
+        run: |
+          node ../../packages/cli/dist/tinker.js extract-i18n --check
+          node ../../packages/cli/dist/tinker.js i18n-status --check

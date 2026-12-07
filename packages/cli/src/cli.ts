@@ -18,7 +18,8 @@ import { type ParseArgsOptionsConfig, parseArgs } from "node:util";
 import { createApp, DEFAULT_PREFIX } from "./new.ts";
 import { DEFAULT_TEST_RUNNER, type TestRunner } from "./templates.ts";
 import { apply, plan } from "./generate.ts";
-import { statusLines } from "./i18n-status.ts";
+import { catalogDrift } from "./i18n-check.ts";
+import { statusReport } from "./i18n-status.ts";
 import { readI18n } from "./i18n.ts";
 import { type AppOptions, buildApp, extractApp, previewApp, serveApp } from "./vite-commands.ts";
 
@@ -28,7 +29,7 @@ export interface Output {
   readonly error: (line: string) => void;
 }
 
-const USAGE = "Usage: tinker new <name> [--dir <parent>] [--prefix <prefix>] [--test-runner <vitest|node>] [--install] | tinker dev [--port <n>] [--base <path>] | tinker build [--base <path>] [--locale <code>] | tinker preview [--port <n>] [--base <path>] | tinker generate <kind> <name> | tinker extract-i18n [--xliff <1.2|2.0>] | tinker i18n-status";
+const USAGE = "Usage: tinker new <name> [--dir <parent>] [--prefix <prefix>] [--test-runner <vitest|node>] [--install] | tinker dev [--port <n>] [--base <path>] | tinker build [--base <path>] [--locale <code>] | tinker preview [--port <n>] [--base <path>] | tinker generate <kind> <name> | tinker extract-i18n [--xliff <1.2|2.0>] [--check] | tinker i18n-status [--check]";
 
 /** What `tinker --help` prints: each command, and what it does. */
 const HELP = `${USAGE.replace("Usage: ", "Usage:\n  ")
@@ -45,7 +46,8 @@ Commands:
   extract-i18n    write the messages of the app's templates to i18n/messages.xlf (needs i18n in
                   tinker.json)
   i18n-status     how many messages each locale has translated, and which are missing (needs i18n
-                  in tinker.json; reads the catalogs, builds nothing)
+                  in tinker.json; reads the catalogs, builds nothing; --check fails if one is not
+                  complete)
 
 Options:
   -p, --port <n>  the port, a number from 1 to 65535 (dev and preview)
@@ -53,6 +55,8 @@ Options:
                   TINKER_BASE gives it when --base is not given
   --locale <code> build only this locale, one of i18n.locales in tinker.json (build)
   --xliff <v>     the XLIFF version of the catalog: 2.0 (the default) or 1.2 (extract-i18n)
+  --check         write nothing: fail when a catalog is out of date (extract-i18n), or when a
+                  locale is not fully translated (i18n-status)
   --dir <parent>  the folder to write the new app into (new)
   --prefix <p>    the prefix of the app's component selectors, default app (new)
   --test-runner <r>  the test runner: vitest (the default) or node (new)
@@ -175,13 +179,17 @@ async function newApp(args: readonly string[], output: Output): Promise<number> 
   }
 }
 
-/** `tinker extract-i18n [--xliff <1.2|2.0>]`: writes the source catalog of the app's messages. */
+/**
+ * `tinker extract-i18n [--xliff <1.2|2.0>] [--check]`: writes the source catalog of the app's
+ * messages; with `--check`, writes nothing and fails when a catalog is out of date.
+ */
 async function extractCommand(args: readonly string[], output: Output): Promise<number> {
   let version: "1.2" | "2.0";
+  let check: boolean;
   try {
     const { values, positionals } = parseArgs({
       args,
-      options: { xliff: { type: "string" } },
+      options: { xliff: { type: "string" }, check: { type: "boolean" } },
       allowPositionals: true,
       strict: true,
     });
@@ -190,11 +198,21 @@ async function extractCommand(args: readonly string[], output: Output): Promise<
       return 2;
     }
     version = parseXliff(values.xliff);
+    check = values.check === true;
   } catch (error) {
     output.error((error as Error).message);
     return 2;
   }
   try {
+    if (check) {
+      const drift = await catalogDrift(process.cwd(), () => extractApp(process.cwd(), version));
+      if (drift.length > 0) {
+        output.error(`The catalogs are out of date: ${drift.join(", ")}. Run tinker extract-i18n and commit the result.`);
+        return 1;
+      }
+      output.log("The catalogs are up to date");
+      return 0;
+    }
     await extractApp(process.cwd(), version);
     output.log("Wrote the source catalog to i18n/messages.xlf");
     return 0;
@@ -204,12 +222,16 @@ async function extractCommand(args: readonly string[], output: Output): Promise<
   }
 }
 
-/** `tinker i18n-status`: prints how far each locale's catalog has got, against the source. */
+/**
+ * `tinker i18n-status [--check]`: prints how far each locale's catalog has got, against the source;
+ * with `--check`, fails when a locale is not fully translated.
+ */
 async function i18nStatusCommand(args: readonly string[], output: Output): Promise<number> {
+  let check: boolean;
   try {
-    const { positionals } = parseArgs({
+    const { values, positionals } = parseArgs({
       args,
-      options: {},
+      options: { check: { type: "boolean" } },
       allowPositionals: true,
       strict: true,
     });
@@ -217,6 +239,7 @@ async function i18nStatusCommand(args: readonly string[], output: Output): Promi
       output.error(USAGE);
       return 2;
     }
+    check = values.check === true;
   } catch (error) {
     output.error((error as Error).message);
     return 2;
@@ -227,8 +250,13 @@ async function i18nStatusCommand(args: readonly string[], output: Output): Promi
       output.error("i18n-status needs i18n settings in tinker.json");
       return 1;
     }
-    for (const line of statusLines(process.cwd(), settings)) {
+    const report = statusReport(process.cwd(), settings);
+    for (const line of report.lines) {
       output.log(line);
+    }
+    if (check && !report.complete) {
+      output.error("Some locales are not fully translated. Translate the missing messages, then run tinker i18n-status again.");
+      return 1;
     }
     return 0;
   } catch (error) {

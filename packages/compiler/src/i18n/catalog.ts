@@ -47,10 +47,11 @@ export function translationsIn(root: string, locale: string): Translations | und
 }
 
 /**
- * The messages of several templates as one list: a message found twice is listed once.
+ * The messages of several templates as one list: a message found twice is listed once. The list is
+ * sorted by id, so a catalog is the same whichever order the templates were read in.
  *
  * @param messages The messages, in the order they were found.
- * @returns The messages, with one per id.
+ * @returns The messages, with one per id, sorted by id.
  * @throws If two messages have one id and different texts.
  */
 export function mergeMessages(messages: readonly Message[]): Message[] {
@@ -63,7 +64,7 @@ export function mergeMessages(messages: readonly Message[]): Message[] {
       throw new Error(`The i18n id "${message.id}" is used for two different texts`);
     }
   }
-  return [...byId.values()];
+  return [...byId.values()].sort((a, b) => (a.id < b.id ? -1 : 1));
 }
 
 /**
