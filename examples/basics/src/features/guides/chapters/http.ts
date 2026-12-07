@@ -1,8 +1,9 @@
-// Chapter 6 of the guides: sending HTTP requests. It starts with the simplest use, a resource that
+// Chapter 7 of the guides: sending HTTP requests. It starts with the simplest use, a resource that
 // loads a list, then covers requests that depend on signals, failures, changing data with a
-// mutation, interceptors, and calling the backend directly. The samples are data, shown by
-// CodeBlock, and each one was built and run in a generated app against static files. The prose
-// avoids the at sign before a keyword, since the template reads it as the start of a block.
+// mutation, interceptors, a service that sends with HttpClient, and testing. The samples are
+// data, shown by CodeBlock, and each one was built and run in a generated app against static
+// files. The prose avoids the at sign before a keyword, since the template reads it as the start
+// of a block.
 
 import { Component } from "@tinker/core";
 import { CodeBlock } from "../code-block.ts";
@@ -113,7 +114,7 @@ const MUTATION = [
   "  onSuccess: (current, made) => [...current, made],",
   "});",
   "",
-  "// in the template: <button (click)=\"add.mutate({ title: 'New todo' })\">Add</button>",
+  "// in the template: <button class=\"add\" (click)=\"add.mutate({ title: 'New todo' })\">Add</button>",
 ].join("\n");
 
 const INTERCEPTOR = [
@@ -129,24 +130,63 @@ const INTERCEPTOR = [
   "});",
 ].join("\n");
 
-const DIRECT = [
+const SERVICE = [
   "import { inject, Injectable } from \"@tinker/core\";",
-  "import { run } from \"@tinker/functional\";",
-  "import { HTTP_BACKEND, HttpError, HttpRequest } from \"@tinker/http\";",
+  "import { Left, Right, type Either } from \"@tinker/functional\";",
+  "import { HttpClient } from \"@tinker/http\";",
+  "",
+  "/** The body as a list of todos, or why it is not one. */",
+  "const todoList = (body: unknown): Either<readonly Todo[], Error> =>",
+  "  Array.isArray(body) && body.every((item) => typeof item?.title === \"string\")",
+  "    ? Right.of(body)",
+  "    : Left.of(new Error(\"expected a list of todos\"));",
   "",
   "@Injectable({ providedIn: \"root\" })",
-  "export class TodoLoader {",
-  "  private readonly backend = inject(HTTP_BACKEND);",
+  "export class TodoApi {",
+  "  private readonly http = inject(HttpClient);",
   "",
-  "  load(onOk: (body: unknown) => void, onError: (message: string) => void): void {",
-  "    run(this.backend.handle(new HttpRequest(\"GET\", \"/todos.json\")), {",
-  "      ok: (response) => onOk(response.body),",
-  "      error: (failure) => onError(",
-  "        failure instanceof HttpError ? String(failure.response.status) : failure.message,",
-  "      ),",
-  "    });",
+  "  list(page: number) {",
+  "    return this.http.get(\"/todos.json\", { params: { page }, parse: todoList });",
+  "  }",
+  "",
+  "  add(title: string) {",
+  "    return this.http.post(\"/todos.json\", { title }, { observe: \"response\" });",
   "  }",
   "}",
+].join("\n");
+
+const SERVICE_USE = [
+  "import { inject, mutation, resource, signal } from \"@tinker/core\";",
+  "",
+  "export class TodosPage {",
+  "  private readonly api = inject(TodoApi);",
+  "  readonly page = signal(1);",
+  "",
+  "  // A loader that reads a signal sends again when the signal changes.",
+  "  readonly todos = resource(() => this.api.list(this.page()), { default: [] });",
+  "  readonly add = mutation((title: string) => this.api.add(title));",
+  "}",
+].join("\n");
+
+const TEST = [
+  "import { expect, test } from \"vitest\";",
+  "import { TestBed } from \"@tinker/testing\";",
+  "import { HttpTestingHarness, provideHttpTesting } from \"@tinker/http/testing\";",
+  "",
+  "test(\"shows the todos, and posts a new one\", async () => {",
+  "  const fixture = TestBed.providers(...provideHttpTesting())",
+  "    .component(TodosComponent)",
+  "    .build();",
+  "  const http = new HttpTestingHarness(fixture);",
+  "",
+  "  await http.respond(\"/todos.json\", [{ id: 1, title: \"Milk\" }]);",
+  "  expect(fixture.root.text()).toContain(\"Milk\");",
+  "",
+  "  // the Add button of the mutation above",
+  "  fixture.root.query(\"button.add\").dispatchEvent(\"click\");",
+  "  await http.respond({ method: \"POST\", body: { title: \"New todo\" } }, { id: 2, title: \"New todo\" });",
+  "  http.verify();",
+  "});",
 ].join("\n");
 
 const DEMO_TRANSPORT = [
@@ -156,11 +196,9 @@ const DEMO_TRANSPORT = [
   "    ? Promise.resolve(new Response(\"not here\", { status: 404 }))",
   "    : globalThis.fetch(url, init);",
   "",
+  "// The first provider of a token wins, so this transport replaces fetch.",
   "bootstrap(App, {",
-  "  providers: [",
-  "    provide(HTTP_BACKEND, { useClass: FetchHttpBackend }),",
-  "    provide(HTTP_TRANSPORT, { useValue: demoTransport }),",
-  "  ],",
+  "  providers: [provide(HTTP_TRANSPORT, { useValue: demoTransport }), ...HTTP_PROVIDERS],",
   "});",
 ].join("\n");
 
@@ -257,19 +295,41 @@ const DEMO_TRANSPORT = [
       </p>
       <tk-code-block [code]="interceptor"></tk-code-block>
 
-      <h2 i18n>Calling the backend directly</h2>
+      <h2 i18n>A service: HttpClient</h2>
       <p i18n>
-        A service that is not a resource can send a request itself. It makes an HttpRequest from
-        the verb and the URL, gives it to the backend it injects, and runs what the backend gives
-        back, with handlers for the answer and the failure:
+        Code that is not a resource or a mutation, such as a service that talks to an API, sends
+        with <code>HttpClient</code>. It has one method per verb: get, delete, query, post, put
+        and patch, and request for any other. The verbs that send a body take it after the URL.
+        Each call gives a task: nothing is sent until it runs, and cancelling it stops the request.
       </p>
-      <tk-code-block [code]="direct"></tk-code-block>
+      <tk-code-block [code]="service"></tk-code-block>
+      <p i18n>
+        Without a check, the body is taken as the type the code names, and the server is trusted.
+        The parse option checks it: it gets the body, and returns Right with the value, or Left
+        with why the body is wrong, which makes the call fail. The value's type comes from it. The
+        params option gives the query parameters, encoded for the URL. With observe set to
+        response, a call gives the whole response, with its status and headers, such as the
+        address of what a POST created.
+      </p>
+      <p i18n>
+        A task is what a resource and a mutation take, so a component uses the service's methods
+        as they are. A resource whose loader reads a signal sends again when the signal changes:
+      </p>
+      <tk-code-block [code]="serviceUse"></tk-code-block>
 
       <h2 i18n>Testing requests</h2>
       <p i18n>
         The package has test helpers in its testing entry point. They replace the transport with
-        one that keeps each request until the test answers it, so no request leaves the test. The
-        package's documentation has the details, in its testing section, in <code>docs/http.md</code>.
+        one that keeps each request until the test answers it, so no request leaves the test, and
+        the app's interceptors still run. The harness answers a request by its URL, or by its verb,
+        URL, headers and body, and waits until the page shows the answer. Verify fails when a
+        request was not answered:
+      </p>
+      <tk-code-block [code]="test"></tk-code-block>
+      <p i18n>
+        The same harness works for a service: a test bed with no component gives the service, and
+        the harness answers its requests. The package's documentation has the details, in its
+        testing section, in <code>docs/http.md</code>.
       </p>
     </article>
   `,
@@ -285,5 +345,7 @@ export class HttpRequests {
   readonly demoTransport = DEMO_TRANSPORT;
   readonly mutation = MUTATION;
   readonly interceptor = INTERCEPTOR;
-  readonly direct = DIRECT;
+  readonly service = SERVICE;
+  readonly serviceUse = SERVICE_USE;
+  readonly test = TEST;
 }
