@@ -176,11 +176,8 @@ its response, used for each matching request), and `expectNone`. Neither changes
 
 ### 1. The API reference is in English
 
-**Problem.** The API reference is generated from the English TSDoc and its pages have no
-translation, so the Italian site shows it in English.
+**Decision.** The API reference stays in English and will not be translated. It is generated from
+the English TSDoc, and its pages have no translation marks.
 
 **Now.** The Italian site says so: a note above the API pages states that the reference is written
 in English only. The note is hidden in the English build.
-
-**To do.** Translating the TSDoc is a large job. If it is done, the note
-goes, and the labels of the API pages are marked for translation.
