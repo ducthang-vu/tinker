@@ -96,9 +96,12 @@ An AI agent must not change that API on its own.
 - Record each known limitation of a new feature in `IMPROVEMENTS.md`, with the
   problem and what to do about it. A limitation left out of that file is one
   nobody will remember.
-- `IMPROVEMENTS.md` lists only what is still open: gaps, limitations and planned
+- `IMPROVEMENTS.md` lists only future work: open gaps, limitations and planned
   work. Never write what is done, a changelog, or a status line such as "Done".
   When a change finishes an entry, remove the entry in the same commit.
+- A decision not to do something (for example, that a part of the code will not
+  be translated or changed) is not future work. It is written in the doc of the
+  area it affects, in the present tense, and never in `IMPROVEMENTS.md`.
 - Before each commit, read `AGENTS.md` again and check the commit against it:
   the dead-code search, the docs, and `IMPROVEMENTS.md`.
 - Do not open pull requests, or push to `main`, unless the user asks.

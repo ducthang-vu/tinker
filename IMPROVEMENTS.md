@@ -171,13 +171,3 @@ there is no `expectNone`, and no matcher for the verb or the body.
 
 **To do.** If tests need it, add answers set up front on `MemoryTransport` (a URL or predicate and
 its response, used for each matching request), and `expectNone`. Neither changes the current API.
-
-## Internationalisation (`examples/basics`, `packages/cli`)
-
-### 1. The API reference is in English
-
-**Decision.** The API reference stays in English and will not be translated. It is generated from
-the English TSDoc, and its pages have no translation marks.
-
-**Now.** The Italian site says so: a note above the API pages states that the reference is written
-in English only. The note is hidden in the English build.
