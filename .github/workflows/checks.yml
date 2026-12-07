@@ -56,11 +56,11 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Example builds, and its bundle parses
+      - name: Example builds, and its bundles parse
         run: |
           npm run build:example
-          # Every chunk of the example is checked: the lazy API chunk is a file of its own.
-          for file in dist/example/assets/*.js; do
+          # Every chunk of every locale is checked: the lazy chunks are files of their own.
+          find examples/basics/dist -name '*.js' | while read -r file; do
             cp "$file" /tmp/example-bundle.mjs
             node --check /tmp/example-bundle.mjs
           done

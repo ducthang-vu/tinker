@@ -15,8 +15,4 @@ export default defineConfig({
   server: {
     open: "/",
   },
-  build: {
-    outDir: "../../dist/example",
-    emptyOutDir: true,
-  },
 });

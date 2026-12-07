@@ -25,6 +25,18 @@
         <target>Tinker, un framework frontend didattico costruito in TypeScript.</target>
       </segment>
     </unit>
+    <unit id="notfound.title">
+      <segment>
+        <source>Page not found</source>
+        <target>Pagina non trovata</target>
+      </segment>
+    </unit>
+    <unit id="notfound.lede">
+      <segment>
+        <source><ph id="1" equiv="&lt;0&gt;"/>Back to the examples<ph id="2" equiv="&lt;/0&gt;"/></source>
+        <target><ph id="1" equiv="&lt;0&gt;"/>Torna agli esempi<ph id="2" equiv="&lt;/0&gt;"/></target>
+      </segment>
+    </unit>
     <unit id="examples.eyebrow">
       <segment>
         <source>Practical examples</source>
@@ -46,16 +58,1923 @@
         <target>Ogni scheda è una piccola parte funzionante di Tinker. Il codice sorgente di ciascuna si trova in <ph id="1" equiv="&lt;0&gt;"/>examples/basics/src/features/examples/demos<ph id="2" equiv="&lt;/0&gt;"/>, una cartella per argomento.</target>
       </segment>
     </unit>
-    <unit id="notfound.title">
+    <unit id="417b96d78e2a90db">
       <segment>
-        <source>Page not found</source>
-        <target>Pagina non trovata</target>
+        <source>Guides · Chapter 11</source>
+        <target>Guide · Capitolo 11</target>
       </segment>
     </unit>
-    <unit id="notfound.lede">
+    <unit id="5da0358be081904d">
       <segment>
-        <source><ph id="1" equiv="&lt;0&gt;"/>Back to the examples<ph id="2" equiv="&lt;/0&gt;"/></source>
-        <target><ph id="1" equiv="&lt;0&gt;"/>Torna agli esempi<ph id="2" equiv="&lt;/0&gt;"/></target>
+        <source>Tasks, streams and emitters</source>
+        <target>Task, stream ed emitter</target>
+      </segment>
+    </unit>
+    <unit id="8d2ae6597904feda">
+      <segment>
+        <source>
+        A task is a value that arrives later: it succeeds once, or fails, and it can be cancelled
+        before it finishes. A stream delivers many values over time. An emitter is the owner of a
+        stream: it emits values, and hands out the stream to be subscribed to. The first section is
+        the simplest use: a task that loads data, which the user can cancel.
+      </source>
+        <target>Un task è un valore che arriva più tardi: riesce una sola volta, oppure fallisce, e può essere annullato prima di finire. Uno stream consegna molti valori nel tempo. Un emitter è il proprietario di uno stream: emette valori e consegna lo stream a cui ci si può iscrivere. La prima sezione è l'uso più semplice: un task che carica dei dati, che l'utente può annullare.</target>
+      </segment>
+    </unit>
+    <unit id="1531557caa66d7e5">
+      <segment>
+        <source>The simplest use</source>
+        <target>L'uso più semplice</target>
+      </segment>
+    </unit>
+    <unit id="d80d0ab5a7671efb">
+      <segment>
+        <source>
+        A task does nothing until it is run. <ph id="1" equiv="&lt;0&gt;"/>run<ph id="2" equiv="&lt;/0&gt;"/> starts it, and gives the handlers for
+        the success and the failure. It returns a function that cancels the task, which stops a request
+        still in flight. Here a Load button starts the task, and a Cancel button stops it:
+      </source>
+        <target>Un task non fa nulla finché non viene eseguito. <ph id="1" equiv="&lt;0&gt;"/>run<ph id="2" equiv="&lt;/0&gt;"/> lo avvia, e riceve i gestori per il successo e per il fallimento. Restituisce una funzione che annulla il task, il che ferma una richiesta ancora in corso. Qui un pulsante Carica avvia il task, e un pulsante Annulla lo ferma:</target>
+      </segment>
+    </unit>
+    <unit id="50cc2e705974edae">
+      <segment>
+        <source>
+        A task that has not finished when it is cancelled reports nothing, so the page keeps the
+        status the cancel set. A load that finished before the cancel shows its result.
+      </source>
+        <target>Un task che non ha finito quando viene annullato non segnala nulla, quindi la pagina mantiene lo stato impostato dall'annullamento. Un caricamento terminato prima dell'annullamento mostra il suo risultato.</target>
+      </segment>
+    </unit>
+    <unit id="5a6f8a29e684c01b">
+      <segment>
+        <source>Chaining tasks</source>
+        <target>Concatenare task</target>
+      </segment>
+    </unit>
+    <unit id="cda26f64bc75758d">
+      <segment>
+        <source>
+        <ph id="1" equiv="&lt;0&gt;"/>flatMap<ph id="2" equiv="&lt;/0&gt;"/> runs the next task when the first one succeeds, and a failure stops the
+        chain. Each step returns a task, so a request and the reading of its body read as one
+        sequence:
+      </source>
+        <target><ph id="1" equiv="&lt;0&gt;"/>flatMap<ph id="2" equiv="&lt;/0&gt;"/> esegue il task successivo quando il primo riesce, e un fallimento ferma la catena. Ogni passo restituisce un task, quindi una richiesta e la lettura del suo corpo si leggono come un'unica sequenza:</target>
+      </segment>
+    </unit>
+    <unit id="c8221f427b81517d">
+      <segment>
+        <source>Sharing values with an emitter</source>
+        <target>Condividere valori con un emitter</target>
+      </segment>
+    </unit>
+    <unit id="a758407dbedcf657">
+      <segment>
+        <source>
+        An emitter is the owner's side of a stream. The owner calls <ph id="1" equiv="&lt;0&gt;"/>emit<ph id="2" equiv="&lt;/0&gt;"/>, and hands out
+        only the <ph id="3" equiv="&lt;1&gt;"/>stream<ph id="4" equiv="&lt;/1&gt;"/>, so nothing else can emit into it. A service can own an emitter, and
+        keep the latest value in a signal, so every component that reads the signal sees the value:
+      </source>
+        <target>Un emitter è il lato del proprietario di uno stream. Il proprietario chiama <ph id="1" equiv="&lt;0&gt;"/>emit<ph id="2" equiv="&lt;/0&gt;"/>, e consegna solo lo <ph id="3" equiv="&lt;1&gt;"/>stream<ph id="4" equiv="&lt;/1&gt;"/>, così nessun altro può emettere in esso. Un servizio può possedere un emitter, e tenere l'ultimo valore in un signal, così ogni componente che legge il signal vede il valore:</target>
+      </segment>
+    </unit>
+    <unit id="e88734bfc08af4e3">
+      <segment>
+        <source>
+        The stream of the service is subscribed to once, when the service is made. The subscription is
+        cancelled in the service's cleanup method, when its injector is destroyed.
+      </source>
+        <target>Lo stream del servizio è sottoscritto una sola volta, quando il servizio viene creato. La sottoscrizione viene annullata nel metodo di pulizia del servizio, quando il suo iniettore viene distrutto.</target>
+      </segment>
+    </unit>
+    <unit id="ee1f5a40c63262a2">
+      <segment>
+        <source>Switching to the newest request</source>
+        <target>Passare alla richiesta più recente</target>
+      </segment>
+    </unit>
+    <unit id="327a0027ca9c10a0">
+      <segment>
+        <source>
+        <ph id="1" equiv="&lt;0&gt;"/>switchMap<ph id="2" equiv="&lt;/0&gt;"/> runs a task for each value of a stream. When a new value arrives while
+        a task is still running, the old task is cancelled. Each result says which value it belongs
+        to, and whether it was superseded, so the component can count the requests it dropped:
+      </source>
+        <target><ph id="1" equiv="&lt;0&gt;"/>switchMap<ph id="2" equiv="&lt;/0&gt;"/> esegue un task per ogni valore di uno stream. Quando arriva un nuovo valore mentre un task è ancora in corso, il vecchio task viene annullato. Ogni risultato dice a quale valore appartiene e se è stato sostituito, così il componente può contare le richieste scartate:</target>
+      </segment>
+    </unit>
+    <unit id="2ba194cce6cb24cb">
+      <segment>
+        <source>
+        Typing &quot;a&quot; and then &quot;ab&quot; quickly gives one result, for &quot;ab&quot;: the search for &quot;a&quot; is superseded
+        before it finishes. This is the pattern for a search box, where only the latest query counts.
+      </source>
+        <target>Digitare &quot;a&quot; e poi &quot;ab&quot; in fretta dà un solo risultato, quello per &quot;ab&quot;: la ricerca per &quot;a&quot; viene sostituita prima di finire. È lo schema per una casella di ricerca, dove conta solo l'ultima interrogazione.</target>
+      </segment>
+    </unit>
+    <unit id="7531b92f739862d0">
+      <segment>
+        <source>Guides · Chapter 9</source>
+        <target>Guide · Capitolo 9</target>
+      </segment>
+    </unit>
+    <unit id="5e0b83b3cc7d906b">
+      <segment>
+        <source>Testing</source>
+        <target>Test</target>
+      </segment>
+    </unit>
+    <unit id="72004e352a11ac79">
+      <segment>
+        <source>
+        A test renders a component the way the app does, then reads the page and clicks it. Tests
+        are plain functions that use the TestBed from the testing package. The first section is the
+        simplest use: a test that renders a greeting and clicks its button.
+      </source>
+        <target>Un test visualizza un componente come lo fa l'app, poi legge la pagina e ci clicca sopra. I test sono funzioni semplici che usano il TestBed del pacchetto di test. La prima sezione è l'uso più semplice: un test che mostra un saluto e clicca il suo pulsante.</target>
+      </segment>
+    </unit>
+    <unit id="f68e27b4b6fda5a3">
+      <segment>
+        <source>
+        <ph id="1" equiv="&lt;0&gt;"/>TestBed.component<ph id="2" equiv="&lt;/0&gt;"/> renders a component and returns a fixture. The fixture's
+        <ph id="3" equiv="&lt;1&gt;"/>root<ph id="4" equiv="&lt;/1&gt;"/> reads the page: its text, and its elements. An input is set before the
+        component is rendered, with <ph id="5" equiv="&lt;2&gt;"/>inputs<ph id="6" equiv="&lt;/2&gt;"/>. An event is dispatched on an element, which
+        runs the change detection afterwards, so the page shows the result:
+      </source>
+        <target><ph id="1" equiv="&lt;0&gt;"/>TestBed.component<ph id="2" equiv="&lt;/0&gt;"/> visualizza un componente e restituisce un fixture. La <ph id="3" equiv="&lt;1&gt;"/>root<ph id="4" equiv="&lt;/1&gt;"/> del fixture legge la pagina: il suo testo e i suoi elementi. Un input è impostato prima che il componente venga visualizzato, con <ph id="5" equiv="&lt;2&gt;"/>inputs<ph id="6" equiv="&lt;/2&gt;"/>. Un evento viene inviato a un elemento, il che esegue poi il change detection, così la pagina mostra il risultato:</target>
+      </segment>
+    </unit>
+    <unit id="273968aca81e1842">
+      <segment>
+        <source>
+        The test destroys its fixture at the end. The example app's tests do the same, so a fixture
+        does not outlive its test.
+      </source>
+        <target>Il test distrugge il proprio fixture alla fine. I test dell'app di esempio fanno lo stesso, così un fixture non sopravvive al proprio test.</target>
+      </segment>
+    </unit>
+    <unit id="3029b24f1eeacaeb">
+      <segment>
+        <source>
+        A test needs a DOM to render into. This repository's test setup provides one, and the
+        example app's tests are examples of tests written this way.
+      </source>
+        <target>Un test ha bisogno di un DOM in cui visualizzare. La configurazione dei test di questo repository ne fornisce uno, e i test dell'app di esempio sono esempi di test scritti così.</target>
+      </segment>
+    </unit>
+    <unit id="ec1674f6c167e514">
+      <segment>
+        <source>Services and tokens</source>
+        <target>Servizi e token</target>
+      </segment>
+    </unit>
+    <unit id="2e138da8552c9806">
+      <segment>
+        <source>
+        A test can replace a service or a configuration value, with <ph id="1" equiv="&lt;0&gt;"/>providers<ph id="2" equiv="&lt;/0&gt;"/>, before
+        the component is built. The component reads the value the test gives:
+      </source>
+        <target>Un test può sostituire un servizio o un valore di configurazione, con <ph id="1" equiv="&lt;0&gt;"/>providers<ph id="2" equiv="&lt;/0&gt;"/>, prima che il componente venga costruito. Il componente legge il valore che il test gli dà:</target>
+      </segment>
+    </unit>
+    <unit id="8adf7db5bf60e80a">
+      <segment>
+        <source>Mocks</source>
+        <target>Mock</target>
+      </segment>
+    </unit>
+    <unit id="89d4af76aa9e0da9">
+      <segment>
+        <source>
+        A mock replaces a child component for one test. It keeps the child's selector, and it renders
+        nothing. Its methods are given with <ph id="1" equiv="&lt;0&gt;"/>methods<ph id="2" equiv="&lt;/0&gt;"/>, and a spy can be one of them, so the
+        test can check the calls the parent makes. <ph id="3" equiv="&lt;1&gt;"/>TestBed.override<ph id="4" equiv="&lt;/1&gt;"/> puts the mock in
+        place of the child:
+      </source>
+        <target>Un mock sostituisce un componente figlio per un solo test. Mantiene il selettore del figlio, e non visualizza nulla. I suoi metodi si danno con <ph id="1" equiv="&lt;0&gt;"/>methods<ph id="2" equiv="&lt;/0&gt;"/>, e uno può essere uno spy, così il test controlla le chiamate che fa il genitore. <ph id="3" equiv="&lt;1&gt;"/>TestBed.override<ph id="4" equiv="&lt;/1&gt;"/> mette il mock al posto del figlio:</target>
+      </segment>
+    </unit>
+    <unit id="a059cbca47cd9594">
+      <segment>
+        <source>
+        A mock lists its methods and inputs by hand, so a name that the real class does not have
+        is refused. A mock does not copy the child's providers, imports or host bindings.
+      </source>
+        <target>Un mock elenca a mano i suoi metodi e i suoi input, quindi un nome che la classe reale non ha viene rifiutato. Un mock non copia i providers, gli imports o i binding dell'host del figlio.</target>
+      </segment>
+    </unit>
+    <unit id="bddff2455035e091">
+      <segment>
+        <source>Fake resources</source>
+        <target>Risorse finte</target>
+      </segment>
+    </unit>
+    <unit id="81aebcc0d5e64b2a">
+      <segment>
+        <source>
+        <ph id="1" equiv="&lt;0&gt;"/>fakeResource<ph id="2" equiv="&lt;/0&gt;"/> is a real resource that the test drives. Its loader does not load
+        anything. The test settles the load with <ph id="3" equiv="&lt;1&gt;"/>resolve<ph id="4" equiv="&lt;/1&gt;"/>, <ph id="5" equiv="&lt;2&gt;"/>fail<ph id="6" equiv="&lt;/2&gt;"/>, or
+        <ph id="7" equiv="&lt;3&gt;"/>triggerAndResolve<ph id="8" equiv="&lt;/3&gt;"/>, and the component shows the state that results:
+      </source>
+        <target><ph id="1" equiv="&lt;0&gt;"/>fakeResource<ph id="2" equiv="&lt;/0&gt;"/> è una risorsa reale che il test pilota. Il suo loader non carica nulla. Il test conclude il caricamento con <ph id="3" equiv="&lt;1&gt;"/>resolve<ph id="4" equiv="&lt;/1&gt;"/>, <ph id="5" equiv="&lt;2&gt;"/>fail<ph id="6" equiv="&lt;/2&gt;"/> o <ph id="7" equiv="&lt;3&gt;"/>triggerAndResolve<ph id="8" equiv="&lt;/3&gt;"/>, e il componente mostra lo stato che ne risulta:</target>
+      </segment>
+    </unit>
+    <unit id="ef56cc190efc6f9e">
+      <segment>
+        <source>Fake mutations</source>
+        <target>Mutation finte</target>
+      </segment>
+    </unit>
+    <unit id="8ea4071be734ccd8">
+      <segment>
+        <source>
+        <ph id="1" equiv="&lt;0&gt;"/>fakeMutation<ph id="2" equiv="&lt;/0&gt;"/> works the same way for writes. The test sees each call's input in
+        <ph id="3" equiv="&lt;1&gt;"/>calls<ph id="4" equiv="&lt;/1&gt;"/>, and decides what the server answered, with <ph id="5" equiv="&lt;2&gt;"/>resolve<ph id="6" equiv="&lt;/2&gt;"/> or
+        <ph id="7" equiv="&lt;3&gt;"/>fail<ph id="8" equiv="&lt;/3&gt;"/>. A success updates the resource the mutation names, as it does in the app:
+      </source>
+        <target><ph id="1" equiv="&lt;0&gt;"/>fakeMutation<ph id="2" equiv="&lt;/0&gt;"/> funziona allo stesso modo per le scritture. Il test vede l'input di ogni chiamata in <ph id="3" equiv="&lt;1&gt;"/>calls<ph id="4" equiv="&lt;/1&gt;"/>, e decide cosa ha risposto il server, con <ph id="5" equiv="&lt;2&gt;"/>resolve<ph id="6" equiv="&lt;/2&gt;"/> o <ph id="7" equiv="&lt;3&gt;"/>fail<ph id="8" equiv="&lt;/3&gt;"/>. Un successo aggiorna la risorsa che la mutation indica, come accade nell'app:</target>
+      </segment>
+    </unit>
+    <unit id="2b0a7943adf6f12a">
+      <segment>
+        <source>Directives</source>
+        <target>Direttive</target>
+      </segment>
+    </unit>
+    <unit id="59b6826d99545ba7">
+      <segment>
+        <source>
+        A directive is tested inside a host component whose template is written in the test. The
+        builder takes the directive, and the test renders the host:
+      </source>
+        <target>Una direttiva si testa dentro un componente ospite il cui template è scritto nel test. Il builder prende la direttiva, e il test visualizza l'ospite:</target>
+      </segment>
+    </unit>
+    <unit id="f26ce320b5e1eb1b">
+      <segment>
+        <source>Waiting and timers</source>
+        <target>Attese e timer</target>
+      </segment>
+    </unit>
+    <unit id="dc6efdbe42a36f7e">
+      <segment>
+        <source>
+        <ph id="1" equiv="&lt;0&gt;"/>whenStable<ph id="2" equiv="&lt;/0&gt;"/> waits until the writes the test has made are rendered, so the test
+        can check the page after a fake load or write. A timer's write is not waited for: the test
+        must advance the timer itself, or test the write without the timer.
+      </source>
+        <target><ph id="1" equiv="&lt;0&gt;"/>whenStable<ph id="2" equiv="&lt;/0&gt;"/> aspetta che le scritture fatte dal test siano visualizzate, così il test può controllare la pagina dopo un caricamento o una scrittura finti. La scrittura di un timer non viene attesa: il test deve far avanzare il timer da sé, oppure testare la scrittura senza il timer.</target>
+      </segment>
+    </unit>
+    <unit id="01ee810082e6d4d2">
+      <segment>
+        <source>Guides · Chapter 4</source>
+        <target>Guide · Capitolo 4</target>
+      </segment>
+    </unit>
+    <unit id="1f1e52fa9a23db1e">
+      <segment>
+        <source>Routes and navigation</source>
+        <target>Percorsi e navigazione</target>
+      </segment>
+    </unit>
+    <unit id="713b5c5db47ddb8d">
+      <segment>
+        <source>
+        The router shows a page for each URL. You list the routes once, give them to the router
+        when the app starts, and show the page that matches in an outlet. The first section is the
+        simplest use: two pages, each at its own URL. The rest covers parameters, navigating from
+        code, lazy routes, and the page for a URL no route takes.
+      </source>
+        <target>Il router mostra una pagina per ogni URL. Elenchi i percorsi una volta sola, li dai al router quando l'app si avvia, e mostri nella outlet la pagina che corrisponde. La prima sezione è l'uso più semplice: due pagine, ciascuna al proprio URL. Il resto spiega i parametri, la navigazione dal codice, i percorsi pigri e la pagina per un URL che nessun percorso accetta.</target>
+      </segment>
+    </unit>
+    <unit id="2d66ed004a95b9b4">
+      <segment>
+        <source>
+        The router is a package of its own. A generated app does not list it, so add it to the
+        app's dependencies, and install again. In this repository, do this in the app inside
+        <ph id="1" equiv="&lt;0&gt;"/>examples/<ph id="2" equiv="&lt;/0&gt;"/>, as chapter 1 describes:
+      </source>
+        <target>Il router è un pacchetto a sé. Un'app generata non lo elenca, quindi aggiungilo alle dipendenze dell'app, e installa di nuovo. In questo repository, fallo nell'app dentro <ph id="1" equiv="&lt;0&gt;"/>examples/<ph id="2" equiv="&lt;/0&gt;"/>, come descrive il capitolo 1:</target>
+      </segment>
+    </unit>
+    <unit id="e4d7d857f6020bf5">
+      <segment>
+        <source>Make the two pages with the generator:</source>
+        <target>Crea le due pagine con il generatore:</target>
+      </segment>
+    </unit>
+    <unit id="9eafb4aab6d76557">
+      <segment>
+        <source>
+        List the routes. A route with an empty path shows for the root URL. Its
+        <ph id="1" equiv="&lt;0&gt;"/>component<ph id="2" equiv="&lt;/0&gt;"/> is the page:
+      </source>
+        <target>Elenca i percorsi. Un percorso con un path vuoto viene mostrato per l'URL radice. Il suo <ph id="1" equiv="&lt;0&gt;"/>component<ph id="2" equiv="&lt;/0&gt;"/> è la pagina:</target>
+      </segment>
+    </unit>
+    <unit id="6367f484cdcb6324">
+      <segment>
+        <source>Give the routes to the router when the app starts, in <ph id="1" equiv="&lt;0&gt;"/>src/main.ts<ph id="2" equiv="&lt;/0&gt;"/>:</source>
+        <target>Dai i percorsi al router quando l'app si avvia, in <ph id="1" equiv="&lt;0&gt;"/>src/main.ts<ph id="2" equiv="&lt;/0&gt;"/>:</target>
+      </segment>
+    </unit>
+    <unit id="9b7de7f6b3740c1c">
+      <segment>
+        <source>
+        The root component shows links, and an outlet where the page of the current URL appears:
+      </source>
+        <target>Il componente radice mostra i link, e una outlet dove compare la pagina dell'URL corrente:</target>
+      </segment>
+    </unit>
+    <unit id="3a2575605d633c72">
+      <segment>
+        <source>
+        Following the About link shows the About page at <ph id="1" equiv="&lt;0&gt;"/>/about<ph id="2" equiv="&lt;/0&gt;"/>. A link is an
+        anchor with the <ph id="3" equiv="&lt;1&gt;"/>routerlink<ph id="4" equiv="&lt;/1&gt;"/> attribute, and the router handles the click without
+        a page reload.
+      </source>
+        <target>Seguire il link About mostra la pagina About su <ph id="1" equiv="&lt;0&gt;"/>/about<ph id="2" equiv="&lt;/0&gt;"/>. Un link è un'ancora con l'attributo <ph id="3" equiv="&lt;1&gt;"/>routerlink<ph id="4" equiv="&lt;/1&gt;"/>, e il router gestisce il clic senza ricaricare la pagina.</target>
+      </segment>
+    </unit>
+    <unit id="d9c69a067ca68ac7">
+      <segment>
+        <source>Parameters</source>
+        <target>Parametri</target>
+      </segment>
+    </unit>
+    <unit id="863213ad629e1026">
+      <segment>
+        <source>
+        A route path is one segment of the URL. A route for <ph id="1" equiv="&lt;0&gt;"/>/todos/7<ph id="2" equiv="&lt;/0&gt;"/> is therefore
+        nested: the route <ph id="3" equiv="&lt;1&gt;"/>todos<ph id="4" equiv="&lt;/1&gt;"/> holds a route <ph id="5" equiv="&lt;2&gt;"/>:id<ph id="6" equiv="&lt;/2&gt;"/>, which takes any
+        segment. The value of the param is read by the page with <ph id="7" equiv="&lt;3&gt;"/>routeParam<ph id="8" equiv="&lt;/3&gt;"/>, which
+        returns a signal:
+      </source>
+        <target>Il path di un percorso è un segmento dell'URL. Un percorso per <ph id="1" equiv="&lt;0&gt;"/>/todos/7<ph id="2" equiv="&lt;/0&gt;"/> è quindi annidato: il percorso <ph id="3" equiv="&lt;1&gt;"/>todos<ph id="4" equiv="&lt;/1&gt;"/> contiene un percorso <ph id="5" equiv="&lt;2&gt;"/>:id<ph id="6" equiv="&lt;/2&gt;"/>, che accetta qualsiasi segmento. Il valore del parametro è letto dalla pagina con <ph id="7" equiv="&lt;3&gt;"/>routeParam<ph id="8" equiv="&lt;/3&gt;"/>, che restituisce un signal:</target>
+      </segment>
+    </unit>
+    <unit id="26b661843126d519">
+      <segment>
+        <source>
+        <ph id="1" equiv="&lt;0&gt;"/>routeParam<ph id="2" equiv="&lt;/0&gt;"/> takes the name of the param, without the colon. The page for
+        <ph id="3" equiv="&lt;1&gt;"/>/todos/7<ph id="4" equiv="&lt;/1&gt;"/> then shows Todo 7, and the page for <ph id="5" equiv="&lt;2&gt;"/>/todos/3<ph id="6" equiv="&lt;/2&gt;"/> shows Todo 3.
+      </source>
+        <target><ph id="1" equiv="&lt;0&gt;"/>routeParam<ph id="2" equiv="&lt;/0&gt;"/> prende il nome del parametro, senza i due punti. La pagina per <ph id="3" equiv="&lt;1&gt;"/>/todos/7<ph id="4" equiv="&lt;/1&gt;"/> mostra allora Todo 7, e quella per <ph id="5" equiv="&lt;2&gt;"/>/todos/3<ph id="6" equiv="&lt;/2&gt;"/> mostra Todo 3.</target>
+      </segment>
+    </unit>
+    <unit id="c85c577a7b6ebea4">
+      <segment>
+        <source>Navigating from code</source>
+        <target>Navigare dal codice</target>
+      </segment>
+    </unit>
+    <unit id="80351aee08ed35d7">
+      <segment>
+        <source>
+        To move to a page from a method, inject the router, and build the destination with
+        <ph id="1" equiv="&lt;0&gt;"/>AppPathBuilder<ph id="2" equiv="&lt;/0&gt;"/>. The builder is listed in the component's providers, and
+        <ph id="3" equiv="&lt;1&gt;"/>navigate<ph id="4" equiv="&lt;/1&gt;"/> takes the path it built:
+      </source>
+        <target>Per passare a una pagina da un metodo, inietta il router, e costruisci la destinazione con <ph id="1" equiv="&lt;0&gt;"/>AppPathBuilder<ph id="2" equiv="&lt;/0&gt;"/>. Il builder è elencato nei providers del componente, e <ph id="3" equiv="&lt;1&gt;"/>navigate<ph id="4" equiv="&lt;/1&gt;"/> prende il percorso che ha costruito:</target>
+      </segment>
+    </unit>
+    <unit id="ff24507f12249e34">
+      <segment>
+        <source>
+        <ph id="1" equiv="&lt;0&gt;"/>navigate<ph id="2" equiv="&lt;/0&gt;"/> returns a promise of the outcome. The outcome says whether the
+        navigation happened, or was cancelled, or was rejected, for example because no route takes
+        the path. A rejected navigation changes nothing.
+      </source>
+        <target><ph id="1" equiv="&lt;0&gt;"/>navigate<ph id="2" equiv="&lt;/0&gt;"/> restituisce una promise con l'esito. L'esito dice se la navigazione è avvenuta, o è stata annullata, o è stata rifiutata, per esempio perché nessun percorso accetta il path. Una navigazione rifiutata non cambia nulla.</target>
+      </segment>
+    </unit>
+    <unit id="8a5dea73f01bfa49">
+      <segment>
+        <source>Links that show the current page</source>
+        <target>Link che mostrano la pagina corrente</target>
+      </segment>
+    </unit>
+    <unit id="fcda34dbaacc5ce2">
+      <segment>
+        <source>
+        <ph id="1" equiv="&lt;0&gt;"/>routerLinkActive<ph id="2" equiv="&lt;/0&gt;"/> adds classes to a link while its page is shown. Without
+        <ph id="3" equiv="&lt;1&gt;"/>routerLinkActiveExact<ph id="4" equiv="&lt;/1&gt;"/>, the link to <ph id="5" equiv="&lt;2&gt;"/>/todos<ph id="6" equiv="&lt;/2&gt;"/> is also active on
+        <ph id="7" equiv="&lt;3&gt;"/>/todos/7<ph id="8" equiv="&lt;/3&gt;"/>. Setting it to true makes the link active only for its own path:
+      </source>
+        <target><ph id="1" equiv="&lt;0&gt;"/>routerLinkActive<ph id="2" equiv="&lt;/0&gt;"/> aggiunge classi a un link mentre la sua pagina è mostrata. Senza <ph id="3" equiv="&lt;1&gt;"/>routerLinkActiveExact<ph id="4" equiv="&lt;/1&gt;"/>, il link a <ph id="5" equiv="&lt;2&gt;"/>/todos<ph id="6" equiv="&lt;/2&gt;"/> è attivo anche su <ph id="7" equiv="&lt;3&gt;"/>/todos/7<ph id="8" equiv="&lt;/3&gt;"/>. Impostandolo a true, il link è attivo solo per il proprio path:</target>
+      </segment>
+    </unit>
+    <unit id="54aebf8f960bd024">
+      <segment>
+        <source>Lazy routes</source>
+        <target>Percorsi pigri</target>
+      </segment>
+    </unit>
+    <unit id="591400c44e28b919">
+      <segment>
+        <source>
+        A route can load its routes only when the URL reaches it. The code of those pages is then
+        not part of the first download of the app. The example app's API reference works this way.
+        The route has no component of its own, only the function that loads its routes:
+      </source>
+        <target>Un percorso può caricare i propri percorsi solo quando l'URL lo raggiunge. Il codice di quelle pagine non fa quindi parte del primo download dell'app. Anche il riferimento API dell'app di esempio funziona così. Il percorso non ha un componente proprio, solo la funzione che carica i suoi percorsi:</target>
+      </segment>
+    </unit>
+    <unit id="3b54d1cb92361458">
+      <segment>
+        <source>A URL no route takes</source>
+        <target>Un URL che nessun percorso accetta</target>
+      </segment>
+    </unit>
+    <unit id="b001d10191fe3bf2">
+      <segment>
+        <source>
+        A route with the path <ph id="1" equiv="&lt;0&gt;"/>**<ph id="2" equiv="&lt;/0&gt;"/> takes any URL. Put it last: the router tries the
+        routes in order, and the first one that takes the URL wins.
+      </source>
+        <target>Un percorso con il path <ph id="1" equiv="&lt;0&gt;"/>**<ph id="2" equiv="&lt;/0&gt;"/> accetta qualsiasi URL. Va messo per ultimo: il router prova i percorsi in ordine, e vince il primo che accetta l'URL.</target>
+      </segment>
+    </unit>
+    <unit id="37eb61c6861002d3">
+      <segment>
+        <source>Guards and redirects</source>
+        <target>Guard e redirect</target>
+      </segment>
+    </unit>
+    <unit id="4d055599ab94a721">
+      <segment>
+        <source>
+        A route can also decide whether a navigation may go on, with guards, or send it somewhere
+        else, with a redirect route. These are described in the router's README, in the guards and
+        redirects section of <ph id="1" equiv="&lt;0&gt;"/>packages/router/README.md<ph id="2" equiv="&lt;/0&gt;"/>.
+      </source>
+        <target>Un percorso può anche decidere se una navigazione può proseguire, con dei guard, oppure mandarla altrove, con un percorso di redirect. Sono descritti nel README del router, nella sezione su guard e redirect di <ph id="1" equiv="&lt;0&gt;"/>packages/router/README.md<ph id="2" equiv="&lt;/0&gt;"/>.</target>
+      </segment>
+    </unit>
+    <unit id="fc658ef05bd78b60">
+      <segment>
+        <source>Guides · Chapter 5</source>
+        <target>Guide · Capitolo 5</target>
+      </segment>
+    </unit>
+    <unit id="722069c861d45933">
+      <segment>
+        <source>Expressive templates</source>
+        <target>Template espressivi</target>
+      </segment>
+    </unit>
+    <unit id="5b4588c87ff04816">
+      <segment>
+        <source>
+        A template can choose what to show, repeat a block for each item, name a value, call a
+        function, and refer to an element. Each form here reads close to what it shows. The first
+        section is the simplest use: a branch that depends on a value.
+      </source>
+        <target>Un template può scegliere cosa mostrare, ripetere un blocco per ogni elemento, dare un nome a un valore, chiamare una funzione e far riferimento a un elemento. Ogni forma qui si legge vicino a ciò che mostra. La prima sezione è l'uso più semplice: un ramo che dipende da un valore.</target>
+      </segment>
+    </unit>
+    <unit id="1e28d384aa475375">
+      <segment>
+        <source>
+        The if block shows the first branch whose condition is true. Its else branches cover the
+        other cases. Only the branch shown is in the page: the others are not created.
+      </source>
+        <target>Il blocco if mostra il primo ramo la cui condizione è vera. I suoi rami else coprono gli altri casi. Nella pagina c'è solo il ramo mostrato: gli altri non vengono creati.</target>
+      </segment>
+    </unit>
+    <unit id="9be6883bbf78a19c">
+      <segment>
+        <source>Choosing between cases with match</source>
+        <target>Scegliere tra casi con match</target>
+      </segment>
+    </unit>
+    <unit id="87dd7c817fc44f49">
+      <segment>
+        <source>
+        The match block tries its cases in order, and shows the first one whose pattern fits the
+        value. A case can be a literal, a list of alternatives, a range, an object shape that also
+        binds names, or a pattern with a guard after the word when. The default case is shown when
+        no case fits:
+      </source>
+        <target>Il blocco match prova i suoi casi in ordine, e mostra il primo il cui pattern corrisponde al valore. Un caso può essere un letterale, una lista di alternative, un intervallo, una forma di oggetto che lega anche dei nomi, oppure un pattern con una guardia dopo la parola when. Il caso predefinito viene mostrato quando nessun caso corrisponde:</target>
+      </segment>
+    </unit>
+    <unit id="b521c8dab280f1c7">
+      <segment>
+        <source>
+        The example app's patterns demo shows the rest of the patterns: the negation, the presence
+        test, the array patterns, and the Maybe and Either patterns.
+      </source>
+        <target>La demo dei pattern dell'app di esempio mostra gli altri pattern: la negazione, il test di presenza, i pattern di array, e i pattern di Maybe e di Either.</target>
+      </segment>
+    </unit>
+    <unit id="1a3197648bd753e0">
+      <segment>
+        <source>Lists</source>
+        <target>Liste</target>
+      </segment>
+    </unit>
+    <unit id="67e4e64972aa3d2e">
+      <segment>
+        <source>
+        A list block repeats its markup for each item. Each row has the variables index, first,
+        last and count, with no declaration. It takes a name for each item, or a destructuring
+        pattern that names the fields. A track clause says which item is which, so a row keeps its
+        element when the list changes. The list is often wrapped in a match block for its empty case:
+      </source>
+        <target>Un blocco list ripete il proprio markup per ogni elemento. Ogni riga ha le variabili index, first, last e count, senza bisogno di dichiararle. Prende un nome per ogni elemento, oppure un pattern di destrutturazione che nomina i campi. Una clausola track dice quale elemento è quale, così una riga mantiene il proprio elemento quando la lista cambia. La lista è spesso racchiusa in un blocco match per il suo caso vuoto:</target>
+      </segment>
+    </unit>
+    <unit id="5625f3eab3e25183">
+      <segment>
+        <source>Names inside a template</source>
+        <target>Nomi dentro un template</target>
+      </segment>
+    </unit>
+    <unit id="52209062e0ae0284">
+      <segment>
+        <source>
+        A let declaration names a value for the bindings after it. It is written once, so an
+        expression with a cost is computed once for all of them:
+      </source>
+        <target>Una dichiarazione let dà un nome a un valore per i binding che seguono. Si scrive una volta sola, così un'espressione costosa viene calcolata una volta per tutti:</target>
+      </segment>
+    </unit>
+    <unit id="cc52ba9c30e09e58">
+      <segment>
+        <source>Calling functions</source>
+        <target>Chiamare funzioni</target>
+      </segment>
+    </unit>
+    <unit id="c41300293fcdcde5">
+      <segment>
+        <source>
+        A template function is a class with a call method. The name it is given is what the
+        template calls. A generator writes one, and the component lists it in its imports:
+      </source>
+        <target>Una funzione del template è una classe con un metodo call. Il nome che riceve è quello che il template chiama. Un generatore ne scrive una, e il componente la elenca negli imports:</target>
+      </segment>
+    </unit>
+    <unit id="0bef00271e8eed3f">
+      <segment>
+        <source>
+        The template calls it by name, with arguments that are expressions. Its result is
+        remembered for the same arguments, so an expensive function is not run again for values
+        it has already seen. A function sees only its arguments, so the template passes the values
+        of signals in, as it does with <ph id="1" equiv="&lt;0&gt;"/>price()<ph id="2" equiv="&lt;/0&gt;"/>.
+      </source>
+        <target>Il template la chiama per nome, con argomenti che sono espressioni. Il suo risultato viene ricordato per gli stessi argomenti, così una funzione costosa non viene rieseguita per valori già visti. Una funzione vede solo i propri argomenti, quindi il template passa dentro i valori dei signal, come accade con <ph id="1" equiv="&lt;0&gt;"/>price()<ph id="2" equiv="&lt;/0&gt;"/>.</target>
+      </segment>
+    </unit>
+    <unit id="10c902246b064f48">
+      <segment>
+        <source>Composing functions with flow</source>
+        <target>Comporre funzioni con flow</target>
+      </segment>
+    </unit>
+    <unit id="36f8573b34371c6e">
+      <segment>
+        <source>
+        The built-in function flow takes template functions and gives one function that applies
+        them in order, from left to right. Pass the functions by their bare names, and call the
+        result with the value:
+      </source>
+        <target>La funzione integrata flow prende funzioni del template e restituisce una funzione che le applica in ordine, da sinistra a destra. Passa le funzioni con il loro nome nudo, e chiama il risultato con il valore:</target>
+      </segment>
+    </unit>
+    <unit id="b90995cbe82f8992">
+      <segment>
+        <source>Piping a value into a function</source>
+        <target>Passare un valore a una funzione con una pipe</target>
+      </segment>
+    </unit>
+    <unit id="07fddd2b5a558557">
+      <segment>
+        <source>
+        A pipe gives the value on its left as the first argument of the function on its right. In
+        the example above, <ph id="1" equiv="&lt;0&gt;"/>price() | formatPrice(&quot;EUR&quot;)<ph id="2" equiv="&lt;/0&gt;"/> calls the function with the
+        price and then the currency.
+      </source>
+        <target>Una pipe dà il valore alla sua sinistra come primo argomento della funzione alla sua destra. Nell'esempio sopra, <ph id="1" equiv="&lt;0&gt;"/>price() | formatPrice(&quot;EUR&quot;)<ph id="2" equiv="&lt;/0&gt;"/> chiama la funzione con il prezzo e poi con la valuta.</target>
+      </segment>
+    </unit>
+    <unit id="50c5d6fff63782cb">
+      <segment>
+        <source>Template variables</source>
+        <target>Variabili del template</target>
+      </segment>
+    </unit>
+    <unit id="718e5a042aeddd98">
+      <segment>
+        <source>
+        A hash sign with a name on an element declares a template variable for that element. Read
+        it as the element, with its properties, such as <ph id="1" equiv="&lt;0&gt;"/>tagName<ph id="2" equiv="&lt;/0&gt;"/>. A block can read a
+        variable declared above it, but not one declared after it:
+      </source>
+        <target>Un segno di hash con un nome su un elemento dichiara una variabile del template per quell'elemento. La si legge come l'elemento, con le sue proprietà, come <ph id="1" equiv="&lt;0&gt;"/>tagName<ph id="2" equiv="&lt;/0&gt;"/>. Un blocco può leggere una variabile dichiarata sopra di lui, ma non una dichiarata dopo:</target>
+      </segment>
+    </unit>
+    <unit id="0d51a06b2ff68092">
+      <segment>
+        <source>
+        A directive or component on the element is reached in a different way: a hash sign with a
+        name and an equals sign with the directive's export name, such as <ph id="1" equiv="&lt;0&gt;"/>#name=&quot;exportAs&quot;<ph id="2" equiv="&lt;/0&gt;"/>,
+        gives the directive. The double hash sign gives the component on the element.
+      </source>
+        <target>Una direttiva o un componente sull'elemento si raggiunge in un altro modo: un segno di hash con un nome e un segno di uguale con il nome di export della direttiva, come <ph id="1" equiv="&lt;0&gt;"/>#name=&quot;exportAs&quot;<ph id="2" equiv="&lt;/0&gt;"/>, dà la direttiva. Il doppio segno di hash dà il componente sull'elemento.</target>
+      </segment>
+    </unit>
+    <unit id="00ad0f68e1f8b855">
+      <segment>
+        <source>Keeping templates readable</source>
+        <target>Mantenere i template leggibili</target>
+      </segment>
+    </unit>
+    <unit id="238d6b5bf3131a44">
+      <segment>
+        <source>
+        A template should say what it shows, not how it works out the value. Keep the logic in
+        the component, as a computed signal, and use template functions for formatting. The
+        template does not take arrow functions, so a filter goes in a computed signal in the
+        component, not in the template.
+      </source>
+        <target>Un template dovrebbe dire cosa mostra, non come calcola il valore. Tieni la logica nel componente, come signal computed, e usa le funzioni del template per la formattazione. Il template non accetta funzioni freccia, quindi un filtro va in un signal computed nel componente, non nel template.</target>
+      </segment>
+    </unit>
+    <unit id="975e104f81313cad">
+      <segment>
+        <source>Guides · Chapter 10</source>
+        <target>Guide · Capitolo 10</target>
+      </segment>
+    </unit>
+    <unit id="57cf243a905ee18b">
+      <segment>
+        <source>Values that may be missing or fail</source>
+        <target>Valori che possono mancare o fallire</target>
+      </segment>
+    </unit>
+    <unit id="d497cc0edee1af1a">
+      <segment>
+        <source>
+        A lookup may find nothing, and an operation may fail. The functional package gives each
+        case a type, so the code must say what happens in each one. Maybe is for a value that may be
+        missing, and Either is for a value that may be an error. The first section is the simplest
+        use: a lookup shown in a match block.
+      </source>
+        <target>Una ricerca può non trovare nulla, e un'operazione può fallire. Il pacchetto functional dà a ogni caso un tipo, quindi il codice deve dire cosa succede in ciascuno. Maybe serve per un valore che può mancare, ed Either per un valore che può essere un errore. La prima sezione è l'uso più semplice: una ricerca mostrata in un blocco match.</target>
+      </segment>
+    </unit>
+    <unit id="cf585cb640aaf204">
+      <segment>
+        <source>
+        The functional package is a package of its own. A generated app does not list it, so add it
+        to the app's dependencies, and install again. In this repository, do this in the app inside
+        <ph id="1" equiv="&lt;0&gt;"/>examples/<ph id="2" equiv="&lt;/0&gt;"/>, as chapter 1 describes:
+      </source>
+        <target>Il pacchetto functional è un pacchetto a sé. Un'app generata non lo elenca, quindi aggiungilo alle dipendenze dell'app, e installa di nuovo. In questo repository, fallo nell'app dentro <ph id="1" equiv="&lt;0&gt;"/>examples/<ph id="2" equiv="&lt;/0&gt;"/>, come descrive il capitolo 1:</target>
+      </segment>
+    </unit>
+    <unit id="dfc1a50df93ecee2">
+      <segment>
+        <source>
+        A lookup that may find nothing returns a Maybe. It is a Some holding the value, or a None.
+        The template shows each case with a pattern: some binds the value, and none matches the
+        absence. Here the component looks a user up, and the page shows the name, or a question:
+      </source>
+        <target>Una ricerca che può non trovare nulla restituisce un Maybe. È un Some che contiene il valore, oppure un None. Il template mostra ogni caso con un pattern: some lega il valore, e none corrisponde all'assenza. Qui il componente cerca un utente, e la pagina mostra il nome, oppure un punto interrogativo:</target>
+      </segment>
+    </unit>
+    <unit id="0f7d82a81edbe61b">
+      <segment>
+        <source>
+        The greeting is read in code with <ph id="1" equiv="&lt;0&gt;"/>getOrElse<ph id="2" equiv="&lt;/0&gt;"/>, which gives the value of a Maybe,
+        or the fallback when it is a None. <ph id="3" equiv="&lt;1&gt;"/>map<ph id="4" equiv="&lt;/1&gt;"/> changes the value inside a Maybe without
+        opening it, so a None stays a None.
+      </source>
+        <target>Il saluto si legge nel codice con <ph id="1" equiv="&lt;0&gt;"/>getOrElse<ph id="2" equiv="&lt;/0&gt;"/>, che dà il valore di un Maybe, oppure il ripiego quando è un None. <ph id="3" equiv="&lt;1&gt;"/>map<ph id="4" equiv="&lt;/1&gt;"/> cambia il valore dentro un Maybe senza aprirlo, così un None resta un None.</target>
+      </segment>
+    </unit>
+    <unit id="fcdf920997e41979">
+      <segment>
+        <source>An operation that may fail</source>
+        <target>Un'operazione che può fallire</target>
+      </segment>
+    </unit>
+    <unit id="98b7c006ecf51927">
+      <segment>
+        <source>
+        An Either is a Right holding the success, or a Left holding the error. A function that may
+        fail returns one, rather than throwing. The template matches the two cases with the patterns
+        ok and error:
+      </source>
+        <target>Un Either è un Right che contiene il successo, oppure un Left che contiene l'errore. Una funzione che può fallire ne restituisce uno, invece di lanciare un'eccezione. Il template confronta i due casi con i pattern ok e error:</target>
+      </segment>
+    </unit>
+    <unit id="f3af1b5599caf2b8">
+      <segment>
+        <source>Steps on the success path</source>
+        <target>Passi sul percorso del successo</target>
+      </segment>
+    </unit>
+    <unit id="56312ebe8594b355">
+      <segment>
+        <source>
+        <ph id="1" equiv="&lt;0&gt;"/>flatMap<ph id="2" equiv="&lt;/0&gt;"/> runs its step only on a Right, and passes a Left through unchanged. So a
+        chain of steps reads as the success path, and the first failure ends it. <ph id="3" equiv="&lt;1&gt;"/>mapLeft<ph id="4" equiv="&lt;/1&gt;"/>
+        changes the error, and <ph id="5" equiv="&lt;2&gt;"/>match<ph id="6" equiv="&lt;/2&gt;"/> reads a value in code, with a function for each case:
+      </source>
+        <target><ph id="1" equiv="&lt;0&gt;"/>flatMap<ph id="2" equiv="&lt;/0&gt;"/> esegue il proprio passo solo su un Right, e lascia passare un Left senza cambiarlo. Così una catena di passi si legge come il percorso del successo, e il primo fallimento la interrompe. <ph id="3" equiv="&lt;1&gt;"/>mapLeft<ph id="4" equiv="&lt;/1&gt;"/> cambia l'errore, e <ph id="5" equiv="&lt;2&gt;"/>match<ph id="6" equiv="&lt;/2&gt;"/> legge un valore nel codice, con una funzione per ogni caso:</target>
+      </segment>
+    </unit>
+    <unit id="d2fa9d47e9921d29">
+      <segment>
+        <source>
+        The package reads a Maybe or an Either only with <ph id="1" equiv="&lt;0&gt;"/>match<ph id="2" equiv="&lt;/0&gt;"/>, or with <ph id="3" equiv="&lt;1&gt;"/>use<ph id="4" equiv="&lt;/1&gt;"/>
+        for effects, so every case is handled. The template's patterns read them in the same way.
+      </source>
+        <target>Il pacchetto legge un Maybe o un Either solo con <ph id="1" equiv="&lt;0&gt;"/>match<ph id="2" equiv="&lt;/0&gt;"/>, oppure con <ph id="3" equiv="&lt;1&gt;"/>use<ph id="4" equiv="&lt;/1&gt;"/> per gli effetti, così ogni caso è gestito. I pattern del template li leggono allo stesso modo.</target>
+      </segment>
+    </unit>
+    <unit id="12a8606acf5f1795">
+      <segment>
+        <source>Composing functions</source>
+        <target>Comporre funzioni</target>
+      </segment>
+    </unit>
+    <unit id="fe193ef5003aae6e">
+      <segment>
+        <source>
+        <ph id="1" equiv="&lt;0&gt;"/>pipe<ph id="2" equiv="&lt;/0&gt;"/> passes a value through functions, from left to right, and returns the last
+        result. <ph id="3" equiv="&lt;1&gt;"/>flow<ph id="4" equiv="&lt;/1&gt;"/> builds the same chain as a function, which can be named and reused:
+      </source>
+        <target><ph id="1" equiv="&lt;0&gt;"/>pipe<ph id="2" equiv="&lt;/0&gt;"/> passa un valore attraverso le funzioni, da sinistra a destra, e restituisce l'ultimo risultato. <ph id="3" equiv="&lt;1&gt;"/>flow<ph id="4" equiv="&lt;/1&gt;"/> costruisce la stessa catena come una funzione, che può avere un nome ed essere riusata:</target>
+      </segment>
+    </unit>
+    <unit id="6cf5776da282c2fc">
+      <segment>
+        <source>
+        Both give the same result for the same input. Use pipe for a one-off chain, and flow when the
+        chain is used more than once.
+      </source>
+        <target>Entrambe danno lo stesso risultato per lo stesso input. Usa pipe per una catena usata una volta sola, e flow quando la catena viene usata più volte.</target>
+      </segment>
+    </unit>
+    <unit id="3d9d4a9bc7a89c0e">
+      <segment>
+        <source>Where the rest is</source>
+        <target>Il resto</target>
+      </segment>
+    </unit>
+    <unit id="cd1a7f87a028bd38">
+      <segment>
+        <source>
+        The package also has optics, which read and write one part of a value without changing the
+        rest. Its README describes them, with the laws they follow. Tasks and streams, which deliver
+        values later, are in the next chapter.
+      </source>
+        <target>Il pacchetto ha anche gli optic, che leggono e scrivono una sola parte di un valore senza cambiare il resto. Il suo README li descrive, con le leggi che seguono. Task e stream, che consegnano valori più tardi, sono nel capitolo successivo.</target>
+      </segment>
+    </unit>
+    <unit id="d4b80089286fc4a2">
+      <segment>
+        <source>Guides · Chapter 1</source>
+        <target>Guide · Capitolo 1</target>
+      </segment>
+    </unit>
+    <unit id="57ad30ff936cd2fc">
+      <segment>
+        <source>Creating a project</source>
+        <target>Creare un progetto</target>
+      </segment>
+    </unit>
+    <unit id="9339f69bc582448c">
+      <segment>
+        <source>
+        A Tinker app starts with one command, <ph id="1" equiv="&lt;0&gt;"/>tinker new<ph id="2" equiv="&lt;/0&gt;"/>. The first section is the
+        simplest use. The rest covers each option the command takes.
+      </source>
+        <target>Un'app Tinker si avvia con un solo comando, <ph id="1" equiv="&lt;0&gt;"/>tinker new<ph id="2" equiv="&lt;/0&gt;"/>. La prima sezione è l'uso più semplice. Il resto spiega ogni opzione che il comando accetta.</target>
+      </segment>
+    </unit>
+    <unit id="8195609abc8c909b">
+      <segment>
+        <source>
+        Run <ph id="1" equiv="&lt;0&gt;"/>tinker new<ph id="2" equiv="&lt;/0&gt;"/> with a name. It writes a new app into a folder of that name,
+        in the folder you run it from.
+      </source>
+        <target>Esegui <ph id="1" equiv="&lt;0&gt;"/>tinker new<ph id="2" equiv="&lt;/0&gt;"/> con un nome. Scrive una nuova app in una cartella con quel nome, nella cartella da cui lo esegui.</target>
+      </segment>
+    </unit>
+    <unit id="20e3a0d45e5515a1">
+      <segment>
+        <source>Then, in the app's folder, install its packages and start it:</source>
+        <target>Poi, nella cartella dell'app, installa i suoi pacchetti e avviala:</target>
+      </segment>
+    </unit>
+    <unit id="0902d1a5884cc1fe">
+      <segment>
+        <source>
+        The page shows the app's name, <ph id="1" equiv="&lt;0&gt;"/>shop<ph id="2" equiv="&lt;/0&gt;"/>, from the root component in
+        <ph id="3" equiv="&lt;1&gt;"/>src/app.ts<ph id="4" equiv="&lt;/1&gt;"/>. <ph id="5" equiv="&lt;2&gt;"/>npm run dev<ph id="6" equiv="&lt;/2&gt;"/> serves the app until you stop it.
+      </source>
+        <target>La pagina mostra il nome dell'app, <ph id="1" equiv="&lt;0&gt;"/>shop<ph id="2" equiv="&lt;/0&gt;"/>, dal componente radice in <ph id="3" equiv="&lt;1&gt;"/>src/app.ts<ph id="4" equiv="&lt;/1&gt;"/>. <ph id="5" equiv="&lt;2&gt;"/>npm run dev<ph id="6" equiv="&lt;/2&gt;"/> serve l'app finché non la fermi.</target>
+      </segment>
+    </unit>
+    <unit id="367eac477ced02bf">
+      <segment>
+        <source>
+        <ph id="1" equiv="&lt;0&gt;"/>Note:<ph id="2" equiv="&lt;/0&gt;"/> Tinker's packages are private, so a new app can install them only
+        inside this repository. The section &quot;Inside this repository&quot; below shows how.
+      </source>
+        <target><ph id="1" equiv="&lt;0&gt;"/>Nota:<ph id="2" equiv="&lt;/0&gt;"/> i pacchetti di Tinker sono privati, quindi una nuova app può installarli solo dentro questo repository. La sezione &quot;Dentro questo repository&quot; qui sotto mostra come.</target>
+      </segment>
+    </unit>
+    <unit id="cfe6c5ad882c01fd">
+      <segment>
+        <source>What it writes</source>
+        <target>Cosa scrive</target>
+      </segment>
+    </unit>
+    <unit id="30f393efd61258d7">
+      <segment>
+        <source>
+        The app is complete: every file it needs is written, and nothing else is needed before
+        <ph id="1" equiv="&lt;0&gt;"/>npm install<ph id="2" equiv="&lt;/0&gt;"/>.
+      </source>
+        <target>L'app è completa: ogni file che le serve è scritto, e non serve altro prima di <ph id="1" equiv="&lt;0&gt;"/>npm install<ph id="2" equiv="&lt;/0&gt;"/>.</target>
+      </segment>
+    </unit>
+    <unit id="fabb9967598369c0">
+      <segment>
+        <source>The options</source>
+        <target>Le opzioni</target>
+      </segment>
+    </unit>
+    <unit id="39a3db24bed55782">
+      <segment>
+        <source>
+        Each option goes after <ph id="1" equiv="&lt;0&gt;"/>tinker new<ph id="2" equiv="&lt;/0&gt;"/>, with the name. The options can come before
+        the name too. The sections below take them one at a time.
+      </source>
+        <target>Ogni opzione va dopo <ph id="1" equiv="&lt;0&gt;"/>tinker new<ph id="2" equiv="&lt;/0&gt;"/>, con il nome. Le opzioni possono venire anche prima del nome. Le sezioni qui sotto le prendono una alla volta.</target>
+      </segment>
+    </unit>
+    <unit id="e3f1d3c5d2d385c4">
+      <segment>
+        <source>The name</source>
+        <target>Il nome</target>
+      </segment>
+    </unit>
+    <unit id="6dd1b46432a6ff93">
+      <segment>
+        <source>
+        The name is a package name: lower case letters, digits and dashes, starting with a letter.
+        It is the folder's name, and the app's title.
+      </source>
+        <target>Il nome è un nome di pacchetto: lettere minuscole, cifre e trattini, che inizia con una lettera. È il nome della cartella e il titolo dell'app.</target>
+      </segment>
+    </unit>
+    <unit id="6c3a7d65e4957106">
+      <segment>
+        <source>
+        The second command stops with exit code 2, and says:
+        <ph id="1" equiv="&lt;0&gt;"/>&quot;My_Shop&quot; is not a valid app name: use lower case letters, digits and dashes<ph id="2" equiv="&lt;/0&gt;"/>.
+        Nothing is written.
+      </source>
+        <target>Il secondo comando si ferma con il codice di uscita 2, e dice: <ph id="1" equiv="&lt;0&gt;"/>&quot;My_Shop&quot; is not a valid app name: use lower case letters, digits and dashes<ph id="2" equiv="&lt;/0&gt;"/>. Non scrive nulla.</target>
+      </segment>
+    </unit>
+    <unit id="37e58d193ecd6904">
+      <segment>
+        <source>Where the app goes: <ph id="1" equiv="&lt;0&gt;"/>--dir<ph id="2" equiv="&lt;/0&gt;"/></source>
+        <target>Dove va l'app: <ph id="1" equiv="&lt;0&gt;"/>--dir<ph id="2" equiv="&lt;/0&gt;"/></target>
+      </segment>
+    </unit>
+    <unit id="f65a2b02642619b3">
+      <segment>
+        <source>
+        <ph id="1" equiv="&lt;0&gt;"/>--dir<ph id="2" equiv="&lt;/0&gt;"/> names the folder to write the app into. The default is the folder you run
+        the command in. The folder is created if it does not exist.
+      </source>
+        <target><ph id="1" equiv="&lt;0&gt;"/>--dir<ph id="2" equiv="&lt;/0&gt;"/> indica la cartella in cui scrivere l'app. Il valore predefinito è la cartella da cui esegui il comando. La cartella viene creata se non esiste.</target>
+      </segment>
+    </unit>
+    <unit id="32eb15c5b210363a">
+      <segment>
+        <source>
+        That writes the app to <ph id="1" equiv="&lt;0&gt;"/>examples/shop<ph id="2" equiv="&lt;/0&gt;"/>. If <ph id="3" equiv="&lt;1&gt;"/>examples/shop<ph id="4" equiv="&lt;/1&gt;"/> already
+        exists and is not empty, the command stops with exit code 2 and writes nothing, so no file
+        is overwritten.
+      </source>
+        <target>Così l'app viene scritta in <ph id="1" equiv="&lt;0&gt;"/>examples/shop<ph id="2" equiv="&lt;/0&gt;"/>. Se <ph id="3" equiv="&lt;1&gt;"/>examples/shop<ph id="4" equiv="&lt;/1&gt;"/> esiste già ed è non vuota, il comando si ferma con il codice di uscita 2 e non scrive nulla, così nessun file viene sovrascritto.</target>
+      </segment>
+    </unit>
+    <unit id="5396f986879c28a5">
+      <segment>
+        <source>The selector prefix: <ph id="1" equiv="&lt;0&gt;"/>--prefix<ph id="2" equiv="&lt;/0&gt;"/></source>
+        <target>Il prefisso del selettore: <ph id="1" equiv="&lt;0&gt;"/>--prefix<ph id="2" equiv="&lt;/0&gt;"/></target>
+      </segment>
+    </unit>
+    <unit id="1ae2e4dc7957fa31">
+      <segment>
+        <source>
+        The prefix starts the selector of each component. It is lower case letters and digits,
+        starting with a letter, and the default is <ph id="1" equiv="&lt;0&gt;"/>app<ph id="2" equiv="&lt;/0&gt;"/>. The root component's selector
+        is the prefix followed by <ph id="3" equiv="&lt;1&gt;"/>-root<ph id="4" equiv="&lt;/1&gt;"/>.
+      </source>
+        <target>Il prefisso inizia il selettore di ogni componente. È formato da lettere minuscole e cifre, e inizia con una lettera; il valore predefinito è <ph id="1" equiv="&lt;0&gt;"/>app<ph id="2" equiv="&lt;/0&gt;"/>. Il selettore del componente radice è il prefisso seguito da <ph id="3" equiv="&lt;1&gt;"/>-root<ph id="4" equiv="&lt;/1&gt;"/>.</target>
+      </segment>
+    </unit>
+    <unit id="bf940cb390c22f59">
+      <segment>
+        <source>
+        That gives the root component the selector <ph id="1" equiv="&lt;0&gt;"/>sh-root<ph id="2" equiv="&lt;/0&gt;"/>, and <ph id="3" equiv="&lt;1&gt;"/>index.html<ph id="4" equiv="&lt;/1&gt;"/>
+        holds <ph id="5" equiv="&lt;2&gt;"/>&lt;sh-root&gt;<ph id="6" equiv="&lt;/2&gt;"/>. The prefix is stored in <ph id="7" equiv="&lt;3&gt;"/>tinker.json<ph id="8" equiv="&lt;/3&gt;"/>, which
+        <ph id="9" equiv="&lt;4&gt;"/>tinker generate<ph id="10" equiv="&lt;/4&gt;"/> reads, so a component generated later gets a selector such as
+        <ph id="11" equiv="&lt;5&gt;"/>sh-cart<ph id="12" equiv="&lt;/5&gt;"/>.
+      </source>
+        <target>Così il componente radice ha il selettore <ph id="1" equiv="&lt;0&gt;"/>sh-root<ph id="2" equiv="&lt;/0&gt;"/>, e <ph id="3" equiv="&lt;1&gt;"/>index.html<ph id="4" equiv="&lt;/1&gt;"/> contiene <ph id="5" equiv="&lt;2&gt;"/>&lt;sh-root&gt;<ph id="6" equiv="&lt;/2&gt;"/>. Il prefisso è salvato in <ph id="7" equiv="&lt;3&gt;"/>tinker.json<ph id="8" equiv="&lt;/3&gt;"/>, che <ph id="9" equiv="&lt;4&gt;"/>tinker generate<ph id="10" equiv="&lt;/4&gt;"/> legge, così un componente generato in seguito ha un selettore come <ph id="11" equiv="&lt;5&gt;"/>sh-cart<ph id="12" equiv="&lt;/5&gt;"/>.</target>
+      </segment>
+    </unit>
+    <unit id="cc7e2efdd75fcc90">
+      <segment>
+        <source>The test runner: <ph id="1" equiv="&lt;0&gt;"/>--test-runner<ph id="2" equiv="&lt;/0&gt;"/></source>
+        <target>Il runner dei test: <ph id="1" equiv="&lt;0&gt;"/>--test-runner<ph id="2" equiv="&lt;/0&gt;"/></target>
+      </segment>
+    </unit>
+    <unit id="2cd258d3913630f8">
+      <segment>
+        <source>
+        The app's tests run with vitest by default: <ph id="1" equiv="&lt;0&gt;"/>npm test<ph id="2" equiv="&lt;/0&gt;"/> runs <ph id="3" equiv="&lt;1&gt;"/>vitest run<ph id="4" equiv="&lt;/1&gt;"/>.
+        <ph id="5" equiv="&lt;2&gt;"/>--test-runner node<ph id="6" equiv="&lt;/2&gt;"/> uses Node's built-in test runner instead, which needs Node
+        22.6 or later and no test framework.
+      </source>
+        <target>I test dell'app girano con vitest per impostazione predefinita: <ph id="1" equiv="&lt;0&gt;"/>npm test<ph id="2" equiv="&lt;/0&gt;"/> esegue <ph id="3" equiv="&lt;1&gt;"/>vitest run<ph id="4" equiv="&lt;/1&gt;"/>. <ph id="5" equiv="&lt;2&gt;"/>--test-runner node<ph id="6" equiv="&lt;/2&gt;"/> usa invece il test runner integrato di Node, che richiede Node 22.6 o successivo e nessun framework di test.</target>
+      </segment>
+    </unit>
+    <unit id="2c938690f466bb66">
+      <segment>
+        <source>Installing at once: <ph id="1" equiv="&lt;0&gt;"/>--install<ph id="2" equiv="&lt;/0&gt;"/></source>
+        <target>Installare subito: <ph id="1" equiv="&lt;0&gt;"/>--install<ph id="2" equiv="&lt;/0&gt;"/></target>
+      </segment>
+    </unit>
+    <unit id="7b515008b9ef1968">
+      <segment>
+        <source>
+        <ph id="1" equiv="&lt;0&gt;"/>--install<ph id="2" equiv="&lt;/0&gt;"/> runs <ph id="3" equiv="&lt;1&gt;"/>npm install<ph id="4" equiv="&lt;/1&gt;"/> in the new app, after it is written.
+        When the install succeeds, the command says to run <ph id="5" equiv="&lt;2&gt;"/>npm run dev<ph id="6" equiv="&lt;/2&gt;"/> in the app.
+      </source>
+        <target><ph id="1" equiv="&lt;0&gt;"/>--install<ph id="2" equiv="&lt;/0&gt;"/> esegue <ph id="3" equiv="&lt;1&gt;"/>npm install<ph id="4" equiv="&lt;/1&gt;"/> nella nuova app, dopo che è stata scritta. Quando l'installazione riesce, il comando dice di eseguire <ph id="5" equiv="&lt;2&gt;"/>npm run dev<ph id="6" equiv="&lt;/2&gt;"/> nell'app.</target>
+      </segment>
+    </unit>
+    <unit id="738a066f9caa55d3">
+      <segment>
+        <source>Inside this repository</source>
+        <target>Dentro questo repository</target>
+      </segment>
+    </unit>
+    <unit id="10969f48d1ba7406">
+      <segment>
+        <source>
+        A new app depends on Tinker's packages, which are private, so <ph id="1" equiv="&lt;0&gt;"/>npm install<ph id="2" equiv="&lt;/0&gt;"/> can
+        link them only inside this repository's workspace. The root <ph id="3" equiv="&lt;1&gt;"/>package.json<ph id="4" equiv="&lt;/1&gt;"/> lists
+        <ph id="5" equiv="&lt;2&gt;"/>examples/*<ph id="6" equiv="&lt;/2&gt;"/>, so the app goes in <ph id="7" equiv="&lt;3&gt;"/>examples/<ph id="8" equiv="&lt;/3&gt;"/>. Do these steps once, in
+        this repository:
+      </source>
+        <target>Una nuova app dipende dai pacchetti di Tinker, che sono privati, quindi <ph id="1" equiv="&lt;0&gt;"/>npm install<ph id="2" equiv="&lt;/0&gt;"/> può collegarli solo dentro il workspace di questo repository. Il <ph id="3" equiv="&lt;1&gt;"/>package.json<ph id="4" equiv="&lt;/1&gt;"/> radice elenca <ph id="5" equiv="&lt;2&gt;"/>examples/*<ph id="6" equiv="&lt;/2&gt;"/>, quindi l'app va in <ph id="7" equiv="&lt;3&gt;"/>examples/<ph id="8" equiv="&lt;/3&gt;"/>. Esegui questi passaggi una sola volta, in questo repository:</target>
+      </segment>
+    </unit>
+    <unit id="edf2e9a5abc7f49d">
+      <segment>
+        <source>
+          Install the packages of the workspace, then build the compiler, which the app's build
+          reads, and the CLI, which the <ph id="1" equiv="&lt;0&gt;"/>tinker<ph id="2" equiv="&lt;/0&gt;"/> command runs.
+        </source>
+        <target>Installa i pacchetti del workspace, poi compila il compilatore, che la build dell'app legge, e la CLI, che esegue il comando <ph id="1" equiv="&lt;0&gt;"/>tinker<ph id="2" equiv="&lt;/0&gt;"/>.</target>
+      </segment>
+    </unit>
+    <unit id="32b94fbbd0daa6d4">
+      <segment>
+        <source>Create the app in <ph id="1" equiv="&lt;0&gt;"/>examples/<ph id="2" equiv="&lt;/0&gt;"/>, then install and run it there.</source>
+        <target>Crea l'app in <ph id="1" equiv="&lt;0&gt;"/>examples/<ph id="2" equiv="&lt;/0&gt;"/>, poi installala ed eseguila lì.</target>
+      </segment>
+    </unit>
+    <unit id="be4d802da1690530">
+      <segment>
+        <source>Exit codes</source>
+        <target>Codici di uscita</target>
+      </segment>
+    </unit>
+    <unit id="5e9e2485a373595a">
+      <segment>
+        <source>The command reports its result with its exit code. Its messages go to stderr.</source>
+        <target>Il comando riporta il suo esito con il codice di uscita. I suoi messaggi vanno su stderr.</target>
+      </segment>
+    </unit>
+    <unit id="ecdfae8b244bc594">
+      <segment>
+        <source>
+        The full reference of the command, with <ph id="1" equiv="&lt;0&gt;"/>dev<ph id="2" equiv="&lt;/0&gt;"/>, <ph id="3" equiv="&lt;1&gt;"/>build<ph id="4" equiv="&lt;/1&gt;"/> and
+        <ph id="5" equiv="&lt;2&gt;"/>preview<ph id="6" equiv="&lt;/2&gt;"/>, is in <ph id="7" equiv="&lt;3&gt;"/>docs/cli.md<ph id="8" equiv="&lt;/3&gt;"/> in the repository.
+      </source>
+        <target>Il riferimento completo del comando, con <ph id="1" equiv="&lt;0&gt;"/>dev<ph id="2" equiv="&lt;/0&gt;"/>, <ph id="3" equiv="&lt;1&gt;"/>build<ph id="4" equiv="&lt;/1&gt;"/> e <ph id="5" equiv="&lt;2&gt;"/>preview<ph id="6" equiv="&lt;/2&gt;"/>, è in <ph id="7" equiv="&lt;3&gt;"/>docs/cli.md<ph id="8" equiv="&lt;/3&gt;"/> nel repository.</target>
+      </segment>
+    </unit>
+    <unit id="28ac8c1e15b85e40">
+      <segment>
+        <source>Guides · Chapter 7</source>
+        <target>Guide · Capitolo 7</target>
+      </segment>
+    </unit>
+    <unit id="bcce1b0d14d0addd">
+      <segment>
+        <source>Sending HTTP requests</source>
+        <target>Inviare richieste HTTP</target>
+      </segment>
+    </unit>
+    <unit id="270d57c3a1125f5f">
+      <segment>
+        <source>
+        A request is sent to a server and its answer is shown on the page. The package for it
+        gives a resource: a value that loads from a request, with its state and its error. The
+        first section is the simplest use, a list loaded when the app starts.
+      </source>
+        <target>Una richiesta viene inviata a un server, e la sua risposta è mostrata nella pagina. Il pacchetto per questo fornisce una risorsa: un valore che si carica da una richiesta, con il suo stato e il suo errore. La prima sezione è l'uso più semplice, una lista caricata all'avvio dell'app.</target>
+      </segment>
+    </unit>
+    <unit id="c296789fb3b6165c">
+      <segment>
+        <source>
+        The HTTP package is a package of its own. A generated app does not list it, so add it to
+        the app's dependencies, and install again. In this repository, do this in the app inside
+        <ph id="1" equiv="&lt;0&gt;"/>examples/<ph id="2" equiv="&lt;/0&gt;"/>, as chapter 1 describes:
+      </source>
+        <target>Il pacchetto HTTP è un pacchetto a sé. Un'app generata non lo elenca, quindi aggiungilo alle dipendenze dell'app, e installa di nuovo. In questo repository, fallo nell'app dentro <ph id="1" equiv="&lt;0&gt;"/>examples/<ph id="2" equiv="&lt;/0&gt;"/>, come descrive il capitolo 1:</target>
+      </segment>
+    </unit>
+    <unit id="45a200f9e5bf00cf">
+      <segment>
+        <source>
+        Give the package's default providers to the app when it starts. They send each request
+        with the browser's fetch:
+      </source>
+        <target>Dai i provider predefiniti del pacchetto all'app quando si avvia. Inviano ogni richiesta con il fetch del browser:</target>
+      </segment>
+    </unit>
+    <unit id="966902209d16ebb9">
+      <segment>
+        <source>
+        A component makes a resource with <ph id="1" equiv="&lt;0&gt;"/>httpResource<ph id="2" equiv="&lt;/0&gt;"/>. Its first argument is the URL,
+        which it reads with a GET, and its options give the value to show before the first answer.
+        The template shows the state of the resource, and the list of its value:
+      </source>
+        <target>Un componente crea una risorsa con <ph id="1" equiv="&lt;0&gt;"/>httpResource<ph id="2" equiv="&lt;/0&gt;"/>. Il primo argomento è l'URL, che viene letto con una GET, e le opzioni danno il valore da mostrare prima della prima risposta. Il template mostra lo stato della risorsa, e la lista del suo valore:</target>
+      </segment>
+    </unit>
+    <unit id="97d707cdd0accb1e">
+      <segment>
+        <source>
+        The file <ph id="1" equiv="&lt;0&gt;"/>public/todos.json<ph id="2" equiv="&lt;/0&gt;"/> is served as it is, so the list shows its two todos.
+        The state of the resource goes from loading to fetched, and reload sends the request again.
+      </source>
+        <target>Il file <ph id="1" equiv="&lt;0&gt;"/>public/todos.json<ph id="2" equiv="&lt;/0&gt;"/> viene servito così com'è, quindi la lista mostra i suoi due todo. Lo stato della risorsa passa da loading a fetched, e reload invia di nuovo la richiesta.</target>
+      </segment>
+    </unit>
+    <unit id="31805bdb09652794">
+      <segment>
+        <source>A request that depends on a signal</source>
+        <target>Una richiesta che dipende da un signal</target>
+      </segment>
+    </unit>
+    <unit id="0da0db829b82fb3b">
+      <segment>
+        <source>
+        The first argument can be a function that returns the URL. It reads signals, and when one
+        of them changes, the request is sent again. Returning <ph id="1" equiv="&lt;0&gt;"/>undefined<ph id="2" equiv="&lt;/0&gt;"/> sends nothing, and keeps the value the resource had. Here
+        the id is a signal, and the second button changes it, so the page loads the second todo:
+      </source>
+        <target>Il primo argomento può essere una funzione che restituisce l'URL. Essa legge dei signal, e quando uno di loro cambia, la richiesta viene inviata di nuovo. Restituire <ph id="1" equiv="&lt;0&gt;"/>undefined<ph id="2" equiv="&lt;/0&gt;"/> non invia nulla, e mantiene il valore che la risorsa aveva. Qui l'id è un signal, e il secondo pulsante lo cambia, così la pagina carica il secondo todo:</target>
+      </segment>
+    </unit>
+    <unit id="c12e412065ac04ec">
+      <segment>
+        <source>Reading with a body: QUERY</source>
+        <target>Leggere con un corpo: QUERY</target>
+      </segment>
+    </unit>
+    <unit id="cc0cde729295102e">
+      <segment>
+        <source>
+        A resource only reads, so its verb is GET or QUERY. A search whose criteria do not fit in
+        the URL is a QUERY: the function returns a request, with the verb, the URL and the body,
+        sent as JSON. A request can carry its own headers too, and the headers in the options are
+        sent with every request. The demo's static server cannot answer a QUERY, so this one has
+        no demo:
+      </source>
+        <target>Una risorsa legge soltanto, quindi il suo verbo è GET o QUERY. Una ricerca i cui criteri non entrano nell'URL è una QUERY: la funzione restituisce una richiesta, con il verbo, l'URL e il corpo, inviata come JSON. Anche una richiesta può avere le proprie intestazioni, e quelle nelle opzioni sono inviate con ogni richiesta. Il server statico della demo non sa rispondere a una QUERY, quindi questa non ha una demo:</target>
+      </segment>
+    </unit>
+    <unit id="03ff0907c2cc9709">
+      <segment>
+        <source>Failures</source>
+        <target>Fallimenti</target>
+      </segment>
+    </unit>
+    <unit id="5a764bf0e1ca2e20">
+      <segment>
+        <source>
+        A status that is not 2xx is a failure. It is an HttpError, which holds the whole response,
+        with its status, headers and body, and the request that failed; its message names both,
+        such as GET /todo/3.json: HTTP 404. A network failure is an ordinary error. A failed resource
+        has the state failed, and its value keeps the last answer that succeeded. The demo below
+        answers one of the requests with a 404, the way a server would, so the page shows the failed
+        state while the last todo stays on the screen.
+      </source>
+        <target>Uno stato diverso da 2xx è un fallimento. È un HttpError, che contiene l'intera risposta, con stato, intestazioni e corpo, e la richiesta che è fallita; il suo messaggio indica entrambi, come GET /todo/3.json: HTTP 404. Un errore di rete è un errore normale. Una risorsa fallita ha lo stato failed, e il suo valore mantiene l'ultima risposta riuscita. La demo qui sotto risponde a una delle richieste con un 404, come farebbe un server, così la pagina mostra lo stato fallito mentre l'ultimo todo resta sullo schermo.</target>
+      </segment>
+    </unit>
+    <unit id="b481aad9ff7acbcd">
+      <segment>
+        <source>
+        The same override is how a test runs without a server: the package's documentation shows a
+        fake transport in its testing section.
+      </source>
+        <target>La stessa sostituzione serve a eseguire un test senza server: la documentazione del pacchetto mostra un trasporto finto nella sua sezione sui test.</target>
+      </segment>
+    </unit>
+    <unit id="a8ef751f0a30aa11">
+      <segment>
+        <source>Changing data with a mutation</source>
+        <target>Modificare dati con una mutation</target>
+      </segment>
+    </unit>
+    <unit id="fbe2789d9e06b169">
+      <segment>
+        <source>
+        A write is a mutation, made with one function per verb: httpPost, httpPut, httpPatch and
+        httpDelete. Its first argument is the URL, and its options name the resource the write
+        changes. The result of the request is the answer of the server, and onSuccess says how the
+        resource changes from it:
+      </source>
+        <target>Una scrittura è una mutation, fatta con una funzione per ogni verbo: httpPost, httpPut, httpPatch e httpDelete. Il primo argomento è l'URL, e le opzioni indicano la risorsa che la scrittura modifica. Il risultato della richiesta è la risposta del server, e onSuccess dice come cambia la risorsa a partire da essa:</target>
+      </segment>
+    </unit>
+    <unit id="994ef449795d8ec2">
+      <segment>
+        <source>
+        The mutation's outcome says what the last call did, and its pending count says how many
+        calls are in flight. A mutation that succeeds leaves the resource in the state written. A
+        server would answer the POST with the todo it created, so onSuccess adds that todo to the
+        list. The demo's static server answers with the whole list instead, so its new row is blank.
+      </source>
+        <target>L'esito della mutation dice cosa ha fatto l'ultima chiamata, e il suo contatore pending dice quante chiamate sono in corso. Una mutation riuscita lascia la risorsa nello stato scritto. Un server risponderebbe alla POST con il todo che ha creato, quindi onSuccess lo aggiunge alla lista. Il server statico della demo risponde invece con l'intera lista, quindi la sua nuova riga è vuota.</target>
+      </segment>
+    </unit>
+    <unit id="3cc6ae62ff66c5f6">
+      <segment>
+        <source>Interceptors</source>
+        <target>Intercettori</target>
+      </segment>
+    </unit>
+    <unit id="c6cecce23ac89504">
+      <segment>
+        <source>
+        An interceptor sees each request before it is sent, and each answer after it. A request
+        never changes, so an interceptor that changes one passes a clone to the next step, as this
+        one does to add a header to every request. The interceptors are given with the interceptor
+        token, which takes several values:
+      </source>
+        <target>Un intercettore vede ogni richiesta prima che venga inviata, e ogni risposta dopo. Una richiesta non cambia mai, quindi un intercettore che ne cambia una passa un clone al passo successivo, come fa questo per aggiungere un'intestazione a ogni richiesta. Gli intercettori si danno con il token degli intercettori, che accetta più valori:</target>
+      </segment>
+    </unit>
+    <unit id="8b0f5f2e36fa8940">
+      <segment>
+        <source>Calling the backend directly</source>
+        <target>Chiamare direttamente il backend</target>
+      </segment>
+    </unit>
+    <unit id="5ddcc7a3db7a25db">
+      <segment>
+        <source>
+        A service that is not a resource can send a request itself. It makes an HttpRequest from
+        the verb and the URL, gives it to the backend it injects, and runs what the backend gives
+        back, with handlers for the answer and the failure:
+      </source>
+        <target>Un servizio che non è una risorsa può inviare una richiesta da sé. Crea una HttpRequest dal verbo e dall'URL, la dà al backend che inietta, ed esegue ciò che il backend restituisce, con i gestori per la risposta e per il fallimento:</target>
+      </segment>
+    </unit>
+    <unit id="8bf873400d5fa1c5">
+      <segment>
+        <source>Testing requests</source>
+        <target>Testare le richieste</target>
+      </segment>
+    </unit>
+    <unit id="0c3af94ee9351d5d">
+      <segment>
+        <source>
+        The package has test helpers in its testing entry point. They replace the transport with
+        one that keeps each request until the test answers it, so no request leaves the test. The
+        package's documentation has the details, in its testing section, in <ph id="1" equiv="&lt;0&gt;"/>docs/http.md<ph id="2" equiv="&lt;/0&gt;"/>.
+      </source>
+        <target>Il pacchetto ha degli helper per i test nel suo punto di ingresso di test. Sostituiscono il trasporto con uno che trattiene ogni richiesta finché il test non risponde, così nessuna richiesta esce dal test. La documentazione del pacchetto ha i dettagli, nella sua sezione sui test, in <ph id="1" equiv="&lt;0&gt;"/>docs/http.md<ph id="2" equiv="&lt;/0&gt;"/>.</target>
+      </segment>
+    </unit>
+    <unit id="950c92c0f1e9452d">
+      <segment>
+        <source>Guides · Chapter 6</source>
+        <target>Guide · Capitolo 6</target>
+      </segment>
+    </unit>
+    <unit id="2a774e325bc273e7">
+      <segment>
+        <source>Signals and resources</source>
+        <target>Signal e risorse</target>
+      </segment>
+    </unit>
+    <unit id="652253b4844a783e">
+      <segment>
+        <source>
+        A signal is a value that tells the page when it changes. A resource is a value loaded from
+        somewhere, with its state and its error. Both are read the same way, by calling them. The
+        first section is the simplest use: a counter that the template reads.
+      </source>
+        <target>Un signal è un valore che dice alla pagina quando cambia. Una risorsa è un valore caricato da qualche parte, con il suo stato e il suo errore. Entrambi si leggono allo stesso modo, chiamandoli. La prima sezione è l'uso più semplice: un contatore che il template legge.</target>
+      </segment>
+    </unit>
+    <unit id="5964f00c8dbafaa7">
+      <segment>
+        <source>
+        A signal holds a value. A computed value is derived from signals and updates when they
+        change. The template reads either by calling it, and the page updates when the value
+        changes. A method changes a signal with <ph id="1" equiv="&lt;0&gt;"/>update<ph id="2" equiv="&lt;/0&gt;"/>, which gives the current value
+        to a function and takes its result:
+      </source>
+        <target>Un signal contiene un valore. Un valore computed è ricavato da signal e si aggiorna quando questi cambiano. Il template legge entrambi chiamandoli, e la pagina si aggiorna quando il valore cambia. Un metodo cambia un signal con <ph id="1" equiv="&lt;0&gt;"/>update<ph id="2" equiv="&lt;/0&gt;"/>, che dà il valore corrente a una funzione e prende il suo risultato:</target>
+      </segment>
+    </unit>
+    <unit id="1093bd6e24167edd">
+      <segment>
+        <source>Writing a signal</source>
+        <target>Scrivere un signal</target>
+      </segment>
+    </unit>
+    <unit id="abcfeb9eaa23d765">
+      <segment>
+        <source>
+        <ph id="1" equiv="&lt;0&gt;"/>set<ph id="2" equiv="&lt;/0&gt;"/> gives a new value, and <ph id="3" equiv="&lt;1&gt;"/>update<ph id="4" equiv="&lt;/1&gt;"/> gives one computed from the
+        current value. A read-only view of a signal, from <ph id="5" equiv="&lt;2&gt;"/>asReadonly<ph id="6" equiv="&lt;/2&gt;"/>, can be handed to
+        code that must not write it:
+      </source>
+        <target><ph id="1" equiv="&lt;0&gt;"/>set<ph id="2" equiv="&lt;/0&gt;"/> dà un nuovo valore, e <ph id="3" equiv="&lt;1&gt;"/>update<ph id="4" equiv="&lt;/1&gt;"/> dà uno calcolato dal valore corrente. Una vista in sola lettura di un signal, da <ph id="5" equiv="&lt;2&gt;"/>asReadonly<ph id="6" equiv="&lt;/2&gt;"/>, può essere data al codice che non deve scriverlo:</target>
+      </segment>
+    </unit>
+    <unit id="769f4b52fb084919">
+      <segment>
+        <source>
+        A signal compares the new value with the current one. When they are equal, nothing happens,
+        and nothing that reads the signal runs again. The comparison is the usual one unless the
+        signal is given its own, as its second argument:
+      </source>
+        <target>Un signal confronta il nuovo valore con quello corrente. Quando sono uguali, non succede nulla, e nulla che legge il signal viene rieseguito. Il confronto è quello usuale, a meno che il signal non riceva il proprio, come secondo argomento:</target>
+      </segment>
+    </unit>
+    <unit id="c69223c74df69716">
+      <segment>
+        <source>
+        Lists and objects are values too. A change is a new array or object, given to the signal.
+        Changing the array in place does not tell the signal anything, so the page does not update.
+      </source>
+        <target>Anche liste e oggetti sono valori. Una modifica è un nuovo array o un nuovo oggetto, dato al signal. Cambiare l'array sul posto non dice nulla al signal, quindi la pagina non si aggiorna.</target>
+      </segment>
+    </unit>
+    <unit id="e9745c3fcd823bd0">
+      <segment>
+        <source>Effects</source>
+        <target>Effetti</target>
+      </segment>
+    </unit>
+    <unit id="6163b0d99a916fdf">
+      <segment>
+        <source>
+        An effect is a method with the Effect decorator. It runs once, and again each time a signal
+        it reads changes. Its context has <ph id="1" equiv="&lt;0&gt;"/>onCleanup<ph id="2" equiv="&lt;/0&gt;"/>, a function that runs before the
+        next run, and when the component is destroyed. Here the effect logs the count, and the
+        cleanup logs the value it logged last:
+      </source>
+        <target>Un effetto è un metodo con il decoratore Effect. Viene eseguito una volta, e di nuovo ogni volta che un signal che legge cambia. Il suo contesto ha <ph id="1" equiv="&lt;0&gt;"/>onCleanup<ph id="2" equiv="&lt;/0&gt;"/>, una funzione che viene eseguita prima della prossima esecuzione, e quando il componente viene distrutto. Qui l'effetto registra il conteggio, e la pulizia registra il valore registrato per ultimo:</target>
+      </segment>
+    </unit>
+    <unit id="9574be2ba4c0df5d">
+      <segment>
+        <source>Loading data with a resource</source>
+        <target>Caricare dati con una risorsa</target>
+      </segment>
+    </unit>
+    <unit id="8d545510ebe0be83">
+      <segment>
+        <source>
+        A resource runs a loader and keeps its result as a value. Its state says what happened:
+        idle, loading, fetched, failed, or written. Its <ph id="1" equiv="&lt;0&gt;"/>value<ph id="2" equiv="&lt;/0&gt;"/> is the default until the
+        first answer, and then the last answer that succeeded. Its <ph id="3" equiv="&lt;1&gt;"/>error<ph id="4" equiv="&lt;/1&gt;"/> is the last
+        failure. A failure does not throw: it changes the state, and the value stays. The loader
+        takes an abort signal, which the resource uses to cancel a load that a newer one replaces.
+        The simplest resource loads a list once, when it is made:
+      </source>
+        <target>Una risorsa esegue un loader e tiene il suo risultato come valore. Il suo stato dice cosa è successo: idle, loading, fetched, failed o written. Il suo <ph id="1" equiv="&lt;0&gt;"/>value<ph id="2" equiv="&lt;/0&gt;"/> è il valore predefinito fino alla prima risposta, e poi l'ultima risposta riuscita. Il suo <ph id="3" equiv="&lt;1&gt;"/>error<ph id="4" equiv="&lt;/1&gt;"/> è l'ultimo fallimento. Un fallimento non lancia un'eccezione: cambia lo stato, e il valore resta. Il loader riceve un segnale di abort, che la risorsa usa per annullare un caricamento che uno più recente sostituisce. La risorsa più semplice carica una lista una volta sola, quando viene creata:</target>
+      </segment>
+    </unit>
+    <unit id="c1d9df9c65b2c9fd">
+      <segment>
+        <source>
+        The file <ph id="1" equiv="&lt;0&gt;"/>public/todos.json<ph id="2" equiv="&lt;/0&gt;"/> is served as it is, so the list shows its two
+        todos. The state goes from loading to fetched. Reload runs the loader again.
+      </source>
+        <target>Il file <ph id="1" equiv="&lt;0&gt;"/>public/todos.json<ph id="2" equiv="&lt;/0&gt;"/> viene servito così com'è, quindi la lista mostra i suoi due todo. Lo stato passa da loading a fetched. Reload esegue di nuovo il loader.</target>
+      </segment>
+    </unit>
+    <unit id="71085309112a5e8d">
+      <segment>
+        <source>A load that depends on signals</source>
+        <target>Un caricamento che dipende da signal</target>
+      </segment>
+    </unit>
+    <unit id="c19d23bb918cc2b1">
+      <segment>
+        <source>
+        When the load depends on a signal, the first function given to the resource says what to
+        load, as params. A change to the signal starts a new load, and the loader gets the params.
+        Here changing the id loads the second todo:
+      </source>
+        <target>Quando il caricamento dipende da un signal, la prima funzione data alla risorsa dice cosa caricare, come params. Una modifica al signal avvia un nuovo caricamento, e il loader riceve i params. Qui cambiare l'id carica il secondo todo:</target>
+      </segment>
+    </unit>
+    <unit id="dfa0d149bc560a25">
+      <segment>
+        <source>
+        A load can also wait. When the function that gives the request returns undefined, nothing is
+        loaded, the state is idle, and the value is kept. Here nothing is loaded until a todo is
+        picked:
+      </source>
+        <target>Un caricamento può anche aspettare. Quando la funzione che dà la richiesta restituisce undefined, non si carica nulla, lo stato è idle, e il valore viene mantenuto. Qui non si carica nulla finché non viene scelto un todo:</target>
+      </segment>
+    </unit>
+    <unit id="83b739059d51ef9b">
+      <segment>
+        <source>Lazy resources</source>
+        <target>Risorse pigre</target>
+      </segment>
+    </unit>
+    <unit id="e50cd11b2fcfd2ab">
+      <segment>
+        <source>
+        A resource with the lazy option starts idle, and loads only when reload is called. It is
+        the right choice for data the page needs after a user action:
+      </source>
+        <target>Una risorsa con l'opzione lazy parte idle, e carica solo quando viene chiamato reload. È la scelta giusta per i dati che la pagina serve dopo un'azione dell'utente:</target>
+      </segment>
+    </unit>
+    <unit id="940a3ae252b7e1cc">
+      <segment>
+        <source>Writing a resource by hand</source>
+        <target>Scrivere una risorsa a mano</target>
+      </segment>
+    </unit>
+    <unit id="4d93218c60a0381f">
+      <segment>
+        <source>
+        <ph id="1" equiv="&lt;0&gt;"/>set<ph id="2" equiv="&lt;/0&gt;"/> gives a resource a value without loading it. Its state becomes written, and
+        a load that is running is cancelled, so an older answer cannot replace the value:
+      </source>
+        <target><ph id="1" equiv="&lt;0&gt;"/>set<ph id="2" equiv="&lt;/0&gt;"/> dà a una risorsa un valore senza caricarla. Il suo stato diventa written, e un caricamento in corso viene annullato, così una risposta più vecchia non può sostituire il valore:</target>
+      </segment>
+    </unit>
+    <unit id="cb62174f6ed97040">
+      <segment>
+        <source>
+        A mutation is a write to a server: a call that changes data, rather than one that reads it.
+        Its mutator makes the request. Calling <ph id="1" equiv="&lt;0&gt;"/>mutate<ph id="2" equiv="&lt;/0&gt;"/> starts one, and does not wait for
+        it. When the write succeeds, the resource it names is updated from the result: here the
+        created todo is added to the list. A failed write leaves the resource alone:
+      </source>
+        <target>Una mutation è una scrittura verso un server: una chiamata che modifica i dati, invece di leggerli. Il suo mutator fa la richiesta. Chiamare <ph id="1" equiv="&lt;0&gt;"/>mutate<ph id="2" equiv="&lt;/0&gt;"/> ne avvia una, senza aspettarla. Quando la scrittura riesce, la risorsa che indica viene aggiornata dal risultato: qui il todo creato viene aggiunto alla lista. Una scrittura fallita lascia la risorsa com'è:</target>
+      </segment>
+    </unit>
+    <unit id="9dbbb2cb2d0708c3">
+      <segment>
+        <source>
+        The mutation's outcome says what the last call to finish did, and its pending count says how
+        many calls are in flight. The template can show both:
+      </source>
+        <target>L'esito della mutation dice cosa ha fatto l'ultima chiamata terminata, e il suo contatore pending dice quante chiamate sono in corso. Il template può mostrare entrambi:</target>
+      </segment>
+    </unit>
+    <unit id="e58e9e1317e8d1a3">
+      <segment>
+        <source>Keeping the page in step</source>
+        <target>Tenere la pagina in linea</target>
+      </segment>
+    </unit>
+    <unit id="2bdcdecc8d195a06">
+      <segment>
+        <source>
+        Read a resource's state in the template with a match block, as the list above does, so the
+        page shows loading, failure and the data in turn. A failed load keeps the data it had, so a
+        failure that comes after a success does not empty the page.
+      </source>
+        <target>Leggi lo stato di una risorsa nel template con un blocco match, come fa la lista qui sopra, così la pagina mostra in sequenza il caricamento, il fallimento e i dati. Un caricamento fallito mantiene i dati che aveva, quindi un fallimento dopo un successo non svuota la pagina.</target>
+      </segment>
+    </unit>
+    <unit id="3552d9093f938f38">
+      <segment>
+        <source>Guides · Chapter 8</source>
+        <target>Guide · Capitolo 8</target>
+      </segment>
+    </unit>
+    <unit id="ba6d4e612b563547">
+      <segment>
+        <source>
+        A directive adds behaviour to an element that is already in the template: a class that
+        follows the pointer, a click that counts, a title. It is put on the element as an attribute.
+        The first section is the simplest use: a generated directive on a paragraph.
+      </source>
+        <target>Una direttiva aggiunge un comportamento a un elemento già presente nel template: una classe che segue il puntatore, un clic che conta, un titolo. Si mette sull'elemento come attributo. La prima sezione è l'uso più semplice: una direttiva generata su un paragrafo.</target>
+      </segment>
+    </unit>
+    <unit id="3e47c5b033fd5168">
+      <segment>
+        <source>
+        Run <ph id="1" equiv="&lt;0&gt;"/>tinker generate directive<ph id="2" equiv="&lt;/0&gt;"/> with a name. It writes a directive whose selector
+        is the app's prefix, a dash, and the name, in brackets, so it matches an attribute of that
+        name. It is added to the root component's imports:
+      </source>
+        <target>Esegui <ph id="1" equiv="&lt;0&gt;"/>tinker generate directive<ph id="2" equiv="&lt;/0&gt;"/> con un nome. Scrive una direttiva il cui selettore è il prefisso dell'app, un trattino e il nome, tra parentesi quadre, così corrisponde a un attributo con quel nome. Viene aggiunta agli imports del componente radice:</target>
+      </segment>
+    </unit>
+    <unit id="4195033104ebe0e6">
+      <segment>
+        <source>
+        The generated class has no behaviour yet. This one marks its element while the pointer is
+        over it, by listening to the mouse events and binding a class to a signal:
+      </source>
+        <target>La classe generata non ha ancora un comportamento. Questa segna il suo elemento mentre il puntatore è sopra, ascoltando gli eventi del mouse e legando una classe a un signal:</target>
+      </segment>
+    </unit>
+    <unit id="9efa009e35498583">
+      <segment>
+        <source>
+        Put the attribute on any element. The reference <ph id="1" equiv="&lt;0&gt;"/>#hl<ph id="2" equiv="&lt;/0&gt;"/> names the directive, so the
+        template can read its signal:
+      </source>
+        <target>Metti l'attributo su un elemento qualsiasi. Il riferimento <ph id="1" equiv="&lt;0&gt;"/>#hl<ph id="2" equiv="&lt;/0&gt;"/> nomina la direttiva, così il template può leggerne il signal:</target>
+      </segment>
+    </unit>
+    <unit id="2d8407c8a5e6b3ce">
+      <segment>
+        <source>Host bindings and listeners</source>
+        <target>Binding dell'host e listener</target>
+      </segment>
+    </unit>
+    <unit id="b12b19e8d96561b8">
+      <segment>
+        <source>
+        The <ph id="1" equiv="&lt;0&gt;"/>host<ph id="2" equiv="&lt;/0&gt;"/> option of the decorator binds things to the element the directive is
+        on. A key in brackets binds a property or a class, or an attribute such as
+        <ph id="3" equiv="&lt;1&gt;"/>[attr.title]<ph id="4" equiv="&lt;/1&gt;"/>. A key in parentheses listens to an event, and calls a method of
+        the directive. The directive's own methods are the handlers, so they can change its signals.
+      </source>
+        <target>L'opzione <ph id="1" equiv="&lt;0&gt;"/>host<ph id="2" equiv="&lt;/0&gt;"/> del decoratore lega delle cose all'elemento su cui si trova la direttiva. Una chiave tra parentesi quadre lega una proprietà o una classe, oppure un attributo come <ph id="3" equiv="&lt;1&gt;"/>[attr.title]<ph id="4" equiv="&lt;/1&gt;"/>. Una chiave tra parentesi tonde ascolta un evento e chiama un metodo della direttiva. I metodi della direttiva sono i gestori, quindi possono cambiare i suoi signal.</target>
+      </segment>
+    </unit>
+    <unit id="26ea70483180086a">
+      <segment>
+        <source>Inputs set by an attribute</source>
+        <target>Input impostati da un attributo</target>
+      </segment>
+    </unit>
+    <unit id="50dbc7954eeec494">
+      <segment>
+        <source>
+        An input of a directive is declared with <ph id="1" equiv="&lt;0&gt;"/>input<ph id="2" equiv="&lt;/0&gt;"/>, as in a component. The
+        attribute with the name of the input sets it, as a plain string, or a binding sets it to a
+        value. The next directive sets the title of its button from a <ph id="3" equiv="&lt;1&gt;"/>label<ph id="4" equiv="&lt;/1&gt;"/> attribute:
+      </source>
+        <target>Un input di una direttiva si dichiara con <ph id="1" equiv="&lt;0&gt;"/>input<ph id="2" equiv="&lt;/0&gt;"/>, come in un componente. L'attributo con il nome dell'input lo imposta, come stringa semplice, oppure un binding lo imposta a un valore. La direttiva successiva imposta il titolo del suo pulsante da un attributo <ph id="3" equiv="&lt;1&gt;"/>label<ph id="4" equiv="&lt;/1&gt;"/>:</target>
+      </segment>
+    </unit>
+    <unit id="349a28058d10c267">
+      <segment>
+        <source>
+        The second button in the template below has its own count and its own label, because each
+        element gets its own copy of the directive's providers. The reference
+        <ph id="1" equiv="&lt;0&gt;"/>#first=&quot;tally&quot;<ph id="2" equiv="&lt;/0&gt;"/> reads the directive's <ph id="3" equiv="&lt;1&gt;"/>exportAs<ph id="4" equiv="&lt;/1&gt;"/> name, so the template
+        can read <ph id="5" equiv="&lt;2&gt;"/>count<ph id="6" equiv="&lt;/2&gt;"/> from it:
+      </source>
+        <target>Il secondo pulsante nel template sotto ha un proprio conteggio e una propria etichetta, perché ogni elemento ottiene una propria copia dei provider della direttiva. Il riferimento <ph id="1" equiv="&lt;0&gt;"/>#first=&quot;tally&quot;<ph id="2" equiv="&lt;/0&gt;"/> legge il nome <ph id="3" equiv="&lt;1&gt;"/>exportAs<ph id="4" equiv="&lt;/1&gt;"/> della direttiva, così il template può leggere <ph id="5" equiv="&lt;2&gt;"/>count<ph id="6" equiv="&lt;/2&gt;"/> da essa:</target>
+      </segment>
+    </unit>
+    <unit id="ab9bfd1f3f8944ab">
+      <segment>
+        <source>Services per element</source>
+        <target>Servizi per elemento</target>
+      </segment>
+    </unit>
+    <unit id="e4f0b37f882c378f">
+      <segment>
+        <source>
+        A directive lists the services it needs in its <ph id="1" equiv="&lt;0&gt;"/>providers<ph id="2" equiv="&lt;/0&gt;"/>. Each element that has
+        the directive gets its own instance, and the directive and the directives on the same element
+        and its children can inject it. The counts above are separate because of this.
+      </source>
+        <target>Una direttiva elenca i servizi di cui ha bisogno nei suoi <ph id="1" equiv="&lt;0&gt;"/>providers<ph id="2" equiv="&lt;/0&gt;"/>. Ogni elemento che ha la direttiva ottiene una propria istanza, e la direttiva e le direttive sullo stesso elemento e sui suoi figli possono iniettarla. I conteggi qui sopra sono separati per questo motivo.</target>
+      </segment>
+    </unit>
+    <unit id="c6470b05407443c6">
+      <segment>
+        <source>Mistakes the build catches</source>
+        <target>Errori che la build intercetta</target>
+      </segment>
+    </unit>
+    <unit id="a2ef43d247ab3593">
+      <segment>
+        <source>
+        A reference that names an <ph id="1" equiv="&lt;0&gt;"/>exportAs<ph id="2" equiv="&lt;/0&gt;"/> no directive on the element has stops the
+        build, and names the element. Writing <ph id="3" equiv="&lt;1&gt;"/>#first=&quot;tally&quot;<ph id="4" equiv="&lt;/1&gt;"/> where the directive does not
+        declare <ph id="5" equiv="&lt;2&gt;"/>tally<ph id="6" equiv="&lt;/2&gt;"/> gives an error such as &quot;no directive on the button is exported as
+        tally&quot;. Fix the name in the directive, or in the template, so the two match.
+      </source>
+        <target>Un riferimento che nomina un <ph id="1" equiv="&lt;0&gt;"/>exportAs<ph id="2" equiv="&lt;/0&gt;"/> che nessuna direttiva dell'elemento esporta blocca la build, e indica l'elemento. Scrivere <ph id="3" equiv="&lt;1&gt;"/>#first=&quot;tally&quot;<ph id="4" equiv="&lt;/1&gt;"/> dove la direttiva non dichiara <ph id="5" equiv="&lt;2&gt;"/>tally<ph id="6" equiv="&lt;/2&gt;"/> dà un errore come &quot;no directive on the button is exported as tally&quot;. Correggi il nome nella direttiva, o nel template, così corrispondono.</target>
+      </segment>
+    </unit>
+    <unit id="817b2e4762a35d30">
+      <segment>
+        <source>Testing a directive</source>
+        <target>Testare una direttiva</target>
+      </segment>
+    </unit>
+    <unit id="929094a20547e2eb">
+      <segment>
+        <source>
+        A directive is tested inside a small component that uses it. The testing chapter shows how.
+      </source>
+        <target>Una direttiva si testa dentro un piccolo componente che la usa. Il capitolo sui test mostra come.</target>
+      </segment>
+    </unit>
+    <unit id="6700a074f8220c47">
+      <segment>
+        <source>Guides · Chapter 3</source>
+        <target>Guide · Capitolo 3</target>
+      </segment>
+    </unit>
+    <unit id="43a4da3bbba6c69a">
+      <segment>
+        <source>Services and injection</source>
+        <target>Servizi e iniezione</target>
+      </segment>
+    </unit>
+    <unit id="ef541206638c2c84">
+      <segment>
+        <source>
+        A service holds state or logic that components share. A component gets a service with
+        the inject function, and never creates one itself. The first section is the simplest use;
+        the rest covers where a service lives, and how to configure one.
+      </source>
+        <target>Un servizio contiene lo stato o la logica che i componenti condividono. Un componente ottiene un servizio con la funzione inject, e non ne crea mai uno da sé. La prima sezione è l'uso più semplice; il resto spiega dove vive un servizio e come configurarlo.</target>
+      </segment>
+    </unit>
+    <unit id="eba18db950726cd9">
+      <segment>
+        <source>
+        Run <ph id="1" equiv="&lt;0&gt;"/>tinker generate service<ph id="2" equiv="&lt;/0&gt;"/> with a name. It writes a class with the name and
+        the word Service, in <ph id="3" equiv="&lt;1&gt;"/>src/cart/cart.ts<ph id="4" equiv="&lt;/1&gt;"/>. Add its state and its methods:
+      </source>
+        <target>Esegui <ph id="1" equiv="&lt;0&gt;"/>tinker generate service<ph id="2" equiv="&lt;/0&gt;"/> con un nome. Scrive una classe con il nome e la parola Service, in <ph id="3" equiv="&lt;1&gt;"/>src/cart/cart.ts<ph id="4" equiv="&lt;/1&gt;"/>. Aggiungi il suo stato e i suoi metodi:</target>
+      </segment>
+    </unit>
+    <unit id="61767117e50e7602">
+      <segment>
+        <source>
+        A component reads the service in a field, with <ph id="1" equiv="&lt;0&gt;"/>inject<ph id="2" equiv="&lt;/0&gt;"/>. The component then
+        uses the service's state and methods:
+      </source>
+        <target>Un componente legge il servizio in un campo, con <ph id="1" equiv="&lt;0&gt;"/>inject<ph id="2" equiv="&lt;/0&gt;"/>. Il componente usa poi lo stato e i metodi del servizio:</target>
+      </segment>
+    </unit>
+    <unit id="2f6efc9e4a5e879b">
+      <segment>
+        <source>
+        The service is provided in the root of the app, so there is one cart for every component
+        that injects it. Services are not added to any component's imports, so the generator does
+        not register them.
+      </source>
+        <target>Il servizio è fornito alla radice dell'app, quindi esiste un solo carrello per tutti i componenti che lo iniettano. I servizi non si aggiungono agli imports di nessun componente, perciò il generatore non li registra.</target>
+      </segment>
+    </unit>
+    <unit id="e6e8c543439b6623">
+      <segment>
+        <source>Where a service lives</source>
+        <target>Dove vive un servizio</target>
+      </segment>
+    </unit>
+    <unit id="24daf9b1ad06c461">
+      <segment>
+        <source>
+        The generated service is provided in the root, as its decorator says. That is the
+        common case: one instance for the whole app. A service with no root setting is provided
+        only where it is listed, in a component's <ph id="1" equiv="&lt;0&gt;"/>providers<ph id="2" equiv="&lt;/0&gt;"/>. Each instance of that
+        component then gets its own copy, and its children share it. The counter in the example
+        app works this way, so each counter has its own count:
+      </source>
+        <target>Il servizio generato è fornito alla radice, come dice il suo decoratore. È il caso comune: un'unica istanza per tutta l'app. Un servizio senza un'impostazione alla radice è fornito solo dove è elencato, nei <ph id="1" equiv="&lt;0&gt;"/>providers<ph id="2" equiv="&lt;/0&gt;"/> di un componente. Ogni istanza di quel componente ottiene una propria copia, e i suoi figli la condividono. Il contatore dell'app di esempio funziona così, quindi ogni contatore ha il proprio conteggio:</target>
+      </segment>
+    </unit>
+    <unit id="f9a84bfa7aafb41f">
+      <segment>
+        <source>Configuration: tokens and providers</source>
+        <target>Configurazione: token e provider</target>
+      </segment>
+    </unit>
+    <unit id="aaafb0e81bef0109">
+      <segment>
+        <source>
+        Not every value is a class. A configuration value, such as the address of a server, has
+        an <ph id="1" equiv="&lt;0&gt;"/>InjectionToken<ph id="2" equiv="&lt;/0&gt;"/>, which is the key that inject reads. The app gives it a
+        value once, in the providers it passes to <ph id="3" equiv="&lt;1&gt;"/>bootstrap<ph id="4" equiv="&lt;/1&gt;"/>, with
+        <ph id="5" equiv="&lt;2&gt;"/>provide<ph id="6" equiv="&lt;/2&gt;"/>:
+      </source>
+        <target>Non ogni valore è una classe. Un valore di configurazione, come l'indirizzo di un server, ha un <ph id="1" equiv="&lt;0&gt;"/>InjectionToken<ph id="2" equiv="&lt;/0&gt;"/>, cioè la chiave che inject legge. L'app gli dà un valore una volta sola, nei provider che passa a <ph id="3" equiv="&lt;1&gt;"/>bootstrap<ph id="4" equiv="&lt;/1&gt;"/>, con <ph id="5" equiv="&lt;2&gt;"/>provide<ph id="6" equiv="&lt;/2&gt;"/>:</target>
+      </segment>
+    </unit>
+    <unit id="3b027bb69689b0c5">
+      <segment>
+        <source>A component reads the value with inject, like a service:</source>
+        <target>Un componente legge il valore con inject, come un servizio:</target>
+      </segment>
+    </unit>
+    <unit id="a187e57546b0a3d7">
+      <segment>
+        <source>
+        The recipe given to <ph id="1" equiv="&lt;0&gt;"/>provide<ph id="2" equiv="&lt;/0&gt;"/> says where the value comes from. Besides
+        <ph id="3" equiv="&lt;1&gt;"/>useValue<ph id="4" equiv="&lt;/1&gt;"/>, it can be <ph id="5" equiv="&lt;2&gt;"/>useClass<ph id="6" equiv="&lt;/2&gt;"/>, to create a class,
+        <ph id="7" equiv="&lt;3&gt;"/>useFactory<ph id="8" equiv="&lt;/3&gt;"/>, to call a function, or <ph id="9" equiv="&lt;4&gt;"/>useExisting<ph id="10" equiv="&lt;/4&gt;"/>, to use another
+        token. A token can also be an abstract class. A component that asks for the abstract class
+        gets whichever class the app provides for it:
+      </source>
+        <target>La ricetta passata a <ph id="1" equiv="&lt;0&gt;"/>provide<ph id="2" equiv="&lt;/0&gt;"/> dice da dove viene il valore. Oltre a <ph id="3" equiv="&lt;1&gt;"/>useValue<ph id="4" equiv="&lt;/1&gt;"/>, può essere <ph id="5" equiv="&lt;2&gt;"/>useClass<ph id="6" equiv="&lt;/2&gt;"/>, per creare una classe, <ph id="7" equiv="&lt;3&gt;"/>useFactory<ph id="8" equiv="&lt;/3&gt;"/>, per chiamare una funzione, o <ph id="9" equiv="&lt;4&gt;"/>useExisting<ph id="10" equiv="&lt;/4&gt;"/>, per usare un altro token. Un token può anche essere una classe astratta: un componente che chiede la classe astratta ottiene quella tra le classi che l'app fornisce per essa:</target>
+      </segment>
+    </unit>
+    <unit id="17c0141fb05655b8">
+      <segment>
+        <source>Cleanup</source>
+        <target>Pulizia</target>
+      </segment>
+    </unit>
+    <unit id="01b4b1972d47ede6">
+      <segment>
+        <source>
+        A service that starts something, such as a timer, stops it in an <ph id="1" equiv="&lt;0&gt;"/>onDestroy<ph id="2" equiv="&lt;/0&gt;"/>
+        method. The injector that created the service calls that method when it is destroyed. The
+        service implements the OnDestroy type, so the compiler checks that the method is there:
+      </source>
+        <target>Un servizio che avvia qualcosa, come un timer, lo ferma in un metodo <ph id="1" equiv="&lt;0&gt;"/>onDestroy<ph id="2" equiv="&lt;/0&gt;"/>. L'iniettore che ha creato il servizio chiama quel metodo quando viene distrutto. Il servizio implementa il tipo OnDestroy, così il compilatore verifica che il metodo ci sia:</target>
+      </segment>
+    </unit>
+    <unit id="5b65f52b80b302ee">
+      <segment>
+        <source>Testing a service</source>
+        <target>Testare un servizio</target>
+      </segment>
+    </unit>
+    <unit id="afde2ca28cbee7f3">
+      <segment>
+        <source>
+        A service that does not inject anything is a plain class, so a test can create it with
+        <ph id="1" equiv="&lt;0&gt;"/>new<ph id="2" equiv="&lt;/0&gt;"/>, as this test does:
+      </source>
+        <target>Un servizio che non inietta nulla è una classe semplice, quindi un test può crearlo con <ph id="1" equiv="&lt;0&gt;"/>new<ph id="2" equiv="&lt;/0&gt;"/>, come fa questo test:</target>
+      </segment>
+    </unit>
+    <unit id="57519ad42d5d318c">
+      <segment>
+        <source>Guides · Chapter 2</source>
+        <target>Guide · Capitolo 2</target>
+      </segment>
+    </unit>
+    <unit id="cc2e8ba559ae185b">
+      <segment>
+        <source>Writing a component</source>
+        <target>Scrivere un componente</target>
+      </segment>
+    </unit>
+    <unit id="2b3d6f4f84412f18">
+      <segment>
+        <source>
+        A component is a class with the Component decorator. It has a selector, a
+        template, and the components its template uses. The first section is the simplest use;
+        the rest covers each part of a component.
+      </source>
+        <target>Un componente è una classe con il decoratore Component. Ha un selettore, un template e i componenti che il suo template usa. La prima sezione è l'uso più semplice; il resto spiega ogni parte di un componente.</target>
+      </segment>
+    </unit>
+    <unit id="1a348aa8ee95e4c9">
+      <segment>
+        <source>
+        Run <ph id="1" equiv="&lt;0&gt;"/>tinker generate component<ph id="2" equiv="&lt;/0&gt;"/> with a name, in the app's folder. It writes a
+        component with its test, and adds the component to the root component's imports.
+      </source>
+        <target>Esegui <ph id="1" equiv="&lt;0&gt;"/>tinker generate component<ph id="2" equiv="&lt;/0&gt;"/> con un nome, nella cartella dell'app. Scrive un componente con il suo test, e aggiunge il componente agli imports del componente radice.</target>
+      </segment>
+    </unit>
+    <unit id="a39ca1e72a4e5b55">
+      <segment>
+        <source>The command writes these files:</source>
+        <target>Il comando scrive questi file:</target>
+      </segment>
+    </unit>
+    <unit id="89cf3034ae9e5a62">
+      <segment>
+        <source>
+        The component is a class in <ph id="1" equiv="&lt;0&gt;"/>src/greeting/greeting.ts<ph id="2" equiv="&lt;/0&gt;"/>. Change its template to
+        say hello:
+      </source>
+        <target>Il componente è una classe in <ph id="1" equiv="&lt;0&gt;"/>src/greeting/greeting.ts<ph id="2" equiv="&lt;/0&gt;"/>. Cambia il suo template per dire ciao:</target>
+      </segment>
+    </unit>
+    <unit id="ed69a13e65a88713">
+      <segment>
+        <source>
+        Then show it in the root component's template. The generator added the class to
+        <ph id="1" equiv="&lt;0&gt;"/>imports<ph id="2" equiv="&lt;/0&gt;"/>, so the template can use its selector, <ph id="3" equiv="&lt;1&gt;"/>app-greeting<ph id="4" equiv="&lt;/1&gt;"/>:
+      </source>
+        <target>Poi mostralo nel template del componente radice. Il generatore ha aggiunto la classe a <ph id="1" equiv="&lt;0&gt;"/>imports<ph id="2" equiv="&lt;/0&gt;"/>, così il template può usare il suo selettore, <ph id="3" equiv="&lt;1&gt;"/>app-greeting<ph id="4" equiv="&lt;/1&gt;"/>:</target>
+      </segment>
+    </unit>
+    <unit id="e87fd8274a85fe13">
+      <segment>
+        <source>
+        A component can be used in a template only when its class is in that template's
+        <ph id="1" equiv="&lt;0&gt;"/>imports<ph id="2" equiv="&lt;/0&gt;"/>.
+      </source>
+        <target>Un componente può essere usato in un template solo se la sua classe è negli <ph id="1" equiv="&lt;0&gt;"/>imports<ph id="2" equiv="&lt;/0&gt;"/> di quel template.</target>
+      </segment>
+    </unit>
+    <unit id="bdfce8561492cb05">
+      <segment>
+        <source>What the generator writes</source>
+        <target>Cosa scrive il generatore</target>
+      </segment>
+    </unit>
+    <unit id="949e61178ec858dd">
+      <segment>
+        <source>
+        The name is lower case letters, digits and dashes, starting with a letter. The component's
+        class is the name in pascal case with <ph id="1" equiv="&lt;0&gt;"/>Component<ph id="2" equiv="&lt;/0&gt;"/> after it:
+        <ph id="3" equiv="&lt;1&gt;"/>greeting<ph id="4" equiv="&lt;/1&gt;"/> gives <ph id="5" equiv="&lt;2&gt;"/>GreetingComponent<ph id="6" equiv="&lt;/2&gt;"/>. Its selector is the app's
+        prefix, a dash, and the name: <ph id="7" equiv="&lt;3&gt;"/>app-greeting<ph id="8" equiv="&lt;/3&gt;"/> in an app made with the default
+        prefix, which is in <ph id="9" equiv="&lt;4&gt;"/>tinker.json<ph id="10" equiv="&lt;/4&gt;"/>. Add <ph id="11" equiv="&lt;5&gt;"/>--dry-run<ph id="12" equiv="&lt;/5&gt;"/> to see the files
+        without writing them.
+      </source>
+        <target>Il nome è formato da lettere minuscole, cifre e trattini, e inizia con una lettera. La classe del componente è il nome in PascalCase con <ph id="1" equiv="&lt;0&gt;"/>Component<ph id="2" equiv="&lt;/0&gt;"/> dopo: <ph id="3" equiv="&lt;1&gt;"/>greeting<ph id="4" equiv="&lt;/1&gt;"/> dà <ph id="5" equiv="&lt;2&gt;"/>GreetingComponent<ph id="6" equiv="&lt;/2&gt;"/>. Il suo selettore è il prefisso dell'app, un trattino e il nome: <ph id="7" equiv="&lt;3&gt;"/>app-greeting<ph id="8" equiv="&lt;/3&gt;"/> in un'app creata con il prefisso predefinito, che è in <ph id="9" equiv="&lt;4&gt;"/>tinker.json<ph id="10" equiv="&lt;/4&gt;"/>. Aggiungi <ph id="11" equiv="&lt;5&gt;"/>--dry-run<ph id="12" equiv="&lt;/5&gt;"/> per vedere i file senza scriverli.</target>
+      </segment>
+    </unit>
+    <unit id="7b0e2c7c724ac1a7">
+      <segment>
+        <source>The template</source>
+        <target>Il template</target>
+      </segment>
+    </unit>
+    <unit id="fe40bd851fa3c2c4">
+      <segment>
+        <source>
+        The template is either a string in <ph id="1" equiv="&lt;0&gt;"/>template<ph id="2" equiv="&lt;/0&gt;"/>, or a file named by
+        <ph id="3" equiv="&lt;1&gt;"/>templateUrl<ph id="4" equiv="&lt;/1&gt;"/>. A file sits next to the component, in the same folder. Here is
+        the syntax a template uses, with one line for each form:
+      </source>
+        <target>Il template è una stringa in <ph id="1" equiv="&lt;0&gt;"/>template<ph id="2" equiv="&lt;/0&gt;"/>, oppure un file indicato da <ph id="3" equiv="&lt;1&gt;"/>templateUrl<ph id="4" equiv="&lt;/1&gt;"/>. Un file sta accanto al componente, nella stessa cartella. Ecco la sintassi che usa un template, con una riga per ogni forma:</target>
+      </segment>
+    </unit>
+    <unit id="da3487272eaf4fac">
+      <segment>
+        <source>
+        The block forms, the conditional and the list, put their markup in braces, as the lines
+        above show. The list form repeats its markup for each item, and <ph id="1" equiv="&lt;0&gt;"/>track<ph id="2" equiv="&lt;/0&gt;"/> gives
+        each item its identity, so a row keeps its element when the list changes.
+      </source>
+        <target>Le forme a blocco, il condizionale e la lista, mettono il loro markup tra parentesi graffe, come mostrano le righe sopra. La forma lista ripete il suo markup per ogni elemento, e <ph id="1" equiv="&lt;0&gt;"/>track<ph id="2" equiv="&lt;/0&gt;"/> dà a ogni elemento la sua identità, così una riga mantiene il proprio elemento quando la lista cambia.</target>
+      </segment>
+    </unit>
+    <unit id="9f650c5e67bc2f89">
+      <segment>
+        <source>Styles</source>
+        <target>Stili</target>
+      </segment>
+    </unit>
+    <unit id="22d8a5800cc98764">
+      <segment>
+        <source>
+        The CSS of a component is in <ph id="1" equiv="&lt;0&gt;"/>styles<ph id="2" equiv="&lt;/0&gt;"/>, as a string, or in the files named by
+        <ph id="3" equiv="&lt;1&gt;"/>styleUrls<ph id="4" equiv="&lt;/1&gt;"/>. Put the files in the component's folder, with the component.
+      </source>
+        <target>Il CSS di un componente è in <ph id="1" equiv="&lt;0&gt;"/>styles<ph id="2" equiv="&lt;/0&gt;"/>, come stringa, oppure nei file indicati da <ph id="3" equiv="&lt;1&gt;"/>styleUrls<ph id="4" equiv="&lt;/1&gt;"/>. Metti i file nella cartella del componente, insieme al componente.</target>
+      </segment>
+    </unit>
+    <unit id="e042fa44b6ee6315">
+      <segment>
+        <source>Use it like the greeting, with its title as an attribute:</source>
+        <target>Usalo come il saluto, con il suo titolo come attributo:</target>
+      </segment>
+    </unit>
+    <unit id="82000bccaefe5388">
+      <segment>
+        <source>Inputs: data in</source>
+        <target>Input: dati in ingresso</target>
+      </segment>
+    </unit>
+    <unit id="977a138f5d3a6169">
+      <segment>
+        <source>
+        <ph id="1" equiv="&lt;0&gt;"/>input()<ph id="2" equiv="&lt;/0&gt;"/> declares a value the parent sets from its template. A default value
+        makes the input optional: <ph id="3" equiv="&lt;1&gt;"/>input(&quot;EUR&quot;)<ph id="4" equiv="&lt;/1&gt;"/> holds <ph id="5" equiv="&lt;2&gt;"/>&quot;EUR&quot;<ph id="6" equiv="&lt;/2&gt;"/> until the
+        template sets it. Without a default, the input is required, and reading it before the
+        template binds it throws. The template sets an input with <ph id="7" equiv="&lt;3&gt;"/>[name]=&quot;value&quot;<ph id="8" equiv="&lt;/3&gt;"/>, or
+        with a plain attribute, <ph id="9" equiv="&lt;4&gt;"/>name=&quot;text&quot;<ph id="10" equiv="&lt;/4&gt;"/>, which gives a string.
+      </source>
+        <target><ph id="1" equiv="&lt;0&gt;"/>input()<ph id="2" equiv="&lt;/0&gt;"/> dichiara un valore che il genitore imposta dal proprio template. Un valore predefinito rende l'input facoltativo: <ph id="3" equiv="&lt;1&gt;"/>input(&quot;EUR&quot;)<ph id="4" equiv="&lt;/1&gt;"/> contiene <ph id="5" equiv="&lt;2&gt;"/>&quot;EUR&quot;<ph id="6" equiv="&lt;/2&gt;"/> finché il template non lo imposta. Senza un valore predefinito, l'input è obbligatorio, e leggerlo prima che il template lo leghi lancia un errore. Il template imposta un input con <ph id="7" equiv="&lt;3&gt;"/>[name]=&quot;value&quot;<ph id="8" equiv="&lt;/3&gt;"/>, oppure con un attributo semplice, <ph id="9" equiv="&lt;4&gt;"/>name=&quot;text&quot;<ph id="10" equiv="&lt;/4&gt;"/>, che dà una stringa.</target>
+      </segment>
+    </unit>
+    <unit id="06e20c93bdda6fe4">
+      <segment>
+        <source>
+        An input is read as a function, <ph id="1" equiv="&lt;0&gt;"/>amount()<ph id="2" equiv="&lt;/0&gt;"/>, because it is a signal. The
+        template reads it the same way.
+      </source>
+        <target>Un input si legge come una funzione, <ph id="1" equiv="&lt;0&gt;"/>amount()<ph id="2" equiv="&lt;/0&gt;"/>, perché è un signal. Il template lo legge allo stesso modo.</target>
+      </segment>
+    </unit>
+    <unit id="b01cefb2ab9d99a8">
+      <segment>
+        <source>Outputs: events out</source>
+        <target>Output: eventi in uscita</target>
+      </segment>
+    </unit>
+    <unit id="248331f405478345">
+      <segment>
+        <source>
+        <ph id="1" equiv="&lt;0&gt;"/>output()<ph id="2" equiv="&lt;/0&gt;"/> declares an event the component emits. The parent listens to it with
+        <ph id="3" equiv="&lt;1&gt;"/>(name)=&quot;handler($event)&quot;<ph id="4" equiv="&lt;/1&gt;"/>, and <ph id="5" equiv="&lt;2&gt;"/>$event<ph id="6" equiv="&lt;/2&gt;"/> is the value emitted.
+      </source>
+        <target><ph id="1" equiv="&lt;0&gt;"/>output()<ph id="2" equiv="&lt;/0&gt;"/> dichiara un evento che il componente emette. Il genitore lo ascolta con <ph id="3" equiv="&lt;1&gt;"/>(name)=&quot;handler($event)&quot;<ph id="4" equiv="&lt;/1&gt;"/>, e <ph id="5" equiv="&lt;2&gt;"/>$event<ph id="6" equiv="&lt;/2&gt;"/> è il valore emesso.</target>
+      </segment>
+    </unit>
+    <unit id="695a79f4bf83c5d5">
+      <segment>
+        <source>State: signals</source>
+        <target>Stato: signal</target>
+      </segment>
+    </unit>
+    <unit id="d96d435e08a53dfe">
+      <segment>
+        <source>
+        A component keeps its state in signals. The template reads a signal by calling it, and
+        it updates when the signal changes. A method changes the signal, with
+        <ph id="1" equiv="&lt;0&gt;"/>set<ph id="2" equiv="&lt;/0&gt;"/> or <ph id="3" equiv="&lt;1&gt;"/>update<ph id="4" equiv="&lt;/1&gt;"/>.
+      </source>
+        <target>Un componente tiene il suo stato in signal. Il template legge un signal chiamandolo, e si aggiorna quando il signal cambia. Un metodo cambia il signal, con <ph id="1" equiv="&lt;0&gt;"/>set<ph id="2" equiv="&lt;/0&gt;"/> o con <ph id="3" equiv="&lt;1&gt;"/>update<ph id="4" equiv="&lt;/1&gt;"/>.</target>
+      </segment>
+    </unit>
+    <unit id="8c1bda82b7d60d72">
+      <segment>
+        <source>Services and providers</source>
+        <target>Servizi e provider</target>
+      </segment>
+    </unit>
+    <unit id="01d3503497588ace">
+      <segment>
+        <source>
+        A component reads a service with <ph id="1" equiv="&lt;0&gt;"/>inject()<ph id="2" equiv="&lt;/0&gt;"/>, as a field. A service listed in the
+        component's <ph id="3" equiv="&lt;1&gt;"/>providers<ph id="4" equiv="&lt;/1&gt;"/> is made for each instance of the component, so two
+        counters keep two counts. The example app's counter demo shows this, in the folder
+        <ph id="5" equiv="&lt;2&gt;"/>features/examples/demos/counter<ph id="6" equiv="&lt;/2&gt;"/>.
+      </source>
+        <target>Un componente legge un servizio con <ph id="1" equiv="&lt;0&gt;"/>inject()<ph id="2" equiv="&lt;/0&gt;"/>, come campo. Un servizio elencato nei <ph id="3" equiv="&lt;1&gt;"/>providers<ph id="4" equiv="&lt;/1&gt;"/> del componente viene creato per ogni istanza del componente, così due contatori tengono due conteggi. La demo del contatore dell'app di esempio lo mostra, nella cartella <ph id="5" equiv="&lt;2&gt;"/>features/examples/demos/counter<ph id="6" equiv="&lt;/2&gt;"/>.</target>
+      </segment>
+    </unit>
+    <unit id="70f7fa788cdd5ec0">
+      <segment>
+        <source>
+        The generated test creates the class, to check that it can be built. To test what the
+        component renders, use <ph id="1" equiv="&lt;0&gt;"/>TestBed<ph id="2" equiv="&lt;/0&gt;"/> from <ph id="3" equiv="&lt;1&gt;"/>@tinker/testing<ph id="4" equiv="&lt;/1&gt;"/>, as the
+        example app's tests do.
+      </source>
+        <target>Il test generato crea la classe, per verificare che possa essere costruita. Per testare ciò che il componente visualizza, usa <ph id="1" equiv="&lt;0&gt;"/>TestBed<ph id="2" equiv="&lt;/0&gt;"/> da <ph id="3" equiv="&lt;1&gt;"/>@tinker/testing<ph id="4" equiv="&lt;/1&gt;"/>, come fanno i test dell'app di esempio.</target>
+      </segment>
+    </unit>
+    <unit id="locale.label">
+      <segment>
+        <source>Language</source>
+        <target>Lingua</target>
       </segment>
     </unit>
   </file>

@@ -14,7 +14,7 @@ const COUNTER = [
   "@Component({",
   "  selector: \"app-counter\",",
   "  template: `",
-  "    <p>{{ count() }} ({{ parity() }})</p>",
+  "    <p i18n>{{ count() }} ({{ parity() }})</p>",
   "    <button (click)=\"increment()\">Add one</button>",
   "  `,",
   "})",
@@ -78,11 +78,11 @@ const SIMPLE_RESOURCE = [
   "  selector: \"app-todos\",",
   "  template: `",
   "    @match todos.state() {",
-  "      @case \"loading\" { <p>Loading the todos</p> }",
-  "      @case \"failed\" { <p>The todos could not be loaded</p> }",
+  "      @case \"loading\" { <p i18n>Loading the todos</p> }",
+  "      @case \"failed\" { <p i18n>The todos could not be loaded</p> }",
   "      @default {",
   "        <ul>",
-  "          @map todos.value(); let todo; track todo.id { <li>{{ todo.title }}</li> }",
+  "          @map todos.value(); let todo; track todo.id { <li i18n>{{ todo.title }}</li> }",
   "        </ul>",
   "      }",
   "    }",
@@ -103,7 +103,7 @@ const TRIGGER_RESOURCE = [
   "@Component({",
   "  selector: \"app-todo\",",
   "  template: `",
-  "    <p>{{ todo.value().title }} ({{ todo.state() }})</p>",
+  "    <p i18n>{{ todo.value().title }} ({{ todo.state() }})</p>",
   "    <button (click)=\"id.set(2)\">Second</button>",
   "  `,",
   "})",
@@ -173,16 +173,16 @@ const SHOW_STATE = [
   selector: "tk-signals-and-resources",
   template: `
     <article class="chapter">
-      <p class="eyebrow">Guides · Chapter 6</p>
-      <h1>Signals and resources</h1>
-      <p class="lede">
+      <p class="eyebrow" i18n>Guides · Chapter 6</p>
+      <h1 i18n>Signals and resources</h1>
+      <p class="lede" i18n>
         A signal is a value that tells the page when it changes. A resource is a value loaded from
         somewhere, with its state and its error. Both are read the same way, by calling them. The
         first section is the simplest use: a counter that the template reads.
       </p>
 
-      <h2>The simplest use</h2>
-      <p>
+      <h2 i18n>The simplest use</h2>
+      <p i18n>
         A signal holds a value. A computed value is derived from signals and updates when they
         change. The template reads either by calling it, and the page updates when the value
         changes. A method changes a signal with <code>update</code>, which gives the current value
@@ -190,27 +190,27 @@ const SHOW_STATE = [
       </p>
       <tk-code-block [code]="counter"></tk-code-block>
 
-      <h2>Writing a signal</h2>
-      <p>
+      <h2 i18n>Writing a signal</h2>
+      <p i18n>
         <code>set</code> gives a new value, and <code>update</code> gives one computed from the
         current value. A read-only view of a signal, from <code>asReadonly</code>, can be handed to
         code that must not write it:
       </p>
       <tk-code-block [code]="writes"></tk-code-block>
-      <p>
+      <p i18n>
         A signal compares the new value with the current one. When they are equal, nothing happens,
         and nothing that reads the signal runs again. The comparison is the usual one unless the
         signal is given its own, as its second argument:
       </p>
       <tk-code-block [code]="equality"></tk-code-block>
-      <p>
+      <p i18n>
         Lists and objects are values too. A change is a new array or object, given to the signal.
         Changing the array in place does not tell the signal anything, so the page does not update.
       </p>
       <tk-code-block [code]="listUpdate"></tk-code-block>
 
-      <h2>Effects</h2>
-      <p>
+      <h2 i18n>Effects</h2>
+      <p i18n>
         An effect is a method with the Effect decorator. It runs once, and again each time a signal
         it reads changes. Its context has <code>onCleanup</code>, a function that runs before the
         next run, and when the component is destroyed. Here the effect logs the count, and the
@@ -218,8 +218,8 @@ const SHOW_STATE = [
       </p>
       <tk-code-block [code]="effect"></tk-code-block>
 
-      <h2>Loading data with a resource</h2>
-      <p>
+      <h2 i18n>Loading data with a resource</h2>
+      <p i18n>
         A resource runs a loader and keeps its result as a value. Its state says what happened:
         idle, loading, fetched, failed, or written. Its <code>value</code> is the default until the
         first answer, and then the last answer that succeeded. Its <code>error</code> is the last
@@ -228,55 +228,55 @@ const SHOW_STATE = [
         The simplest resource loads a list once, when it is made:
       </p>
       <tk-code-block [code]="simpleResource"></tk-code-block>
-      <p>
+      <p i18n>
         The file <code>public/todos.json</code> is served as it is, so the list shows its two
         todos. The state goes from loading to fetched. Reload runs the loader again.
       </p>
 
-      <h2>A load that depends on signals</h2>
-      <p>
+      <h2 i18n>A load that depends on signals</h2>
+      <p i18n>
         When the load depends on a signal, the first function given to the resource says what to
         load, as params. A change to the signal starts a new load, and the loader gets the params.
         Here changing the id loads the second todo:
       </p>
       <tk-code-block [code]="triggerResource"></tk-code-block>
-      <p>
+      <p i18n>
         A load can also wait. When the function that gives the request returns undefined, nothing is
         loaded, the state is idle, and the value is kept. Here nothing is loaded until a todo is
         picked:
       </p>
       <tk-code-block [code]="skipResource"></tk-code-block>
 
-      <h2>Lazy resources</h2>
-      <p>
+      <h2 i18n>Lazy resources</h2>
+      <p i18n>
         A resource with the lazy option starts idle, and loads only when reload is called. It is
         the right choice for data the page needs after a user action:
       </p>
       <tk-code-block [code]="lazyResource"></tk-code-block>
 
-      <h2>Writing a resource by hand</h2>
-      <p>
+      <h2 i18n>Writing a resource by hand</h2>
+      <p i18n>
         <code>set</code> gives a resource a value without loading it. Its state becomes written, and
         a load that is running is cancelled, so an older answer cannot replace the value:
       </p>
       <tk-code-block [code]="writeResource"></tk-code-block>
 
-      <h2>Changing data with a mutation</h2>
-      <p>
+      <h2 i18n>Changing data with a mutation</h2>
+      <p i18n>
         A mutation is a write to a server: a call that changes data, rather than one that reads it.
         Its mutator makes the request. Calling <code>mutate</code> starts one, and does not wait for
         it. When the write succeeds, the resource it names is updated from the result: here the
         created todo is added to the list. A failed write leaves the resource alone:
       </p>
       <tk-code-block [code]="mutation"></tk-code-block>
-      <p>
+      <p i18n>
         The mutation's outcome says what the last call to finish did, and its pending count says how
         many calls are in flight. The template can show both:
       </p>
       <tk-code-block [code]="showState"></tk-code-block>
 
-      <h2>Keeping the page in step</h2>
-      <p>
+      <h2 i18n>Keeping the page in step</h2>
+      <p i18n>
         Read a resource's state in the template with a match block, as the list above does, so the
         page shows loading, failure and the data in turn. A failed load keeps the data it had, so a
         failure that comes after a success does not empty the page.

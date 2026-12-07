@@ -171,3 +171,52 @@ there is no `expectNone`, and no matcher for the verb or the body.
 
 **To do.** If tests need it, add answers set up front on `MemoryTransport` (a URL or predicate and
 its response, used for each matching request), and `expectNone`. Neither changes the current API.
+
+## Internationalisation (`packages/cli`, `examples/basics`, `.github/workflows/gh-pages.yml`)
+
+### 1. `TINKER_BASE` is read by the Vite config, not by the CLI
+
+**Problem.** `tinker build` passes no base to Vite unless `--base` is given, so the `TINKER_BASE`
+variable that the example's `vite.config.ts` reads is ignored, and the assets point at `/`. The
+Pages workflow therefore passes `--base` itself.
+
+**To do.** Make the CLI read `TINKER_BASE` when `--base` is absent, or make it fail when the
+variable is set and `--base` is not.
+
+### 2. `tinker dev` does not set the locale
+
+**Problem.** The CLI sets `__TINKER_LOCALE__` only for builds. In dev, `LOCALE_ID` falls back to the
+browser's language, so a page can show Italian in dev while the root build is English.
+
+**To do.** Define the source locale in `serveApp`, as the builds do.
+
+### 3. The example app repeats the locales of `tinker.json`
+
+**Problem.** The language switcher's list (`locale-switcher.ts`) copies the locales of
+`tinker.json`, which the app cannot read. A locale added to one and not the other is not reported.
+
+**To do.** Have the CLI expose the configured locales to the app, as a define, and read that list.
+
+### 4. The `tinker` command is not linked in the workspace
+
+**Problem.** `npm install` does not put the CLI's `tinker` binary in `node_modules/.bin`, so the app
+scripts call it by path (`node ../../packages/cli/dist/tinker.js`).
+
+**To do.** Link the CLI's bin in the workspace, and use the command name in the scripts.
+
+### 5. A deep link to an Italian page shows the English not-found page on a fresh load
+
+**Problem.** GitHub Pages serves one `404.html` for the whole site, and it is the English build. A
+URL such as `/it/guides` that is not a file gets that page, so the app routes it in English. The
+Italian root, and in-app navigation, work.
+
+**To do.** Choose a fallback the host can serve per locale: hash routing for the example, or
+prerendered pages for each route, so that a deep link loads its own locale's page.
+
+### 6. `npm run lint` rewrites a generated file
+
+**Problem.** The `prelint` script regenerates `examples/basics/src/features/apidoc/api-reference.json`
+as a side effect, so a lint run can change the tree.
+
+**To do.** Generate the API reference in the test and build steps only, or check it in `--check`
+mode in lint.

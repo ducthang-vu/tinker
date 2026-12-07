@@ -18,7 +18,7 @@ const GREETING = [
   "",
   "@Component({",
   "  selector: \"app-greeting\",",
-  "  template: `<p>Hello, {{ name }}!</p>`,",
+  "  template: `<p i18n>Hello, {{ name }}!</p>`,",
   "})",
   "export class GreetingComponent {",
   "  readonly name = \"world\";",
@@ -75,7 +75,7 @@ const PRICE = [
   "",
   "@Component({",
   "  selector: \"app-price\",",
-  "  template: `<p>{{ amount() }} {{ currency() }}</p>`,",
+  "  template: `<p i18n>{{ amount() }} {{ currency() }}</p>`,",
   "})",
   "export class PriceComponent {",
   "  readonly amount = input<number>();",
@@ -109,7 +109,7 @@ const COUNTER = [
   "@Component({",
   "  selector: \"app-counter\",",
   "  template: `",
-  "    <p>Count: {{ count() }}</p>",
+  "    <p i18n>Count: {{ count() }}</p>",
   "    <button (click)=\"increment()\">+1</button>",
   "  `,",
   "})",
@@ -140,39 +140,39 @@ const TEST = [
   `,
   template: `
     <article class="chapter">
-      <p class="eyebrow">Guides · Chapter 2</p>
-      <h1>Writing a component</h1>
-      <p class="lede">
+      <p class="eyebrow" i18n>Guides · Chapter 2</p>
+      <h1 i18n>Writing a component</h1>
+      <p class="lede" i18n>
         A component is a class with the Component decorator. It has a selector, a
         template, and the components its template uses. The first section is the simplest use;
         the rest covers each part of a component.
       </p>
 
-      <h2>The simplest use</h2>
-      <p>
+      <h2 i18n>The simplest use</h2>
+      <p i18n>
         Run <code>tinker generate component</code> with a name, in the app's folder. It writes a
         component with its test, and adds the component to the root component's imports.
       </p>
       <tk-code-block [code]="generate"></tk-code-block>
-      <p>The command writes these files:</p>
+      <p i18n>The command writes these files:</p>
       <tk-code-block [code]="generatedFiles"></tk-code-block>
-      <p>
+      <p i18n>
         The component is a class in <code>src/greeting/greeting.ts</code>. Change its template to
         say hello:
       </p>
       <tk-code-block [code]="greeting"></tk-code-block>
-      <p>
+      <p i18n>
         Then show it in the root component's template. The generator added the class to
         <code>imports</code>, so the template can use its selector, <code>app-greeting</code>:
       </p>
       <tk-code-block [code]="useGreeting"></tk-code-block>
-      <p class="note">
+      <p class="note" i18n>
         A component can be used in a template only when its class is in that template's
         <code>imports</code>.
       </p>
 
-      <h2>What the generator writes</h2>
-      <p>
+      <h2 i18n>What the generator writes</h2>
+      <p i18n>
         The name is lower case letters, digits and dashes, starting with a letter. The component's
         class is the name in pascal case with <code>Component</code> after it:
         <code>greeting</code> gives <code>GreetingComponent</code>. Its selector is the app's
@@ -181,32 +181,32 @@ const TEST = [
         without writing them.
       </p>
 
-      <h2>The template</h2>
-      <p>
+      <h2 i18n>The template</h2>
+      <p i18n>
         The template is either a string in <code>template</code>, or a file named by
         <code>templateUrl</code>. A file sits next to the component, in the same folder. Here is
         the syntax a template uses, with one line for each form:
       </p>
       <tk-code-block [code]="templateSyntax"></tk-code-block>
-      <p>
+      <p i18n>
         The block forms, the conditional and the list, put their markup in braces, as the lines
         above show. The list form repeats its markup for each item, and <code>track</code> gives
         each item its identity, so a row keeps its element when the list changes.
       </p>
 
-      <h2>Styles</h2>
-      <p>
+      <h2 i18n>Styles</h2>
+      <p i18n>
         The CSS of a component is in <code>styles</code>, as a string, or in the files named by
         <code>styleUrls</code>. Put the files in the component's folder, with the component.
       </p>
       <tk-code-block [code]="templateFile"></tk-code-block>
       <tk-code-block [code]="cardHtml"></tk-code-block>
       <tk-code-block [code]="cardCss"></tk-code-block>
-      <p>Use it like the greeting, with its title as an attribute:</p>
+      <p i18n>Use it like the greeting, with its title as an attribute:</p>
       <tk-code-block [code]="useCard"></tk-code-block>
 
-      <h2>Inputs: data in</h2>
-      <p>
+      <h2 i18n>Inputs: data in</h2>
+      <p i18n>
         <code>input()</code> declares a value the parent sets from its template. A default value
         makes the input optional: <code>input("EUR")</code> holds <code>"EUR"</code> until the
         template sets it. Without a default, the input is required, and reading it before the
@@ -215,37 +215,37 @@ const TEST = [
       </p>
       <tk-code-block [code]="price"></tk-code-block>
       <tk-code-block [code]="usePrice"></tk-code-block>
-      <p>
+      <p i18n>
         An input is read as a function, <code>amount()</code>, because it is a signal. The
         template reads it the same way.
       </p>
 
-      <h2>Outputs: events out</h2>
-      <p>
+      <h2 i18n>Outputs: events out</h2>
+      <p i18n>
         <code>output()</code> declares an event the component emits. The parent listens to it with
         <code>(name)="handler($event)"</code>, and <code>$event</code> is the value emitted.
       </p>
       <tk-code-block [code]="rating"></tk-code-block>
       <tk-code-block [code]="useRating"></tk-code-block>
 
-      <h2>State: signals</h2>
-      <p>
+      <h2 i18n>State: signals</h2>
+      <p i18n>
         A component keeps its state in signals. The template reads a signal by calling it, and
         it updates when the signal changes. A method changes the signal, with
         <code>set</code> or <code>update</code>.
       </p>
       <tk-code-block [code]="counter"></tk-code-block>
 
-      <h2>Services and providers</h2>
-      <p>
+      <h2 i18n>Services and providers</h2>
+      <p i18n>
         A component reads a service with <code>inject()</code>, as a field. A service listed in the
         component's <code>providers</code> is made for each instance of the component, so two
         counters keep two counts. The example app's counter demo shows this, in the folder
         <code>features/examples/demos/counter</code>.
       </p>
 
-      <h2>Testing</h2>
-      <p>
+      <h2 i18n>Testing</h2>
+      <p i18n>
         The generated test creates the class, to check that it can be built. To test what the
         component renders, use <code>TestBed</code> from <code>@tinker/testing</code>, as the
         example app's tests do.

@@ -107,6 +107,18 @@ code {
 .nav a:hover { color: var(--text); background: var(--surface-2); }
 .nav a[aria-current="page"] { color: var(--accent); background: var(--accent-soft); }
 
+/* The language switcher: one link per locale, the current one marked. */
+.locales { display: flex; gap: 0.25rem; }
+.locales a {
+  padding: 0.4rem 0.6rem;
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+.locales a:hover { color: var(--text); background: var(--surface-2); }
+.locales a.current { color: var(--accent); background: var(--accent-soft); }
+
 /* The page, and what each page starts with. */
 .page {
   max-width: 72rem;

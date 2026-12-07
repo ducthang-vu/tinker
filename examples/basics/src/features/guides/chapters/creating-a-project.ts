@@ -74,114 +74,114 @@ const IN_REPOSITORY = [
   `,
   template: `
     <article class="chapter">
-      <p class="eyebrow">Guides · Chapter 1</p>
-      <h1>Creating a project</h1>
-      <p class="lede">
+      <p class="eyebrow" i18n>Guides · Chapter 1</p>
+      <h1 i18n>Creating a project</h1>
+      <p class="lede" i18n>
         A Tinker app starts with one command, <code>tinker new</code>. The first section is the
         simplest use. The rest covers each option the command takes.
       </p>
 
-      <h2>The simplest use</h2>
-      <p>
+      <h2 i18n>The simplest use</h2>
+      <p i18n>
         Run <code>tinker new</code> with a name. It writes a new app into a folder of that name,
         in the folder you run it from.
       </p>
       <tk-code-block [code]="quickStart"></tk-code-block>
-      <p>Then, in the app's folder, install its packages and start it:</p>
+      <p i18n>Then, in the app's folder, install its packages and start it:</p>
       <tk-code-block [code]="quickStartNext"></tk-code-block>
-      <p>
+      <p i18n>
         The page shows the app's name, <code>shop</code>, from the root component in
         <code>src/app.ts</code>. <code>npm run dev</code> serves the app until you stop it.
       </p>
-      <p>
+      <p i18n>
         <strong>Note:</strong> Tinker's packages are private, so a new app can install them only
         inside this repository. The section "Inside this repository" below shows how.
       </p>
 
-      <h2>What it writes</h2>
-      <p>
+      <h2 i18n>What it writes</h2>
+      <p i18n>
         The app is complete: every file it needs is written, and nothing else is needed before
         <code>npm install</code>.
       </p>
       <tk-code-block [code]="written"></tk-code-block>
 
-      <h2>The options</h2>
-      <p>
+      <h2 i18n>The options</h2>
+      <p i18n>
         Each option goes after <code>tinker new</code>, with the name. The options can come before
         the name too. The sections below take them one at a time.
       </p>
 
-      <h2>The name</h2>
-      <p>
+      <h2 i18n>The name</h2>
+      <p i18n>
         The name is a package name: lower case letters, digits and dashes, starting with a letter.
         It is the folder's name, and the app's title.
       </p>
       <tk-code-block [code]="nameExamples"></tk-code-block>
-      <p>
+      <p i18n>
         The second command stops with exit code 2, and says:
         <code>"My_Shop" is not a valid app name: use lower case letters, digits and dashes</code>.
         Nothing is written.
       </p>
 
-      <h2>Where the app goes: <code>--dir</code></h2>
-      <p>
+      <h2 i18n>Where the app goes: <code>--dir</code></h2>
+      <p i18n>
         <code>--dir</code> names the folder to write the app into. The default is the folder you run
         the command in. The folder is created if it does not exist.
       </p>
       <tk-code-block [code]="dirExample"></tk-code-block>
-      <p>
+      <p i18n>
         That writes the app to <code>examples/shop</code>. If <code>examples/shop</code> already
         exists and is not empty, the command stops with exit code 2 and writes nothing, so no file
         is overwritten.
       </p>
 
-      <h2>The selector prefix: <code>--prefix</code></h2>
-      <p>
+      <h2 i18n>The selector prefix: <code>--prefix</code></h2>
+      <p i18n>
         The prefix starts the selector of each component. It is lower case letters and digits,
         starting with a letter, and the default is <code>app</code>. The root component's selector
         is the prefix followed by <code>-root</code>.
       </p>
       <tk-code-block [code]="prefixExample"></tk-code-block>
-      <p>
+      <p i18n>
         That gives the root component the selector <code>sh-root</code>, and <code>index.html</code>
         holds <code>&lt;sh-root&gt;</code>. The prefix is stored in <code>tinker.json</code>, which
         <code>tinker generate</code> reads, so a component generated later gets a selector such as
         <code>sh-cart</code>.
       </p>
 
-      <h2>The test runner: <code>--test-runner</code></h2>
-      <p>
+      <h2 i18n>The test runner: <code>--test-runner</code></h2>
+      <p i18n>
         The app's tests run with vitest by default: <code>npm test</code> runs <code>vitest run</code>.
         <code>--test-runner node</code> uses Node's built-in test runner instead, which needs Node
         22.6 or later and no test framework.
       </p>
       <tk-code-block [code]="testRunnerExamples"></tk-code-block>
 
-      <h2>Installing at once: <code>--install</code></h2>
-      <p>
+      <h2 i18n>Installing at once: <code>--install</code></h2>
+      <p i18n>
         <code>--install</code> runs <code>npm install</code> in the new app, after it is written.
         When the install succeeds, the command says to run <code>npm run dev</code> in the app.
       </p>
       <tk-code-block [code]="installExample"></tk-code-block>
 
-      <h2>Inside this repository</h2>
-      <p>
+      <h2 i18n>Inside this repository</h2>
+      <p i18n>
         A new app depends on Tinker's packages, which are private, so <code>npm install</code> can
         link them only inside this repository's workspace. The root <code>package.json</code> lists
         <code>examples/*</code>, so the app goes in <code>examples/</code>. Do these steps once, in
         this repository:
       </p>
       <ul>
-        <li>
+        <li i18n>
           Install the packages of the workspace, then build the compiler, which the app's build
           reads, and the CLI, which the <code>tinker</code> command runs.
         </li>
-        <li>Create the app in <code>examples/</code>, then install and run it there.</li>
+        <li i18n>Create the app in <code>examples/</code>, then install and run it there.</li>
       </ul>
       <tk-code-block [code]="inRepository"></tk-code-block>
 
-      <h2>Exit codes</h2>
-      <p>The command reports its result with its exit code. Its messages go to stderr.</p>
+      <h2 i18n>Exit codes</h2>
+      <p i18n>The command reports its result with its exit code. Its messages go to stderr.</p>
       <table class="guide-table">
         <thead>
           <tr><th>Code</th><th>Meaning</th></tr>
@@ -209,7 +209,7 @@ const IN_REPOSITORY = [
         </tbody>
       </table>
 
-      <p>
+      <p i18n>
         The full reference of the command, with <code>dev</code>, <code>build</code> and
         <code>preview</code>, is in <code>docs/cli.md</code> in the repository.
       </p>

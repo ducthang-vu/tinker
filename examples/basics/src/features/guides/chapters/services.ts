@@ -48,7 +48,7 @@ const COMPONENT_STORE = [
   "",
   "@Component({",
   "  selector: \"app-counter\",",
-  "  template: `<p>{{ store.count() }}</p>`,",
+  "  template: `<p i18n>{{ store.count() }}</p>`,",
   "  providers: [CounterStore],",
   "})",
   "export class CounterComponent {",
@@ -80,7 +80,7 @@ const READ_TOKEN = [
   "",
   "@Component({",
   "  selector: \"app-status\",",
-  "  template: `<p>Calling {{ apiUrl }}</p>`,",
+  "  template: `<p i18n>Calling {{ apiUrl }}</p>`,",
   "})",
   "export class StatusComponent {",
   "  readonly apiUrl = inject(API_URL);",
@@ -135,34 +135,34 @@ const SERVICE_TEST = [
   selector: "tk-services-and-injection",
   template: `
     <article class="chapter">
-      <p class="eyebrow">Guides · Chapter 3</p>
-      <h1>Services and injection</h1>
-      <p class="lede">
+      <p class="eyebrow" i18n>Guides · Chapter 3</p>
+      <h1 i18n>Services and injection</h1>
+      <p class="lede" i18n>
         A service holds state or logic that components share. A component gets a service with
         the inject function, and never creates one itself. The first section is the simplest use;
         the rest covers where a service lives, and how to configure one.
       </p>
 
-      <h2>The simplest use</h2>
-      <p>
+      <h2 i18n>The simplest use</h2>
+      <p i18n>
         Run <code>tinker generate service</code> with a name. It writes a class with the name and
         the word Service, in <code>src/cart/cart.ts</code>. Add its state and its methods:
       </p>
       <tk-code-block [code]="generate"></tk-code-block>
       <tk-code-block [code]="cart"></tk-code-block>
-      <p>
+      <p i18n>
         A component reads the service in a field, with <code>inject</code>. The component then
         uses the service's state and methods:
       </p>
       <tk-code-block [code]="cartButton"></tk-code-block>
-      <p class="note">
+      <p class="note" i18n>
         The service is provided in the root of the app, so there is one cart for every component
         that injects it. Services are not added to any component's imports, so the generator does
         not register them.
       </p>
 
-      <h2>Where a service lives</h2>
-      <p>
+      <h2 i18n>Where a service lives</h2>
+      <p i18n>
         The generated service is provided in the root, as its decorator says. That is the
         common case: one instance for the whole app. A service with no root setting is provided
         only where it is listed, in a component's <code>providers</code>. Each instance of that
@@ -171,8 +171,8 @@ const SERVICE_TEST = [
       </p>
       <tk-code-block [code]="componentStore"></tk-code-block>
 
-      <h2>Configuration: tokens and providers</h2>
-      <p>
+      <h2 i18n>Configuration: tokens and providers</h2>
+      <p i18n>
         Not every value is a class. A configuration value, such as the address of a server, has
         an <code>InjectionToken</code>, which is the key that inject reads. The app gives it a
         value once, in the providers it passes to <code>bootstrap</code>, with
@@ -180,9 +180,9 @@ const SERVICE_TEST = [
       </p>
       <tk-code-block [code]="config"></tk-code-block>
       <tk-code-block [code]="main"></tk-code-block>
-      <p>A component reads the value with inject, like a service:</p>
+      <p i18n>A component reads the value with inject, like a service:</p>
       <tk-code-block [code]="readToken"></tk-code-block>
-      <p>
+      <p i18n>
         The recipe given to <code>provide</code> says where the value comes from. Besides
         <code>useValue</code>, it can be <code>useClass</code>, to create a class,
         <code>useFactory</code>, to call a function, or <code>useExisting</code>, to use another
@@ -191,16 +191,16 @@ const SERVICE_TEST = [
       </p>
       <tk-code-block [code]="logger"></tk-code-block>
 
-      <h2>Cleanup</h2>
-      <p>
+      <h2 i18n>Cleanup</h2>
+      <p i18n>
         A service that starts something, such as a timer, stops it in an <code>onDestroy</code>
         method. The injector that created the service calls that method when it is destroyed. The
         service implements the OnDestroy type, so the compiler checks that the method is there:
       </p>
       <tk-code-block [code]="ticker"></tk-code-block>
 
-      <h2>Testing a service</h2>
-      <p>
+      <h2 i18n>Testing a service</h2>
+      <p i18n>
         A service that does not inject anything is a plain class, so a test can create it with
         <code>new</code>, as this test does:
       </p>
