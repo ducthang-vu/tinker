@@ -14,8 +14,8 @@ import { Highlight, Tooltip } from "../highlight/highlight.ts";
 @Component({
   selector: "tk-clock",
   template: `
-    <h2>Clock</h2>
-    <p highlight style="--highlight: lavender" tooltip="Updated every second">{{ time() }}</p>
+    <h2 i18n="@@demo.clock.title">Clock</h2>
+    <p highlight style="--highlight: lavender" i18n-tooltip="@@demo.clock.tooltip" tooltip="Updated every second">{{ time() }}</p>
   `,
   imports: [Highlight, Tooltip],
 })

@@ -45,7 +45,8 @@ Commands:
 
 Options:
   -p, --port <n>  the port, a number from 1 to 65535 (dev and preview)
-  --base <path>   the folder the app is served under, such as /tinker/ (dev, build, preview)
+  --base <path>   the folder the app is served under, such as /tinker/ (dev, build, preview);
+                  TINKER_BASE gives it when --base is not given
   --locale <code> build only this locale, one of i18n.locales in tinker.json (build)
   --xliff <v>     the XLIFF version of the catalog: 2.0 (the default) or 1.2 (extract-i18n)
   --dir <parent>  the folder to write the new app into (new)
@@ -267,7 +268,7 @@ async function appCommand(
     const { port, base, locale } = values;
     parsed = {
       port: typeof port === "string" ? parsePort(port) : undefined,
-      base: typeof base === "string" ? parseBase(base) : undefined,
+      base: baseOf(typeof base === "string" ? base : undefined),
       locale: typeof locale === "string" ? locale : undefined,
     };
   } catch (error) {
@@ -292,10 +293,31 @@ function parsePort(value: string): number {
   return port;
 }
 
-/** A base path: it starts and ends with `/`. */
-function parseBase(value: string): string {
+/**
+ * The base the app is served under: `--base` when it is given, else the `TINKER_BASE` variable, so
+ * the dev server, the builds and the preview read one setting.
+ *
+ * @param option The value of `--base`, if the command line gave one.
+ * @returns The base, or undefined when neither gives one.
+ */
+function baseOf(option: string | undefined): string | undefined {
+  const value = option ?? process.env.TINKER_BASE;
+  if (value === undefined || value === "") {
+    return undefined;
+  }
+  return parseBase(value, option === undefined ? "TINKER_BASE" : "--base");
+}
+
+/**
+ * A base path: it starts and ends with `/`.
+ *
+ * @param value The base to check.
+ * @param source The option or variable it came from, for the error.
+ * @returns The base.
+ */
+function parseBase(value: string, source = "--base"): string {
   if (!value.startsWith("/") || !value.endsWith("/")) {
-    throw new Error(`--base must start and end with "/", such as "/tinker/", got "${value}"`);
+    throw new Error(`${source} must start and end with "/", such as "/tinker/", got "${value}"`);
   }
   return value;
 }

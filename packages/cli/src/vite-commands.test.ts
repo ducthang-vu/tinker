@@ -96,7 +96,7 @@ describe("buildApp with i18n settings", () => {
         root,
         base: "/tinker/",
         build: { outDir: "dist", emptyOutDir: false },
-        define: { __TINKER_LOCALE__: "\"en\"" },
+        define: { __TINKER_LOCALE__: "\"en\"", __TINKER_LOCALES__: JSON.stringify([{ id: "en", path: "" }, { id: "fr", path: "fr" }]) },
         plugins: [expect.objectContaining({ name: "tinker-require-compiler" }), expect.objectContaining({ name: "tinker-html-lang" })],
       });
     expect(build)
@@ -104,7 +104,7 @@ describe("buildApp with i18n settings", () => {
         root,
         base: "/tinker/fr/",
         build: { outDir: "dist/fr", emptyOutDir: false },
-        define: { __TINKER_LOCALE__: "\"fr\"" },
+        define: { __TINKER_LOCALE__: "\"fr\"", __TINKER_LOCALES__: JSON.stringify([{ id: "en", path: "" }, { id: "fr", path: "fr" }]) },
         plugins: [expect.objectContaining({ name: "tinker-require-compiler" }), expect.objectContaining({ name: "tinker-html-lang" })],
       });
   });
@@ -129,17 +129,32 @@ describe("buildApp with i18n settings", () => {
       .toBe("<html lang=\"fr\">\n<head>");
   });
 
-  test("serves an app with i18n settings with its source locale", async () => {
+  test("serves an app with i18n settings with its source locale, substituted in its modules", async () => {
     await serveApp(root);
 
     expect(createServer)
       .toHaveBeenCalledWith({
         root,
         base: undefined,
-        plugins: [expect.objectContaining({ name: "tinker-require-compiler" })],
+        plugins: [
+          expect.objectContaining({ name: "tinker-require-compiler" }),
+          expect.objectContaining({ name: "tinker-dev-globals" }),
+        ],
         server: { port: undefined },
-        define: { __TINKER_LOCALE__: "\"en\"" },
       });
+    const plugin = vi.mocked(createServer).mock.calls[0]![0]!.plugins![1]! as unknown as {
+      transform: (code: string, id: string) => { code: string } | null;
+    };
+    expect(plugin.transform("const l = typeof __TINKER_LOCALE__ + __TINKER_LOCALES__;", "/app/src/a.ts")!.code)
+      .toBe(`const l = typeof "en" + ${JSON.stringify([{ id: "en", path: "" }, { id: "fr", path: "fr" }])};`);
+    expect(plugin.transform("const a = 1;", "/app/src/a.ts"))
+      .toBeNull();
+    expect(plugin.transform("__TINKER_LOCALE__", "/app/node_modules/x/a.js"))
+      .toBeNull();
+    expect(plugin.transform("__TINKER_LOCALE__", "/app/src/style.css"))
+      .toBeNull();
+    expect(plugin.transform("__TINKER_LOCALE__", "/app/src/a.ts?import"))
+      .not.toBeNull();
   });
 
   test("fails the build when the catalog of a locale other than the source locale is missing, before writing anything", async () => {
@@ -174,7 +189,7 @@ describe("buildApp with i18n settings", () => {
         root,
         base: "/fr/",
         build: { outDir: "dist/fr", emptyOutDir: false },
-        define: { __TINKER_LOCALE__: "\"fr\"" },
+        define: { __TINKER_LOCALE__: "\"fr\"", __TINKER_LOCALES__: JSON.stringify([{ id: "en", path: "" }, { id: "fr", path: "fr" }]) },
         plugins: [expect.objectContaining({ name: "tinker-require-compiler" }), expect.objectContaining({ name: "tinker-html-lang" })],
       });
   });

@@ -33,12 +33,12 @@ jobs:
       - name: Build the example, one build per locale
         working-directory: source
         env:
-          # A project site is served under its repository's name: /<repo>/. The CLI takes the
-          # folder as --base; it does not read TINKER_BASE, which only the dev server uses.
-          BASE: /${{ github.event.repository.name }}/
+          # A project site is served under its repository's name: /<repo>/. The CLI reads it from
+          # TINKER_BASE when --base is not given.
+          TINKER_BASE: /${{ github.event.repository.name }}/
         run: |
           npm ci
-          npm run build -w @tinker/example-basics -- --base "$BASE"
+          npm run build:example
 
       - uses: actions/checkout@v4
         with:
@@ -49,15 +49,16 @@ jobs:
         working-directory: site
         env:
           SOURCE_SHA: ${{ github.sha }}
+          TINKER_BASE: /${{ github.event.repository.name }}/
         run: |
           set -euo pipefail
           # Remove the previous build first, locale folders included, so a locale that was removed
           # from tinker.json does not stay published.
           git rm -r -q --ignore-unmatch assets it index.html
           cp -r ../source/examples/basics/dist/. .
-          # A deep link such as /api is not a file: GitHub Pages serves 404.html for it, and that
-          # page is the app, which reads the URL itself.
-          cp index.html 404.html
+          # A deep link such as /it/guides is not a file. Pages serves 404.html for it, which
+          # redirects to the index of its locale, and the index restores the URL (see the script).
+          node ../source/scripts/pages-spa.mjs . "$TINKER_BASE" ../source/examples/basics/tinker.json
           touch .nojekyll
           git add -A
           if git diff --cached --quiet; then

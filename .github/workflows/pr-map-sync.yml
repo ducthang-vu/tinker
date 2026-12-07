@@ -81,6 +81,8 @@ jobs:
           set -euo pipefail
           # A push with the default token does not start the Checks workflow again,
           # so the checks run here, before the push.
+          # The API reference is generated (it is not in git), as in the Checks workflow.
+          npm run docs:api
           npm run lint
           npm run typecheck
           npm test

@@ -59,30 +59,30 @@ export class Toggle {
 @Component({
   selector: "tk-todos",
   template: `
-    <h2>Todos</h2>
+    <h2 i18n="@@demo.todos.title">Todos</h2>
     @let total = store.todos().length;
-    <p>{{ store.done() }} of {{ total }} done, {{ toggles().length }} toggles on screen</p>
+    <p i18n="@@demo.todos.count">{{ store.done() }} of {{ total }} done, {{ toggles().length }} toggles on screen</p>
     <ul>
       @match store.todos() {
-        @case [] { <li>Nothing to do</li> }
+        @case [] { <li i18n="@@demo.todos.empty">Nothing to do</li> }
         @default {
           @map store.todos(); let todo; track todo.id {
             <li [class.done]="todo.done">
               {{ $index + 1 }}. {{ todo.title }}
-              @if ($first) { <em>first</em> }
-              @if ($last) { <em>last</em> }
+              @if ($first) { <em i18n="@@demo.todos.first">first</em> }
+              @if ($last) { <em i18n="@@demo.todos.last">last</em> }
               <button toggle [row]="todo.id" highlight>
-                @if (todo.done) { undo } @else { done }
+                @if (todo.done) { <span i18n="@@demo.todos.undo">undo</span> } @else { <span i18n="@@demo.todos.done">done</span> }
               </button>
             </li>
           }
         }
       }
     </ul>
-    <button (click)="add()">Add</button>
-    <button (click)="clear()">Clear</button>
+    <button (click)="add()" i18n="@@demo.todos.add">Add</button>
+    <button (click)="clear()" i18n="@@demo.todos.clear">Clear</button>
 
-    <h3>Summary, destructured</h3>
+    <h3 i18n="@@demo.todos.summary">Summary, destructured</h3>
     <ul>
       @map store.todos(); let { title, done }; track title {
         <li>

@@ -39,22 +39,26 @@ export class Step {
 @Component({
   selector: "tk-counter",
   template: `
-    <h2>Counter</h2>
-    <p highlight [class.negative]="store.negative()">Count: {{ store.count() }} ({{ store.parity() }})</p>
-    <p>{{ last() }}</p>
-    <button step="-1" (stepped)="onStep($event)" highlight style="--highlight: #ffd7d7" tooltip="Remove one">-1</button>
-    <button step="1" (stepped)="onStep($event)" highlight style="--highlight: lightgreen" tooltip="Add one">+1</button>
-    <button step="10" (stepped)="onStep($event)" highlight style="--highlight: lightblue" tooltip="Add ten">+10</button>
+    <h2 i18n="@@demo.counter.title">Counter</h2>
+    <p highlight [class.negative]="store.negative()"><span i18n="@@demo.counter.count">Count:</span> {{ store.count() }} (@match store.parity() {@case "even" {<span i18n="@@demo.counter.even">even</span>} @default {<span i18n="@@demo.counter.odd">odd</span>}})</p>
+    @if (last() === undefined) {
+      <p i18n="@@demo.counter.none">no change yet</p>
+    } @else {
+      <p><span i18n="@@demo.counter.last">last change:</span> {{ last() }}</p>
+    }
+    <button step="-1" (stepped)="onStep($event)" highlight style="--highlight: #ffd7d7" i18n-tooltip="@@demo.counter.removeOne" tooltip="Remove one">-1</button>
+    <button step="1" (stepped)="onStep($event)" highlight style="--highlight: lightgreen" i18n-tooltip="@@demo.counter.addOne" tooltip="Add one">+1</button>
+    <button step="10" (stepped)="onStep($event)" highlight style="--highlight: lightblue" i18n-tooltip="@@demo.counter.addTen" tooltip="Add ten">+10</button>
   `,
   imports: [Step, Highlight, Tooltip],
   providers: [CounterStore],
 })
 export class Counter {
   readonly store = inject(CounterStore);
-  readonly last = signal("no change yet");
+  readonly last = signal<string | undefined>(undefined);
 
   /** Called by each button's `stepped` output, with the amount it applied. */
   onStep(amount: number): void {
-    this.last.set(`last change: ${amount > 0 ? "+" : ""}${amount}`);
+    this.last.set(`${amount > 0 ? "+" : ""}${amount}`);
   }
 }

@@ -1,6 +1,5 @@
 // The language switcher: a link to the same page in each locale. Each locale is its own build,
 // served from its own folder, so a link is a plain link (a full page load), not a router link.
-// The locales repeat tinker.json, which the app cannot read: keep the two in step.
 
 import { Component, computed, inject } from "@tinker/core";
 import { Router } from "@tinker/router";
@@ -12,11 +11,35 @@ export interface Locale {
   readonly label: string;
 }
 
-/** The locales of the example app, as tinker.json gives them. */
-export const LOCALES: readonly Locale[] = [
-  { id: "en", path: "", label: "English" },
-  { id: "it", path: "it", label: "Italiano" },
-];
+/** A configured locale, as the CLI defines it from tinker.json: `{ id, path }`. */
+interface ConfiguredLocale {
+  readonly id: string;
+  readonly path: string;
+}
+
+// The CLI defines the configured locales for each build and for the dev server (see the CLI's
+// `appGlobals`), so the app lists the locales of tinker.json without a copy of them. A unit test
+// defines none, and then the app has English only.
+declare const __TINKER_LOCALES__: readonly ConfiguredLocale[];
+
+/**
+ * The name of a language in that language, capitalised: "English", "Italiano".
+ *
+ * @param id The language code, such as "it".
+ * @returns The name.
+ */
+export function nameOf(id: string): string {
+  const name = new Intl.DisplayNames([id], { type: "language" })
+    .of(id) ?? id;
+  return name.charAt(0)
+    .toUpperCase() + name.slice(1);
+}
+
+/** The locales of the app, in tinker.json's order. */
+export const LOCALES: readonly Locale[] = (typeof __TINKER_LOCALES__ === "undefined"
+  ? [{ id: "en", path: "" }]
+  : __TINKER_LOCALES__)
+  .map((locale) => ({ ...locale, label: nameOf(locale.id) }));
 
 /** The folder a locale is served from, ending in "/", or "" for the root locale. */
 function folderOf(locale: Locale): string {
