@@ -32,6 +32,11 @@ export interface HttpMutationOptions<T, U, I = unknown> extends MutationOptions<
   /** The fetch options of every call: credentials, cache, ... */
   readonly fetchOptions?: HttpFetchOptions;
   /**
+   * How long each call may take, in milliseconds. Past it, the request is aborted, and the call
+   * fails with a TimeoutError.
+   */
+  readonly timeout?: number;
+  /**
    * Checks the body of each response: a Right holding the result, or a Left holding why it was
    * refused, which makes the call fail. Without it the body is taken as `T` without a check.
    */
@@ -81,7 +86,7 @@ function httpMutation<I, T, U>(
   options: HttpMutationOptions<T, U, I>,
 ): Mutation<I, T, HttpError | Error> {
   const backend = inject(HTTP_BACKEND);
-  const { params, headers, context, responseType, fetchOptions, parse, ...mutationOptions }
+  const { params, headers, context, responseType, fetchOptions, timeout, parse, ...mutationOptions }
     = options;
   return mutation<I, T, HttpError | Error, U>(
     (input) => {
@@ -91,6 +96,7 @@ function httpMutation<I, T, U>(
         body: bodyOf(input),
         responseType,
         fetchOptions,
+        timeout,
         context,
       });
       return parsedBody<T>(backend.handle(request), request, parse);

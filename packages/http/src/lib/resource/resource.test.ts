@@ -302,3 +302,28 @@ describe("the parse option of httpResource", () => {
       .toEqual({ name: "" });
   });
 });
+
+describe("the timeout option of httpResource", () => {
+  test("goes with every request, and a request's own timeout wins over it", async () => {
+    const timeouts: (number | undefined)[] = [];
+    const look: HttpInterceptor = (request, next) => {
+      timeouts.push(request.timeout);
+      return next(request);
+    };
+    const { transport } = transportWith(() => json([]));
+    const id = signal(1);
+    inBackend(
+      transport,
+      () => httpResource(
+        () => (id() === 1 ? "/a" : { method: "GET", url: "/b", timeout: 50 }),
+        { default: [], timeout: 1000 },
+      ),
+      [look],
+    );
+    await tick();
+    id.set(2);
+    await tick();
+    expect(timeouts)
+      .toEqual([1000, 50]);
+  });
+});

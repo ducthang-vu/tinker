@@ -6,7 +6,7 @@
 import { inject, Injectable, InjectionToken, type Task } from "@tinker/core";
 import { HTTP_INTERCEPTORS, type HttpOutcome } from "./interceptors.ts";
 import type { HttpRequest, HttpResponse, HttpResponseType } from "./request.ts";
-import { flatMap, fromPromise, succeed, fail } from "@tinker/functional";
+import { flatMap, fromPromise, succeed, fail, timeout } from "@tinker/functional";
 
 /** The transport: what sends one request. Native fetch is the one instance. */
 export type HttpTransport = (url: string, init: RequestInit) => Promise<Response>;
@@ -55,8 +55,15 @@ export class FetchHttpBackend {
     return chain(request);
   }
 
+  /**
+   * Sends `request` with the transport, reads the body, and limits both to the request's timeout.
+   *
+   * @param request The request, after the interceptors.
+   * @returns The response; an HttpError for a status that is not 2xx; a TimeoutError past the
+   *   timeout, which aborts the request.
+   */
   private send(request: HttpRequest): HttpOutcome {
-    return flatMap(
+    const sent = flatMap(
       fromPromise(async (signal) => {
         const init = serialize(request);
         const response = await this.transport(request.urlWithParams, {
@@ -75,6 +82,7 @@ export class FetchHttpBackend {
           ? succeed(response)
           : fail(new HttpError(response, request)),
     );
+    return request.timeout === undefined ? sent : timeout(sent, request.timeout);
   }
 }
 

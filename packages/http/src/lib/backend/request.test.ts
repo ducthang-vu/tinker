@@ -143,3 +143,15 @@ describe("the params of an HttpRequest", () => {
       .toEqual({});
   });
 });
+
+describe("the timeout of a request", () => {
+  test("is undefined when none is given, and clone keeps it or replaces it", () => {
+    expect(new HttpRequest("GET", "/a").timeout)
+      .toBeUndefined();
+    const original = new HttpRequest("GET", "/a", { timeout: 5000 });
+    expect(original.clone().timeout)
+      .toBe(5000);
+    expect(original.clone({ timeout: 100 }).timeout)
+      .toBe(100);
+  });
+});
