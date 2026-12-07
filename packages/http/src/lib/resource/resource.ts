@@ -27,6 +27,7 @@ export type HttpResourceRequest
     readonly params?: HttpParams;
     readonly headers?: HeaderMap;
     readonly body?: undefined;
+    readonly timeout?: number;
     readonly context?: HttpContext;
   }
   | {
@@ -35,6 +36,7 @@ export type HttpResourceRequest
     readonly params?: HttpParams;
     readonly headers?: HeaderMap;
     readonly body: unknown;
+    readonly timeout?: number;
     readonly context?: HttpContext;
   };
 
@@ -56,6 +58,11 @@ export interface HttpResourceOptions<T> {
   readonly responseType?: HttpResponseType;
   /** The fetch options of every request: credentials, cache, ... */
   readonly fetchOptions?: HttpFetchOptions;
+  /**
+   * How long each request may take, in milliseconds; a request's own timeout wins over it. Past
+   * it, the request is aborted, and the resource fails with a TimeoutError.
+   */
+  readonly timeout?: number;
   /**
    * Checks the body of each response: a Right holding the value, or a Left holding why it was
    * refused, which makes the read fail. Without it the body is taken as `T` without a check.
@@ -79,9 +86,16 @@ export function httpResource<T = unknown>(
   options: HttpResourceOptions<T>,
 ): Resource<T, HttpError | Error> {
   const backend = inject(HTTP_BACKEND);
-  const { params, headers, context, responseType, fetchOptions, parse, ...resourceOptions }
+  const { params, headers, context, responseType, fetchOptions, timeout, parse, ...resourceOptions }
     = options;
-  const defaults: RequestDefaults = { params, headers, context, responseType, fetchOptions };
+  const defaults: RequestDefaults = {
+    params,
+    headers,
+    context,
+    responseType,
+    fetchOptions,
+    timeout,
+  };
   const read = typeof source === "string" ? () => source : source;
   const send = (request: HttpRequest) => parsedBody<T>(backend.handle(request), request, parse);
   return resource<T, HttpError | Error>(
@@ -100,6 +114,7 @@ interface RequestDefaults {
   readonly context?: HttpContext;
   readonly responseType?: HttpResponseType;
   readonly fetchOptions?: HttpFetchOptions;
+  readonly timeout?: number;
 }
 
 /**
@@ -107,7 +122,8 @@ interface RequestDefaults {
  *
  * @param read A URL, sent as a GET, or a GET or QUERY request.
  * @param defaults The params and headers (under the request's own), the context (when the request
- *   has none of its own), the response type and the fetch options of every request.
+ *   has none of its own), the response type and the fetch options of every request, and the
+ *   timeout (when the request has none of its own).
  * @returns The request.
  */
 function toRequest(read: string | HttpResourceRequest, defaults: RequestDefaults): HttpRequest {
@@ -118,6 +134,7 @@ function toRequest(read: string | HttpResourceRequest, defaults: RequestDefaults
     body: request.body,
     responseType: defaults.responseType,
     fetchOptions: defaults.fetchOptions,
+    timeout: request.timeout ?? defaults.timeout,
     context: request.context ?? defaults.context,
   });
 }

@@ -31,7 +31,7 @@ class TodoApi {
   take the body after the URL: `post(url, body, options)`. `request(method, url, options)` sends
   any verb, with `body` in its options: `request("DELETE", "/todos", { body: ids })`.
 - The options are those of a request (`params`, `headers`, `responseType`, `fetchOptions`,
-  `context`; see below), `parse`, which checks the body (see
+  `timeout`, `context`; see below), `parse`, which checks the body (see
   [Checking the body](#checking-the-body)), and `observe`.
 - `observe: "response"` gives the whole response, with its status and headers, in place of the
   body: `http.post("/todos", todo, { observe: "response" })` is a
@@ -59,7 +59,8 @@ run(outcome, {
 
 - `method` is any verb, sent as given: `"PROPFIND"` is as good as `"GET"`. HTTP methods are
   case-sensitive and open.
-- `new HttpRequest(method, url, { params, headers, body, responseType, fetchOptions, context })`:
+- `new HttpRequest(method, url, { params, headers, body, responseType, fetchOptions, timeout,
+  context })`:
   the options are optional, and the constructor fills in what is left out, so a request always
   has `params` and `headers` (empty when none are given), `body` (`undefined` when there is
   none), `responseType` (`"auto"`), `fetchOptions` (empty) and `context` (an empty one; see
@@ -84,7 +85,8 @@ run(outcome, {
   content type of `FormData` (with its boundary) and of `URLSearchParams`. Any other body is sent
   as JSON, with `content-type: application/json` unless the request sets one.
 - A request never changes. `request.clone({ ... })` gives a new one with the fields it names
-  (`method`, `url`, `params`, `headers`, `body`, `responseType`, `fetchOptions`, `context`)
+  (`method`, `url`, `params`, `headers`, `body`, `responseType`, `fetchOptions`, `timeout`,
+  `context`)
   replaced, and every other field
   kept. A `body` key set to `undefined` removes the body.
 - A response has its `status`, its `headers`, and its `body`. `responseType` says how the body is
@@ -142,6 +144,28 @@ providers: [
 
 The interceptor itself is a plain function, which may run outside any injection context: it calls
 `inject` only in the factory, never in the function it returns.
+
+## Timeout
+
+`fetch` has no timeout of its own: a request waits until the browser gives up, often after
+minutes, so a server that never answers keeps a resource loading all that time. `timeout`, in
+milliseconds, limits how long a request may take, from the send to the end of the body. Past it,
+the request is aborted and fails with a `TimeoutError` (from `@tinker/functional`, holding the
+`milliseconds`). There is no limit unless one is set.
+
+```ts
+http.get("/todos", { timeout: 10_000 });
+httpResource("/todos", { default: [], timeout: 10_000 });
+httpPost("/todos", { timeout: 10_000 });
+new HttpRequest("GET", "/todos", { timeout: 10_000 });
+```
+
+- A resource's `timeout` in its options goes with every request it sends, and a request's own
+  `timeout` wins over it.
+- The timeout is a field of the request, so an interceptor reads it (`request.timeout`) and can
+  change it (`request.clone({ timeout })`). The backend applies it after the interceptors, around
+  the send and the reading of the body, so a body that stops arriving times out too.
+- The time the interceptors take before the send is not counted.
 
 ## XSRF protection
 
@@ -321,6 +345,7 @@ const found = httpResource<Todo[]>(
 
 `params` and `headers` in the options are sent with every request; a request's own `params` and
 `headers` win over them, name by name. `fetchOptions` in the options go with every request.
+`timeout` in the options limits every request, and a request's own `timeout` wins over it.
 `parse` checks the body of each response (see [Checking the body](#checking-the-body)).
 
 ```ts
@@ -360,8 +385,8 @@ remove.mutate(todo.id);
 - **The URL** is a string, or a function of the input.
 - **`params`** are fixed, or a function of the input, like the URL:
   ``httpPut((todo) => `/todos/${todo.id}`, { params: (todo) => ({ notify: todo.shared }) })``.
-- **`headers`**, **`fetchOptions`**, **`responseType`** and **`context`** go with every call of
-  the mutation.
+- **`headers`**, **`fetchOptions`**, **`responseType`**, **`timeout`** and **`context`** go with
+  every call of the mutation.
 - **`parse`** checks the body of each response (see [Checking the body](#checking-the-body)).
 - **The result** is the response body. A status that is not 2xx is the error, and it leaves the
   resource alone.

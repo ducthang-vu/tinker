@@ -55,6 +55,11 @@ export interface RequestOptions {
   readonly responseType?: HttpResponseType;
   /** What fetch takes besides the verb, headers, body and signal: credentials, cache, ... */
   readonly fetchOptions?: HttpFetchOptions;
+  /**
+   * How long the request may take, in milliseconds, from the send to the end of the body. Past
+   * it, the request is aborted and fails with a TimeoutError. No limit when it is not given.
+   */
+  readonly timeout?: number;
   /** What the interceptors know about the request, beyond what is sent. It is never sent. */
   readonly context?: HttpContext;
 }
@@ -77,6 +82,8 @@ export class HttpRequest {
   readonly responseType: HttpResponseType;
   /** The fetch options; empty when none are given. */
   readonly fetchOptions: HttpFetchOptions;
+  /** How long the request may take, in milliseconds; `undefined` for no limit. */
+  readonly timeout: number | undefined;
   /** What the interceptors know about the request; an empty context when none is given. */
   readonly context: HttpContext;
 
@@ -85,8 +92,8 @@ export class HttpRequest {
    *
    * @param method The verb. Any token is sent as given: HTTP methods are case-sensitive and open.
    * @param url The URL, as written: the params are added to it when the request is sent.
-   * @param options The params, the headers, the body, the response type, the fetch options and
-   *   the context, each of which may be left out.
+   * @param options The params, the headers, the body, the response type, the fetch options, the
+   *   timeout and the context, each of which may be left out.
    */
   constructor(
     readonly method: string,
@@ -98,6 +105,7 @@ export class HttpRequest {
     this.body = options.body;
     this.responseType = options.responseType ?? "auto";
     this.fetchOptions = options.fetchOptions ?? {};
+    this.timeout = options.timeout;
     this.context = options.context ?? new HttpContext();
   }
 
@@ -135,6 +143,7 @@ export class HttpRequest {
       body: "body" in update ? update.body : this.body,
       responseType: update.responseType ?? this.responseType,
       fetchOptions: update.fetchOptions ?? this.fetchOptions,
+      timeout: update.timeout ?? this.timeout,
       context: update.context ?? this.context,
     });
   }

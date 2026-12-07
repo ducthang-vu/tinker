@@ -236,3 +236,19 @@ describe("the parse option of the mutations", () => {
       .toBe("The body of POST /todos is not valid: expected an id");
   });
 });
+
+describe("the timeout option of the mutations", () => {
+  test("goes with every call", async () => {
+    const timeouts: (number | undefined)[] = [];
+    const look: HttpInterceptor = (request, next) => {
+      timeouts.push(request.timeout);
+      return next(request);
+    };
+    const { transport } = transportWith(() => json({}));
+    const save = inBackend(transport, () => httpPut<{}>("/todos/1", { timeout: 2000 }), [look]);
+    save.mutate({});
+    await tick();
+    expect(timeouts)
+      .toEqual([2000]);
+  });
+});
