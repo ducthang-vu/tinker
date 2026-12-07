@@ -5,6 +5,7 @@ import { Component } from "@tinker/core";
 import { Clock } from "../demos/clock/clock.ts";
 import { Counter } from "../demos/counter/counter.ts";
 import { Notice } from "../demos/notice/notice.ts";
+import { Plurals } from "../demos/plurals/plurals.ts";
 import { Patterns } from "../demos/patterns/patterns.ts";
 import { Todos } from "../demos/todos/todos.ts";
 
@@ -25,8 +26,9 @@ import { Todos } from "../demos/todos/todos.ts";
       <tk-todos></tk-todos>
       <tk-patterns></tk-patterns>
       <tk-notice></tk-notice>
+      <tk-plurals></tk-plurals>
     </div>
   `,
-  imports: [Counter, Clock, Todos, Patterns, Notice],
+  imports: [Counter, Clock, Todos, Patterns, Notice, Plurals],
 })
 export class Examples {}
