@@ -1,0 +1,156 @@
+import { afterEach, describe, expect, test } from "vitest";
+import { DOCUMENT, inject, Injector, provide, runInInjectionContext, type Provider } from "@tinker/core";
+import { toPromise } from "@tinker/functional";
+import {
+  HTTP_INTERCEPTORS,
+  HTTP_PROVIDERS,
+  HTTP_TRANSPORT,
+  HTTP_XSRF_CONFIG,
+  HttpClient,
+  type HttpInterceptor,
+  type HttpTransport,
+} from "../../index.ts";
+
+/** A transport that answers 204, and records the headers of each call. */
+function recorder() {
+  const headers: Record<string, string>[] = [];
+  const transport: HttpTransport = async (_url, init) => {
+    headers.push(Object.fromEntries(new Headers(init.headers)));
+    return new Response(null, { status: 204 });
+  };
+  return { headers, transport };
+}
+
+/** The client over `transport`, with the default providers and `extra` before them. */
+function clientOver(transport: HttpTransport, ...extra: Provider[]): HttpClient {
+  const { injector } = Injector.create({
+    providers: [provide(HTTP_TRANSPORT, { useValue: transport }), ...extra, ...HTTP_PROVIDERS],
+  });
+  return runInInjectionContext(injector, () => inject(HttpClient));
+}
+
+/** Sets a cookie of the page, until the test ends. */
+function setCookie(name: string, value: string): void {
+  document.cookie = `${name}=${value}; path=/`;
+}
+
+afterEach(() => {
+  for (const name of ["XSRF-TOKEN", "csrftoken"]) {
+    document.cookie = `${name}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
+  }
+});
+
+describe("the XSRF interceptor, on by default", () => {
+  test("copies the cookie into the header on a request that changes data", async () => {
+    setCookie("XSRF-TOKEN", "a%20b");
+    const { headers, transport } = recorder();
+    const http = clientOver(transport);
+    await toPromise(http.post("/todos", {}));
+    await toPromise(http.put("/todos/1", {}));
+    await toPromise(http.patch("/todos/1", {}));
+    await toPromise(http.delete("/todos/1"));
+    await toPromise(http.request("PURGE", "/cache"));
+    expect(headers.map((sent) => sent["x-xsrf-token"]))
+      .toEqual(["a b", "a b", "a b", "a b", "a b"]);
+  });
+
+  test("adds nothing on a read", async () => {
+    setCookie("XSRF-TOKEN", "t0k3n");
+    const { headers, transport } = recorder();
+    const http = clientOver(transport);
+    await toPromise(http.get("/todos"));
+    await toPromise(http.query("/todos", {}));
+    await toPromise(http.request("HEAD", "/todos"));
+    await toPromise(http.request("OPTIONS", "/todos"));
+    expect(headers.every((sent) => !("x-xsrf-token" in sent)))
+      .toBe(true);
+  });
+
+  test("adds nothing without the cookie, or when it is empty", async () => {
+    const { headers, transport } = recorder();
+    const http = clientOver(transport);
+    await toPromise(http.post("/todos", {}));
+    setCookie("XSRF-TOKEN", "");
+    await toPromise(http.post("/todos", {}));
+    expect(headers.every((sent) => !("x-xsrf-token" in sent)))
+      .toBe(true);
+  });
+
+  test("sends the token to the page's own origin only", async () => {
+    setCookie("XSRF-TOKEN", "t0k3n");
+    const { headers, transport } = recorder();
+    const http = clientOver(transport);
+    const own = new URL(document.URL).origin;
+    await toPromise(http.post(`${own}/todos`, {}));
+    await toPromise(http.post("https://other.example/todos", {}));
+    await toPromise(http.post("//other.example/todos", {}));
+    expect(headers.map((sent) => sent["x-xsrf-token"]))
+      .toEqual(["t0k3n", undefined, undefined]);
+  });
+
+  test("an interceptor listed after HTTP_PROVIDERS sees the header", async () => {
+    setCookie("XSRF-TOKEN", "t0k3n");
+    const seen: (string | undefined)[] = [];
+    const look: HttpInterceptor = (request, next) => {
+      seen.push(request.headers["X-XSRF-TOKEN"]);
+      return next(request);
+    };
+    const { injector } = Injector.create({
+      providers: [
+        provide(HTTP_TRANSPORT, { useValue: recorder().transport }),
+        ...HTTP_PROVIDERS,
+        provide(HTTP_INTERCEPTORS, { useValue: look }),
+      ],
+    });
+    await toPromise(runInInjectionContext(injector, () => inject(HttpClient))
+      .post("/todos", {}));
+    expect(seen)
+      .toEqual(["t0k3n"]);
+  });
+
+  test("keeps a header the request sets itself, in any case", async () => {
+    setCookie("XSRF-TOKEN", "t0k3n");
+    const { headers, transport } = recorder();
+    const http = clientOver(transport);
+    await toPromise(http.post("/todos", {}, { headers: { "x-XSRF-token": "mine" } }));
+    expect(headers[0]?.["x-xsrf-token"])
+      .toBe("mine");
+  });
+});
+
+describe("HTTP_XSRF_CONFIG", () => {
+  test("renames the cookie and the header", async () => {
+    setCookie("csrftoken", "django");
+    setCookie("XSRF-TOKEN", "ignored");
+    const { headers, transport } = recorder();
+    const config = { cookieName: "csrftoken", headerName: "X-CSRFToken" };
+    const http = clientOver(transport, provide(HTTP_XSRF_CONFIG, { useValue: config }));
+    await toPromise(http.post("/todos", {}));
+    expect(headers[0])
+      .toMatchObject({ "x-csrftoken": "django" });
+    expect(headers[0]?.["x-xsrf-token"])
+      .toBeUndefined();
+  });
+
+  test("turns the interceptor off", async () => {
+    setCookie("XSRF-TOKEN", "t0k3n");
+    const { headers, transport } = recorder();
+    const http = clientOver(transport, provide(HTTP_XSRF_CONFIG, { useValue: { enabled: false } }));
+    await toPromise(http.post("/todos", {}));
+    expect(headers[0]?.["x-xsrf-token"])
+      .toBeUndefined();
+  });
+
+  test("reads the page through DOCUMENT when it is provided", async () => {
+    const page = document.implementation.createHTMLDocument("app");
+    Object.defineProperty(page, "cookie", { value: "XSRF-TOKEN=from-the-page" });
+    Object.defineProperty(page, "URL", { value: "https://app.example/start" });
+    Object.defineProperty(page, "baseURI", { value: "https://app.example/start" });
+    const { headers, transport } = recorder();
+    const http = clientOver(transport, provide(DOCUMENT, { useValue: page }));
+    await toPromise(http.post("/todos", {}));
+    await toPromise(http.post(`${new URL(document.URL).origin}/todos`, {}));
+    expect(headers.map((sent) => sent["x-xsrf-token"]))
+      .toEqual(["from-the-page", undefined]);
+  });
+});

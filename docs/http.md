@@ -3,7 +3,8 @@
 An app sends requests with `HttpClient`, reads with `httpResource`, and changes the server with
 the mutations (`httpPost`, ...). All of them go through `HTTP_BACKEND`, which is
 `FetchHttpBackend`. It runs the interceptors, outermost first, around the send, which is `fetch`.
-`HTTP_PROVIDERS` provides the client and the backend.
+`HTTP_PROVIDERS` provides the client, the backend, and the XSRF interceptor (see
+[XSRF protection](#xsrf-protection)).
 
 ## The client
 
@@ -141,6 +142,42 @@ providers: [
 
 The interceptor itself is a plain function, which may run outside any injection context: it calls
 `inject` only in the factory, never in the function it returns.
+
+## XSRF protection
+
+A server that keeps its session in a cookie can be sent a request that changes data by a page on
+another site: the browser sends the cookie with it. Against that, the server sets a cookie the
+page can read, `XSRF-TOKEN`, and rejects a request that changes data unless a header,
+`X-XSRF-TOKEN`, carries the same value. Another site cannot read the cookie, so it cannot set the
+header.
+
+`HTTP_PROVIDERS` has the client's part, on by default: an interceptor that copies the cookie into
+the header. A server that does not set the cookie sees no change.
+
+- It adds the header on a verb that changes data: any verb but `GET`, `HEAD`, `OPTIONS` and
+  `QUERY`.
+- It adds it only to the page's own origin, a relative URL or one on the same origin, so the
+  token never goes to another site.
+- It adds nothing when the cookie is missing or empty, and never replaces a header the request
+  sets itself, in any case.
+- It reads the cookie through `DOCUMENT`, so a test gives it a page of its own. Without an
+  injector that provides `DOCUMENT`, it reads the global `document`.
+- It is an interceptor like the others, so it runs where `HTTP_PROVIDERS` stands in the list of
+  providers: an app's interceptor listed after `HTTP_PROVIDERS` sees the request with the header.
+
+`HTTP_XSRF_CONFIG`, provided before `HTTP_PROVIDERS` or after it, renames the cookie and the
+header, or turns the interceptor off:
+
+```ts
+bootstrap(App, {
+  providers: [
+    provide(HTTP_XSRF_CONFIG, { useValue: { cookieName: "csrftoken", headerName: "X-CSRFToken" } }),
+    ...HTTP_PROVIDERS,
+  ],
+});
+
+provide(HTTP_XSRF_CONFIG, { useValue: { enabled: false } }); // a server with no such check
+```
 
 ## Context
 

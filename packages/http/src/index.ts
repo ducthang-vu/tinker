@@ -4,6 +4,8 @@
 
 import { type Provider, provide } from "@tinker/core";
 import { FetchHttpBackend, HTTP_BACKEND, HTTP_TRANSPORT } from "./lib/backend/backend.ts";
+import { HTTP_INTERCEPTORS } from "./lib/backend/interceptors.ts";
+import { xsrfInterceptor } from "./lib/backend/xsrf.ts";
 import { HttpClient } from "./lib/client/client.ts";
 
 export { FetchHttpBackend, HTTP_BACKEND, HTTP_TRANSPORT, HttpError } from "./lib/backend/backend.ts";
@@ -18,6 +20,8 @@ export { httpDelete, httpPatch, httpPost, httpPut } from "./lib/resource/mutatio
 export type { HttpMutationOptions, HttpMutationParams, HttpUrl } from "./lib/resource/mutation.ts";
 export type { HttpInterceptor, HttpOutcome } from "./lib/backend/interceptors.ts";
 export { HttpRequest } from "./lib/backend/request.ts";
+export { HTTP_XSRF_CONFIG } from "./lib/backend/xsrf.ts";
+export type { HttpXsrfConfig } from "./lib/backend/xsrf.ts";
 export type {
   HttpFetchOptions,
   HttpParams,
@@ -28,9 +32,13 @@ export type {
   RequestOptions,
 } from "./lib/backend/request.ts";
 
-/** The defaults: the client, the backend, and native fetch as the transport. */
+/**
+ * The defaults: the client, the backend, native fetch as the transport, and the XSRF interceptor
+ * (see HTTP_XSRF_CONFIG).
+ */
 export const HTTP_PROVIDERS: readonly Provider[] = [
   provide(HttpClient, { useClass: HttpClient }),
   provide(HTTP_BACKEND, { useClass: FetchHttpBackend }),
   provide(HTTP_TRANSPORT, { useValue: (url, init) => globalThis.fetch(url, init) }),
+  provide(HTTP_INTERCEPTORS, { useFactory: xsrfInterceptor }),
 ];
