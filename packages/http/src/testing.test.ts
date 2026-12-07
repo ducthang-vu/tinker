@@ -109,6 +109,94 @@ describe("HttpTestingHarness", () => {
   });
 });
 
+describe("matching a request by its shape", () => {
+  /** A harness with the todos' GET pending, and a POST and a PUT sent after it. */
+  function withWrites() {
+    const { fixture, http } = todosApp();
+    const { backend: b } = backendOf(fixture.get(HTTP_TRANSPORT));
+    run(b.handle(new HttpRequest("POST", "/api/todos", {
+      headers: { "X-Team": "core" },
+      body: { title: "Milk", tags: ["food"], done: false },
+    })), {});
+    run(b.handle(new HttpRequest("PUT", "/api/todos/1", { body: "plain" })), {});
+    return { fixture, http };
+  }
+
+  test("the verb and the URL: a field left out takes any", () => {
+    const { fixture, http } = withWrites();
+    expect(http.expectOne({ method: "POST" }).request.url)
+      .toBe("/api/todos");
+    expect(http.expectOne({ method: "GET", url: "/api/todos" }).request.method)
+      .toBe("GET");
+    expect(() => http.expectOne({ url: "/api/todos" }))
+      .toThrow("2 pending requests match any verb /api/todos;");
+    fixture.destroy();
+  });
+
+  test("the headers: those given, among others, with names in any case", () => {
+    const { fixture, http } = withWrites();
+    expect(http.expectOne({ headers: { "x-team": "core" } }).request.method)
+      .toBe("POST");
+    expect(http.expectOne({ headers: { "X-TEAM": "core", "Content-Type": "application/json" } }).request.method)
+      .toBe("POST");
+    expect(() => http.expectOne({ headers: { "x-team": "other" } }))
+      .toThrow("No pending request matches any verb any URL with headers {\"x-team\":\"other\"};");
+    fixture.destroy();
+  });
+
+  test("the body: equal as data, whatever the order of its keys; any other body by identity", () => {
+    const { fixture, http } = withWrites();
+    expect(http.expectOne({ body: { done: false, tags: ["food"], title: "Milk" } }).request.method)
+      .toBe("POST");
+    expect(http.expectOne({ body: "plain" }).request.method)
+      .toBe("PUT");
+    expect(http.expectOne({ method: "GET", body: undefined }).request.url)
+      .toBe("/api/todos");
+    for (const body of [{ title: "Milk" }, { title: "Milk", tags: [], done: false }, ["Milk"], null]) {
+      expect(() => http.expectOne({ body }))
+        .toThrow("No pending request matches");
+    }
+    expect(() => http.expectOne({ method: "POST", body: { title: "Eggs" } }))
+      .toThrow("No pending request matches POST any URL with body {\"title\":\"Eggs\"};");
+    fixture.destroy();
+  });
+
+  test("respond takes a shape too", async () => {
+    const { fixture, http } = todosApp();
+    await http.respond({ method: "GET", url: "/api/todos" }, [{ title: "Tea" }]);
+    expect(fixture.root.text())
+      .toBe("Tea");
+    fixture.destroy();
+  });
+});
+
+describe("expect", () => {
+  test("returns every pending request the match takes, in the order they were sent", async () => {
+    const { fixture, http } = todosApp();
+    const { backend: b } = backendOf(fixture.get(HTTP_TRANSPORT));
+    run(b.handle(new HttpRequest("GET", "/api/todos", { params: { page: 2 } })), {});
+    run(b.handle(new HttpRequest("POST", "/api/todos")), {});
+    const reads = http.expect({ method: "GET", url: "/api/todos" });
+    expect(reads.map((pending) => pending.request.params))
+      .toEqual([{}, { page: "2" }]);
+    reads.forEach((pending) => pending.respond([{ title: "Milk" }]));
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.root.text())
+      .toBe("Milk");
+    expect(http.expect("/api/todos"))
+      .toHaveLength(1);
+    fixture.destroy();
+  });
+
+  test("throws when nothing matches, listing what is pending", () => {
+    const { fixture, http } = todosApp();
+    expect(() => http.expect({ method: "DELETE" }))
+      .toThrow("No pending request matches DELETE any URL; pending: GET /api/todos. If an interceptor");
+    fixture.destroy();
+  });
+});
+
 describe("the URL of a test request", () => {
   test("the query of the URL sent is read back as params, repeated names as arrays", () => {
     const transport = memoryTransport();

@@ -218,10 +218,31 @@ http.verify();
 - The transport is provided before the fixture is built, so a request the component sends while
   it is created (a field `httpResource(...)`) is pending when `build()` returns. The harness holds
   no state, so one made afterwards finds it.
-- `expectOne(match)` returns the one pending request `match` takes: a URL or a predicate over the
-  `HttpRequest`. A URL without a query matches the path, whatever the params (`"/todos"` takes
-  `/todos?page=2`); a URL with one matches the path and the query exactly. It throws when none or
-  several match, listing what is pending.
+- `expectOne(match)` returns the one pending request `match` takes, and throws when none or
+  several match, listing what is pending. `respond(match, ...)` takes the same matches. A match is
+  one of:
+  - a URL. A URL without a query matches the path, whatever the params (`"/todos"` takes
+    `/todos?page=2`); a URL with one matches the path and the query exactly;
+  - a shape, `{ method, url, headers, body }`, where a field left out takes any value and each one
+    given must match. `headers` are those the request has, among others, with names in any case.
+    `body` is equal by content (a JSON body as data, whatever the order of its keys):
+
+    ```ts
+    http.expectOne({ method: "POST", url: "/todos", body: { title: "Milk" } });
+    http.expectOne({ headers: { authorization: "Bearer t0k3n" } });
+    ```
+
+  - a predicate over the `HttpRequest`, for anything else.
+- `expect(match)` returns every pending request `match` takes, one or more, in the order they were
+  sent, and throws when none matches. It is for a match that takes several requests, such as the
+  reads of a list:
+
+  ```ts
+  http.expect({ method: "GET", url: "/todos" })
+    .forEach((pending) => pending.respond([]));
+  ```
+
+  `expectOne` is `expect` that also throws when more than one matches.
 - The `request` of a `TestRequest` is read back from what was sent: its `url` is the path, and its
   `params` are the query, decoded, with a repeated name as an array.
 - A `TestRequest` has the `request` as it was sent (after the interceptors, a JSON body parsed

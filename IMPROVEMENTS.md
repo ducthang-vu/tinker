@@ -166,8 +166,7 @@ equal by content: an Iso that builds a new object in `to` notifies on every chan
 
 **Problem.** The in-memory transport keeps each request pending until the test answers it. A test
 whose app sends many requests, or the same request again, answers each one, and there is no way
-to say once what a URL answers. `expectOne` matches a URL exactly (with its query) or a predicate:
-there is no `expectNone`, and no matcher for the verb or the body.
+to say once what a URL answers. There is no `expectNone`.
 
 **To do.** If tests need it, add answers set up front on `MemoryTransport` (a URL or predicate and
 its response, used for each matching request), and `expectNone`. Neither changes the current API.
