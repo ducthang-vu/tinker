@@ -17,6 +17,7 @@
     "tinker": "./dist/tinker.js"
   },
   "dependencies": {
+    "@tinker/compiler": "*",
     "vite": "^8.3.8"
   }
 }
