@@ -38,9 +38,23 @@ describe("the chapter on sending HTTP requests", () => {
         "Failures",
         "Changing data with a mutation",
         "Interceptors",
-        "Calling the backend directly",
+        "A service: HttpClient",
         "Testing requests",
       ]);
+    fixture.destroy();
+  });
+
+  test("sends from a service with HttpClient, and tests with the harness", () => {
+    const fixture = TestBed.component(HttpRequests)
+      .build();
+    const blocks = fixture.root.queryAll("pre.code")
+      .map((block) => block.element.textContent);
+    expect(blocks.some((block) => block?.includes("inject(HttpClient)")))
+      .toBe(true);
+    expect(blocks.some((block) => block?.includes("new HttpTestingHarness(fixture)")))
+      .toBe(true);
+    expect(blocks.some((block) => block?.includes("HTTP_BACKEND")))
+      .toBe(false);
     fixture.destroy();
   });
 });

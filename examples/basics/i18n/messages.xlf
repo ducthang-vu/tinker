@@ -70,15 +70,6 @@
       </source>
       </segment>
     </unit>
-    <unit id="0c3af94ee9351d5d">
-      <segment>
-        <source>
-        The package has test helpers in its testing entry point. They replace the transport with
-        one that keeps each request until the test answers it, so no request leaves the test. The
-        package's documentation has the details, in its testing section, in <ph id="1" equiv="&lt;0&gt;"/>docs/http.md<ph id="2" equiv="&lt;/0&gt;"/>.
-      </source>
-      </segment>
-    </unit>
     <unit id="0d51a06b2ff68092">
       <segment>
         <source>
@@ -160,6 +151,15 @@
         The prefix starts the selector of each component. It is lower case letters and digits,
         starting with a letter, and the default is <ph id="1" equiv="&lt;0&gt;"/>app<ph id="2" equiv="&lt;/0&gt;"/>. The root component's selector
         is the prefix followed by <ph id="3" equiv="&lt;1&gt;"/>-root<ph id="4" equiv="&lt;/1&gt;"/>.
+      </source>
+      </segment>
+    </unit>
+    <unit id="1ba9fb1c4c789a95">
+      <segment>
+        <source>
+        The same harness works for a service: a test bed with no component gives the service, and
+        the harness answers its requests. The package's documentation has the details, in its
+        testing section, in <ph id="1" equiv="&lt;0&gt;"/>docs/http.md<ph id="2" equiv="&lt;/0&gt;"/>.
       </source>
       </segment>
     </unit>
@@ -641,15 +641,6 @@
         <source>Tasks, streams and emitters</source>
       </segment>
     </unit>
-    <unit id="5ddcc7a3db7a25db">
-      <segment>
-        <source>
-        A service that is not a resource can send a request itself. It makes an HttpRequest from
-        the verb and the URL, gives it to the backend it injects, and runs what the backend gives
-        back, with handlers for the answer and the failure:
-      </source>
-      </segment>
-    </unit>
     <unit id="5e0b83b3cc7d906b">
       <segment>
         <source>Testing</source>
@@ -905,11 +896,6 @@
         <source>Mocks</source>
       </segment>
     </unit>
-    <unit id="8b0f5f2e36fa8940">
-      <segment>
-        <source>Calling the backend directly</source>
-      </segment>
-    </unit>
     <unit id="8bf873400d5fa1c5">
       <segment>
         <source>Testing requests</source>
@@ -1026,6 +1012,27 @@
       </source>
       </segment>
     </unit>
+    <unit id="980b8f49eaaa2c3f">
+      <segment>
+        <source>
+        The package has test helpers in its testing entry point. They replace the transport with
+        one that keeps each request until the test answers it, so no request leaves the test, and
+        the app's interceptors still run. The harness answers a request by its URL, or by its verb,
+        URL, headers and body, and waits until the page shows the answer. Verify fails when a
+        request was not answered:
+      </source>
+      </segment>
+    </unit>
+    <unit id="98488611eed3b55c">
+      <segment>
+        <source>
+        Code that is not a resource or a mutation, such as a service that talks to an API, sends
+        with <ph id="1" equiv="&lt;0&gt;"/>HttpClient<ph id="2" equiv="&lt;/0&gt;"/>. It has one method per verb: get, delete, query, post, put
+        and patch, and request for any other. The verbs that send a body take it after the URL.
+        Each call gives a task: nothing is sent until it runs, and cancelling it stops the request.
+      </source>
+      </segment>
+    </unit>
     <unit id="98b7c006ecf51927">
       <segment>
         <source>
@@ -1055,6 +1062,14 @@
     <unit id="9be6883bbf78a19c">
       <segment>
         <source>Choosing between cases with match</source>
+      </segment>
+    </unit>
+    <unit id="9c924bc0a55501c7">
+      <segment>
+        <source>
+        A task is what a resource and a mutation take, so a component uses the service's methods
+        as they are. A resource whose loader reads a signal sends again when the signal changes:
+      </source>
       </segment>
     </unit>
     <unit id="9dbbb2cb2d0708c3">
@@ -1191,6 +1206,18 @@
         on. A key in brackets binds a property or a class, or an attribute such as
         <ph id="3" equiv="&lt;1&gt;"/>[attr.title]<ph id="4" equiv="&lt;/1&gt;"/>. A key in parentheses listens to an event, and calls a method of
         the directive. The directive's own methods are the handlers, so they can change its signals.
+      </source>
+      </segment>
+    </unit>
+    <unit id="b1ae8b2d666fff22">
+      <segment>
+        <source>
+        Without a check, the body is taken as the type the code names, and the server is trusted.
+        The parse option checks it: it gets the body, and returns Right with the value, or Left
+        with why the body is wrong, which makes the call fail. The value's type comes from it. The
+        params option gives the query parameters, encoded for the URL. With observe set to
+        response, a call gives the whole response, with its status and headers, such as the
+        address of what a POST created.
       </source>
       </segment>
     </unit>
@@ -1557,6 +1584,11 @@
     <unit id="chapter.writing-a-component.title">
       <segment>
         <source>Writing a component</source>
+      </segment>
+    </unit>
+    <unit id="d1adb143b0d2416b">
+      <segment>
+        <source>A service: HttpClient</source>
       </segment>
     </unit>
     <unit id="d2fa9d47e9921d29">

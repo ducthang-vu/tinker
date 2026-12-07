@@ -159,14 +159,3 @@ equal by content: an Iso that builds a new object in `to` notifies on every chan
 **Problem.** `tinker-types` types the `let-` names of a template that only outlets of the same template render, from their contexts. When the template is read anywhere else (passed to an input, used in an expression), queried by the component's code, or rendered by an outlet in its own body, the contexts it may get are not known, and its names are `any`.
 
 **To do.** Let a template declare the type of its context, so its names are typed wherever it is rendered, and each outlet's `context` is checked against it.
-
-## HTTP testing (`packages/http/src/testing.ts`)
-
-### 1. Every request is answered by hand
-
-**Problem.** The in-memory transport keeps each request pending until the test answers it. A test
-whose app sends many requests, or the same request again, answers each one, and there is no way
-to say once what a URL answers. There is no `expectNone`.
-
-**To do.** If tests need it, add answers set up front on `MemoryTransport` (a URL or predicate and
-its response, used for each matching request), and `expectNone`. Neither changes the current API.
