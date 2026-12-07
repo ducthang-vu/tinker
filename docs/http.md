@@ -233,6 +233,16 @@ http.verify();
     ```
 
   - a predicate over the `HttpRequest`, for anything else.
+- `expect(match)` returns every pending request `match` takes, one or more, in the order they were
+  sent, and throws when none matches. It is for a match that takes several requests, such as the
+  reads of a list:
+
+  ```ts
+  http.expect({ method: "GET", url: "/todos" })
+    .forEach((pending) => pending.respond([]));
+  ```
+
+  `expectOne` is `expect` that also throws when more than one matches.
 - The `request` of a `TestRequest` is read back from what was sent: its `url` is the path, and its
   `params` are the query, decoded, with a repeated name as an array.
 - A `TestRequest` has the `request` as it was sent (after the interceptors, a JSON body parsed

@@ -385,6 +385,24 @@ export class HttpTestingHarness<T extends object> {
   }
 
   /**
+   * Every pending request that `match` takes, in the order they were sent.
+   *
+   * @param match A URL, a shape (the verb, URL, headers and body), or a predicate over the request.
+   * @returns The requests: one or more.
+   * @throws Error when no pending request matches. The message lists the pending requests.
+   */
+  expect(match: RequestMatch): readonly TestRequest[] {
+    const accepts = acceptsOf(match);
+    const found = this.transport.pending()
+      .filter((entry) => accepts(entry.request));
+    if (found.length === 0) {
+      throw new Error(`No pending request matches ${nameOf(match)}; pending: ${this.listed()}.`
+        + " If an interceptor delays the send, await fixture.whenStable() first.");
+    }
+    return found;
+  }
+
+  /**
    * The one pending request that `match` takes.
    *
    * @param match A URL, a shape (the verb, URL, headers and body), or a predicate over the request.
@@ -393,22 +411,22 @@ export class HttpTestingHarness<T extends object> {
    *   pending requests.
    */
   expectOne(match: RequestMatch): TestRequest {
-    const accepts = acceptsOf(match);
-    const all = this.transport.pending();
-    const found = all.filter((entry) => accepts(entry.request));
-    if (found.length === 1) {
-      return found[0] as TestRequest;
+    const [first, ...others] = this.expect(match);
+    if (others.length > 0) {
+      throw new Error(`${others.length + 1} pending requests match ${nameOf(match)}; pending: ${this.listed()}.`);
     }
-    const listed = all.map((entry) => describe(entry.request))
+    return first as TestRequest;
+  }
+
+  /**
+   * The pending requests, as an error message lists them.
+   *
+   * @returns Their verbs and URLs, e.g. `GET /a, POST /b`, or `none`.
+   */
+  private listed(): string {
+    return this.transport.pending()
+      .map((entry) => describe(entry.request))
       .join(", ") || "none";
-    const wanted = nameOf(match);
-    const problem = found.length === 0
-      ? `No pending request matches ${wanted}`
-      : `${found.length} pending requests match ${wanted}`;
-    const hint = found.length === 0
-      ? " If an interceptor delays the send, await fixture.whenStable() first."
-      : "";
-    throw new Error(`${problem}; pending: ${listed}.${hint}`);
   }
 
   /**

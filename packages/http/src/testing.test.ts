@@ -170,6 +170,33 @@ describe("matching a request by its shape", () => {
   });
 });
 
+describe("expect", () => {
+  test("returns every pending request the match takes, in the order they were sent", async () => {
+    const { fixture, http } = todosApp();
+    const { backend: b } = backendOf(fixture.get(HTTP_TRANSPORT));
+    run(b.handle(new HttpRequest("GET", "/api/todos", { params: { page: 2 } })), {});
+    run(b.handle(new HttpRequest("POST", "/api/todos")), {});
+    const reads = http.expect({ method: "GET", url: "/api/todos" });
+    expect(reads.map((pending) => pending.request.params))
+      .toEqual([{}, { page: "2" }]);
+    reads.forEach((pending) => pending.respond([{ title: "Milk" }]));
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.root.text())
+      .toBe("Milk");
+    expect(http.expect("/api/todos"))
+      .toHaveLength(1);
+    fixture.destroy();
+  });
+
+  test("throws when nothing matches, listing what is pending", () => {
+    const { fixture, http } = todosApp();
+    expect(() => http.expect({ method: "DELETE" }))
+      .toThrow("No pending request matches DELETE any URL; pending: GET /api/todos. If an interceptor");
+    fixture.destroy();
+  });
+});
+
 describe("the URL of a test request", () => {
   test("the query of the URL sent is read back as params, repeated names as arrays", () => {
     const transport = memoryTransport();
