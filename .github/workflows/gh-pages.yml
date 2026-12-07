@@ -30,14 +30,15 @@ jobs:
           cache: npm
           cache-dependency-path: source/package-lock.json
 
-      - name: Build the example
+      - name: Build the example, one build per locale
         working-directory: source
         env:
-          # A project site is served under its repository's name: /<repo>/.
-          TINKER_BASE: /${{ github.event.repository.name }}/
+          # A project site is served under its repository's name: /<repo>/. The CLI takes the
+          # folder as --base; it does not read TINKER_BASE, which only the dev server uses.
+          BASE: /${{ github.event.repository.name }}/
         run: |
           npm ci
-          npm run build:example
+          npm run build -w @tinker/example-basics -- --base "$BASE"
 
       - uses: actions/checkout@v4
         with:
@@ -50,8 +51,10 @@ jobs:
           SOURCE_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          git rm -r -q --ignore-unmatch assets index.html
-          cp -r ../source/dist/example/. .
+          # Remove the previous build first, locale folders included, so a locale that was removed
+          # from tinker.json does not stay published.
+          git rm -r -q --ignore-unmatch assets it index.html
+          cp -r ../source/examples/basics/dist/. .
           # A deep link such as /api is not a file: GitHub Pages serves 404.html for it, and that
           # page is the app, which reads the URL itself.
           cp index.html 404.html

@@ -3,6 +3,7 @@
 
 import { Component } from "@tinker/core";
 import { RouterLink, RouterOutlet } from "@tinker/router";
+import { LocaleSwitcher } from "./locale-switcher.ts";
 
 @Component({
   selector: "tk-app",
@@ -15,6 +16,7 @@ import { RouterLink, RouterOutlet } from "@tinker/router";
           <a routerlink="/guides" i18n="@@nav.guides">Guides</a>
           <a routerlink="/api" i18n="@@nav.api">API reference</a>
         </nav>
+        <tk-locale-switcher></tk-locale-switcher>
       </div>
     </header>
     <main class="page">
@@ -22,6 +24,6 @@ import { RouterLink, RouterOutlet } from "@tinker/router";
     </main>
     <footer class="site-footer" i18n="@@footer">Tinker, a learning frontend framework built in TypeScript.</footer>
   `,
-  imports: [RouterLink, RouterOutlet],
+  imports: [RouterLink, RouterOutlet, LocaleSwitcher],
 })
 export class App {}

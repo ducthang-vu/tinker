@@ -85,7 +85,7 @@ describe("the app's shell", () => {
 
   test("the links are the same in every page", () => {
     const fixture = appAt("/");
-    const names = fixture.root.queryAll("nav a")
+    const names = fixture.root.queryAll(".nav a")
       .map((link) => link.text());
     expect(names)
       .toEqual(["Examples", "Guides", "API reference"]);

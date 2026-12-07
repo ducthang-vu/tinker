@@ -49,253 +49,6 @@
       </source>
       </segment>
     </unit>
-    <unit id="6700a074f8220c47">
-      <segment>
-        <source>Guides · Chapter 3</source>
-      </segment>
-    </unit>
-    <unit id="43a4da3bbba6c69a">
-      <segment>
-        <source>Services and injection</source>
-      </segment>
-    </unit>
-    <unit id="ef541206638c2c84">
-      <segment>
-        <source>
-        A service holds state or logic that components share. A component gets a service with
-        the inject function, and never creates one itself. The first section is the simplest use;
-        the rest covers where a service lives, and how to configure one.
-      </source>
-      </segment>
-    </unit>
-    <unit id="1531557caa66d7e5">
-      <segment>
-        <source>The simplest use</source>
-      </segment>
-    </unit>
-    <unit id="eba18db950726cd9">
-      <segment>
-        <source>
-        Run <ph id="1" equiv="&lt;0&gt;"/>tinker generate service<ph id="2" equiv="&lt;/0&gt;"/> with a name. It writes a class with the name and
-        the word Service, in <ph id="3" equiv="&lt;1&gt;"/>src/cart/cart.ts<ph id="4" equiv="&lt;/1&gt;"/>. Add its state and its methods:
-      </source>
-      </segment>
-    </unit>
-    <unit id="61767117e50e7602">
-      <segment>
-        <source>
-        A component reads the service in a field, with <ph id="1" equiv="&lt;0&gt;"/>inject<ph id="2" equiv="&lt;/0&gt;"/>. The component then
-        uses the service's state and methods:
-      </source>
-      </segment>
-    </unit>
-    <unit id="2f6efc9e4a5e879b">
-      <segment>
-        <source>
-        The service is provided in the root of the app, so there is one cart for every component
-        that injects it. Services are not added to any component's imports, so the generator does
-        not register them.
-      </source>
-      </segment>
-    </unit>
-    <unit id="e6e8c543439b6623">
-      <segment>
-        <source>Where a service lives</source>
-      </segment>
-    </unit>
-    <unit id="24daf9b1ad06c461">
-      <segment>
-        <source>
-        The generated service is provided in the root, as its decorator says. That is the
-        common case: one instance for the whole app. A service with no root setting is provided
-        only where it is listed, in a component's <ph id="1" equiv="&lt;0&gt;"/>providers<ph id="2" equiv="&lt;/0&gt;"/>. Each instance of that
-        component then gets its own copy, and its children share it. The counter in the example
-        app works this way, so each counter has its own count:
-      </source>
-      </segment>
-    </unit>
-    <unit id="f9a84bfa7aafb41f">
-      <segment>
-        <source>Configuration: tokens and providers</source>
-      </segment>
-    </unit>
-    <unit id="aaafb0e81bef0109">
-      <segment>
-        <source>
-        Not every value is a class. A configuration value, such as the address of a server, has
-        an <ph id="1" equiv="&lt;0&gt;"/>InjectionToken<ph id="2" equiv="&lt;/0&gt;"/>, which is the key that inject reads. The app gives it a
-        value once, in the providers it passes to <ph id="3" equiv="&lt;1&gt;"/>bootstrap<ph id="4" equiv="&lt;/1&gt;"/>, with
-        <ph id="5" equiv="&lt;2&gt;"/>provide<ph id="6" equiv="&lt;/2&gt;"/>:
-      </source>
-      </segment>
-    </unit>
-    <unit id="3b027bb69689b0c5">
-      <segment>
-        <source>A component reads the value with inject, like a service:</source>
-      </segment>
-    </unit>
-    <unit id="a187e57546b0a3d7">
-      <segment>
-        <source>
-        The recipe given to <ph id="1" equiv="&lt;0&gt;"/>provide<ph id="2" equiv="&lt;/0&gt;"/> says where the value comes from. Besides
-        <ph id="3" equiv="&lt;1&gt;"/>useValue<ph id="4" equiv="&lt;/1&gt;"/>, it can be <ph id="5" equiv="&lt;2&gt;"/>useClass<ph id="6" equiv="&lt;/2&gt;"/>, to create a class,
-        <ph id="7" equiv="&lt;3&gt;"/>useFactory<ph id="8" equiv="&lt;/3&gt;"/>, to call a function, or <ph id="9" equiv="&lt;4&gt;"/>useExisting<ph id="10" equiv="&lt;/4&gt;"/>, to use another
-        token. A token can also be an abstract class. A component that asks for the abstract class
-        gets whichever class the app provides for it:
-      </source>
-      </segment>
-    </unit>
-    <unit id="17c0141fb05655b8">
-      <segment>
-        <source>Cleanup</source>
-      </segment>
-    </unit>
-    <unit id="01b4b1972d47ede6">
-      <segment>
-        <source>
-        A service that starts something, such as a timer, stops it in an <ph id="1" equiv="&lt;0&gt;"/>onDestroy<ph id="2" equiv="&lt;/0&gt;"/>
-        method. The injector that created the service calls that method when it is destroyed. The
-        service implements the OnDestroy type, so the compiler checks that the method is there:
-      </source>
-      </segment>
-    </unit>
-    <unit id="5b65f52b80b302ee">
-      <segment>
-        <source>Testing a service</source>
-      </segment>
-    </unit>
-    <unit id="afde2ca28cbee7f3">
-      <segment>
-        <source>
-        A service that does not inject anything is a plain class, so a test can create it with
-        <ph id="1" equiv="&lt;0&gt;"/>new<ph id="2" equiv="&lt;/0&gt;"/>, as this test does:
-      </source>
-      </segment>
-    </unit>
-    <unit id="3552d9093f938f38">
-      <segment>
-        <source>Guides · Chapter 8</source>
-      </segment>
-    </unit>
-    <unit id="2b0a7943adf6f12a">
-      <segment>
-        <source>Directives</source>
-      </segment>
-    </unit>
-    <unit id="ba6d4e612b563547">
-      <segment>
-        <source>
-        A directive adds behaviour to an element that is already in the template: a class that
-        follows the pointer, a click that counts, a title. It is put on the element as an attribute.
-        The first section is the simplest use: a generated directive on a paragraph.
-      </source>
-      </segment>
-    </unit>
-    <unit id="3e47c5b033fd5168">
-      <segment>
-        <source>
-        Run <ph id="1" equiv="&lt;0&gt;"/>tinker generate directive<ph id="2" equiv="&lt;/0&gt;"/> with a name. It writes a directive whose selector
-        is the app's prefix, a dash, and the name, in brackets, so it matches an attribute of that
-        name. It is added to the root component's imports:
-      </source>
-      </segment>
-    </unit>
-    <unit id="4195033104ebe0e6">
-      <segment>
-        <source>
-        The generated class has no behaviour yet. This one marks its element while the pointer is
-        over it, by listening to the mouse events and binding a class to a signal:
-      </source>
-      </segment>
-    </unit>
-    <unit id="9efa009e35498583">
-      <segment>
-        <source>
-        Put the attribute on any element. The reference <ph id="1" equiv="&lt;0&gt;"/>#hl<ph id="2" equiv="&lt;/0&gt;"/> names the directive, so the
-        template can read its signal:
-      </source>
-      </segment>
-    </unit>
-    <unit id="2d8407c8a5e6b3ce">
-      <segment>
-        <source>Host bindings and listeners</source>
-      </segment>
-    </unit>
-    <unit id="b12b19e8d96561b8">
-      <segment>
-        <source>
-        The <ph id="1" equiv="&lt;0&gt;"/>host<ph id="2" equiv="&lt;/0&gt;"/> option of the decorator binds things to the element the directive is
-        on. A key in brackets binds a property or a class, or an attribute such as
-        <ph id="3" equiv="&lt;1&gt;"/>[attr.title]<ph id="4" equiv="&lt;/1&gt;"/>. A key in parentheses listens to an event, and calls a method of
-        the directive. The directive's own methods are the handlers, so they can change its signals.
-      </source>
-      </segment>
-    </unit>
-    <unit id="26ea70483180086a">
-      <segment>
-        <source>Inputs set by an attribute</source>
-      </segment>
-    </unit>
-    <unit id="50dbc7954eeec494">
-      <segment>
-        <source>
-        An input of a directive is declared with <ph id="1" equiv="&lt;0&gt;"/>input<ph id="2" equiv="&lt;/0&gt;"/>, as in a component. The
-        attribute with the name of the input sets it, as a plain string, or a binding sets it to a
-        value. The next directive sets the title of its button from a <ph id="3" equiv="&lt;1&gt;"/>label<ph id="4" equiv="&lt;/1&gt;"/> attribute:
-      </source>
-      </segment>
-    </unit>
-    <unit id="349a28058d10c267">
-      <segment>
-        <source>
-        The second button in the template below has its own count and its own label, because each
-        element gets its own copy of the directive's providers. The reference
-        <ph id="1" equiv="&lt;0&gt;"/>#first=&quot;tally&quot;<ph id="2" equiv="&lt;/0&gt;"/> reads the directive's <ph id="3" equiv="&lt;1&gt;"/>exportAs<ph id="4" equiv="&lt;/1&gt;"/> name, so the template
-        can read <ph id="5" equiv="&lt;2&gt;"/>count<ph id="6" equiv="&lt;/2&gt;"/> from it:
-      </source>
-      </segment>
-    </unit>
-    <unit id="ab9bfd1f3f8944ab">
-      <segment>
-        <source>Services per element</source>
-      </segment>
-    </unit>
-    <unit id="e4f0b37f882c378f">
-      <segment>
-        <source>
-        A directive lists the services it needs in its <ph id="1" equiv="&lt;0&gt;"/>providers<ph id="2" equiv="&lt;/0&gt;"/>. Each element that has
-        the directive gets its own instance, and the directive and the directives on the same element
-        and its children can inject it. The counts above are separate because of this.
-      </source>
-      </segment>
-    </unit>
-    <unit id="c6470b05407443c6">
-      <segment>
-        <source>Mistakes the build catches</source>
-      </segment>
-    </unit>
-    <unit id="a2ef43d247ab3593">
-      <segment>
-        <source>
-        A reference that names an <ph id="1" equiv="&lt;0&gt;"/>exportAs<ph id="2" equiv="&lt;/0&gt;"/> no directive on the element has stops the
-        build, and names the element. Writing <ph id="3" equiv="&lt;1&gt;"/>#first=&quot;tally&quot;<ph id="4" equiv="&lt;/1&gt;"/> where the directive does not
-        declare <ph id="5" equiv="&lt;2&gt;"/>tally<ph id="6" equiv="&lt;/2&gt;"/> gives an error such as &quot;no directive on the button is exported as
-        tally&quot;. Fix the name in the directive, or in the template, so the two match.
-      </source>
-      </segment>
-    </unit>
-    <unit id="817b2e4762a35d30">
-      <segment>
-        <source>Testing a directive</source>
-      </segment>
-    </unit>
-    <unit id="929094a20547e2eb">
-      <segment>
-        <source>
-        A directive is tested inside a small component that uses it. The testing chapter shows how.
-      </source>
-      </segment>
-    </unit>
     <unit id="417b96d78e2a90db">
       <segment>
         <source>Guides · Chapter 11</source>
@@ -314,6 +67,11 @@
         stream: it emits values, and hands out the stream to be subscribed to. The first section is
         the simplest use: a task that loads data, which the user can cancel.
       </source>
+      </segment>
+    </unit>
+    <unit id="1531557caa66d7e5">
+      <segment>
+        <source>The simplest use</source>
       </segment>
     </unit>
     <unit id="d80d0ab5a7671efb">
@@ -391,393 +149,139 @@
       </source>
       </segment>
     </unit>
-    <unit id="28ac8c1e15b85e40">
+    <unit id="7531b92f739862d0">
       <segment>
-        <source>Guides · Chapter 7</source>
+        <source>Guides · Chapter 9</source>
       </segment>
     </unit>
-    <unit id="bcce1b0d14d0addd">
+    <unit id="5e0b83b3cc7d906b">
       <segment>
-        <source>Sending HTTP requests</source>
+        <source>Testing</source>
       </segment>
     </unit>
-    <unit id="270d57c3a1125f5f">
+    <unit id="72004e352a11ac79">
       <segment>
         <source>
-        A request is sent to a server and its answer is shown on the page. The package for it
-        gives a resource: a value that loads from a request, with its state and its error. The
-        first section is the simplest use, a list loaded when the app starts.
+        A test renders a component the way the app does, then reads the page and clicks it. Tests
+        are plain functions that use the TestBed from the testing package. The first section is the
+        simplest use: a test that renders a greeting and clicks its button.
       </source>
       </segment>
     </unit>
-    <unit id="c296789fb3b6165c">
+    <unit id="f68e27b4b6fda5a3">
       <segment>
         <source>
-        The HTTP package is a package of its own. A generated app does not list it, so add it to
-        the app's dependencies, and install again. In this repository, do this in the app inside
-        <ph id="1" equiv="&lt;0&gt;"/>examples/<ph id="2" equiv="&lt;/0&gt;"/>, as chapter 1 describes:
+        <ph id="1" equiv="&lt;0&gt;"/>TestBed.component<ph id="2" equiv="&lt;/0&gt;"/> renders a component and returns a fixture. The fixture's
+        <ph id="3" equiv="&lt;1&gt;"/>root<ph id="4" equiv="&lt;/1&gt;"/> reads the page: its text, and its elements. An input is set before the
+        component is rendered, with <ph id="5" equiv="&lt;2&gt;"/>inputs<ph id="6" equiv="&lt;/2&gt;"/>. An event is dispatched on an element, which
+        runs the change detection afterwards, so the page shows the result:
       </source>
       </segment>
     </unit>
-    <unit id="45a200f9e5bf00cf">
+    <unit id="273968aca81e1842">
       <segment>
         <source>
-        Give the package's default providers to the app when it starts. They send each request
-        with the browser's fetch:
+        The test destroys its fixture at the end. The example app's tests do the same, so a fixture
+        does not outlive its test.
       </source>
       </segment>
     </unit>
-    <unit id="966902209d16ebb9">
+    <unit id="3029b24f1eeacaeb">
       <segment>
         <source>
-        A component makes a resource with <ph id="1" equiv="&lt;0&gt;"/>httpResource<ph id="2" equiv="&lt;/0&gt;"/>. Its first argument is the URL,
-        which it reads with a GET, and its options give the value to show before the first answer.
-        The template shows the state of the resource, and the list of its value:
+        A test needs a DOM to render into. This repository's test setup provides one, and the
+        example app's tests are examples of tests written this way.
       </source>
       </segment>
     </unit>
-    <unit id="97d707cdd0accb1e">
+    <unit id="ec1674f6c167e514">
+      <segment>
+        <source>Services and tokens</source>
+      </segment>
+    </unit>
+    <unit id="2e138da8552c9806">
       <segment>
         <source>
-        The file <ph id="1" equiv="&lt;0&gt;"/>public/todos.json<ph id="2" equiv="&lt;/0&gt;"/> is served as it is, so the list shows its two todos.
-        The state of the resource goes from loading to fetched, and reload sends the request again.
+        A test can replace a service or a configuration value, with <ph id="1" equiv="&lt;0&gt;"/>providers<ph id="2" equiv="&lt;/0&gt;"/>, before
+        the component is built. The component reads the value the test gives:
       </source>
       </segment>
     </unit>
-    <unit id="31805bdb09652794">
+    <unit id="8adf7db5bf60e80a">
       <segment>
-        <source>A request that depends on a signal</source>
+        <source>Mocks</source>
       </segment>
     </unit>
-    <unit id="0da0db829b82fb3b">
+    <unit id="89d4af76aa9e0da9">
       <segment>
         <source>
-        The first argument can be a function that returns the URL. It reads signals, and when one
-        of them changes, the request is sent again. Returning <ph id="1" equiv="&lt;0&gt;"/>undefined<ph id="2" equiv="&lt;/0&gt;"/> sends nothing, and keeps the value the resource had. Here
-        the id is a signal, and the second button changes it, so the page loads the second todo:
+        A mock replaces a child component for one test. It keeps the child's selector, and it renders
+        nothing. Its methods are given with <ph id="1" equiv="&lt;0&gt;"/>methods<ph id="2" equiv="&lt;/0&gt;"/>, and a spy can be one of them, so the
+        test can check the calls the parent makes. <ph id="3" equiv="&lt;1&gt;"/>TestBed.override<ph id="4" equiv="&lt;/1&gt;"/> puts the mock in
+        place of the child:
       </source>
       </segment>
     </unit>
-    <unit id="c12e412065ac04ec">
-      <segment>
-        <source>Reading with a body: QUERY</source>
-      </segment>
-    </unit>
-    <unit id="cc0cde729295102e">
+    <unit id="a059cbca47cd9594">
       <segment>
         <source>
-        A resource only reads, so its verb is GET or QUERY. A search whose criteria do not fit in
-        the URL is a QUERY: the function returns a request, with the verb, the URL and the body,
-        sent as JSON. A request can carry its own headers too, and the headers in the options are
-        sent with every request. The demo's static server cannot answer a QUERY, so this one has
-        no demo:
+        A mock lists its methods and inputs by hand, so a name that the real class does not have
+        is refused. A mock does not copy the child's providers, imports or host bindings.
       </source>
       </segment>
     </unit>
-    <unit id="03ff0907c2cc9709">
+    <unit id="bddff2455035e091">
       <segment>
-        <source>Failures</source>
+        <source>Fake resources</source>
       </segment>
     </unit>
-    <unit id="5a764bf0e1ca2e20">
+    <unit id="81aebcc0d5e64b2a">
       <segment>
         <source>
-        A status that is not 2xx is a failure. It is an HttpError, which holds the whole response,
-        with its status, headers and body, and the request that failed; its message names both,
-        such as GET /todo/3.json: HTTP 404. A network failure is an ordinary error. A failed resource
-        has the state failed, and its value keeps the last answer that succeeded. The demo below
-        answers one of the requests with a 404, the way a server would, so the page shows the failed
-        state while the last todo stays on the screen.
+        <ph id="1" equiv="&lt;0&gt;"/>fakeResource<ph id="2" equiv="&lt;/0&gt;"/> is a real resource that the test drives. Its loader does not load
+        anything. The test settles the load with <ph id="3" equiv="&lt;1&gt;"/>resolve<ph id="4" equiv="&lt;/1&gt;"/>, <ph id="5" equiv="&lt;2&gt;"/>fail<ph id="6" equiv="&lt;/2&gt;"/>, or
+        <ph id="7" equiv="&lt;3&gt;"/>triggerAndResolve<ph id="8" equiv="&lt;/3&gt;"/>, and the component shows the state that results:
       </source>
       </segment>
     </unit>
-    <unit id="b481aad9ff7acbcd">
+    <unit id="ef56cc190efc6f9e">
+      <segment>
+        <source>Fake mutations</source>
+      </segment>
+    </unit>
+    <unit id="8ea4071be734ccd8">
       <segment>
         <source>
-        The same override is how a test runs without a server: the package's documentation shows a
-        fake transport in its testing section.
+        <ph id="1" equiv="&lt;0&gt;"/>fakeMutation<ph id="2" equiv="&lt;/0&gt;"/> works the same way for writes. The test sees each call's input in
+        <ph id="3" equiv="&lt;1&gt;"/>calls<ph id="4" equiv="&lt;/1&gt;"/>, and decides what the server answered, with <ph id="5" equiv="&lt;2&gt;"/>resolve<ph id="6" equiv="&lt;/2&gt;"/> or
+        <ph id="7" equiv="&lt;3&gt;"/>fail<ph id="8" equiv="&lt;/3&gt;"/>. A success updates the resource the mutation names, as it does in the app:
       </source>
       </segment>
     </unit>
-    <unit id="a8ef751f0a30aa11">
+    <unit id="2b0a7943adf6f12a">
       <segment>
-        <source>Changing data with a mutation</source>
+        <source>Directives</source>
       </segment>
     </unit>
-    <unit id="fbe2789d9e06b169">
+    <unit id="59b6826d99545ba7">
       <segment>
         <source>
-        A write is a mutation, made with one function per verb: httpPost, httpPut, httpPatch and
-        httpDelete. Its first argument is the URL, and its options name the resource the write
-        changes. The result of the request is the answer of the server, and onSuccess says how the
-        resource changes from it:
+        A directive is tested inside a host component whose template is written in the test. The
+        builder takes the directive, and the test renders the host:
       </source>
       </segment>
     </unit>
-    <unit id="994ef449795d8ec2">
+    <unit id="f26ce320b5e1eb1b">
+      <segment>
+        <source>Waiting and timers</source>
+      </segment>
+    </unit>
+    <unit id="dc6efdbe42a36f7e">
       <segment>
         <source>
-        The mutation's outcome says what the last call did, and its pending count says how many
-        calls are in flight. A mutation that succeeds leaves the resource in the state written. A
-        server would answer the POST with the todo it created, so onSuccess adds that todo to the
-        list. The demo's static server answers with the whole list instead, so its new row is blank.
-      </source>
-      </segment>
-    </unit>
-    <unit id="3cc6ae62ff66c5f6">
-      <segment>
-        <source>Interceptors</source>
-      </segment>
-    </unit>
-    <unit id="c6cecce23ac89504">
-      <segment>
-        <source>
-        An interceptor sees each request before it is sent, and each answer after it. A request
-        never changes, so an interceptor that changes one passes a clone to the next step, as this
-        one does to add a header to every request. The interceptors are given with the interceptor
-        token, which takes several values:
-      </source>
-      </segment>
-    </unit>
-    <unit id="8b0f5f2e36fa8940">
-      <segment>
-        <source>Calling the backend directly</source>
-      </segment>
-    </unit>
-    <unit id="5ddcc7a3db7a25db">
-      <segment>
-        <source>
-        A service that is not a resource can send a request itself. It makes an HttpRequest from
-        the verb and the URL, gives it to the backend it injects, and runs what the backend gives
-        back, with handlers for the answer and the failure:
-      </source>
-      </segment>
-    </unit>
-    <unit id="8bf873400d5fa1c5">
-      <segment>
-        <source>Testing requests</source>
-      </segment>
-    </unit>
-    <unit id="0c3af94ee9351d5d">
-      <segment>
-        <source>
-        The package has test helpers in its testing entry point. They replace the transport with
-        one that keeps each request until the test answers it, so no request leaves the test. The
-        package's documentation has the details, in its testing section, in <ph id="1" equiv="&lt;0&gt;"/>docs/http.md<ph id="2" equiv="&lt;/0&gt;"/>.
-      </source>
-      </segment>
-    </unit>
-    <unit id="d4b80089286fc4a2">
-      <segment>
-        <source>Guides · Chapter 1</source>
-      </segment>
-    </unit>
-    <unit id="57ad30ff936cd2fc">
-      <segment>
-        <source>Creating a project</source>
-      </segment>
-    </unit>
-    <unit id="9339f69bc582448c">
-      <segment>
-        <source>
-        A Tinker app starts with one command, <ph id="1" equiv="&lt;0&gt;"/>tinker new<ph id="2" equiv="&lt;/0&gt;"/>. The first section is the
-        simplest use. The rest covers each option the command takes.
-      </source>
-      </segment>
-    </unit>
-    <unit id="8195609abc8c909b">
-      <segment>
-        <source>
-        Run <ph id="1" equiv="&lt;0&gt;"/>tinker new<ph id="2" equiv="&lt;/0&gt;"/> with a name. It writes a new app into a folder of that name,
-        in the folder you run it from.
-      </source>
-      </segment>
-    </unit>
-    <unit id="20e3a0d45e5515a1">
-      <segment>
-        <source>Then, in the app's folder, install its packages and start it:</source>
-      </segment>
-    </unit>
-    <unit id="0902d1a5884cc1fe">
-      <segment>
-        <source>
-        The page shows the app's name, <ph id="1" equiv="&lt;0&gt;"/>shop<ph id="2" equiv="&lt;/0&gt;"/>, from the root component in
-        <ph id="3" equiv="&lt;1&gt;"/>src/app.ts<ph id="4" equiv="&lt;/1&gt;"/>. <ph id="5" equiv="&lt;2&gt;"/>npm run dev<ph id="6" equiv="&lt;/2&gt;"/> serves the app until you stop it.
-      </source>
-      </segment>
-    </unit>
-    <unit id="367eac477ced02bf">
-      <segment>
-        <source>
-        <ph id="1" equiv="&lt;0&gt;"/>Note:<ph id="2" equiv="&lt;/0&gt;"/> Tinker's packages are private, so a new app can install them only
-        inside this repository. The section &quot;Inside this repository&quot; below shows how.
-      </source>
-      </segment>
-    </unit>
-    <unit id="cfe6c5ad882c01fd">
-      <segment>
-        <source>What it writes</source>
-      </segment>
-    </unit>
-    <unit id="30f393efd61258d7">
-      <segment>
-        <source>
-        The app is complete: every file it needs is written, and nothing else is needed before
-        <ph id="1" equiv="&lt;0&gt;"/>npm install<ph id="2" equiv="&lt;/0&gt;"/>.
-      </source>
-      </segment>
-    </unit>
-    <unit id="fabb9967598369c0">
-      <segment>
-        <source>The options</source>
-      </segment>
-    </unit>
-    <unit id="39a3db24bed55782">
-      <segment>
-        <source>
-        Each option goes after <ph id="1" equiv="&lt;0&gt;"/>tinker new<ph id="2" equiv="&lt;/0&gt;"/>, with the name. The options can come before
-        the name too. The sections below take them one at a time.
-      </source>
-      </segment>
-    </unit>
-    <unit id="e3f1d3c5d2d385c4">
-      <segment>
-        <source>The name</source>
-      </segment>
-    </unit>
-    <unit id="6dd1b46432a6ff93">
-      <segment>
-        <source>
-        The name is a package name: lower case letters, digits and dashes, starting with a letter.
-        It is the folder's name, and the app's title.
-      </source>
-      </segment>
-    </unit>
-    <unit id="6c3a7d65e4957106">
-      <segment>
-        <source>
-        The second command stops with exit code 2, and says:
-        <ph id="1" equiv="&lt;0&gt;"/>&quot;My_Shop&quot; is not a valid app name: use lower case letters, digits and dashes<ph id="2" equiv="&lt;/0&gt;"/>.
-        Nothing is written.
-      </source>
-      </segment>
-    </unit>
-    <unit id="37e58d193ecd6904">
-      <segment>
-        <source>Where the app goes: <ph id="1" equiv="&lt;0&gt;"/>--dir<ph id="2" equiv="&lt;/0&gt;"/></source>
-      </segment>
-    </unit>
-    <unit id="f65a2b02642619b3">
-      <segment>
-        <source>
-        <ph id="1" equiv="&lt;0&gt;"/>--dir<ph id="2" equiv="&lt;/0&gt;"/> names the folder to write the app into. The default is the folder you run
-        the command in. The folder is created if it does not exist.
-      </source>
-      </segment>
-    </unit>
-    <unit id="32eb15c5b210363a">
-      <segment>
-        <source>
-        That writes the app to <ph id="1" equiv="&lt;0&gt;"/>examples/shop<ph id="2" equiv="&lt;/0&gt;"/>. If <ph id="3" equiv="&lt;1&gt;"/>examples/shop<ph id="4" equiv="&lt;/1&gt;"/> already
-        exists and is not empty, the command stops with exit code 2 and writes nothing, so no file
-        is overwritten.
-      </source>
-      </segment>
-    </unit>
-    <unit id="5396f986879c28a5">
-      <segment>
-        <source>The selector prefix: <ph id="1" equiv="&lt;0&gt;"/>--prefix<ph id="2" equiv="&lt;/0&gt;"/></source>
-      </segment>
-    </unit>
-    <unit id="1ae2e4dc7957fa31">
-      <segment>
-        <source>
-        The prefix starts the selector of each component. It is lower case letters and digits,
-        starting with a letter, and the default is <ph id="1" equiv="&lt;0&gt;"/>app<ph id="2" equiv="&lt;/0&gt;"/>. The root component's selector
-        is the prefix followed by <ph id="3" equiv="&lt;1&gt;"/>-root<ph id="4" equiv="&lt;/1&gt;"/>.
-      </source>
-      </segment>
-    </unit>
-    <unit id="bf940cb390c22f59">
-      <segment>
-        <source>
-        That gives the root component the selector <ph id="1" equiv="&lt;0&gt;"/>sh-root<ph id="2" equiv="&lt;/0&gt;"/>, and <ph id="3" equiv="&lt;1&gt;"/>index.html<ph id="4" equiv="&lt;/1&gt;"/>
-        holds <ph id="5" equiv="&lt;2&gt;"/>&lt;sh-root&gt;<ph id="6" equiv="&lt;/2&gt;"/>. The prefix is stored in <ph id="7" equiv="&lt;3&gt;"/>tinker.json<ph id="8" equiv="&lt;/3&gt;"/>, which
-        <ph id="9" equiv="&lt;4&gt;"/>tinker generate<ph id="10" equiv="&lt;/4&gt;"/> reads, so a component generated later gets a selector such as
-        <ph id="11" equiv="&lt;5&gt;"/>sh-cart<ph id="12" equiv="&lt;/5&gt;"/>.
-      </source>
-      </segment>
-    </unit>
-    <unit id="cc7e2efdd75fcc90">
-      <segment>
-        <source>The test runner: <ph id="1" equiv="&lt;0&gt;"/>--test-runner<ph id="2" equiv="&lt;/0&gt;"/></source>
-      </segment>
-    </unit>
-    <unit id="2cd258d3913630f8">
-      <segment>
-        <source>
-        The app's tests run with vitest by default: <ph id="1" equiv="&lt;0&gt;"/>npm test<ph id="2" equiv="&lt;/0&gt;"/> runs <ph id="3" equiv="&lt;1&gt;"/>vitest run<ph id="4" equiv="&lt;/1&gt;"/>.
-        <ph id="5" equiv="&lt;2&gt;"/>--test-runner node<ph id="6" equiv="&lt;/2&gt;"/> uses Node's built-in test runner instead, which needs Node
-        22.6 or later and no test framework.
-      </source>
-      </segment>
-    </unit>
-    <unit id="2c938690f466bb66">
-      <segment>
-        <source>Installing at once: <ph id="1" equiv="&lt;0&gt;"/>--install<ph id="2" equiv="&lt;/0&gt;"/></source>
-      </segment>
-    </unit>
-    <unit id="7b515008b9ef1968">
-      <segment>
-        <source>
-        <ph id="1" equiv="&lt;0&gt;"/>--install<ph id="2" equiv="&lt;/0&gt;"/> runs <ph id="3" equiv="&lt;1&gt;"/>npm install<ph id="4" equiv="&lt;/1&gt;"/> in the new app, after it is written.
-        When the install succeeds, the command says to run <ph id="5" equiv="&lt;2&gt;"/>npm run dev<ph id="6" equiv="&lt;/2&gt;"/> in the app.
-      </source>
-      </segment>
-    </unit>
-    <unit id="738a066f9caa55d3">
-      <segment>
-        <source>Inside this repository</source>
-      </segment>
-    </unit>
-    <unit id="10969f48d1ba7406">
-      <segment>
-        <source>
-        A new app depends on Tinker's packages, which are private, so <ph id="1" equiv="&lt;0&gt;"/>npm install<ph id="2" equiv="&lt;/0&gt;"/> can
-        link them only inside this repository's workspace. The root <ph id="3" equiv="&lt;1&gt;"/>package.json<ph id="4" equiv="&lt;/1&gt;"/> lists
-        <ph id="5" equiv="&lt;2&gt;"/>examples/*<ph id="6" equiv="&lt;/2&gt;"/>, so the app goes in <ph id="7" equiv="&lt;3&gt;"/>examples/<ph id="8" equiv="&lt;/3&gt;"/>. Do these steps once, in
-        this repository:
-      </source>
-      </segment>
-    </unit>
-    <unit id="edf2e9a5abc7f49d">
-      <segment>
-        <source>
-          Install the packages of the workspace, then build the compiler, which the app's build
-          reads, and the CLI, which the <ph id="1" equiv="&lt;0&gt;"/>tinker<ph id="2" equiv="&lt;/0&gt;"/> command runs.
-        </source>
-      </segment>
-    </unit>
-    <unit id="32b94fbbd0daa6d4">
-      <segment>
-        <source>Create the app in <ph id="1" equiv="&lt;0&gt;"/>examples/<ph id="2" equiv="&lt;/0&gt;"/>, then install and run it there.</source>
-      </segment>
-    </unit>
-    <unit id="be4d802da1690530">
-      <segment>
-        <source>Exit codes</source>
-      </segment>
-    </unit>
-    <unit id="5e9e2485a373595a">
-      <segment>
-        <source>The command reports its result with its exit code. Its messages go to stderr.</source>
-      </segment>
-    </unit>
-    <unit id="ecdfae8b244bc594">
-      <segment>
-        <source>
-        The full reference of the command, with <ph id="1" equiv="&lt;0&gt;"/>dev<ph id="2" equiv="&lt;/0&gt;"/>, <ph id="3" equiv="&lt;1&gt;"/>build<ph id="4" equiv="&lt;/1&gt;"/> and
-        <ph id="5" equiv="&lt;2&gt;"/>preview<ph id="6" equiv="&lt;/2&gt;"/>, is in <ph id="7" equiv="&lt;3&gt;"/>docs/cli.md<ph id="8" equiv="&lt;/3&gt;"/> in the repository.
+        <ph id="1" equiv="&lt;0&gt;"/>whenStable<ph id="2" equiv="&lt;/0&gt;"/> waits until the writes the test has made are rendered, so the test
+        can check the page after a fake load or write. A timer's write is not waited for: the test
+        must advance the timer itself, or test the write without the timer.
       </source>
       </segment>
     </unit>
@@ -942,326 +446,6 @@
         A route can also decide whether a navigation may go on, with guards, or send it somewhere
         else, with a redirect route. These are described in the router's README, in the guards and
         redirects section of <ph id="1" equiv="&lt;0&gt;"/>packages/router/README.md<ph id="2" equiv="&lt;/0&gt;"/>.
-      </source>
-      </segment>
-    </unit>
-    <unit id="7531b92f739862d0">
-      <segment>
-        <source>Guides · Chapter 9</source>
-      </segment>
-    </unit>
-    <unit id="5e0b83b3cc7d906b">
-      <segment>
-        <source>Testing</source>
-      </segment>
-    </unit>
-    <unit id="72004e352a11ac79">
-      <segment>
-        <source>
-        A test renders a component the way the app does, then reads the page and clicks it. Tests
-        are plain functions that use the TestBed from the testing package. The first section is the
-        simplest use: a test that renders a greeting and clicks its button.
-      </source>
-      </segment>
-    </unit>
-    <unit id="f68e27b4b6fda5a3">
-      <segment>
-        <source>
-        <ph id="1" equiv="&lt;0&gt;"/>TestBed.component<ph id="2" equiv="&lt;/0&gt;"/> renders a component and returns a fixture. The fixture's
-        <ph id="3" equiv="&lt;1&gt;"/>root<ph id="4" equiv="&lt;/1&gt;"/> reads the page: its text, and its elements. An input is set before the
-        component is rendered, with <ph id="5" equiv="&lt;2&gt;"/>inputs<ph id="6" equiv="&lt;/2&gt;"/>. An event is dispatched on an element, which
-        runs the change detection afterwards, so the page shows the result:
-      </source>
-      </segment>
-    </unit>
-    <unit id="273968aca81e1842">
-      <segment>
-        <source>
-        The test destroys its fixture at the end. The example app's tests do the same, so a fixture
-        does not outlive its test.
-      </source>
-      </segment>
-    </unit>
-    <unit id="3029b24f1eeacaeb">
-      <segment>
-        <source>
-        A test needs a DOM to render into. This repository's test setup provides one, and the
-        example app's tests are examples of tests written this way.
-      </source>
-      </segment>
-    </unit>
-    <unit id="ec1674f6c167e514">
-      <segment>
-        <source>Services and tokens</source>
-      </segment>
-    </unit>
-    <unit id="2e138da8552c9806">
-      <segment>
-        <source>
-        A test can replace a service or a configuration value, with <ph id="1" equiv="&lt;0&gt;"/>providers<ph id="2" equiv="&lt;/0&gt;"/>, before
-        the component is built. The component reads the value the test gives:
-      </source>
-      </segment>
-    </unit>
-    <unit id="8adf7db5bf60e80a">
-      <segment>
-        <source>Mocks</source>
-      </segment>
-    </unit>
-    <unit id="89d4af76aa9e0da9">
-      <segment>
-        <source>
-        A mock replaces a child component for one test. It keeps the child's selector, and it renders
-        nothing. Its methods are given with <ph id="1" equiv="&lt;0&gt;"/>methods<ph id="2" equiv="&lt;/0&gt;"/>, and a spy can be one of them, so the
-        test can check the calls the parent makes. <ph id="3" equiv="&lt;1&gt;"/>TestBed.override<ph id="4" equiv="&lt;/1&gt;"/> puts the mock in
-        place of the child:
-      </source>
-      </segment>
-    </unit>
-    <unit id="a059cbca47cd9594">
-      <segment>
-        <source>
-        A mock lists its methods and inputs by hand, so a name that the real class does not have
-        is refused. A mock does not copy the child's providers, imports or host bindings.
-      </source>
-      </segment>
-    </unit>
-    <unit id="bddff2455035e091">
-      <segment>
-        <source>Fake resources</source>
-      </segment>
-    </unit>
-    <unit id="81aebcc0d5e64b2a">
-      <segment>
-        <source>
-        <ph id="1" equiv="&lt;0&gt;"/>fakeResource<ph id="2" equiv="&lt;/0&gt;"/> is a real resource that the test drives. Its loader does not load
-        anything. The test settles the load with <ph id="3" equiv="&lt;1&gt;"/>resolve<ph id="4" equiv="&lt;/1&gt;"/>, <ph id="5" equiv="&lt;2&gt;"/>fail<ph id="6" equiv="&lt;/2&gt;"/>, or
-        <ph id="7" equiv="&lt;3&gt;"/>triggerAndResolve<ph id="8" equiv="&lt;/3&gt;"/>, and the component shows the state that results:
-      </source>
-      </segment>
-    </unit>
-    <unit id="ef56cc190efc6f9e">
-      <segment>
-        <source>Fake mutations</source>
-      </segment>
-    </unit>
-    <unit id="8ea4071be734ccd8">
-      <segment>
-        <source>
-        <ph id="1" equiv="&lt;0&gt;"/>fakeMutation<ph id="2" equiv="&lt;/0&gt;"/> works the same way for writes. The test sees each call's input in
-        <ph id="3" equiv="&lt;1&gt;"/>calls<ph id="4" equiv="&lt;/1&gt;"/>, and decides what the server answered, with <ph id="5" equiv="&lt;2&gt;"/>resolve<ph id="6" equiv="&lt;/2&gt;"/> or
-        <ph id="7" equiv="&lt;3&gt;"/>fail<ph id="8" equiv="&lt;/3&gt;"/>. A success updates the resource the mutation names, as it does in the app:
-      </source>
-      </segment>
-    </unit>
-    <unit id="59b6826d99545ba7">
-      <segment>
-        <source>
-        A directive is tested inside a host component whose template is written in the test. The
-        builder takes the directive, and the test renders the host:
-      </source>
-      </segment>
-    </unit>
-    <unit id="f26ce320b5e1eb1b">
-      <segment>
-        <source>Waiting and timers</source>
-      </segment>
-    </unit>
-    <unit id="dc6efdbe42a36f7e">
-      <segment>
-        <source>
-        <ph id="1" equiv="&lt;0&gt;"/>whenStable<ph id="2" equiv="&lt;/0&gt;"/> waits until the writes the test has made are rendered, so the test
-        can check the page after a fake load or write. A timer's write is not waited for: the test
-        must advance the timer itself, or test the write without the timer.
-      </source>
-      </segment>
-    </unit>
-    <unit id="57519ad42d5d318c">
-      <segment>
-        <source>Guides · Chapter 2</source>
-      </segment>
-    </unit>
-    <unit id="cc2e8ba559ae185b">
-      <segment>
-        <source>Writing a component</source>
-      </segment>
-    </unit>
-    <unit id="2b3d6f4f84412f18">
-      <segment>
-        <source>
-        A component is a class with the Component decorator. It has a selector, a
-        template, and the components its template uses. The first section is the simplest use;
-        the rest covers each part of a component.
-      </source>
-      </segment>
-    </unit>
-    <unit id="1a348aa8ee95e4c9">
-      <segment>
-        <source>
-        Run <ph id="1" equiv="&lt;0&gt;"/>tinker generate component<ph id="2" equiv="&lt;/0&gt;"/> with a name, in the app's folder. It writes a
-        component with its test, and adds the component to the root component's imports.
-      </source>
-      </segment>
-    </unit>
-    <unit id="a39ca1e72a4e5b55">
-      <segment>
-        <source>The command writes these files:</source>
-      </segment>
-    </unit>
-    <unit id="89cf3034ae9e5a62">
-      <segment>
-        <source>
-        The component is a class in <ph id="1" equiv="&lt;0&gt;"/>src/greeting/greeting.ts<ph id="2" equiv="&lt;/0&gt;"/>. Change its template to
-        say hello:
-      </source>
-      </segment>
-    </unit>
-    <unit id="ed69a13e65a88713">
-      <segment>
-        <source>
-        Then show it in the root component's template. The generator added the class to
-        <ph id="1" equiv="&lt;0&gt;"/>imports<ph id="2" equiv="&lt;/0&gt;"/>, so the template can use its selector, <ph id="3" equiv="&lt;1&gt;"/>app-greeting<ph id="4" equiv="&lt;/1&gt;"/>:
-      </source>
-      </segment>
-    </unit>
-    <unit id="e87fd8274a85fe13">
-      <segment>
-        <source>
-        A component can be used in a template only when its class is in that template's
-        <ph id="1" equiv="&lt;0&gt;"/>imports<ph id="2" equiv="&lt;/0&gt;"/>.
-      </source>
-      </segment>
-    </unit>
-    <unit id="bdfce8561492cb05">
-      <segment>
-        <source>What the generator writes</source>
-      </segment>
-    </unit>
-    <unit id="949e61178ec858dd">
-      <segment>
-        <source>
-        The name is lower case letters, digits and dashes, starting with a letter. The component's
-        class is the name in pascal case with <ph id="1" equiv="&lt;0&gt;"/>Component<ph id="2" equiv="&lt;/0&gt;"/> after it:
-        <ph id="3" equiv="&lt;1&gt;"/>greeting<ph id="4" equiv="&lt;/1&gt;"/> gives <ph id="5" equiv="&lt;2&gt;"/>GreetingComponent<ph id="6" equiv="&lt;/2&gt;"/>. Its selector is the app's
-        prefix, a dash, and the name: <ph id="7" equiv="&lt;3&gt;"/>app-greeting<ph id="8" equiv="&lt;/3&gt;"/> in an app made with the default
-        prefix, which is in <ph id="9" equiv="&lt;4&gt;"/>tinker.json<ph id="10" equiv="&lt;/4&gt;"/>. Add <ph id="11" equiv="&lt;5&gt;"/>--dry-run<ph id="12" equiv="&lt;/5&gt;"/> to see the files
-        without writing them.
-      </source>
-      </segment>
-    </unit>
-    <unit id="7b0e2c7c724ac1a7">
-      <segment>
-        <source>The template</source>
-      </segment>
-    </unit>
-    <unit id="fe40bd851fa3c2c4">
-      <segment>
-        <source>
-        The template is either a string in <ph id="1" equiv="&lt;0&gt;"/>template<ph id="2" equiv="&lt;/0&gt;"/>, or a file named by
-        <ph id="3" equiv="&lt;1&gt;"/>templateUrl<ph id="4" equiv="&lt;/1&gt;"/>. A file sits next to the component, in the same folder. Here is
-        the syntax a template uses, with one line for each form:
-      </source>
-      </segment>
-    </unit>
-    <unit id="da3487272eaf4fac">
-      <segment>
-        <source>
-        The block forms, the conditional and the list, put their markup in braces, as the lines
-        above show. The list form repeats its markup for each item, and <ph id="1" equiv="&lt;0&gt;"/>track<ph id="2" equiv="&lt;/0&gt;"/> gives
-        each item its identity, so a row keeps its element when the list changes.
-      </source>
-      </segment>
-    </unit>
-    <unit id="9f650c5e67bc2f89">
-      <segment>
-        <source>Styles</source>
-      </segment>
-    </unit>
-    <unit id="22d8a5800cc98764">
-      <segment>
-        <source>
-        The CSS of a component is in <ph id="1" equiv="&lt;0&gt;"/>styles<ph id="2" equiv="&lt;/0&gt;"/>, as a string, or in the files named by
-        <ph id="3" equiv="&lt;1&gt;"/>styleUrls<ph id="4" equiv="&lt;/1&gt;"/>. Put the files in the component's folder, with the component.
-      </source>
-      </segment>
-    </unit>
-    <unit id="e042fa44b6ee6315">
-      <segment>
-        <source>Use it like the greeting, with its title as an attribute:</source>
-      </segment>
-    </unit>
-    <unit id="82000bccaefe5388">
-      <segment>
-        <source>Inputs: data in</source>
-      </segment>
-    </unit>
-    <unit id="977a138f5d3a6169">
-      <segment>
-        <source>
-        <ph id="1" equiv="&lt;0&gt;"/>input()<ph id="2" equiv="&lt;/0&gt;"/> declares a value the parent sets from its template. A default value
-        makes the input optional: <ph id="3" equiv="&lt;1&gt;"/>input(&quot;EUR&quot;)<ph id="4" equiv="&lt;/1&gt;"/> holds <ph id="5" equiv="&lt;2&gt;"/>&quot;EUR&quot;<ph id="6" equiv="&lt;/2&gt;"/> until the
-        template sets it. Without a default, the input is required, and reading it before the
-        template binds it throws. The template sets an input with <ph id="7" equiv="&lt;3&gt;"/>[name]=&quot;value&quot;<ph id="8" equiv="&lt;/3&gt;"/>, or
-        with a plain attribute, <ph id="9" equiv="&lt;4&gt;"/>name=&quot;text&quot;<ph id="10" equiv="&lt;/4&gt;"/>, which gives a string.
-      </source>
-      </segment>
-    </unit>
-    <unit id="06e20c93bdda6fe4">
-      <segment>
-        <source>
-        An input is read as a function, <ph id="1" equiv="&lt;0&gt;"/>amount()<ph id="2" equiv="&lt;/0&gt;"/>, because it is a signal. The
-        template reads it the same way.
-      </source>
-      </segment>
-    </unit>
-    <unit id="b01cefb2ab9d99a8">
-      <segment>
-        <source>Outputs: events out</source>
-      </segment>
-    </unit>
-    <unit id="248331f405478345">
-      <segment>
-        <source>
-        <ph id="1" equiv="&lt;0&gt;"/>output()<ph id="2" equiv="&lt;/0&gt;"/> declares an event the component emits. The parent listens to it with
-        <ph id="3" equiv="&lt;1&gt;"/>(name)=&quot;handler($event)&quot;<ph id="4" equiv="&lt;/1&gt;"/>, and <ph id="5" equiv="&lt;2&gt;"/>$event<ph id="6" equiv="&lt;/2&gt;"/> is the value emitted.
-      </source>
-      </segment>
-    </unit>
-    <unit id="695a79f4bf83c5d5">
-      <segment>
-        <source>State: signals</source>
-      </segment>
-    </unit>
-    <unit id="d96d435e08a53dfe">
-      <segment>
-        <source>
-        A component keeps its state in signals. The template reads a signal by calling it, and
-        it updates when the signal changes. A method changes the signal, with
-        <ph id="1" equiv="&lt;0&gt;"/>set<ph id="2" equiv="&lt;/0&gt;"/> or <ph id="3" equiv="&lt;1&gt;"/>update<ph id="4" equiv="&lt;/1&gt;"/>.
-      </source>
-      </segment>
-    </unit>
-    <unit id="8c1bda82b7d60d72">
-      <segment>
-        <source>Services and providers</source>
-      </segment>
-    </unit>
-    <unit id="01d3503497588ace">
-      <segment>
-        <source>
-        A component reads a service with <ph id="1" equiv="&lt;0&gt;"/>inject()<ph id="2" equiv="&lt;/0&gt;"/>, as a field. A service listed in the
-        component's <ph id="3" equiv="&lt;1&gt;"/>providers<ph id="4" equiv="&lt;/1&gt;"/> is made for each instance of the component, so two
-        counters keep two counts. The example app's counter demo shows this, in the folder
-        <ph id="5" equiv="&lt;2&gt;"/>features/examples/demos/counter<ph id="6" equiv="&lt;/2&gt;"/>.
-      </source>
-      </segment>
-    </unit>
-    <unit id="70f7fa788cdd5ec0">
-      <segment>
-        <source>
-        The generated test creates the class, to check that it can be built. To test what the
-        component renders, use <ph id="1" equiv="&lt;0&gt;"/>TestBed<ph id="2" equiv="&lt;/0&gt;"/> from <ph id="3" equiv="&lt;1&gt;"/>@tinker/testing<ph id="4" equiv="&lt;/1&gt;"/>, as the
-        example app's tests do.
       </source>
       </segment>
     </unit>
@@ -1550,6 +734,396 @@
       </source>
       </segment>
     </unit>
+    <unit id="d4b80089286fc4a2">
+      <segment>
+        <source>Guides · Chapter 1</source>
+      </segment>
+    </unit>
+    <unit id="57ad30ff936cd2fc">
+      <segment>
+        <source>Creating a project</source>
+      </segment>
+    </unit>
+    <unit id="9339f69bc582448c">
+      <segment>
+        <source>
+        A Tinker app starts with one command, <ph id="1" equiv="&lt;0&gt;"/>tinker new<ph id="2" equiv="&lt;/0&gt;"/>. The first section is the
+        simplest use. The rest covers each option the command takes.
+      </source>
+      </segment>
+    </unit>
+    <unit id="8195609abc8c909b">
+      <segment>
+        <source>
+        Run <ph id="1" equiv="&lt;0&gt;"/>tinker new<ph id="2" equiv="&lt;/0&gt;"/> with a name. It writes a new app into a folder of that name,
+        in the folder you run it from.
+      </source>
+      </segment>
+    </unit>
+    <unit id="20e3a0d45e5515a1">
+      <segment>
+        <source>Then, in the app's folder, install its packages and start it:</source>
+      </segment>
+    </unit>
+    <unit id="0902d1a5884cc1fe">
+      <segment>
+        <source>
+        The page shows the app's name, <ph id="1" equiv="&lt;0&gt;"/>shop<ph id="2" equiv="&lt;/0&gt;"/>, from the root component in
+        <ph id="3" equiv="&lt;1&gt;"/>src/app.ts<ph id="4" equiv="&lt;/1&gt;"/>. <ph id="5" equiv="&lt;2&gt;"/>npm run dev<ph id="6" equiv="&lt;/2&gt;"/> serves the app until you stop it.
+      </source>
+      </segment>
+    </unit>
+    <unit id="367eac477ced02bf">
+      <segment>
+        <source>
+        <ph id="1" equiv="&lt;0&gt;"/>Note:<ph id="2" equiv="&lt;/0&gt;"/> Tinker's packages are private, so a new app can install them only
+        inside this repository. The section &quot;Inside this repository&quot; below shows how.
+      </source>
+      </segment>
+    </unit>
+    <unit id="cfe6c5ad882c01fd">
+      <segment>
+        <source>What it writes</source>
+      </segment>
+    </unit>
+    <unit id="30f393efd61258d7">
+      <segment>
+        <source>
+        The app is complete: every file it needs is written, and nothing else is needed before
+        <ph id="1" equiv="&lt;0&gt;"/>npm install<ph id="2" equiv="&lt;/0&gt;"/>.
+      </source>
+      </segment>
+    </unit>
+    <unit id="fabb9967598369c0">
+      <segment>
+        <source>The options</source>
+      </segment>
+    </unit>
+    <unit id="39a3db24bed55782">
+      <segment>
+        <source>
+        Each option goes after <ph id="1" equiv="&lt;0&gt;"/>tinker new<ph id="2" equiv="&lt;/0&gt;"/>, with the name. The options can come before
+        the name too. The sections below take them one at a time.
+      </source>
+      </segment>
+    </unit>
+    <unit id="e3f1d3c5d2d385c4">
+      <segment>
+        <source>The name</source>
+      </segment>
+    </unit>
+    <unit id="6dd1b46432a6ff93">
+      <segment>
+        <source>
+        The name is a package name: lower case letters, digits and dashes, starting with a letter.
+        It is the folder's name, and the app's title.
+      </source>
+      </segment>
+    </unit>
+    <unit id="6c3a7d65e4957106">
+      <segment>
+        <source>
+        The second command stops with exit code 2, and says:
+        <ph id="1" equiv="&lt;0&gt;"/>&quot;My_Shop&quot; is not a valid app name: use lower case letters, digits and dashes<ph id="2" equiv="&lt;/0&gt;"/>.
+        Nothing is written.
+      </source>
+      </segment>
+    </unit>
+    <unit id="37e58d193ecd6904">
+      <segment>
+        <source>Where the app goes: <ph id="1" equiv="&lt;0&gt;"/>--dir<ph id="2" equiv="&lt;/0&gt;"/></source>
+      </segment>
+    </unit>
+    <unit id="f65a2b02642619b3">
+      <segment>
+        <source>
+        <ph id="1" equiv="&lt;0&gt;"/>--dir<ph id="2" equiv="&lt;/0&gt;"/> names the folder to write the app into. The default is the folder you run
+        the command in. The folder is created if it does not exist.
+      </source>
+      </segment>
+    </unit>
+    <unit id="32eb15c5b210363a">
+      <segment>
+        <source>
+        That writes the app to <ph id="1" equiv="&lt;0&gt;"/>examples/shop<ph id="2" equiv="&lt;/0&gt;"/>. If <ph id="3" equiv="&lt;1&gt;"/>examples/shop<ph id="4" equiv="&lt;/1&gt;"/> already
+        exists and is not empty, the command stops with exit code 2 and writes nothing, so no file
+        is overwritten.
+      </source>
+      </segment>
+    </unit>
+    <unit id="5396f986879c28a5">
+      <segment>
+        <source>The selector prefix: <ph id="1" equiv="&lt;0&gt;"/>--prefix<ph id="2" equiv="&lt;/0&gt;"/></source>
+      </segment>
+    </unit>
+    <unit id="1ae2e4dc7957fa31">
+      <segment>
+        <source>
+        The prefix starts the selector of each component. It is lower case letters and digits,
+        starting with a letter, and the default is <ph id="1" equiv="&lt;0&gt;"/>app<ph id="2" equiv="&lt;/0&gt;"/>. The root component's selector
+        is the prefix followed by <ph id="3" equiv="&lt;1&gt;"/>-root<ph id="4" equiv="&lt;/1&gt;"/>.
+      </source>
+      </segment>
+    </unit>
+    <unit id="bf940cb390c22f59">
+      <segment>
+        <source>
+        That gives the root component the selector <ph id="1" equiv="&lt;0&gt;"/>sh-root<ph id="2" equiv="&lt;/0&gt;"/>, and <ph id="3" equiv="&lt;1&gt;"/>index.html<ph id="4" equiv="&lt;/1&gt;"/>
+        holds <ph id="5" equiv="&lt;2&gt;"/>&lt;sh-root&gt;<ph id="6" equiv="&lt;/2&gt;"/>. The prefix is stored in <ph id="7" equiv="&lt;3&gt;"/>tinker.json<ph id="8" equiv="&lt;/3&gt;"/>, which
+        <ph id="9" equiv="&lt;4&gt;"/>tinker generate<ph id="10" equiv="&lt;/4&gt;"/> reads, so a component generated later gets a selector such as
+        <ph id="11" equiv="&lt;5&gt;"/>sh-cart<ph id="12" equiv="&lt;/5&gt;"/>.
+      </source>
+      </segment>
+    </unit>
+    <unit id="cc7e2efdd75fcc90">
+      <segment>
+        <source>The test runner: <ph id="1" equiv="&lt;0&gt;"/>--test-runner<ph id="2" equiv="&lt;/0&gt;"/></source>
+      </segment>
+    </unit>
+    <unit id="2cd258d3913630f8">
+      <segment>
+        <source>
+        The app's tests run with vitest by default: <ph id="1" equiv="&lt;0&gt;"/>npm test<ph id="2" equiv="&lt;/0&gt;"/> runs <ph id="3" equiv="&lt;1&gt;"/>vitest run<ph id="4" equiv="&lt;/1&gt;"/>.
+        <ph id="5" equiv="&lt;2&gt;"/>--test-runner node<ph id="6" equiv="&lt;/2&gt;"/> uses Node's built-in test runner instead, which needs Node
+        22.6 or later and no test framework.
+      </source>
+      </segment>
+    </unit>
+    <unit id="2c938690f466bb66">
+      <segment>
+        <source>Installing at once: <ph id="1" equiv="&lt;0&gt;"/>--install<ph id="2" equiv="&lt;/0&gt;"/></source>
+      </segment>
+    </unit>
+    <unit id="7b515008b9ef1968">
+      <segment>
+        <source>
+        <ph id="1" equiv="&lt;0&gt;"/>--install<ph id="2" equiv="&lt;/0&gt;"/> runs <ph id="3" equiv="&lt;1&gt;"/>npm install<ph id="4" equiv="&lt;/1&gt;"/> in the new app, after it is written.
+        When the install succeeds, the command says to run <ph id="5" equiv="&lt;2&gt;"/>npm run dev<ph id="6" equiv="&lt;/2&gt;"/> in the app.
+      </source>
+      </segment>
+    </unit>
+    <unit id="738a066f9caa55d3">
+      <segment>
+        <source>Inside this repository</source>
+      </segment>
+    </unit>
+    <unit id="10969f48d1ba7406">
+      <segment>
+        <source>
+        A new app depends on Tinker's packages, which are private, so <ph id="1" equiv="&lt;0&gt;"/>npm install<ph id="2" equiv="&lt;/0&gt;"/> can
+        link them only inside this repository's workspace. The root <ph id="3" equiv="&lt;1&gt;"/>package.json<ph id="4" equiv="&lt;/1&gt;"/> lists
+        <ph id="5" equiv="&lt;2&gt;"/>examples/*<ph id="6" equiv="&lt;/2&gt;"/>, so the app goes in <ph id="7" equiv="&lt;3&gt;"/>examples/<ph id="8" equiv="&lt;/3&gt;"/>. Do these steps once, in
+        this repository:
+      </source>
+      </segment>
+    </unit>
+    <unit id="edf2e9a5abc7f49d">
+      <segment>
+        <source>
+          Install the packages of the workspace, then build the compiler, which the app's build
+          reads, and the CLI, which the <ph id="1" equiv="&lt;0&gt;"/>tinker<ph id="2" equiv="&lt;/0&gt;"/> command runs.
+        </source>
+      </segment>
+    </unit>
+    <unit id="32b94fbbd0daa6d4">
+      <segment>
+        <source>Create the app in <ph id="1" equiv="&lt;0&gt;"/>examples/<ph id="2" equiv="&lt;/0&gt;"/>, then install and run it there.</source>
+      </segment>
+    </unit>
+    <unit id="be4d802da1690530">
+      <segment>
+        <source>Exit codes</source>
+      </segment>
+    </unit>
+    <unit id="5e9e2485a373595a">
+      <segment>
+        <source>The command reports its result with its exit code. Its messages go to stderr.</source>
+      </segment>
+    </unit>
+    <unit id="ecdfae8b244bc594">
+      <segment>
+        <source>
+        The full reference of the command, with <ph id="1" equiv="&lt;0&gt;"/>dev<ph id="2" equiv="&lt;/0&gt;"/>, <ph id="3" equiv="&lt;1&gt;"/>build<ph id="4" equiv="&lt;/1&gt;"/> and
+        <ph id="5" equiv="&lt;2&gt;"/>preview<ph id="6" equiv="&lt;/2&gt;"/>, is in <ph id="7" equiv="&lt;3&gt;"/>docs/cli.md<ph id="8" equiv="&lt;/3&gt;"/> in the repository.
+      </source>
+      </segment>
+    </unit>
+    <unit id="28ac8c1e15b85e40">
+      <segment>
+        <source>Guides · Chapter 7</source>
+      </segment>
+    </unit>
+    <unit id="bcce1b0d14d0addd">
+      <segment>
+        <source>Sending HTTP requests</source>
+      </segment>
+    </unit>
+    <unit id="270d57c3a1125f5f">
+      <segment>
+        <source>
+        A request is sent to a server and its answer is shown on the page. The package for it
+        gives a resource: a value that loads from a request, with its state and its error. The
+        first section is the simplest use, a list loaded when the app starts.
+      </source>
+      </segment>
+    </unit>
+    <unit id="c296789fb3b6165c">
+      <segment>
+        <source>
+        The HTTP package is a package of its own. A generated app does not list it, so add it to
+        the app's dependencies, and install again. In this repository, do this in the app inside
+        <ph id="1" equiv="&lt;0&gt;"/>examples/<ph id="2" equiv="&lt;/0&gt;"/>, as chapter 1 describes:
+      </source>
+      </segment>
+    </unit>
+    <unit id="45a200f9e5bf00cf">
+      <segment>
+        <source>
+        Give the package's default providers to the app when it starts. They send each request
+        with the browser's fetch:
+      </source>
+      </segment>
+    </unit>
+    <unit id="966902209d16ebb9">
+      <segment>
+        <source>
+        A component makes a resource with <ph id="1" equiv="&lt;0&gt;"/>httpResource<ph id="2" equiv="&lt;/0&gt;"/>. Its first argument is the URL,
+        which it reads with a GET, and its options give the value to show before the first answer.
+        The template shows the state of the resource, and the list of its value:
+      </source>
+      </segment>
+    </unit>
+    <unit id="97d707cdd0accb1e">
+      <segment>
+        <source>
+        The file <ph id="1" equiv="&lt;0&gt;"/>public/todos.json<ph id="2" equiv="&lt;/0&gt;"/> is served as it is, so the list shows its two todos.
+        The state of the resource goes from loading to fetched, and reload sends the request again.
+      </source>
+      </segment>
+    </unit>
+    <unit id="31805bdb09652794">
+      <segment>
+        <source>A request that depends on a signal</source>
+      </segment>
+    </unit>
+    <unit id="0da0db829b82fb3b">
+      <segment>
+        <source>
+        The first argument can be a function that returns the URL. It reads signals, and when one
+        of them changes, the request is sent again. Returning <ph id="1" equiv="&lt;0&gt;"/>undefined<ph id="2" equiv="&lt;/0&gt;"/> sends nothing, and keeps the value the resource had. Here
+        the id is a signal, and the second button changes it, so the page loads the second todo:
+      </source>
+      </segment>
+    </unit>
+    <unit id="c12e412065ac04ec">
+      <segment>
+        <source>Reading with a body: QUERY</source>
+      </segment>
+    </unit>
+    <unit id="cc0cde729295102e">
+      <segment>
+        <source>
+        A resource only reads, so its verb is GET or QUERY. A search whose criteria do not fit in
+        the URL is a QUERY: the function returns a request, with the verb, the URL and the body,
+        sent as JSON. A request can carry its own headers too, and the headers in the options are
+        sent with every request. The demo's static server cannot answer a QUERY, so this one has
+        no demo:
+      </source>
+      </segment>
+    </unit>
+    <unit id="03ff0907c2cc9709">
+      <segment>
+        <source>Failures</source>
+      </segment>
+    </unit>
+    <unit id="5a764bf0e1ca2e20">
+      <segment>
+        <source>
+        A status that is not 2xx is a failure. It is an HttpError, which holds the whole response,
+        with its status, headers and body, and the request that failed; its message names both,
+        such as GET /todo/3.json: HTTP 404. A network failure is an ordinary error. A failed resource
+        has the state failed, and its value keeps the last answer that succeeded. The demo below
+        answers one of the requests with a 404, the way a server would, so the page shows the failed
+        state while the last todo stays on the screen.
+      </source>
+      </segment>
+    </unit>
+    <unit id="b481aad9ff7acbcd">
+      <segment>
+        <source>
+        The same override is how a test runs without a server: the package's documentation shows a
+        fake transport in its testing section.
+      </source>
+      </segment>
+    </unit>
+    <unit id="a8ef751f0a30aa11">
+      <segment>
+        <source>Changing data with a mutation</source>
+      </segment>
+    </unit>
+    <unit id="fbe2789d9e06b169">
+      <segment>
+        <source>
+        A write is a mutation, made with one function per verb: httpPost, httpPut, httpPatch and
+        httpDelete. Its first argument is the URL, and its options name the resource the write
+        changes. The result of the request is the answer of the server, and onSuccess says how the
+        resource changes from it:
+      </source>
+      </segment>
+    </unit>
+    <unit id="994ef449795d8ec2">
+      <segment>
+        <source>
+        The mutation's outcome says what the last call did, and its pending count says how many
+        calls are in flight. A mutation that succeeds leaves the resource in the state written. A
+        server would answer the POST with the todo it created, so onSuccess adds that todo to the
+        list. The demo's static server answers with the whole list instead, so its new row is blank.
+      </source>
+      </segment>
+    </unit>
+    <unit id="3cc6ae62ff66c5f6">
+      <segment>
+        <source>Interceptors</source>
+      </segment>
+    </unit>
+    <unit id="c6cecce23ac89504">
+      <segment>
+        <source>
+        An interceptor sees each request before it is sent, and each answer after it. A request
+        never changes, so an interceptor that changes one passes a clone to the next step, as this
+        one does to add a header to every request. The interceptors are given with the interceptor
+        token, which takes several values:
+      </source>
+      </segment>
+    </unit>
+    <unit id="8b0f5f2e36fa8940">
+      <segment>
+        <source>Calling the backend directly</source>
+      </segment>
+    </unit>
+    <unit id="5ddcc7a3db7a25db">
+      <segment>
+        <source>
+        A service that is not a resource can send a request itself. It makes an HttpRequest from
+        the verb and the URL, gives it to the backend it injects, and runs what the backend gives
+        back, with handlers for the answer and the failure:
+      </source>
+      </segment>
+    </unit>
+    <unit id="8bf873400d5fa1c5">
+      <segment>
+        <source>Testing requests</source>
+      </segment>
+    </unit>
+    <unit id="0c3af94ee9351d5d">
+      <segment>
+        <source>
+        The package has test helpers in its testing entry point. They replace the transport with
+        one that keeps each request until the test answers it, so no request leaves the test. The
+        package's documentation has the details, in its testing section, in <ph id="1" equiv="&lt;0&gt;"/>docs/http.md<ph id="2" equiv="&lt;/0&gt;"/>.
+      </source>
+      </segment>
+    </unit>
     <unit id="950c92c0f1e9452d">
       <segment>
         <source>Guides · Chapter 6</source>
@@ -1729,6 +1303,437 @@
         page shows loading, failure and the data in turn. A failed load keeps the data it had, so a
         failure that comes after a success does not empty the page.
       </source>
+      </segment>
+    </unit>
+    <unit id="3552d9093f938f38">
+      <segment>
+        <source>Guides · Chapter 8</source>
+      </segment>
+    </unit>
+    <unit id="ba6d4e612b563547">
+      <segment>
+        <source>
+        A directive adds behaviour to an element that is already in the template: a class that
+        follows the pointer, a click that counts, a title. It is put on the element as an attribute.
+        The first section is the simplest use: a generated directive on a paragraph.
+      </source>
+      </segment>
+    </unit>
+    <unit id="3e47c5b033fd5168">
+      <segment>
+        <source>
+        Run <ph id="1" equiv="&lt;0&gt;"/>tinker generate directive<ph id="2" equiv="&lt;/0&gt;"/> with a name. It writes a directive whose selector
+        is the app's prefix, a dash, and the name, in brackets, so it matches an attribute of that
+        name. It is added to the root component's imports:
+      </source>
+      </segment>
+    </unit>
+    <unit id="4195033104ebe0e6">
+      <segment>
+        <source>
+        The generated class has no behaviour yet. This one marks its element while the pointer is
+        over it, by listening to the mouse events and binding a class to a signal:
+      </source>
+      </segment>
+    </unit>
+    <unit id="9efa009e35498583">
+      <segment>
+        <source>
+        Put the attribute on any element. The reference <ph id="1" equiv="&lt;0&gt;"/>#hl<ph id="2" equiv="&lt;/0&gt;"/> names the directive, so the
+        template can read its signal:
+      </source>
+      </segment>
+    </unit>
+    <unit id="2d8407c8a5e6b3ce">
+      <segment>
+        <source>Host bindings and listeners</source>
+      </segment>
+    </unit>
+    <unit id="b12b19e8d96561b8">
+      <segment>
+        <source>
+        The <ph id="1" equiv="&lt;0&gt;"/>host<ph id="2" equiv="&lt;/0&gt;"/> option of the decorator binds things to the element the directive is
+        on. A key in brackets binds a property or a class, or an attribute such as
+        <ph id="3" equiv="&lt;1&gt;"/>[attr.title]<ph id="4" equiv="&lt;/1&gt;"/>. A key in parentheses listens to an event, and calls a method of
+        the directive. The directive's own methods are the handlers, so they can change its signals.
+      </source>
+      </segment>
+    </unit>
+    <unit id="26ea70483180086a">
+      <segment>
+        <source>Inputs set by an attribute</source>
+      </segment>
+    </unit>
+    <unit id="50dbc7954eeec494">
+      <segment>
+        <source>
+        An input of a directive is declared with <ph id="1" equiv="&lt;0&gt;"/>input<ph id="2" equiv="&lt;/0&gt;"/>, as in a component. The
+        attribute with the name of the input sets it, as a plain string, or a binding sets it to a
+        value. The next directive sets the title of its button from a <ph id="3" equiv="&lt;1&gt;"/>label<ph id="4" equiv="&lt;/1&gt;"/> attribute:
+      </source>
+      </segment>
+    </unit>
+    <unit id="349a28058d10c267">
+      <segment>
+        <source>
+        The second button in the template below has its own count and its own label, because each
+        element gets its own copy of the directive's providers. The reference
+        <ph id="1" equiv="&lt;0&gt;"/>#first=&quot;tally&quot;<ph id="2" equiv="&lt;/0&gt;"/> reads the directive's <ph id="3" equiv="&lt;1&gt;"/>exportAs<ph id="4" equiv="&lt;/1&gt;"/> name, so the template
+        can read <ph id="5" equiv="&lt;2&gt;"/>count<ph id="6" equiv="&lt;/2&gt;"/> from it:
+      </source>
+      </segment>
+    </unit>
+    <unit id="ab9bfd1f3f8944ab">
+      <segment>
+        <source>Services per element</source>
+      </segment>
+    </unit>
+    <unit id="e4f0b37f882c378f">
+      <segment>
+        <source>
+        A directive lists the services it needs in its <ph id="1" equiv="&lt;0&gt;"/>providers<ph id="2" equiv="&lt;/0&gt;"/>. Each element that has
+        the directive gets its own instance, and the directive and the directives on the same element
+        and its children can inject it. The counts above are separate because of this.
+      </source>
+      </segment>
+    </unit>
+    <unit id="c6470b05407443c6">
+      <segment>
+        <source>Mistakes the build catches</source>
+      </segment>
+    </unit>
+    <unit id="a2ef43d247ab3593">
+      <segment>
+        <source>
+        A reference that names an <ph id="1" equiv="&lt;0&gt;"/>exportAs<ph id="2" equiv="&lt;/0&gt;"/> no directive on the element has stops the
+        build, and names the element. Writing <ph id="3" equiv="&lt;1&gt;"/>#first=&quot;tally&quot;<ph id="4" equiv="&lt;/1&gt;"/> where the directive does not
+        declare <ph id="5" equiv="&lt;2&gt;"/>tally<ph id="6" equiv="&lt;/2&gt;"/> gives an error such as &quot;no directive on the button is exported as
+        tally&quot;. Fix the name in the directive, or in the template, so the two match.
+      </source>
+      </segment>
+    </unit>
+    <unit id="817b2e4762a35d30">
+      <segment>
+        <source>Testing a directive</source>
+      </segment>
+    </unit>
+    <unit id="929094a20547e2eb">
+      <segment>
+        <source>
+        A directive is tested inside a small component that uses it. The testing chapter shows how.
+      </source>
+      </segment>
+    </unit>
+    <unit id="6700a074f8220c47">
+      <segment>
+        <source>Guides · Chapter 3</source>
+      </segment>
+    </unit>
+    <unit id="43a4da3bbba6c69a">
+      <segment>
+        <source>Services and injection</source>
+      </segment>
+    </unit>
+    <unit id="ef541206638c2c84">
+      <segment>
+        <source>
+        A service holds state or logic that components share. A component gets a service with
+        the inject function, and never creates one itself. The first section is the simplest use;
+        the rest covers where a service lives, and how to configure one.
+      </source>
+      </segment>
+    </unit>
+    <unit id="eba18db950726cd9">
+      <segment>
+        <source>
+        Run <ph id="1" equiv="&lt;0&gt;"/>tinker generate service<ph id="2" equiv="&lt;/0&gt;"/> with a name. It writes a class with the name and
+        the word Service, in <ph id="3" equiv="&lt;1&gt;"/>src/cart/cart.ts<ph id="4" equiv="&lt;/1&gt;"/>. Add its state and its methods:
+      </source>
+      </segment>
+    </unit>
+    <unit id="61767117e50e7602">
+      <segment>
+        <source>
+        A component reads the service in a field, with <ph id="1" equiv="&lt;0&gt;"/>inject<ph id="2" equiv="&lt;/0&gt;"/>. The component then
+        uses the service's state and methods:
+      </source>
+      </segment>
+    </unit>
+    <unit id="2f6efc9e4a5e879b">
+      <segment>
+        <source>
+        The service is provided in the root of the app, so there is one cart for every component
+        that injects it. Services are not added to any component's imports, so the generator does
+        not register them.
+      </source>
+      </segment>
+    </unit>
+    <unit id="e6e8c543439b6623">
+      <segment>
+        <source>Where a service lives</source>
+      </segment>
+    </unit>
+    <unit id="24daf9b1ad06c461">
+      <segment>
+        <source>
+        The generated service is provided in the root, as its decorator says. That is the
+        common case: one instance for the whole app. A service with no root setting is provided
+        only where it is listed, in a component's <ph id="1" equiv="&lt;0&gt;"/>providers<ph id="2" equiv="&lt;/0&gt;"/>. Each instance of that
+        component then gets its own copy, and its children share it. The counter in the example
+        app works this way, so each counter has its own count:
+      </source>
+      </segment>
+    </unit>
+    <unit id="f9a84bfa7aafb41f">
+      <segment>
+        <source>Configuration: tokens and providers</source>
+      </segment>
+    </unit>
+    <unit id="aaafb0e81bef0109">
+      <segment>
+        <source>
+        Not every value is a class. A configuration value, such as the address of a server, has
+        an <ph id="1" equiv="&lt;0&gt;"/>InjectionToken<ph id="2" equiv="&lt;/0&gt;"/>, which is the key that inject reads. The app gives it a
+        value once, in the providers it passes to <ph id="3" equiv="&lt;1&gt;"/>bootstrap<ph id="4" equiv="&lt;/1&gt;"/>, with
+        <ph id="5" equiv="&lt;2&gt;"/>provide<ph id="6" equiv="&lt;/2&gt;"/>:
+      </source>
+      </segment>
+    </unit>
+    <unit id="3b027bb69689b0c5">
+      <segment>
+        <source>A component reads the value with inject, like a service:</source>
+      </segment>
+    </unit>
+    <unit id="a187e57546b0a3d7">
+      <segment>
+        <source>
+        The recipe given to <ph id="1" equiv="&lt;0&gt;"/>provide<ph id="2" equiv="&lt;/0&gt;"/> says where the value comes from. Besides
+        <ph id="3" equiv="&lt;1&gt;"/>useValue<ph id="4" equiv="&lt;/1&gt;"/>, it can be <ph id="5" equiv="&lt;2&gt;"/>useClass<ph id="6" equiv="&lt;/2&gt;"/>, to create a class,
+        <ph id="7" equiv="&lt;3&gt;"/>useFactory<ph id="8" equiv="&lt;/3&gt;"/>, to call a function, or <ph id="9" equiv="&lt;4&gt;"/>useExisting<ph id="10" equiv="&lt;/4&gt;"/>, to use another
+        token. A token can also be an abstract class. A component that asks for the abstract class
+        gets whichever class the app provides for it:
+      </source>
+      </segment>
+    </unit>
+    <unit id="17c0141fb05655b8">
+      <segment>
+        <source>Cleanup</source>
+      </segment>
+    </unit>
+    <unit id="01b4b1972d47ede6">
+      <segment>
+        <source>
+        A service that starts something, such as a timer, stops it in an <ph id="1" equiv="&lt;0&gt;"/>onDestroy<ph id="2" equiv="&lt;/0&gt;"/>
+        method. The injector that created the service calls that method when it is destroyed. The
+        service implements the OnDestroy type, so the compiler checks that the method is there:
+      </source>
+      </segment>
+    </unit>
+    <unit id="5b65f52b80b302ee">
+      <segment>
+        <source>Testing a service</source>
+      </segment>
+    </unit>
+    <unit id="afde2ca28cbee7f3">
+      <segment>
+        <source>
+        A service that does not inject anything is a plain class, so a test can create it with
+        <ph id="1" equiv="&lt;0&gt;"/>new<ph id="2" equiv="&lt;/0&gt;"/>, as this test does:
+      </source>
+      </segment>
+    </unit>
+    <unit id="57519ad42d5d318c">
+      <segment>
+        <source>Guides · Chapter 2</source>
+      </segment>
+    </unit>
+    <unit id="cc2e8ba559ae185b">
+      <segment>
+        <source>Writing a component</source>
+      </segment>
+    </unit>
+    <unit id="2b3d6f4f84412f18">
+      <segment>
+        <source>
+        A component is a class with the Component decorator. It has a selector, a
+        template, and the components its template uses. The first section is the simplest use;
+        the rest covers each part of a component.
+      </source>
+      </segment>
+    </unit>
+    <unit id="1a348aa8ee95e4c9">
+      <segment>
+        <source>
+        Run <ph id="1" equiv="&lt;0&gt;"/>tinker generate component<ph id="2" equiv="&lt;/0&gt;"/> with a name, in the app's folder. It writes a
+        component with its test, and adds the component to the root component's imports.
+      </source>
+      </segment>
+    </unit>
+    <unit id="a39ca1e72a4e5b55">
+      <segment>
+        <source>The command writes these files:</source>
+      </segment>
+    </unit>
+    <unit id="89cf3034ae9e5a62">
+      <segment>
+        <source>
+        The component is a class in <ph id="1" equiv="&lt;0&gt;"/>src/greeting/greeting.ts<ph id="2" equiv="&lt;/0&gt;"/>. Change its template to
+        say hello:
+      </source>
+      </segment>
+    </unit>
+    <unit id="ed69a13e65a88713">
+      <segment>
+        <source>
+        Then show it in the root component's template. The generator added the class to
+        <ph id="1" equiv="&lt;0&gt;"/>imports<ph id="2" equiv="&lt;/0&gt;"/>, so the template can use its selector, <ph id="3" equiv="&lt;1&gt;"/>app-greeting<ph id="4" equiv="&lt;/1&gt;"/>:
+      </source>
+      </segment>
+    </unit>
+    <unit id="e87fd8274a85fe13">
+      <segment>
+        <source>
+        A component can be used in a template only when its class is in that template's
+        <ph id="1" equiv="&lt;0&gt;"/>imports<ph id="2" equiv="&lt;/0&gt;"/>.
+      </source>
+      </segment>
+    </unit>
+    <unit id="bdfce8561492cb05">
+      <segment>
+        <source>What the generator writes</source>
+      </segment>
+    </unit>
+    <unit id="949e61178ec858dd">
+      <segment>
+        <source>
+        The name is lower case letters, digits and dashes, starting with a letter. The component's
+        class is the name in pascal case with <ph id="1" equiv="&lt;0&gt;"/>Component<ph id="2" equiv="&lt;/0&gt;"/> after it:
+        <ph id="3" equiv="&lt;1&gt;"/>greeting<ph id="4" equiv="&lt;/1&gt;"/> gives <ph id="5" equiv="&lt;2&gt;"/>GreetingComponent<ph id="6" equiv="&lt;/2&gt;"/>. Its selector is the app's
+        prefix, a dash, and the name: <ph id="7" equiv="&lt;3&gt;"/>app-greeting<ph id="8" equiv="&lt;/3&gt;"/> in an app made with the default
+        prefix, which is in <ph id="9" equiv="&lt;4&gt;"/>tinker.json<ph id="10" equiv="&lt;/4&gt;"/>. Add <ph id="11" equiv="&lt;5&gt;"/>--dry-run<ph id="12" equiv="&lt;/5&gt;"/> to see the files
+        without writing them.
+      </source>
+      </segment>
+    </unit>
+    <unit id="7b0e2c7c724ac1a7">
+      <segment>
+        <source>The template</source>
+      </segment>
+    </unit>
+    <unit id="fe40bd851fa3c2c4">
+      <segment>
+        <source>
+        The template is either a string in <ph id="1" equiv="&lt;0&gt;"/>template<ph id="2" equiv="&lt;/0&gt;"/>, or a file named by
+        <ph id="3" equiv="&lt;1&gt;"/>templateUrl<ph id="4" equiv="&lt;/1&gt;"/>. A file sits next to the component, in the same folder. Here is
+        the syntax a template uses, with one line for each form:
+      </source>
+      </segment>
+    </unit>
+    <unit id="da3487272eaf4fac">
+      <segment>
+        <source>
+        The block forms, the conditional and the list, put their markup in braces, as the lines
+        above show. The list form repeats its markup for each item, and <ph id="1" equiv="&lt;0&gt;"/>track<ph id="2" equiv="&lt;/0&gt;"/> gives
+        each item its identity, so a row keeps its element when the list changes.
+      </source>
+      </segment>
+    </unit>
+    <unit id="9f650c5e67bc2f89">
+      <segment>
+        <source>Styles</source>
+      </segment>
+    </unit>
+    <unit id="22d8a5800cc98764">
+      <segment>
+        <source>
+        The CSS of a component is in <ph id="1" equiv="&lt;0&gt;"/>styles<ph id="2" equiv="&lt;/0&gt;"/>, as a string, or in the files named by
+        <ph id="3" equiv="&lt;1&gt;"/>styleUrls<ph id="4" equiv="&lt;/1&gt;"/>. Put the files in the component's folder, with the component.
+      </source>
+      </segment>
+    </unit>
+    <unit id="e042fa44b6ee6315">
+      <segment>
+        <source>Use it like the greeting, with its title as an attribute:</source>
+      </segment>
+    </unit>
+    <unit id="82000bccaefe5388">
+      <segment>
+        <source>Inputs: data in</source>
+      </segment>
+    </unit>
+    <unit id="977a138f5d3a6169">
+      <segment>
+        <source>
+        <ph id="1" equiv="&lt;0&gt;"/>input()<ph id="2" equiv="&lt;/0&gt;"/> declares a value the parent sets from its template. A default value
+        makes the input optional: <ph id="3" equiv="&lt;1&gt;"/>input(&quot;EUR&quot;)<ph id="4" equiv="&lt;/1&gt;"/> holds <ph id="5" equiv="&lt;2&gt;"/>&quot;EUR&quot;<ph id="6" equiv="&lt;/2&gt;"/> until the
+        template sets it. Without a default, the input is required, and reading it before the
+        template binds it throws. The template sets an input with <ph id="7" equiv="&lt;3&gt;"/>[name]=&quot;value&quot;<ph id="8" equiv="&lt;/3&gt;"/>, or
+        with a plain attribute, <ph id="9" equiv="&lt;4&gt;"/>name=&quot;text&quot;<ph id="10" equiv="&lt;/4&gt;"/>, which gives a string.
+      </source>
+      </segment>
+    </unit>
+    <unit id="06e20c93bdda6fe4">
+      <segment>
+        <source>
+        An input is read as a function, <ph id="1" equiv="&lt;0&gt;"/>amount()<ph id="2" equiv="&lt;/0&gt;"/>, because it is a signal. The
+        template reads it the same way.
+      </source>
+      </segment>
+    </unit>
+    <unit id="b01cefb2ab9d99a8">
+      <segment>
+        <source>Outputs: events out</source>
+      </segment>
+    </unit>
+    <unit id="248331f405478345">
+      <segment>
+        <source>
+        <ph id="1" equiv="&lt;0&gt;"/>output()<ph id="2" equiv="&lt;/0&gt;"/> declares an event the component emits. The parent listens to it with
+        <ph id="3" equiv="&lt;1&gt;"/>(name)=&quot;handler($event)&quot;<ph id="4" equiv="&lt;/1&gt;"/>, and <ph id="5" equiv="&lt;2&gt;"/>$event<ph id="6" equiv="&lt;/2&gt;"/> is the value emitted.
+      </source>
+      </segment>
+    </unit>
+    <unit id="695a79f4bf83c5d5">
+      <segment>
+        <source>State: signals</source>
+      </segment>
+    </unit>
+    <unit id="d96d435e08a53dfe">
+      <segment>
+        <source>
+        A component keeps its state in signals. The template reads a signal by calling it, and
+        it updates when the signal changes. A method changes the signal, with
+        <ph id="1" equiv="&lt;0&gt;"/>set<ph id="2" equiv="&lt;/0&gt;"/> or <ph id="3" equiv="&lt;1&gt;"/>update<ph id="4" equiv="&lt;/1&gt;"/>.
+      </source>
+      </segment>
+    </unit>
+    <unit id="8c1bda82b7d60d72">
+      <segment>
+        <source>Services and providers</source>
+      </segment>
+    </unit>
+    <unit id="01d3503497588ace">
+      <segment>
+        <source>
+        A component reads a service with <ph id="1" equiv="&lt;0&gt;"/>inject()<ph id="2" equiv="&lt;/0&gt;"/>, as a field. A service listed in the
+        component's <ph id="3" equiv="&lt;1&gt;"/>providers<ph id="4" equiv="&lt;/1&gt;"/> is made for each instance of the component, so two
+        counters keep two counts. The example app's counter demo shows this, in the folder
+        <ph id="5" equiv="&lt;2&gt;"/>features/examples/demos/counter<ph id="6" equiv="&lt;/2&gt;"/>.
+      </source>
+      </segment>
+    </unit>
+    <unit id="70f7fa788cdd5ec0">
+      <segment>
+        <source>
+        The generated test creates the class, to check that it can be built. To test what the
+        component renders, use <ph id="1" equiv="&lt;0&gt;"/>TestBed<ph id="2" equiv="&lt;/0&gt;"/> from <ph id="3" equiv="&lt;1&gt;"/>@tinker/testing<ph id="4" equiv="&lt;/1&gt;"/>, as the
+        example app's tests do.
+      </source>
+      </segment>
+    </unit>
+    <unit id="locale.label">
+      <segment>
+        <source>Language</source>
       </segment>
     </unit>
   </file>
