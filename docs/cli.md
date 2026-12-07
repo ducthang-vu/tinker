@@ -73,6 +73,10 @@ Run in the app's folder, with an `i18n` section in `tinker.json`. It writes the 
 version (2.0 by default), and updates each existing `i18n/messages.<locale>.xlf` against it. See
 [docs/i18n.md](i18n.md).
 
+With `--check`, it writes nothing: it runs the extraction, compares each catalog with the one in
+`i18n/`, puts the files back as they were, and fails (exit code 1) naming each catalog that would
+change. CI runs it so that a catalog is never out of date with the templates.
+
 ## `tinker i18n-status`
 
 Run in the app's folder, with an `i18n` section in `tinker.json`. It prints one line per locale
@@ -80,7 +84,7 @@ other than the source locale: how many of its messages have a translation, and t
 that do not (the first ten, then how many more). A locale with no catalog yet is told that
 `tinker extract-i18n` creates it. It reads the catalogs only, so it builds nothing, and it reports
 against the source catalog as the last extraction wrote it. It exits 0 whether or not a locale is
-complete.
+complete; with `--check` it exits 1 when a locale is not fully translated.
 
 ## `tinker generate <kind> <name> [--dry-run]`
 
