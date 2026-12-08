@@ -4,6 +4,7 @@ import { inject, InjectionToken, provide } from "../di/index.ts";
 import { Component } from "./internal/authoring/decorators.ts";
 import { bootstrap } from "./bootstrap.ts";
 import { DEV_MODE } from "./internal/tokens.ts";
+import { signal } from "../signals/index.ts";
 
 const TITLE = new InjectionToken<string>("TITLE");
 
@@ -107,6 +108,68 @@ describe("onWarning", () => {
     expect(warn)
       .toHaveBeenCalledWith("The template reads \"tittle\", which Checked does not have");
     warn.mockRestore();
+  });
+
+  test("a signal's development warning goes to onWarning, and to console.warn after the app is destroyed", () => {
+    const dev = globalThis as { __TINKER_DEV__?: boolean };
+    const warn = vi.spyOn(console, "warn")
+      .mockImplementation(() => undefined);
+    const seen: string[] = [];
+    dev.__TINKER_DEV__ = true;
+    try {
+      const app = bootstrap(Checked, {
+        host: document.createElement("section"),
+        onWarning: (message) => seen.push(message),
+      });
+      const list = signal<number[]>([1]);
+      list.set(list());
+      expect(seen)
+        .toHaveLength(1);
+      expect(warn)
+        .not.toHaveBeenCalled();
+      app.destroy();
+      const other = signal<number[]>([2]);
+      other.set(other());
+      expect(warn)
+        .toHaveBeenCalledTimes(1);
+    } finally {
+      delete dev.__TINKER_DEV__;
+      warn.mockRestore();
+    }
+  });
+
+  test("with two apps, a signal's warning goes to the newer app until it is destroyed, whichever app is destroyed first", () => {
+    const dev = globalThis as { __TINKER_DEV__?: boolean };
+    const warn = vi.spyOn(console, "warn")
+      .mockImplementation(() => undefined);
+    const first: string[] = [];
+    const second: string[] = [];
+    dev.__TINKER_DEV__ = true;
+    try {
+      const older = bootstrap(Checked, {
+        host: document.createElement("section"),
+        onWarning: (message) => first.push(message),
+      });
+      const newer = bootstrap(Checked, {
+        host: document.createElement("section"),
+        onWarning: (message) => second.push(message),
+      });
+      older.destroy();
+      const list = signal<number[]>([1]);
+      list.set(list());
+      expect(second)
+        .toHaveLength(1);
+      expect(first)
+        .toHaveLength(0);
+      newer.destroy();
+      const other = signal<number[]>([2]);
+      other.set(other());
+      expect(warn)
+        .toHaveBeenCalledTimes(1);
+    } finally {
+      delete dev.__TINKER_DEV__;
+      warn.mockRestore();
+    }
   });
 
   test("onWarning works without other providers", async () => {
