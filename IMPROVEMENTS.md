@@ -118,12 +118,3 @@ generated apps are synthetic, and the example app shows no gain.
 **To do.** Measure on real low-end hardware, and on a real app of the size of the one the library
 targets, before making trees the default for libraries. `npm run bench:startup` runs the simulated
 measurements.
-
-## Focus (`packages/core/src/focus/`)
-
-### 1. Parts compare with `Object.is`
-
-**Problem.** The focus of a Lens or an Iso notifies when the part is a new object, even if it is
-equal by content: an Iso that builds a new object in `to` notifies on every change of the source.
-
-**To do.** Add an `equal` option to `focus`, as `computed` has, if such optics turn out common.

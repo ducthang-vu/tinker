@@ -15,6 +15,9 @@
 //   and notifies no one.
 // - A write copies only the path to the part, so a focus on another part reads the same value
 //   (by `Object.is`) and is not notified either.
+// - A focus compares its parts with `Object.is` too, unless an `equal` is given as the last
+//   argument (as `computed` takes one). A Lens or an Iso that builds a new object for each read
+//   then notifies on every change of its source, so pass `(a, b) => ...` to compare by content.
 //
 // A Lens or an Iso gives a plain `Signal<A>`. An Optional gives a `FocusedSignal<A>`: reading it
 // gives a `Maybe<A>`, and writing it does nothing while the part is missing. A path (see `path`
@@ -25,6 +28,7 @@
 
 import {
   computed,
+  type EqualityFn,
   type ReadonlySignal,
   type Signal,
   tagSignal,
@@ -34,6 +38,7 @@ import {
   isEqual,
   type Iso,
   type Lens,
+  match,
   type Maybe,
   optic as opticOf,
   type Optional,
@@ -60,6 +65,8 @@ export interface FocusedSignal<A> extends ReadonlySignal<Maybe<A>> {
  *
  * @param source The signal holding the whole.
  * @param optic The Lens or Iso from the whole to the part, or a path of keys (see `path`).
+ * @param equal Decides whether a new part counts as a change (default `Object.is`). Pass one to
+ *   compare parts by content, when the optic builds a new object for each read.
  * @returns A signal on the part. It is notified only when the part changes.
  * @example
  * ```ts
@@ -75,6 +82,7 @@ export interface FocusedSignal<A> extends ReadonlySignal<Maybe<A>> {
  *
  * @param source The focus holding the whole, which may be missing.
  * @param optic The Lens, Iso, Optional or path from its part to the new part.
+ * @param equal Decides whether a new part counts as a change (default: by `isEqual`).
  * @returns A signal on the new part, which is missing when the outer part is.
  * @example
  * ```ts
@@ -87,10 +95,12 @@ export interface FocusedSignal<A> extends ReadonlySignal<Maybe<A>> {
 export function focus<S, A>(
   source: FocusedSignal<S>,
   optic: Lens<S, A> | Iso<S, A> | Optional<S, A> | Path<S, A>,
+  equal?: EqualityFn<A>,
 ): FocusedSignal<A>;
 export function focus<S, A>(
   source: Signal<S>,
   optic: Lens<S, A> | Iso<S, A> | Path<S, A, "Lens">,
+  equal?: EqualityFn<A>,
 ): Signal<A>;
 /**
  * A writable signal on the part of `source` that an Optional reads: `Some(part)`, or `None` when
@@ -99,6 +109,7 @@ export function focus<S, A>(
  * @param source The signal holding the whole.
  * @param optic The Optional from the whole to the part, or a path through one (made by
  *   `follow` or `present`).
+ * @param equal Decides whether a new part counts as a change (default: by `isEqual`).
  * @returns A signal on the part, which may be missing.
  * @example
  * ```ts
@@ -110,18 +121,20 @@ export function focus<S, A>(
 export function focus<S, A>(
   source: Signal<S>,
   optic: Optional<S, A> | Path<S, A, "Optional">,
+  equal?: EqualityFn<A>,
 ): FocusedSignal<A>;
 export function focus<S, A>(
   source: Signal<S> | FocusedSignal<S>,
   optic: Lens<S, A> | Iso<S, A> | Optional<S, A> | Path<S, A>,
+  equal?: EqualityFn<A>,
 ): Signal<A> | FocusedSignal<A> {
   const resolved = opticOf(optic as Lens<S, A>) as Lens<S, A> | Iso<S, A> | Optional<S, A>;
   if (focusedSignals.has(source)) {
-    return focusOfPart(source as FocusedSignal<S>, resolved.toOptional());
+    return focusOfPart(source as FocusedSignal<S>, resolved.toOptional(), equal);
   }
   return resolved.kind === "Optional"
-    ? focusPart(source as Signal<S>, resolved)
-    : focusWhole(source as Signal<S>, resolved.toLens());
+    ? focusPart(source as Signal<S>, resolved, equal)
+    : focusWhole(source as Signal<S>, resolved.toLens(), equal);
 }
 
 /** The focus signals made by `focus` on an Optional: the ones a focus of a focus accepts. */
@@ -132,10 +145,15 @@ const focusedSignals = new WeakSet<object>();
  *
  * @param source The signal holding the whole.
  * @param lens The Lens from the whole to the part.
+ * @param equal Decides whether a new part counts as a change (default `Object.is`).
  * @returns The signal on the part.
  */
-function focusWhole<S, A>(source: Signal<S>, lens: Lens<S, A>): Signal<A> {
-  return writable(computed(() => lens.get(source())), (fn) => {
+function focusWhole<S, A>(
+  source: Signal<S>,
+  lens: Lens<S, A>,
+  equal: EqualityFn<A> | undefined,
+): Signal<A> {
+  return writable(computed(() => lens.get(source()), equal), (fn) => {
     source.update((whole) => lens.modify(fn, whole));
   });
 }
@@ -146,10 +164,15 @@ function focusWhole<S, A>(source: Signal<S>, lens: Lens<S, A>): Signal<A> {
  *
  * @param source The signal holding the whole.
  * @param optional The Optional from the whole to the part.
+ * @param equal Decides whether a new part counts as a change (default: by `isEqual`).
  * @returns The signal on the part.
  */
-function focusPart<S, A>(source: Signal<S>, optional: Optional<S, A>): FocusedSignal<A> {
-  return focusedOf(() => optional.preview(source()), (fn) => {
+function focusPart<S, A>(
+  source: Signal<S>,
+  optional: Optional<S, A>,
+  equal: EqualityFn<A> | undefined,
+): FocusedSignal<A> {
+  return focusedOf(() => optional.preview(source()), maybeEquality(equal), (fn) => {
     source.update((whole) => optional.modify(fn, whole));
   });
 }
@@ -160,27 +183,59 @@ function focusPart<S, A>(source: Signal<S>, optional: Optional<S, A>): FocusedSi
  *
  * @param source The outer focus, holding the whole.
  * @param optional The Optional from the outer part to the new part.
+ * @param equal Decides whether a new part counts as a change (default: by `isEqual`).
  * @returns The signal on the new part.
  */
-function focusOfPart<S, A>(source: FocusedSignal<S>, optional: Optional<S, A>): FocusedSignal<A> {
-  return focusedOf(() => flatMap(source(), (whole) => optional.preview(whole)), (fn) => {
-    source.update((whole) => optional.modify(fn, whole));
+function focusOfPart<S, A>(
+  source: FocusedSignal<S>,
+  optional: Optional<S, A>,
+  equal: EqualityFn<A> | undefined,
+): FocusedSignal<A> {
+  return focusedOf(
+    () => flatMap(source(), (whole) => optional.preview(whole)),
+    maybeEquality(equal),
+    (fn) => {
+      source.update((whole) => optional.modify(fn, whole));
+    },
+  );
+}
+
+/**
+ * The equality of the reads of a FocusedSignal. Without `equal`, it is `isEqual`, so two missing
+ * parts are equal. With one, two parts are equal when `equal` says so, and two missing parts are
+ * equal too.
+ *
+ * @param equal Decides whether two parts are equal, if given.
+ * @returns The equality of the reads.
+ */
+function maybeEquality<A>(equal: EqualityFn<A> | undefined): EqualityFn<Maybe<A>> {
+  if (equal === undefined) {
+    return isEqual;
+  }
+  return (a, b) => match(a, {
+    Some: (part: A) => match(b, {
+      Some: (other: A) => equal(part, other),
+      None: () => false,
+    }),
+    None: () => match(b, { Some: () => false, None: () => true }),
   });
 }
 
 /**
- * A FocusedSignal over a read and a write, which compares its reads with `isEqual`, so two
- * missing parts are equal. It is recorded, so `focus` can take it as a source.
+ * A FocusedSignal over a read and a write, which compares its reads with `equal`. It is recorded,
+ * so `focus` can take it as a source.
  *
  * @param read Reads the part, which may be missing.
+ * @param equal Decides whether two reads are equal.
  * @param modify Changes the part through the source.
  * @returns The focused signal.
  */
 function focusedOf<A>(
   read: () => Maybe<A>,
+  equal: EqualityFn<Maybe<A>>,
   modify: (fn: (part: A) => A) => void,
 ): FocusedSignal<A> {
-  const focused = writable(computed(read, isEqual), modify);
+  const focused = writable(computed(read, equal), modify);
   focusedSignals.add(focused);
   return focused;
 }
