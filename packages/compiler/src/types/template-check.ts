@@ -87,6 +87,8 @@ type ElementNode = Extract<CompiledNode, { kind: "element" }>;
 interface CheckContext {
   /** The names of the template functions the component imports. */
   readonly fns: ReadonlySet<string>;
+  /** The class the templates belong to: its static member named after a template types it. */
+  readonly owner: string;
   /** The directives and components it imports that are typed, by the name its elements use. */
   readonly directives: ReadonlyMap<string, TypedDirective>;
   /** The outlets that render a template whose `let-` names are typed from them. */
@@ -148,6 +150,7 @@ export function checkFileOf(templates: readonly CheckedTemplate[], outputFile: s
       `  const $dir_${index} = null as never as InstanceType<typeof ${aliasOf(info)}>;`);
     const body = emitNodes(template.nodes, new Set(), {
       fns: new Set(template.functions.map((fn) => fn.name)),
+      owner: template.name,
       directives,
       outlets: outletsOf(template.nodes, template.queried),
     });
@@ -207,9 +210,14 @@ function declarationsOf(typed: readonly (readonly [string, string])[]): string[]
   return typed.map(([name, type]) => `const ${name} = null as never as ${type};`);
 }
 
-/** A block of `lines`, whose `declared` names are `any` (not typed yet). */
-function blockOf(declared: readonly string[], lines: readonly string[]): string[] {
-  return ["{", ...declared.map((name) => `  const ${name}: any = undefined;`), ...lines.map((line) => `  ${line}`), "}"];
+/**
+ * A block of `lines`, indented.
+ *
+ * @param lines The lines of the block.
+ * @returns The block, with its braces.
+ */
+function blockOf(lines: readonly string[]): string[] {
+  return ["{", ...lines.map((line) => `  ${line}`), "}"];
 }
 
 function emitNode(
@@ -241,16 +249,16 @@ function emitNode(
         const guard = current.guard === undefined
           ? []
           : [statement(current.guard, inCase, context.fns)];
-        inner.push(...blockOf([], [
+        inner.push(...blockOf([
           ...declarationsOf(typesOf(current.pattern, type)),
           ...guard,
           ...emitNodes(current.body, inCase, context),
         ]));
       }
       if (node.default !== undefined) {
-        inner.push(...blockOf([], emitNodes(node.default, scope, context)));
+        inner.push(...blockOf(emitNodes(node.default, scope, context)));
       }
-      return { lines: blockOf([], inner), visible: scope };
+      return { lines: blockOf(inner), visible: scope };
     }
     case "map": {
       const item = namesIn(node.item).declared;
@@ -264,9 +272,9 @@ function emitNode(
         ...trackOf(node.track, row, inItem, context.fns),
         ...emitNodes(node.body, inItem, context),
       ];
-      const lines = blockOf([], [
+      const lines = blockOf([
         `const $list = (${expressionOf(node.list, scope, context.fns)}) satisfies readonly unknown[];`,
-        ...blockOf([], inner),
+        ...blockOf(inner),
       ]);
       return { lines, visible: scope };
     }
@@ -274,17 +282,20 @@ function emitNode(
       const visible = withNames(scope, [node.name]);
       const lines = [`const ${node.name}: any = undefined;`];
       const body = emitNodes(node.body, withNames(visible, node.names), context);
+      // The owner's static member named after the template types the names; without one, the
+      // names are typed from the outlets' contexts, or are `any`.
       const contexts = context.outlets.contexts.get(node.name);
-      lines.push(...(contexts === undefined
-        ? blockOf(node.names, body)
-        : blockOf([], [
-            ...declarationsOf(node.names.map((name) => [
-              name,
-              contexts.map((constant) => `(typeof ${constant})[${JSON.stringify(name)}]`)
-                .join(" | "),
-            ] as const)),
-            ...body,
-          ])));
+      const fallback = (name: string) => contexts === undefined
+        ? "any"
+        : contexts.map((constant) => `(typeof ${constant})[${JSON.stringify(name)}]`)
+            .join(" | ");
+      lines.push(...blockOf([
+        ...declarationsOf(node.names.map((name) => [
+          name,
+          `$Declared<typeof ${context.owner}, ${JSON.stringify(node.name)}, ${JSON.stringify(name)}, ${fallback(name)}>`,
+        ] as const)),
+        ...body,
+      ]));
       return { lines, visible };
     }
     case "element": {
@@ -304,11 +315,17 @@ function emitNode(
         .filter((binding) => isProperty(binding, owned)));
       for (const binding of bindings) {
         const read = expressionOf(binding.expression, visible, context.fns);
+        const template = binding === contextOf(node) ? outletNameOf(node) : undefined;
+        if (template !== undefined) {
+          // The context is checked against the owner's declaration (any when it declares none).
+          const declared = `$Context<typeof ${context.owner}, ${JSON.stringify(template)}>`;
+          lines.push(`void (${read} satisfies ${declared});`);
+        }
         if (outlet !== undefined && binding === contextOf(node)) {
           lines.push(`var ${outlet} = ${read};`);
         } else if (properties.has(binding)) {
           const type = `$Property<${JSON.stringify(node.name)}, ${JSON.stringify(binding.name)}>`;
-          lines.push(...blockOf([], [`const $property: ${type} | $Trusted = ${read};`]));
+          lines.push(...blockOf([`const $property: ${type} | $Trusted = ${read};`]));
         } else {
           lines.push(`void (${read});`);
         }
@@ -321,12 +338,12 @@ function emitNode(
         lines.push(`void (${expressionOf(binding.expression, visible, context.fns)} satisfies $Writable);`);
       }
       for (const output of node.outputBindings) {
-        lines.push(...blockOf([], [
+        lines.push(...blockOf([
           ...eventOf(output, owned),
           statement(output.handler.call, withNames(visible, ["$event"]), context.fns),
         ]));
       }
-      lines.push(...blockOf([], emitNodes(node.children, visible, context)));
+      lines.push(...blockOf(emitNodes(node.children, visible, context)));
       return { lines, visible };
     }
     case "slot":
@@ -689,6 +706,17 @@ function contextOf(node: ElementNode): ElementNode["inputBindings"][number] | un
 }
 
 /**
+ * The template an outlet element renders, when its `[outlet]` names a template of the component.
+ *
+ * @param node The element.
+ * @returns The template's name, or `undefined` when the element has no such `[outlet]`.
+ */
+function outletNameOf(node: ElementNode): string | undefined {
+  const read = node.inputBindings.find((binding) => binding.name === "outlet")?.expression;
+  return read?.kind === "property" && read.receiver.kind === "component" ? read.name : undefined;
+}
+
+/**
  * The templates of `nodes` whose `let-` names are typed from the outlets that render them: those
  * read only as an outlet's template (`[outlet]="row"`), and not queried by the component's code.
  * A template read anywhere else may be rendered with any context, and its names stay `any`.
@@ -858,6 +886,17 @@ function callOf(
 /** What a check file declares for a two-way binding: a signal it can write. */
 const WRITABLE_HELPER = "type $Writable = { (): unknown; set(value: never): void };";
 
+/** The type of a template's context: the owner's static member named after the template. */
+const CONTEXT_HELPER = "type $Context<C, K> = K extends keyof C ? C[K] : any;";
+
+/** The type of a `let-` name: its type in the owner's static member `K`, or `F` if none. */
+const DECLARED_HELPER: readonly string[] = [
+  "type $Declared<C, K, N extends PropertyKey, F> =",
+  "  K extends keyof C",
+  "    ? C[K] extends { readonly [P in N]: infer V } ? V : F",
+  "    : F;",
+];
+
 /** Each helper a check file declares, with what in the checks shows that they use it. */
 const HELPERS: readonly (readonly [string, readonly string[]])[] = [
   ["satisfies $Writable", [WRITABLE_HELPER]],
@@ -867,6 +906,8 @@ const HELPERS: readonly (readonly [string, readonly string[]])[] = [
   ["$DomEvent<", [DOM_EVENT_HELPER]],
   ["$Or<", [OR_HELPER]],
   ["$Property<", PROPERTY_HELPERS],
+  ["$Context<", [CONTEXT_HELPER]],
+  ["$Declared<", DECLARED_HELPER],
   ["$emitted(", OUTPUT_HELPERS.slice(0, 2)],
   ["$changed(", [OUTPUT_HELPERS[0]!, OUTPUT_HELPERS[2]!]],
 ];

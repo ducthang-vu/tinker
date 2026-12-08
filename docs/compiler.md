@@ -170,13 +170,22 @@ are git-ignored and rewritten each run.
   check: references to it and `$event` on its element are `any`, with a warning. Of a
   directive whose base classes cannot be read, only its own outputs are known: `$event` of
   another name on its element is `any`.
-- `let-` names: when a `<template #row let-item>` is rendered only by outlets of the same
-  template (`<tk-container [outlet]="row" [context]="{ item: todo }">`), each name is typed
-  from their contexts (the union, when there are several), and a context without the name is
-  a type error, as the run time throws. When the template is read anywhere else (passed to
-  an input, used in an expression), queried by the component's code (`query("row")`), or
-  rendered by an outlet inside its own body, its context is not known, and its names are
-  `any`.
+- `let-` names: the component that declares a template types its names with a static member
+  named after the template, declared with `declare` so that it emits nothing:
+
+  ```ts
+  class TodoRows {
+    declare static row: { readonly item: Todo };
+  }
+  ```
+
+  Each name of `<template #row let-item>` is then typed from that member, wherever the template
+  is rendered, and each outlet's `context` (`<tk-container [outlet]="row" [context]="{ item: todo }">`)
+  is checked against it. Without the member, each name is typed from the contexts of the outlets
+  of the same template (the union, when there are several), and a context without the name is a
+  type error, as the run time throws. When the template is read anywhere else (passed to an input,
+  used in an expression), queried by the component's code (`query("row")`), or rendered by an
+  outlet inside its own body, and it has no such member, its names are `any`.
 
 `examples/library` is a sample library built this way (`--emit`), with its
 `package.json` and `tsconfig.build.json` as a reference.
