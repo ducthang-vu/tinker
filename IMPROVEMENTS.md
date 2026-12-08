@@ -58,19 +58,6 @@ On top of the split, one author-facing API with two methods, both on the view's 
 Both are a second way to write a view, so they need tests showing that the watch's own runs and
 the manual ones agree on the DOM, and that a manual run with no change writes nothing.
 
-## Templates (`packages/core/src/view/internal/template/`, `factories/template-builder.ts`)
-
-### 1. A property of a custom element defined later is an error
-
-**Problem.** A `[name]` binding on a plain element looks up the property when the element is built
-(see `README.md`, the `[name]` bullet). A property that an element gains later, such as a custom
-element defined after the template is built, is an error at build time, not a binding that waits
-for it.
-
-**To do.** Decide whether a template may name a custom element that is not defined yet. If it may,
-bind a property that is missing at build time once the element is defined (`customElements.whenDefined`),
-instead of throwing. If it may not, say so in the README and throw with the element's name.
-
 ## Inputs: options (`packages/core/src/view/internal/authoring/input.ts`, `input-adapters.ts`)
 
 ### 1. A single argument is taken as options when it has a `name` or `adapter` key
