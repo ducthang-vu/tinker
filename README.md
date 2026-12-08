@@ -201,7 +201,11 @@ it is on purpose.
   `[value]="draft()"` on an `<input>` sets `input.value` and leaves the `value`
   attribute alone, and `[textContent]` on a `<p>` sets its text. Names match
   case-insensitively, as HTML attribute names are. A name that is neither an input
-  nor a property is an error when the element is built. Values go through the
+  nor a property is an error when the element is built. Templates do not wait for a
+  custom element: a tag that is not defined when its template is built has no
+  properties yet, so `[name]` on it is that same error, naming the element. Define the
+  element before the template is built, so that the element is upgraded when the template
+  creates it, or bind an input. Values go through the
   sanitizer: `[href]` to `javascript:` is set to `""`, and `[innerHTML]` takes only a
   `TrustedHtml` (see `docs/sanitization.md`). Only writable properties
   bind: methods (`[click]`), read-only ones (`[tagName]`), event handlers
