@@ -252,11 +252,11 @@ across sizes. The harness fails a run whose two builds render different numbers 
 **Fast 3G network** (1x CPU; latency 562.5 ms, 200 KB/s down), the transfer is gzipped as a host
 serves it:
 
-| App | Strings | Trees | Gain |
+| App | Strings | Trees | Gain (95 % interval) |
 |---|---|---|---|
-| `basics` | 1600.3 ms | 1602.5 ms | -0.1 % |
-| `large-50` | 1536.0 ms | 1519.5 ms | 1.1 % |
-| `large-200` | 1733.8 ms | 1701.4 ms | 1.9 % |
+| `basics` | 1600.3 ms | 1602.5 ms | -0.1 % (-0.5 to 0.1) |
+| `large-50` | 1536.0 ms | 1519.5 ms | 1.1 % (0.6 to 1.5) |
+| `large-200` | 1733.8 ms | 1701.4 ms | 1.9 % (1.4 to 2.6) |
 
 What these show:
 
@@ -266,8 +266,9 @@ What these show:
 - The generated apps gain about 16 to 20 % at normal speed, and about 30 % when the CPU is 4 to
   6 times slower. Parsing and building the trees costs more on a slow CPU, which is where the
   emitted trees save the most.
-- On Fast 3G the download dominates. The trees' extra 2 to 6 KB gzipped does not change the
-  time by more than 2 %.
+- On Fast 3G the download dominates, and the trees' extra 2 to 6 KB gzipped costs little. The
+  trees are still a small but consistent gain for the generated apps, about 1 to 2 %, where the
+  interval excludes zero. For the example app the interval spans zero, so no gain is shown.
 - These are simulated slowdowns on one machine. They are not measurements on real low-end
   devices, and the generated apps are synthetic.
 
