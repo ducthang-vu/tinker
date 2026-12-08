@@ -19,6 +19,9 @@
 // A Lens or an Iso gives a plain `Signal<A>`. An Optional gives a `FocusedSignal<A>`: reading it
 // gives a `Maybe<A>`, and writing it does nothing while the part is missing. A path (see `path`
 // in @tinker/functional) is taken as its optic: `focus(user, path<User>().address.city)`.
+// A focus of a FocusedSignal (`focus(line, qty)`, with `line` an Optional's focus) is a
+// FocusedSignal too: it is missing when the outer part is, and a write to it reaches the source
+// through the outer focus.
 
 import {
   computed,
@@ -27,6 +30,7 @@ import {
   tagSignal,
 } from "../signals/index.ts";
 import {
+  flatMap,
   isEqual,
   type Iso,
   type Lens,
@@ -63,6 +67,27 @@ export interface FocusedSignal<A> extends ReadonlySignal<Maybe<A>> {
  * name.set("Eve"); // user() is a new user named Eve
  * ```
  */
+/**
+ * The focus of a focus: a writable signal on a part of the part that another focus reads. The
+ * outer focus is an Optional, so the part may be missing: reading gives `None` then, and writing
+ * does nothing. Compose the optics first (`focus(order, compose(line, qty))`) when the whole path
+ * is known; this overload is for a focus that is already made.
+ *
+ * @param source The focus holding the whole, which may be missing.
+ * @param optic The Lens, Iso, Optional or path from its part to the new part.
+ * @returns A signal on the new part, which is missing when the outer part is.
+ * @example
+ * ```ts
+ * const line = focus(order, compose(prop<Order>()("lines"), byKey((l: Line) => l.id, 2)));
+ * const qty = focus(line, prop<Line>()("qty"));
+ * qty();          // Some(5), or None once line 2 is removed
+ * qty.set(6);     // changes line 2's qty, and does nothing once it is removed
+ * ```
+ */
+export function focus<S, A>(
+  source: FocusedSignal<S>,
+  optic: Lens<S, A> | Iso<S, A> | Optional<S, A> | Path<S, A>,
+): FocusedSignal<A>;
 export function focus<S, A>(
   source: Signal<S>,
   optic: Lens<S, A> | Iso<S, A> | Path<S, A, "Lens">,
@@ -87,14 +112,20 @@ export function focus<S, A>(
   optic: Optional<S, A> | Path<S, A, "Optional">,
 ): FocusedSignal<A>;
 export function focus<S, A>(
-  source: Signal<S>,
+  source: Signal<S> | FocusedSignal<S>,
   optic: Lens<S, A> | Iso<S, A> | Optional<S, A> | Path<S, A>,
 ): Signal<A> | FocusedSignal<A> {
   const resolved = opticOf(optic as Lens<S, A>) as Lens<S, A> | Iso<S, A> | Optional<S, A>;
+  if (focusedSignals.has(source)) {
+    return focusOfPart(source as FocusedSignal<S>, resolved.toOptional());
+  }
   return resolved.kind === "Optional"
-    ? focusPart(source, resolved)
-    : focusWhole(source, resolved.toLens());
+    ? focusPart(source as Signal<S>, resolved)
+    : focusWhole(source as Signal<S>, resolved.toLens());
 }
+
+/** The focus signals made by `focus` on an Optional: the ones a focus of a focus accepts. */
+const focusedSignals = new WeakSet<object>();
 
 /**
  * The focus of a Lens: a plain signal on a part that is always there.
@@ -118,9 +149,40 @@ function focusWhole<S, A>(source: Signal<S>, lens: Lens<S, A>): Signal<A> {
  * @returns The signal on the part.
  */
 function focusPart<S, A>(source: Signal<S>, optional: Optional<S, A>): FocusedSignal<A> {
-  return writable(computed(() => optional.preview(source()), isEqual), (fn: (part: A) => A) => {
+  return focusedOf(() => optional.preview(source()), (fn) => {
     source.update((whole) => optional.modify(fn, whole));
   });
+}
+
+/**
+ * The focus of a focus: a signal on a part of the part that `source` reads. It is missing when
+ * the outer part is, and writing it then does nothing (the outer focus ignores the write).
+ *
+ * @param source The outer focus, holding the whole.
+ * @param optional The Optional from the outer part to the new part.
+ * @returns The signal on the new part.
+ */
+function focusOfPart<S, A>(source: FocusedSignal<S>, optional: Optional<S, A>): FocusedSignal<A> {
+  return focusedOf(() => flatMap(source(), (whole) => optional.preview(whole)), (fn) => {
+    source.update((whole) => optional.modify(fn, whole));
+  });
+}
+
+/**
+ * A FocusedSignal over a read and a write, which compares its reads with `isEqual`, so two
+ * missing parts are equal. It is recorded, so `focus` can take it as a source.
+ *
+ * @param read Reads the part, which may be missing.
+ * @param modify Changes the part through the source.
+ * @returns The focused signal.
+ */
+function focusedOf<A>(
+  read: () => Maybe<A>,
+  modify: (fn: (part: A) => A) => void,
+): FocusedSignal<A> {
+  const focused = writable(computed(read, isEqual), modify);
+  focusedSignals.add(focused);
+  return focused;
 }
 
 /**
