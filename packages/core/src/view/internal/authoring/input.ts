@@ -24,10 +24,12 @@
 //   bindings are set after the instance is created.
 // - An optional input (`input(defaultValue)`) has its default until it is
 //   bound, so it can always be read.
-// - Options (`input(defaultValue, { name, adapter })`): `name` is the name templates
-//   use, in `[name]` and in a plain `name="…"` attribute; `adapter` turns that
-//   attribute's string into the input's type (see input-adapters.ts). Template
-//   bindings are already typed, so they skip the adapter.
+// - Options (`input(defaultValue, { name, adapter })`, or alone for a required input:
+//   `input(inputOptions({ adapter }))`): `name` is the name templates use, in `[name]`
+//   and in a plain `name="…"` attribute; `adapter` turns that attribute's string into
+//   the input's type (see input-adapters.ts). Template bindings are already typed, so
+//   they skip the adapter. An object default is never options: it is only taken as
+//   them when it is wrapped by `inputOptions()`.
 
 import { computed, type ReadonlySignal, type Signal, signal, untracked } from "../../../signals/index.ts";
 import { match, Some, None, fromNullable, getOrThrow, use, type Maybe } from "@tinker/functional";
@@ -73,6 +75,23 @@ export interface InputOptions<T> {
    * Without one, the string is set as it is.
    */
   readonly adapter?: (value: string) => T;
+}
+
+/**
+ * The options of an input, wrapped by `inputOptions()`. Only this wrapper makes a single
+ * argument of `input()` options: a plain object is always the default value.
+ */
+export class InputOptionsBox<T> {
+  /** @internal Use `inputOptions()`. */
+  constructor(readonly options: InputOptions<T>) {}
+}
+
+/**
+ * The options of an input that has no default or has one: `input(inputOptions({ adapter }))`
+ * is a required input whose plain attribute goes through the adapter.
+ */
+export function inputOptions<T>(options: InputOptions<T>): InputOptionsBox<T> {
+  return new InputOptionsBox(options);
 }
 
 /** The framework's side of an input: binds values to the signal the directive reads. */
@@ -139,25 +158,27 @@ const bindings = new WeakMap<object, InputBinding<unknown>>();
  */
 export function input<T>(): InputSignal<T>;
 /**
+ * Declare a required input with options: `readonly size = input(inputOptions({ adapter }))`.
+ * A plain attribute's string goes through the adapter.
+ */
+export function input<T>(options: InputOptionsBox<T>): InputSignal<T>;
+/**
  * Declare an optional input: `private readonly position = input("top")`. It holds
  * `defaultValue` until the template binding of the same name sets it.
  */
 export function input<T>(defaultValue: T): InputSignal<T>;
 /**
- * Declare an input with options: `readonly size = input({ adapter: numberAdapter })`
- * (required), or `readonly label = input("", { name: "title" })` (optional, and set by
- * `title="…"` in templates). A plain attribute's string goes through the adapter.
+ * Declare an optional input with options: `input(0, { adapter: numberAdapter })`, or
+ * `input("", { name: "title" })` (set by `title="…"` in templates).
  */
-export function input<T>(options: InputOptions<T>): InputSignal<T>;
-/** Declare an optional input with options: `input(0, { adapter: numberAdapter })`. */
 export function input<T>(defaultValue: T, options: InputOptions<T>): InputSignal<T>;
 export function input<T>(...args: unknown[]): InputSignal<T> {
   const [first, second] = args;
   if (args.length === 0) {
     return createInput(None.of<T>(), {});
   }
-  if (args.length === 1 && isOptions(first)) {
-    return createInput(None.of<T>(), first as InputOptions<T>);
+  if (args.length === 1 && first instanceof InputOptionsBox) {
+    return createInput(None.of<T>(), first.options as InputOptions<T>);
   }
   return createInput(Some.of(first as T), (second ?? {}) as InputOptions<T>);
 }
@@ -166,15 +187,6 @@ function createInput<T>(initial: Maybe<T>, options: InputOptions<T>): InputSigna
   const binding = InputBinding.create(initial, options);
   bindings.set(binding.signal, binding as InputBinding<unknown>);
   return binding.signal;
-}
-
-/**
- * Whether the single argument of `input()` is its options rather than a default value:
- * an object with a `name` or an `adapter` key. An object default with one of those keys
- * must be passed with options: `input(value, {})`.
- */
-function isOptions(value: unknown): boolean {
-  return typeof value === "object" && value !== null && ("name" in value || "adapter" in value);
 }
 
 /**

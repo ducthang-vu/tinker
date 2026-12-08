@@ -277,8 +277,8 @@ function inputNamesOf(
 }
 
 /**
- * The `name` of an `input(…)` call: its options are the argument that is an object, the
- * second one or (alone) the first, as `input()` reads them. Undefined when there is none.
+ * The `name` of an `input(…)` call: its options are the second argument, or (alone) the
+ * object wrapped by `inputOptions({…})`, as `input()` reads them. Undefined when there is none.
  */
 function nameOfInput(
   value: t.Expression | null | undefined,
@@ -288,11 +288,19 @@ function nameOfInput(
     return undefined;
   }
   const args = value.arguments;
-  const options = args.length === 1 ? args[0] : args[1];
+  const options = args.length === 1 ? boxedOptionsOf(args[0]) : args[1];
   if (!t.isObjectExpression(options)) {
     return undefined;
   }
   return literalOf(propertyOf(options, "name"), constants);
+}
+
+/** The object of an `inputOptions({…})` call, the only single argument that is options. */
+function boxedOptionsOf(arg: t.Node | undefined): t.Node | undefined {
+  if (!t.isCallExpression(arg) || !t.isIdentifier(arg.callee, { name: "inputOptions" })) {
+    return undefined;
+  }
+  return arg.arguments[0];
 }
 
 /** The kind and the literal options of a `@Component({...})` or `@Directive({...})`. */

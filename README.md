@@ -218,7 +218,10 @@ it is on purpose.
   `size="3"` (the code reads a number, `3`), and `[size]="n()"` sets it as the
   expression gives it. `numberAdapter` and `booleanAdapter` are built in;
   `adapter` is any `(value: string) => T`. Without `name`, the property's name
-  is used. Input options are the second argument of `input()`.
+  is used. Input options are the second argument of `input()`, or alone when wrapped
+  as `input(inputOptions({ adapter }))`, the form of a required input with options.
+  An object default is always a default value: `input({ name: "x" })` is an input
+  whose value is that object.
 - **Multi tokens are declared once, on the token.**
   `InjectionToken.multi<Validator>("VALIDATORS")` instead of `multi: true` on
   every provider: `inject()` is typed as a list, a provider as one item, and

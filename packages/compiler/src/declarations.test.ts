@@ -191,17 +191,18 @@ describe("readSource", () => {
       .toEqual(["plain"]);
   });
 
-  test("reads the input names of a class: an options object alone, or as the second argument", () => {
+  test("reads the input names of a class: inputOptions() alone, or an options object as the second argument", () => {
     const [declaration] = read(`
       @Component({ selector: "tk-a", template: "" })
       class A {
-        readonly alone = input({ name: "one" });
+        readonly alone = input(inputOptions({ name: "one" }));
         readonly second = input(1, { name: "two" });
         readonly first = input(1, { adapter: numberAdapter });
         readonly none = input();
         readonly value = input(1);
         readonly literal = input(name);
         readonly object = input({ name: "x" }, { adapter: numberAdapter });
+        readonly defaultObject = input({ name: "w" });
         readonly notInput = other({ name: "y" });
         readonly plain = 3;
         ["computed"] = input(1, { name: "z" });

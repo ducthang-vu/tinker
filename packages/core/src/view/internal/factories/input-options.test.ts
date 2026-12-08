@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "vitest";
 import { Component } from "../authoring/decorators.ts";
 import { booleanAdapter, numberAdapter } from "../authoring/input-adapters.ts";
-import { input, InputNotBoundError } from "../authoring/input.ts";
+import { input, inputOptions, InputNotBoundError } from "../authoring/input.ts";
 import { Engine } from "../engine.ts";
 import { signal } from "../../../signals/index.ts";
 import { valueOrThrow, getOrThrow } from "@tinker/functional";
@@ -100,10 +100,10 @@ describe("input options: template bindings are already typed", () => {
 });
 
 describe("input options: how input() reads its arguments", () => {
-  test("a single options object with only a name is options, not a default", () => {
+  test("a single inputOptions() with only a name is options, not a default", () => {
     @Component({ selector: "tk-named", template: "" })
     class Named {
-      readonly label = input<string>({ name: "title" });
+      readonly label = input<string>(inputOptions({ name: "title" }));
     }
     @Component({ selector: "tk-parent", template: `<tk-named title="x"></tk-named>`, imports: [Named] })
     class Parent {}
@@ -130,7 +130,7 @@ describe("input options: a required input with an adapter", () => {
   test("throws when read before a plain attribute or a binding sets it", () => {
     @Component({ selector: "tk-required", template: "" })
     class Required {
-      readonly count = input({ adapter: numberAdapter });
+      readonly count = input(inputOptions({ adapter: numberAdapter }));
     }
     @Component({ selector: "tk-parent", template: "<tk-required></tk-required>", imports: [Required] })
     class Parent {}
