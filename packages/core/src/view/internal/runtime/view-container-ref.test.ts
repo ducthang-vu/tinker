@@ -4,7 +4,7 @@ import { Engine } from "../engine.ts";
 import { ComponentRef } from "../component-ref.ts";
 import { Left, valueOrThrow, isNone, getOrElse, map, flatMap } from "@tinker/functional";
 import { messageOf } from "../test-support.ts";
-import { renderComponent } from "../test-support.ts";
+import { containerAt, renderComponent } from "../test-support.ts";
 
 let tracked = 0;
 const order: number[] = [];
@@ -42,7 +42,7 @@ function layout(views: ComponentRef<object>[]): string[] {
 
 describe("ViewContainerRef", () => {
   test("creates components just before the anchor, in order", () => {
-    const container = engine.createViewContainer(anchor);
+    const container = containerAt(engine, anchor);
     const a = valueOrThrow(container.createComponent(Item));
     const b = valueOrThrow(container.createComponent(Item));
 
@@ -61,7 +61,7 @@ describe("ViewContainerRef", () => {
 
   test("a component that cannot be created fails, and the container keeps its views", () => {
     class NotAComponent {}
-    const container = engine.createViewContainer(anchor);
+    const container = containerAt(engine, anchor);
     const before = container.length;
     expect(container.createComponent(NotAComponent))
       .toEqual(Left.of(new Error("NotAComponent is not a component: decorate it with @Component")));
@@ -70,7 +70,7 @@ describe("ViewContainerRef", () => {
   });
 
   test("inserts at a given index", () => {
-    const container = engine.createViewContainer(anchor);
+    const container = containerAt(engine, anchor);
     const a = valueOrThrow(container.createComponent(Item));
     const b = valueOrThrow(container.createComponent(Item));
     const c = valueOrThrow(container.createComponent(Item, 0));
@@ -83,7 +83,7 @@ describe("ViewContainerRef", () => {
   });
 
   test("get and indexOf", () => {
-    const container = engine.createViewContainer(anchor);
+    const container = containerAt(engine, anchor);
     const a = valueOrThrow(container.createComponent(Item));
     const other = valueOrThrow(renderComponent(engine, Item));
 
@@ -98,7 +98,7 @@ describe("ViewContainerRef", () => {
   });
 
   test("moves a view", () => {
-    const container = engine.createViewContainer(anchor);
+    const container = containerAt(engine, anchor);
     const a = valueOrThrow(container.createComponent(Item));
     const b = valueOrThrow(container.createComponent(Item));
     const c = valueOrThrow(container.createComponent(Item));
@@ -119,7 +119,7 @@ describe("ViewContainerRef", () => {
   });
 
   test("remove destroys a view and takes its host out of the DOM", () => {
-    const container = engine.createViewContainer(anchor);
+    const container = containerAt(engine, anchor);
     const a = valueOrThrow(container.createComponent(Item));
     const b = valueOrThrow(container.createComponent(Item));
     const c = valueOrThrow(container.createComponent(Item));
@@ -146,7 +146,7 @@ describe("ViewContainerRef", () => {
   });
 
   test("a view destroyed directly also leaves the container", () => {
-    const container = engine.createViewContainer(anchor);
+    const container = containerAt(engine, anchor);
     const a = valueOrThrow(container.createComponent(Item));
 
     a.destroy();
@@ -158,7 +158,7 @@ describe("ViewContainerRef", () => {
   });
 
   test("clear destroys every view, last first", () => {
-    const container = engine.createViewContainer(anchor);
+    const container = containerAt(engine, anchor);
     order.length = 0;
     for (let i = 0; i < 3; i++) container.createComponent(Tracked);
 
@@ -173,7 +173,7 @@ describe("ViewContainerRef", () => {
   });
 
   test("rejects bad indexes", () => {
-    const container = engine.createViewContainer(anchor);
+    const container = containerAt(engine, anchor);
     const a = valueOrThrow(container.createComponent(Item));
 
     expect(messageOf(container.createComponent(Item, 2)))
@@ -189,13 +189,13 @@ describe("ViewContainerRef", () => {
   });
 
   test("move rejects a view that is not in the container", () => {
-    const container = engine.createViewContainer(anchor);
+    const container = containerAt(engine, anchor);
     expect(messageOf(container.move(valueOrThrow(renderComponent(engine, Item)), 0)))
       .toBe("The component is not in this container");
   });
 
   test("needs its anchor to be in the DOM", () => {
-    const container = engine.createViewContainer(document.createComment("detached"));
+    const container = containerAt(engine, document.createComment("detached"));
     expect(messageOf(container.createComponent(Item)))
       .toBe("The container's anchor is not in the DOM");
   });

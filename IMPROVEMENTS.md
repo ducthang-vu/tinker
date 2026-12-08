@@ -58,18 +58,6 @@ On top of the split, one author-facing API with two methods, both on the view's 
 Both are a second way to write a view, so they need tests showing that the watch's own runs and
 the manual ones agree on the DOM, and that a manual run with no change writes nothing.
 
-## The engine's entry points (`packages/core/src/view/internal/engine.ts`, `packages/core/src/view/internal/factories/component-factory.ts`)
-
-### 1. Remove `Engine.createViewContainer`
-
-**Problem.** `createViewContainer(anchor)` is deprecated in favour of containers that a directive or
-component gets from its injector (`inject(ViewContainerRef)`), but it is still public, and about a
-dozen tests in `engine.test.ts` and `runtime/view-container-ref.test.ts` call it. Nothing says when it
-goes.
-
-**To do.** Move those tests to `inject(ViewContainerRef)` (or to a test-support helper), then remove the
-method and the `containers` field it uses from `Engine`.
-
 ## Templates (`packages/core/src/view/internal/template/`, `factories/template-builder.ts`)
 
 ### 1. A property of a custom element defined later is an error

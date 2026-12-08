@@ -4,11 +4,22 @@ import type { ComponentRef } from "./component-ref.ts";
 import type { Engine } from "./engine.ts";
 import type { TemplateNode } from "./template/ast.ts";
 import { TinkerTemplateParser } from "./template/tinker-parser.ts";
+import { type ViewContainerRef, ViewContainerRefFactory } from "./runtime/view-container-ref.ts";
+import { Injector } from "../../di/index.ts";
 // Helpers for core's own tests. Not part of the public API.
 
 /** The message of a failure, or "no error" for a success: what a test checks against. */
 export const messageOf = (result: Either<unknown, Error>): string =>
   match(result, { Left: (error) => error.message, Right: () => "no error" });
+
+/**
+ * A container inserting its views just before `anchor`, made by the engine's
+ * ViewContainerRefFactory, as a directive's injected container is.
+ */
+export function containerAt(engine: Engine, anchor: Node): ViewContainerRef {
+  return engine.get(ViewContainerRefFactory)
+    .create(anchor, engine.get(Injector));
+}
 
 /**
  * Create `type` at runtime, in a container on a comment that is in a parent of its own: the
@@ -22,7 +33,7 @@ export function renderComponent<T extends object>(
   const anchor = document.createComment("");
   document.createElement("div")
     .append(anchor);
-  return engine.createViewContainer(anchor)
+  return containerAt(engine, anchor)
     .createComponent(type);
 }
 
