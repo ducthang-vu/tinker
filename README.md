@@ -206,6 +206,8 @@ it is on purpose.
   `TrustedHtml` (see `docs/sanitization.md`). Only writable properties
   bind: methods (`[click]`), read-only ones (`[tagName]`), event handlers
   (`[onclick]`) and `[__proto__]` are errors.
+  A property that reflects an attribute changes that attribute too: `[disabled]` sets the
+  `disabled` attribute, as the browser does.
   Class names keep their case: `[class.isOpen]` adds the class `isOpen`.
 - **Input options** name an input for templates and convert its plain
   attribute. `input(0, { name: "size", adapter: numberAdapter })` is set by
