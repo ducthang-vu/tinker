@@ -159,3 +159,14 @@ equal by content: an Iso that builds a new object in `to` notifies on every chan
 **Problem.** `tinker-types` types the `let-` names of a template that only outlets of the same template render, from their contexts. When the template is read anywhere else (passed to an input, used in an expression), queried by the component's code, or rendered by an outlet in its own body, the contexts it may get are not known, and its names are `any`.
 
 **To do.** Let a template declare the type of its context, so its names are typed wherever it is rendered, and each outlet's `context` is checked against it.
+
+## URL schemes (`packages/core/src/view/internal/runtime/url-safety.ts`)
+
+### 1. Only `javascript:` and `data:` are refused
+
+**Problem.** The URL check follows Angular: any scheme other than `javascript:` is allowed on a
+URL attribute, so the legacy `vbscript:` (Internet Explorer only) is set as written. Schemes
+that run code in some older or embedded browsers are not refused by name.
+
+**To do.** Replace the refusal list with an allow-list of schemes for each kind of attribute, or
+refuse `vbscript:` by name, and record the choice in `docs/sanitization.md`, decision 7.
