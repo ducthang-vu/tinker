@@ -60,15 +60,15 @@ the manual ones agree on the DOM, and that a manual run with no change writes no
 
 ## The engine's entry points (`packages/core/src/view/internal/engine.ts`, `packages/core/src/view/internal/factories/component-factory.ts`)
 
-### 1. Make the root path consistent with the container
+### 1. Remove `Engine.createViewContainer`
 
-**Problem.** Bootstrap renders into an existing element, which a container
-(which inserts a new element before its anchor) cannot do. So the root is a
-separate path, and it is the only one that does not use a container.
+**Problem.** `createViewContainer(anchor)` is deprecated in favour of containers that a directive or
+component gets from its injector (`inject(ViewContainerRef)`), but it is still public, and about a
+dozen tests in `engine.test.ts` and `runtime/view-container-ref.test.ts` call it. Nothing says when it
+goes.
 
-**To do.** Decide whether a root component should be a container anchored at
-its host, with a placement mode that does not insert. If not, document the
-root as the one case that renders into an existing element.
+**To do.** Move those tests to `inject(ViewContainerRef)` (or to a test-support helper), then remove the
+method and the `containers` field it uses from `Engine`.
 
 ## Templates (`packages/core/src/view/internal/template/`, `factories/template-builder.ts`)
 

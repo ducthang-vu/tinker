@@ -65,6 +65,13 @@ flowchart LR
 Only the runtime case uses a container. A template child is built by its
 parent's template, and the root fills an element that is already there.
 
+The root is not a container on purpose. A container inserts its element before
+its anchor, and removes it when its view is destroyed. The root's element belongs
+to the page, so it must be neither inserted nor removed. Anchoring the root at
+its host would need a third placement mode that does neither, for one caller
+(`bootstrap`), so the root stays the one case that renders into an existing
+element. Its view is kept in the engine's list of roots, not in a container.
+
 ## Where a component's element comes from
 
 `ComponentFactory.create` takes an optional host:
