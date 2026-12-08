@@ -260,9 +260,10 @@ serves it:
 
 What these show:
 
-- The example app gains nothing measurable at any CPU slowdown, so these numbers do not support
-  `emit` for it. The earlier single-app measurement (47 ms against 39 ms) was taken when the app
-  was smaller; the app has grown since, and that result does not reproduce.
+- The example app shows no gain that can be told from noise at any CPU slowdown: its 95 %
+  intervals span zero, so these numbers neither support nor rule out a gain for it. The earlier
+  single-app measurement (47 ms against 39 ms) was taken on another setup, with a smaller app, so
+  it is not comparable with these numbers.
 - The generated apps gain about 16 to 20 % at normal speed, and about 30 % when the CPU is 4 to
   6 times slower. Parsing and building the trees costs more on a slow CPU, which is where the
   emitted trees save the most.
