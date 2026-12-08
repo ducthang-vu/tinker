@@ -15,16 +15,6 @@
       </source>
       </segment>
     </unit>
-    <unit id="01d3503497588ace">
-      <segment>
-        <source>
-        A component reads a service with <ph id="1" equiv="&lt;0&gt;"/>inject()<ph id="2" equiv="&lt;/0&gt;"/>, as a field. A service listed in the
-        component's <ph id="3" equiv="&lt;1&gt;"/>providers<ph id="4" equiv="&lt;/1&gt;"/> is made for each instance of the component, so two
-        counters keep two counts. The example app's counter demo shows this, in the folder
-        <ph id="5" equiv="&lt;2&gt;"/>features/examples/demos/counter<ph id="6" equiv="&lt;/2&gt;"/>.
-      </source>
-      </segment>
-    </unit>
     <unit id="01ee810082e6d4d2">
       <segment>
         <source>Guides · Chapter 4</source>
@@ -196,6 +186,16 @@
         the component, as a computed signal, and use template functions for formatting. The
         template does not take arrow functions, so a filter goes in a computed signal in the
         component, not in the template.
+      </source>
+      </segment>
+    </unit>
+    <unit id="23ac0be6a56e8f60">
+      <segment>
+        <source>
+        A component reads a service with <ph id="1" equiv="&lt;0&gt;"/>inject()<ph id="2" equiv="&lt;/0&gt;"/>, as a field. A service listed in the
+        component's <ph id="3" equiv="&lt;1&gt;"/>providers<ph id="4" equiv="&lt;/1&gt;"/> is made for each instance of the component, so two
+        counters keep two counts. The example app's counter demo shows this, in the folder
+        <ph id="5" equiv="&lt;2&gt;"/>src/examples/demos/counter<ph id="6" equiv="&lt;/2&gt;"/>.
       </source>
       </segment>
     </unit>
@@ -2101,7 +2101,7 @@
       <segment>
         <source>
         Each card is a small, working part of Tinker. The source of each is in
-        <ph id="1" equiv="&lt;0&gt;"/>examples/basics/src/features/examples/demos<ph id="2" equiv="&lt;/0&gt;"/>, one folder per topic.
+        <ph id="1" equiv="&lt;0&gt;"/>examples/basics/src/examples/demos<ph id="2" equiv="&lt;/0&gt;"/>, one folder per topic.
       </source>
       </segment>
     </unit>

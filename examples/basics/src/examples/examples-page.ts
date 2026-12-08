@@ -1,13 +1,13 @@
 // The practical examples: each card is one part of the framework, working. Their source is in
-// examples/basics/src/features/examples/demos, one folder per topic (see main.ts).
+// examples/basics/src/examples/demos, one folder per topic (see main.ts).
 
 import { Component } from "@tinker/core";
-import { Clock } from "../demos/clock/clock.ts";
-import { Counter } from "../demos/counter/counter.ts";
-import { Notice } from "../demos/notice/notice.ts";
-import { Plurals } from "../demos/plurals/plurals.ts";
-import { Patterns } from "../demos/patterns/patterns.ts";
-import { Todos } from "../demos/todos/todos.ts";
+import { Clock } from "./demos/clock/clock.ts";
+import { Counter } from "./demos/counter/counter.ts";
+import { Notice } from "./demos/notice/notice.ts";
+import { Plurals } from "./demos/plurals/plurals.ts";
+import { Patterns } from "./demos/patterns/patterns.ts";
+import { Todos } from "./demos/todos/todos.ts";
 
 @Component({
   selector: "tk-examples",
@@ -17,7 +17,7 @@ import { Todos } from "../demos/todos/todos.ts";
       <h1 i18n="@@examples.title">Examples</h1>
       <p class="lede" i18n="@@examples.lede">
         Each card is a small, working part of Tinker. The source of each is in
-        <code>examples/basics/src/features/examples/demos</code>, one folder per topic.
+        <code>examples/basics/src/examples/demos</code>, one folder per topic.
       </p>
     </header>
     <div class="demos">

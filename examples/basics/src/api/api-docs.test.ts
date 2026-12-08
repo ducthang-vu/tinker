@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { TestBed } from "@tinker/testing";
-import { nth } from "../../../testing/testing-helpers.ts";
+import { nth } from "../testing/testing-helpers.ts";
 import { DocBody } from "./api-docs.ts";
 
 describe("a documented item", () => {
