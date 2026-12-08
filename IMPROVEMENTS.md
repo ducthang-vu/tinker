@@ -25,6 +25,10 @@ changed (`runOnce`), and the watch's `dirty` flag is private. Angular's `watch` 
 (its `run` checks `consumerPollProducersForChange` after the first run), so an Angular-style
 `markForCheck` cannot be copied as is.
 
+**Why it matters.** Apps that receive data from outside the signal graph (a socket, a third-party
+callback, an object mutated in place) have no way to show it short of wrapping it in a signal. They
+need a manual update trigger, called from their own code, to refresh a view.
+
 **To do.** Split each view's update in two, in `component-factory.ts` and `embedded-view-factory.ts`:
 
 - `dependencies()` reads every signal the view's bindings use, and returns the values. It is the

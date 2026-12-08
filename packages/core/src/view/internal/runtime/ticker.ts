@@ -7,8 +7,7 @@
 //
 // Requests made during a tick are covered by it: the next request after
 // the tick schedules a new one. This is the one place to change if ticks
-// should run at another moment (see "Several cycles with async code" in
-// IMPROVEMENTS.md).
+// should run at another moment (see "Change detection" in IMPROVEMENTS.md).
 
 import { Injectable } from "../../../di/index.ts";
 
