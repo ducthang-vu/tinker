@@ -38,6 +38,7 @@ jobs:
           TINKER_BASE: /${{ github.event.repository.name }}/
         run: |
           npm ci
+          npm run docs:api
           npm run build:example
 
       - uses: actions/checkout@v4
