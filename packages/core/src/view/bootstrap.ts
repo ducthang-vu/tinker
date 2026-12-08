@@ -13,6 +13,7 @@ import { DEV_WARNING } from "./internal/tokens.ts";
 import type { Class } from "../utils/types.ts";
 import type { ComponentRef } from "./internal/component-ref.ts";
 import { Engine } from "./internal/engine.ts";
+import { setDevWarningSink } from "../utils/dev-warning.ts";
 import { map, use, valueOrThrow } from "@tinker/functional";
 
 /** What `bootstrap` takes besides the root component. Both are optional. */
@@ -35,14 +36,20 @@ export interface AppRef<T extends object> {
 
 /** The running app `bootstrap` returns, as an AppRef. Not exported: apps see only the interface. */
 class RunningApp<T extends object> implements AppRef<T> {
-  /** @param engine The engine the app runs in, destroyed with it. */
+  /**
+   * @param root The root component.
+   * @param engine The engine the app runs in, destroyed with it.
+   * @param restoreSink Puts back the warning sink the app replaced, when it is destroyed.
+   */
   constructor(
     readonly root: ComponentRef<T>,
     private readonly engine: Engine,
+    private readonly restoreSink: () => void,
   ) {}
 
   destroy(): void {
     this.engine.destroy();
+    this.restoreSink();
   }
 }
 
@@ -72,8 +79,16 @@ export function bootstrap<T extends object>(
   options: BootstrapOptions = {},
 ): AppRef<T> {
   const engine = Engine.create({ providers: providersOf(options) });
+  // A signal's warning goes where the view's does: to onWarning, or to console.warn.
+  const restoreSink = setDevWarningSink(options.onWarning ?? ((message) => console.warn(message)));
   const started = engine.bootstrap(type, options.host);
-  // A root that cannot start leaves no engine behind.
-  use(started, { Left: () => engine.destroy(), Right: () => undefined });
-  return valueOrThrow(map(started, (ref) => new RunningApp(ref, engine)));
+  // A root that cannot start leaves no engine, and no sink, behind.
+  use(started, {
+    Left: () => {
+      engine.destroy();
+      restoreSink();
+    },
+    Right: () => undefined,
+  });
+  return valueOrThrow(map(started, (ref) => new RunningApp(ref, engine, restoreSink)));
 }

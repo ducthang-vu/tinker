@@ -83,18 +83,6 @@ root as the one case that renders into an existing element.
   a `TrustedHtml` are set to `""` (see `docs/sanitization.md`, G), so the property is
   written, not left as it was.
 
-## Developer mode (`packages/core/src/view/internal/`, `packages/core/src/view/bootstrap.ts`)
-
-### 1. A signal's development warning has no callback
-
-**Problem.** Development warnings go to `bootstrap`'s `onWarning`, except the one for a signal set
-to the object it already holds. A signal has no injector, so it cannot read the `DEV_WARNING`
-token, and that warning still goes to `console.warn`.
-
-**To do.** Give the signal layer a hook the engine sets when the app starts (a module-level sink,
-restored when the app is destroyed), or move the check to the place that calls `set` with an
-injector.
-
 ## Inputs: options (`packages/core/src/view/internal/authoring/input.ts`, `input-adapters.ts`)
 
 ### 1. A single argument is taken as options when it has a `name` or `adapter` key
