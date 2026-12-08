@@ -201,6 +201,8 @@ describe("focus on a Lens", () => {
 
 describe("focus on an Iso", () => {
   const cents = Iso.of((euros: number) => Math.round(euros * 100), (c: number) => c / 100);
+  const floor = Iso.of((x: number) => ({ floor: Math.floor(x) }), (b: { readonly floor: number }) =>
+    b.floor);
 
   test("reads and writes through the conversion", () => {
     const price = signal(1.5);
@@ -227,10 +229,57 @@ describe("focus on an Iso", () => {
     expect(reader.runs())
       .toBe(1);
   });
+
+  test("compares the parts with Object.is by default, so a new object notifies", () => {
+    const source = signal(1.2);
+    const floored = focus(source, floor);
+    const reader = counted(() => floored());
+    reader.value();
+    source.set(1.7);
+    reader.value();
+    expect(reader.runs())
+      .toBe(2);
+  });
+
+  test("compares the parts with the equal given, so an equal new object notifies no one", () => {
+    const source = signal(1.2);
+    const floored = focus(source, floor, (a, b) => a.floor === b.floor);
+    const reader = counted(() => floored());
+    reader.value();
+    source.set(1.7);
+    reader.value();
+    expect(reader.runs())
+      .toBe(1);
+    expect(floored())
+      .toEqual({ floor: 1 });
+  });
 });
 
 describe("focus on an Optional", () => {
   const order = (): Order => ({ lines: [{ id: 1, qty: 1 }, { id: 2, qty: 5 }] });
+
+  test("with an equal, two missing parts and two equal parts notify no one", () => {
+    const source = signal<Order>(order());
+    const line = focus(source, line2, (a, b) => a.qty === b.qty);
+    const reader = counted(() => line());
+    reader.value();
+    source.set({ lines: [{ id: 1, qty: 1 }] });
+    reader.value();
+    expect(reader.runs())
+      .toBe(2);
+    source.set({ lines: [] });
+    reader.value();
+    expect(reader.runs())
+      .toBe(2);
+    source.set({ lines: [{ id: 2, qty: 5 }] });
+    reader.value();
+    expect(reader.runs())
+      .toBe(3);
+    source.set({ lines: [{ id: 2, qty: 5 }] });
+    reader.value();
+    expect(reader.runs())
+      .toBe(3);
+  });
 
   test("reads Some(part), and is a writable signal", () => {
     const source = signal(order());
