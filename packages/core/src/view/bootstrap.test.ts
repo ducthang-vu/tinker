@@ -1,9 +1,10 @@
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { messageOf, tick } from "./internal/test-support.ts";
 import { inject, InjectionToken, provide } from "../di/index.ts";
 import { Component } from "./internal/authoring/decorators.ts";
 import { bootstrap } from "./bootstrap.ts";
 import { DEV_MODE } from "./internal/tokens.ts";
+import { signal } from "../signals/index.ts";
 
 const TITLE = new InjectionToken<string>("TITLE");
 
@@ -83,7 +84,7 @@ describe("onWarning", () => {
     const warn = vi.spyOn(console, "warn")
       .mockImplementation(() => undefined);
     const seen: string[] = [];
-    bootstrap(Checked, {
+    const app = bootstrap(Checked, {
       host: document.createElement("section"),
       providers: [provide(DEV_MODE, { useValue: true })],
       onWarning: (message) => seen.push(message),
@@ -93,27 +94,69 @@ describe("onWarning", () => {
       .toEqual(["The template reads \"tittle\", which Checked does not have"]);
     expect(warn)
       .not.toHaveBeenCalled();
+    app.destroy();
     warn.mockRestore();
   });
 
   test("without onWarning, a development warning goes to console.warn", async () => {
     const warn = vi.spyOn(console, "warn")
       .mockImplementation(() => undefined);
-    bootstrap(Checked, {
+    const app = bootstrap(Checked, {
       host: document.createElement("section"),
       providers: [provide(DEV_MODE, { useValue: true })],
     });
     await tick();
     expect(warn)
       .toHaveBeenCalledWith("The template reads \"tittle\", which Checked does not have");
+    app.destroy();
     warn.mockRestore();
   });
 
   test("onWarning works without other providers", async () => {
     const seen: string[] = [];
-    bootstrap(Checked, { host: document.createElement("section"), onWarning: (message) => seen.push(message) });
+    const app = bootstrap(Checked, { host: document.createElement("section"), onWarning: (message) => seen.push(message) });
     await tick();
     expect(seen)
       .toEqual([]);
+    app.destroy();
+  });
+});
+
+describe("the development warning of a signal", () => {
+  const dev = globalThis as { __TINKER_DEV__?: boolean };
+  afterEach(() => {
+    delete dev.__TINKER_DEV__;
+    vi.restoreAllMocks();
+  });
+
+  test("goes to onWarning while the app runs, and to the console after it is destroyed", async () => {
+    dev.__TINKER_DEV__ = true;
+    const onWarning = vi.fn();
+    const consoleWarn = vi.spyOn(console, "warn")
+      .mockImplementation(() => undefined);
+    const host = document.createElement("section");
+    const app = bootstrap(App, {
+      host,
+      providers: [provide(TITLE, { useValue: "hello" })],
+      onWarning,
+    });
+    await tick();
+
+    const items = [1];
+    const list = signal(items);
+    list.set(items);
+    expect(onWarning)
+      .toHaveBeenCalledTimes(1);
+    expect(onWarning.mock.calls[0]![0])
+      .toContain("A signal was set to the object it already holds");
+
+    app.destroy();
+    const other = [1];
+    const after = signal(other);
+    after.set(other);
+    expect(onWarning)
+      .toHaveBeenCalledTimes(1);
+    expect(consoleWarn)
+      .toHaveBeenCalledTimes(1);
   });
 });

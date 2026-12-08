@@ -18,6 +18,7 @@
 
 import { inject, Injectable, Injector, provide, type Provider, type ProviderToken, runInInjectionContext, type Token } from "../../di/index.ts";
 import type { Class } from "../../utils/types.ts";
+import { setDevWarningSink } from "../../utils/dev-warning.ts";
 import type { ElementContext } from "./runtime/element-context.ts";
 import { ElementContexts } from "./runtime/element-contexts.ts";
 import { ComponentFactory } from "./factories/component-factory.ts";
@@ -89,8 +90,12 @@ export class Engine {
   private readonly injector = inject(Injector);
   /** The root components started by `bootstrap`, destroyed with the engine. */
   private readonly roots: ComponentView<unknown>[] = [];
+  /** Where this app's development warnings go, for the modules that have no injector (signals). */
+  private readonly devWarning = inject(DEV_WARNING);
   /** Destroys the root injector this engine was created in (set by `create`). */
   private destroyInjector!: () => void;
+  /** Restores the development-warning sink from before this engine (set by `create`). */
+  private restoreDevWarnings: () => void = () => undefined;
 
   /**
    * Create an engine: its root injector (your providers, then the defaults),
@@ -104,6 +109,7 @@ export class Engine {
     });
     const engine = runInInjectionContext(injector, () => inject(Engine));
     engine.destroyInjector = destroy;
+    engine.restoreDevWarnings = setDevWarningSink(engine.devWarning);
     return engine;
   }
 
@@ -132,6 +138,7 @@ export class Engine {
       view.destroy();
     }
     this.destroyInjector();
+    this.restoreDevWarnings();
   }
 
   /** `host`, or else the page element that matches the component's selector. */

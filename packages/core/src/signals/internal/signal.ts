@@ -1,4 +1,5 @@
 import { isDevBuild } from "../../utils/dev-build.ts";
+import { devWarn } from "../../utils/dev-warning.ts";
 import { activeConsumer } from "./context/active-consumer.ts";
 import { SignalWriteError } from "./errors.ts";
 import { ConsumersContainer } from "./graph/consumers-container.ts";
@@ -81,7 +82,7 @@ export class Signal<T> implements Readable<T>, Producer {
     const sameObject = typeof value === "object" && value !== null && Object.is(this.value, value);
     if (sameObject && !this.warned && isDevBuild()) {
       this.warned = true;
-      console.warn(
+      devWarn(
         "A signal was set to the object it already holds, so nothing that reads it is told. "
         + "If it was changed in place (push, sort, a field), set a new one instead, "
         + "e.g. [...list, item] or { ...item, done: true }.",
