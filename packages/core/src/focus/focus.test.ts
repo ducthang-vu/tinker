@@ -351,3 +351,76 @@ describe("focus on a path", () => {
       .toBe(true);
   });
 });
+
+describe("focus of a focus", () => {
+  const order = (): Order => ({ lines: [{ id: 1, qty: 1 }, { id: 2, qty: 5 }] });
+  const qty = prop<Line>()("qty");
+
+  test("a focus on a part of an Optional's part is a FocusedSignal, typed by the new part", () => {
+    const source = signal(order());
+    const line = focus(source, line2);
+    const count = focus(line, qty);
+    expectTypeOf(count)
+      .toEqualTypeOf<FocusedSignal<number>>();
+    expectTypeOf(count())
+      .toEqualTypeOf<Maybe<number>>();
+    expect(isEqual(count(), Some.of(5)))
+      .toBe(true);
+  });
+
+  test("reads and writes the part through the outer focus, and leaves the other items alone", () => {
+    const source = signal(order());
+    const first = source().lines[0];
+    const count = focus(focus(source, line2), qty);
+    count.set(9);
+    expect(source().lines[1])
+      .toEqual({ id: 2, qty: 9 });
+    expect(source().lines[0])
+      .toBe(first);
+    count.update((n) => n + 1);
+    expect(source().lines[1])
+      .toEqual({ id: 2, qty: 10 });
+  });
+
+  test("reads None once the outer part is removed, and writing it does nothing", () => {
+    const source = signal(order());
+    const count = focus(focus(source, line2), qty);
+    source.set({ lines: [{ id: 1, qty: 1 }] });
+    expect(isEqual(count(), None.of()))
+      .toBe(true);
+    const before = source();
+    count.set(7);
+    expect(source())
+      .toBe(before);
+  });
+
+  test("follows the outer part by key when items move", () => {
+    const source = signal(order());
+    const count = focus(focus(source, line2), qty);
+    source.set({ lines: [{ id: 2, qty: 5 }, { id: 1, qty: 1 }] });
+    count.set(8);
+    expect(source().lines[0])
+      .toEqual({ id: 2, qty: 8 });
+  });
+
+  test("takes a path as its optic", () => {
+    const source = signal(order());
+    const count = focus(focus(source, line2), path<Line>().qty);
+    expect(isEqual(count(), Some.of(5)))
+      .toBe(true);
+    count.set(6);
+    expect(source().lines[1])
+      .toEqual({ id: 2, qty: 6 });
+  });
+
+  test("a part that stays missing notifies no one", () => {
+    const source = signal(order());
+    const reader = counted(focus(focus(source, line2), qty));
+    source.set({ lines: [{ id: 1, qty: 1 }] });
+    reader.value();
+    source.set({ lines: [{ id: 1, qty: 2 }] });
+    reader.value();
+    expect(reader.runs())
+      .toBe(1);
+  });
+});
