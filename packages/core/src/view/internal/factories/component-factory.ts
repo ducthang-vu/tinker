@@ -122,6 +122,15 @@ function hostPlanOf(type: Class<unknown>, selector: string): Either<HostPlan, Er
     : Left.of(new Error(`Cannot create a host element for ${type.name} from selector "${selector}"`));
 }
 
+/**
+ * The parent-to-child contract of `ComponentFactory.create`. A component in a template is
+ * built with the parent's view and element, but the factory does not read the parent's
+ * template: each of these fields is the parent's answer to a question the component's build
+ * asks. The host bindings are handed back (`adoptHostBindings`), since the parent's watch
+ * updates them. The inputs are set by the parent (`setInputs`), and the projected children and
+ * the content queries come from its element (`projected`, `contentQueries`). A root component
+ * has none of them, so it is built from its own host element alone.
+ */
 export interface ParentContext {
   readonly parentInjector: Injector;
   readonly parentView: View;
