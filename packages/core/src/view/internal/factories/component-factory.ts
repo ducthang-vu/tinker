@@ -215,9 +215,10 @@ export class ComponentFactory {
    * For a component inside another's template, `child` says where it is: its
    * injector's parent, the view that owns it (destroying that view destroys
    * it), and the plain attributes of its element, bound to its inputs before
-   * its first render. Fails, before anything is created, if a component contains
-   * itself, if the host already holds a component, or if a host directive is not a
-   * directive (or is a component).
+   * its first render. A root component (no `child`) renders into `host` as it is: the factory
+   * neither inserts nor removes that element (see docs/architecture.md, "Three ways a component
+   * is created"). Fails, before anything is created, if a component contains itself, if the host
+   * already holds a component, or if a host directive is not a directive (or is a component).
    */
   create<T extends object>(
     declared: Class<T>,

@@ -115,7 +115,11 @@ export class Engine {
     return flatMap(this.lookUp(type, host), (element) => this.start(type, element));
   }
 
-  /** Create root component `type` in `element`, and keep it until the engine is destroyed. */
+  /**
+   * Create root component `type` in `element`, and keep it until the engine is destroyed. The root
+   * is the one component not rendered by a container: `element` is the page's own, so it is neither
+   * inserted nor removed (see docs/architecture.md, "Three ways a component is created").
+   */
   private start<T extends object>(
     type: Class<T>,
     element: Element,
