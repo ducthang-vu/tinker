@@ -12,7 +12,6 @@
 // `bootstrap(AppComponent)` finds the component's host element in the page
 // (by its selector, e.g. `<tk-app></tk-app>` in index.html) and creates the
 // component there. The engine also offers:
-// - `createViewContainer(anchor)`, for views added and removed at runtime;
 // - `getContext(element)`, to answer "what is on this element?";
 // - `flush()`, to run a change detection tick now (see ChangeDetection);
 
@@ -31,7 +30,7 @@ import { BUILD_DEV_MODE, CLASS_REPLACEMENTS, DEV_MODE, DEV_WARNING, DOCUMENT, RE
 import { type ComponentView, ComponentViewFactory } from "./runtime/component-view.ts";
 import { ComponentRef, refOf } from "./component-ref.ts";
 import { type Either, flatMap, Left, map, Right, Some, None, fromNullable, match, use, type Maybe } from "@tinker/functional";
-import { type ViewContainerRef, ViewContainerRefFactory } from "./runtime/view-container-ref.ts";
+import { ViewContainerRefFactory } from "./runtime/view-container-ref.ts";
 import { BindingFactory } from "./runtime/text-binding.ts";
 import { Effects } from "./authoring/effects.ts";
 import { RenderHooks } from "./authoring/render-hooks.ts";
@@ -85,7 +84,6 @@ export class Engine {
   private readonly contexts = inject(ElementContexts);
   private readonly components = inject(ComponentFactory);
   private readonly changeDetection = inject(ChangeDetection);
-  private readonly containers = inject(ViewContainerRefFactory);
   private readonly injector = inject(Injector);
   /** The root components started by `bootstrap`, destroyed with the engine. */
   private readonly roots: ComponentView<unknown>[] = [];
@@ -148,17 +146,6 @@ export class Engine {
     }
     return flatMap(this.components.metadataOf(type), ({ selector }) =>
       match(fromNullable(this.document.querySelector(selector)), { Some: (element) => Right.of(element), None: () => Left.of(new Error(`No host element matches "${selector}" for ${type.name}`)) }));
-  }
-
-  /**
-   * Create a container that inserts views just before `anchor` (usually a comment).
-   *
-   * @deprecated Components that need a container get one from a directive or a
-   * component (`inject(ViewContainerRef)`). Planned removal: see IMPROVEMENTS.md,
-   * "The engine's entry points".
-   */
-  createViewContainer(anchor: Node): ViewContainerRef {
-    return this.containers.create(anchor, this.injector);
   }
 
   /** Run a change detection tick now, instead of waiting for the microtask. */

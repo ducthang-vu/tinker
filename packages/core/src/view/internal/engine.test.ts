@@ -28,7 +28,7 @@ function changeDetection(): ChangeDetection {
 import { ComponentRef } from "./component-ref.ts";
 import type { ComponentView } from "./runtime/component-view.ts";
 import { valueOrThrow, isNone, getOrElse, map, flatMap } from "@tinker/functional";
-import { renderComponent } from "./test-support.ts";
+import { containerAt, renderComponent } from "./test-support.ts";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -408,7 +408,7 @@ describe("Engine view updates", () => {
 });
 
 describe("Engine collaborators", () => {
-  test("createViewContainer uses the injected ViewContainerRefFactory", async () => {
+  test("containerAt uses the injected ViewContainerRefFactory", async () => {
     const anchor = document.createComment("anchor");
     const anchors: Node[] = [];
     class RecordingContainers extends ViewContainerRefFactory {
@@ -425,7 +425,7 @@ describe("Engine collaborators", () => {
       providers: [provide(ViewContainerRefFactory, { useClass: RecordingContainers })],
     });
 
-    const container = engine.createViewContainer(anchor);
+    const container = containerAt(engine, anchor);
 
     await tick();
 

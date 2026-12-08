@@ -60,7 +60,7 @@ export class ViewContainerRef {
   private readonly embedded: EmbeddedView[] = [];
 
   /**
-   * Created by ViewContainerRefFactory (e.g. through `engine.createViewContainer(anchor)`).
+   * Created by ViewContainerRefFactory, from a directive's injector or the engine's.
    * @param anchor Where the container is: its views sit just before it.
    * @param components Creates the components this container holds.
    * @param renderer Inserts, moves and removes their host elements.
