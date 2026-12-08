@@ -21,6 +21,7 @@
     "coverage": "vitest run --coverage",
     "precoverage:affected": "npm run build -w @tinker/compiler",
     "coverage:affected": "node scripts/run-affected.mjs",
+    "bench:startup": "node scripts/startup-bench.mjs",
     "repo-map": "node scripts/repo-map.mjs",
     "repo-map:check": "node scripts/repo-map.mjs --format markdown --check",
     "docs:api": "node scripts/api-docs.mjs",

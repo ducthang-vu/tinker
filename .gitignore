@@ -13,3 +13,6 @@ examples/basics/src/api/api-reference.json
 
 # The type checks of the templates, written before `npm run typecheck`.
 *.template-check.ts
+
+# The start-up benchmark's builds and generated apps (scripts/startup-bench.mjs).
+/.bench/

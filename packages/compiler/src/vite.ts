@@ -41,11 +41,21 @@ export interface TinkerConfig {
   readonly aliases: readonly TinkerAlias[];
 }
 
-/** The build settings of a Tinker app: its plugins and the aliases of its workspace packages. */
-export function tinkerConfig(): TinkerConfig {
+/** The options of `tinkerConfig`. */
+export interface TinkerConfigOptions {
+  /** Whether the compile step replaces each template with its tree. Default `true`. */
+  readonly emit?: boolean;
+}
+
+/**
+ * The build settings of a Tinker app: its plugins and the aliases of its workspace packages.
+ *
+ * @param options Set `emit` to `false` to keep the template strings, as a build without the trees.
+ */
+export function tinkerConfig({ emit = true }: TinkerConfigOptions = {}): TinkerConfig {
   return {
     // The check reads the decorators, so it runs before the decorator transform.
-    plugins: [tinkerCompiler({ emit: true }), standardDecorators(), baseTag()],
+    plugins: [tinkerCompiler({ emit }), standardDecorators(), baseTag()],
     aliases: workspaceAliases(workspacePackages),
   };
 }
