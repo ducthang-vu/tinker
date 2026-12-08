@@ -6,8 +6,10 @@ The trust wrappers are methods of one service, `Sanitizer` (`trustUrl`, `trustHt
 `trustStyle`), in the same style as Angular's `DomSanitizer`. The service is injectable
 (`inject(Sanitizer)`), and the trusted classes can only be made by it.
 
-Today's only check is `runtime/url-safety.ts`: a fixed list of URL attributes must hold a
-safe scheme, and event attributes (`on…`) are refused.
+The URL check is `runtime/url-safety.ts`, Angular's rule: a URL is refused when it is
+`javascript:`, and a `data:` URL is refused except on a media attribute (`src`, `srcset`,
+`poster`), where a base64 image, video or audio file is allowed. Every other scheme and every
+relative URL is allowed. Event attributes (`on…`) are refused.
 
 ## Cases
 
@@ -15,7 +17,7 @@ safe scheme, and event attributes (`on…`) are refused.
 
 | # | Attribute | Example value | Today | Proposed rule |
 |---|-----------|---------------|-------|---------------|
-| A1 | `href`, `src`, `action`, `formaction`, `xlink:href`, `cite`, `poster` | `javascript:alert(1)` | Checked: removed when unsafe (verified: `formaction` is removed) | Keep. `TrustedUrl` bypasses it. |
+| A1 | `href`, `src`, `action`, `formaction`, `xlink:href`, `cite`, `poster` | `javascript:alert(1)` | Checked: removed when `javascript:`, or a `data:` URL that is not a media file on a non-media attribute | Keep. `TrustedUrl` bypasses it. |
 | A2 | `background`, `codebase` | `javascript:alert(1)` | **Not checked**: set as written (verified) | Add to the URL kind. |
 | A3 | `data` (on `<object>`) | `https://evil.example/x.swf` | **Not checked**: set as written (verified) | Add to the URL kind. |
 | A4 | `srcset` | `javascript:alert(1) 1x` | **Not checked**: set as written (verified) | URL kind, one check per candidate. |
@@ -106,11 +108,12 @@ These are the defaults the code now follows. Change one by changing the rule in
 4. **Static markup (E):** not checked, and not warned about. The template is the author's code.
 5. **`xmlns` and `is`:** refused when the template or host metadata is read (A10).
 6. **A refused property value:** set to `""`, as a missing value is (G1, G2, B2). The property is written, not left as it was.
+7. **URL schemes (A1, G2), as Angular's rule:** `javascript:` is refused on every URL attribute. `data:` is refused except on `src`, `srcset` and `poster`, where a base64 `image/*`, `video/*` or `audio/*` URL is allowed. Every other scheme (`ftp:`, `sms:`, custom app schemes, and `vbscript:`) is allowed. Browsers parse the URL before the check, so tabs, newlines and leading spaces do not hide the scheme.
 
 ## What is built
 
-- URL attributes: the list in `url-safety.ts` covers every case in A1–A5. `srcset` and `ping`
-  check each URL in the list.
+- URL attributes: the list in `url-safety.ts` covers every case in A1–A5, with the scheme rule of
+  decision 7. `srcset` and `ping` check each URL in the list.
 - `srcdoc`, `style` (attribute), and style values with `url(` and the other forms in B2 are
   removed unless trusted: `runtime/sanitization.ts`.
 - `xmlns` and `is` are refused where the template and host metadata are read (A10).

@@ -1,7 +1,8 @@
 // Sanitization: what a value from a template or a component may write to the DOM.
 //
 // A value is checked by the kind of attribute or property it goes to:
-// - a URL attribute (href, src, srcset, …): a safe scheme, or relative (url-safety.ts);
+// - a URL attribute (href, src, srcset, …): not `javascript:`; `data:` only on media;
+//   the rule is in url-safety.ts;
 // - `srcdoc` (HTML that runs script in a frame): only a TrustedHtml;
 // - `style` (an attribute holding CSS): only a TrustedStyle;
 // - a style property whose value loads a URL or runs an expression: only a TrustedStyle;
