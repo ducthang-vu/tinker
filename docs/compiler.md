@@ -217,20 +217,64 @@ and gets no aliases from the preset.
 
 ## The cost of `emit`
 
-An emitted tree is about 2.2 times the gzipped size of its template string, but the whole
-bundle grows by much less. Measured on the example app, in headless Chromium on one
-machine, 40 loads of each build, alternating:
+An emitted tree makes the bundle larger, but by much less than its size before gzip would
+suggest, and the start-up time gain depends on how large the app is and how slow its CPU is.
+Measured by `npm run bench:startup` (`scripts/startup-bench.mjs`) in headless Chromium on one
+4-core machine. Each row is 30 loads of each build, alternating, each in a fresh browser context.
+The time is from navigation start until the app's ready elements are rendered.
 
-- Time from navigation to all four components rendered: median 47 ms with template
-  strings, 39.1 ms with emitted trees (p90 58.4 ms and 44.9 ms).
-- Bundle: 193,704 bytes raw and 37,617 gzipped with strings; 221,593 raw and 38,436
-  gzipped with trees (about 0.8 KB more gzipped).
+`basics` is the example app. `large-50` and `large-200` are generated apps of 50 and 200 widget
+components, each with a signal, an `@if`, an `@map` and a click, so the gain can be compared
+across sizes. The harness fails a run whose two builds render different numbers of elements.
 
-For this app the trees are worth their size, and the example app uses them
-(`tinkerCompiler({ emit: true })`). Each build chooses: `--emit` writes the trees, and
-without it the output keeps the template strings. A library's consumers pay the bundle
-size, so the measurements above come from one app and do not decide the default for
-libraries.
+**Bundle** (JavaScript and CSS, raw and gzipped):
+
+| App | Strings | Trees | Trees, extra gzip |
+|---|---|---|---|
+| `basics` | 1,120,956 / 178,309 B | 1,162,033 / 180,880 B | 2,571 B |
+| `large-50` | 439,353 / 61,536 B | 641,720 / 63,468 B | 1,932 B |
+| `large-200` | 1,040,203 / 74,810 B | 1,847,420 / 81,226 B | 6,416 B |
+
+**Start-up time** (median, with the 90th percentile in brackets):
+
+| App | CPU slowdown | Strings | Trees | Gain |
+|---|---|---|---|---|
+| `basics` | 1x | 103.8 ms (114.6) | 100.5 ms (110.6) | 3.1 % |
+| `basics` | 4x | 372.3 ms (406.8) | 379.3 ms (419.1) | -1.9 % |
+| `basics` | 6x | 562.6 ms (685.6) | 570.6 ms (640.7) | -1.4 % |
+| `large-50` | 1x | 108.8 ms (123.0) | 87.2 ms (96.5) | 19.9 % |
+| `large-50` | 4x | 412.8 ms (479.8) | 291.1 ms (331.4) | 29.5 % |
+| `large-50` | 6x | 620.4 ms (683.3) | 408.8 ms (471.6) | 34.1 % |
+| `large-200` | 1x | 219.3 ms (235.2) | 184.8 ms (199.5) | 15.8 % |
+| `large-200` | 4x | 915.4 ms (1006.9) | 644.0 ms (692.0) | 29.7 % |
+| `large-200` | 6x | 1451.9 ms (1631.7) | 980.0 ms (1062.4) | 32.5 % |
+
+**Fast 3G network** (1x CPU; latency 562.5 ms, 200 KB/s down), the transfer is gzipped as a host
+serves it:
+
+| App | Strings | Trees | Gain |
+|---|---|---|---|
+| `basics` | 1600.3 ms | 1602.5 ms | -0.1 % |
+| `large-50` | 1536.0 ms | 1519.5 ms | 1.1 % |
+| `large-200` | 1733.8 ms | 1701.4 ms | 1.9 % |
+
+What these show:
+
+- The example app gains nothing measurable at any CPU slowdown, so these numbers do not support
+  `emit` for it. The earlier single-app measurement (47 ms against 39 ms) was taken when the app
+  was smaller; the app has grown since, and that result does not reproduce.
+- The generated apps gain about 16 to 20 % at normal speed, and about 30 % when the CPU is 4 to
+  6 times slower. Parsing and building the trees costs more on a slow CPU, which is where the
+  emitted trees save the most.
+- On Fast 3G the download dominates. The trees' extra 2 to 6 KB gzipped does not change the
+  time by more than 2 %.
+- These are simulated slowdowns on one machine. They are not measurements on real low-end
+  devices, and the generated apps are synthetic.
+
+The default is the same: `tinkerCompiler()` checks only, and `tinkerConfig()` emits the trees.
+Each build chooses: `--emit` writes the trees, and without it the output keeps the template strings.
+A library's consumers pay the bundle size, so these numbers do not decide the default for libraries
+on their own.
 
 ## Errors
 
