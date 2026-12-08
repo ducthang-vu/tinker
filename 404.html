@@ -1,14 +1,20 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <base href="/tinker/" />
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Tinker</title>
-    <script type="module" crossorigin src="/tinker/assets/index-D1xhvtXB.js"></script>
-    <link rel="stylesheet" crossorigin href="/tinker/assets/index-DIA0IeC3.css">
-  </head>
-  <body>
-    <tk-app></tk-app>
-  </body>
+<head>
+<meta charset="utf-8">
+<title>Redirecting</title>
+<!-- tinker-pages-spa -->
+<script>
+  (function () {
+    var base = "/tinker/";
+    var folders = ["it"];
+    var path = location.pathname.slice(base.length);
+    var head = path.split("/")[0];
+    var folder = folders.indexOf(head) >= 0 ? head + "/" : "";
+    var rest = path.slice(folder.length);
+    location.replace(base + folder + "?/" + encodeURIComponent(rest + location.search + location.hash));
+  })();
+</script>
+</head>
+<body></body>
 </html>

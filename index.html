@@ -5,9 +5,20 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Tinker</title>
-    <script type="module" crossorigin src="/tinker/assets/index-D1xhvtXB.js"></script>
+    <script type="module" crossorigin src="/tinker/assets/index-B60MKMMy.js"></script>
     <link rel="stylesheet" crossorigin href="/tinker/assets/index-DIA0IeC3.css">
-  </head>
+  <link rel="alternate" hreflang="en" href="/tinker/">
+<link rel="alternate" hreflang="it" href="/tinker/it/">
+<link rel="alternate" hreflang="x-default" href="/tinker/">
+<!-- tinker-pages-spa -->
+<script>
+  (function () {
+    if (location.search.indexOf("?/") === 0) {
+      history.replaceState(null, "", location.pathname + decodeURIComponent(location.search.slice(2)));
+    }
+  })();
+</script>
+</head>
   <body>
     <tk-app></tk-app>
   </body>
