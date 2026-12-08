@@ -121,13 +121,15 @@ add a dev-mode check next to the other development warnings.
 The plugin compiles each component's literal template into the expression that
 rebuilds its tree, and checks that it compiles. Its limits:
 
-### 1. The start-up gain of emitted trees is measured for one app
+### 1. The start-up gain of emitted trees is not measured on real devices
 
-**Problem.** The start-up time and bundle size of emitted trees were measured on the example
-app only, in one headless browser on one machine.
+**Problem.** The start-up gain of emitted trees is measured in headless Chromium on one machine,
+with simulated CPU slowdowns (1x, 4x, 6x) and a Fast 3G network (see `docs/compiler.md`). The
+generated apps are synthetic, and the example app shows no gain.
 
-**To do.** Measure on a larger app and on slower hardware before making trees the default
-for libraries, since a library's consumers pay the bundle size, not the build.
+**To do.** Measure on real low-end hardware, and on a real app of the size of the one the library
+targets, before making trees the default for libraries. `npm run bench:startup` runs the simulated
+measurements.
 
 ## Focus (`packages/core/src/focus/`)
 

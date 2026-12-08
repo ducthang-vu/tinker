@@ -18,6 +18,26 @@ describe("tinkerConfig", () => {
       ]);
   });
 
+  test("emits the trees by default, and keeps the template strings with emit: false", async () => {
+    const code = `@Component({ selector: "tk-a", template: "<p>ok</p>" }) class A {}`;
+    const transform = (options?: { emit?: boolean }) => {
+      const plugin = tinkerConfig(options).plugins[0] as Plugin;
+      type Transform = (c: string, id: string) => Promise<{ code: string } | null>;
+      const context = {
+        error: (message: string) => {
+          throw new Error(message);
+        },
+        warn: () => {},
+      };
+      return (plugin.transform as unknown as Transform).call(context, code, "/app/a.ts");
+    };
+
+    expect(await transform()).not.toBeNull();
+    expect((await transform())!.code).not.toContain(`"<p>ok</p>"`);
+    expect(await transform({ emit: false }))
+      .toBeNull();
+  });
+
   test("gives the workspace aliases, one per exported subpath of each package", () => {
     const aliases = tinkerConfig().aliases;
 

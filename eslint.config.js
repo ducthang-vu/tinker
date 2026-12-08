@@ -21,7 +21,7 @@ const DOCUMENTED_PACKAGES = [
 ];
 
 export default [
-  { ignores: ["**/dist/", "coverage/", "**/node_modules/", "**/*.template-check.ts"] },
+  { ignores: ["**/dist/", "coverage/", "**/node_modules/", ".bench/", "**/*.template-check.ts"] },
   // A disable comment that no longer disables anything is an error too.
   { linterOptions: { reportUnusedDisableDirectives: "error" } },
   {
