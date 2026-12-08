@@ -248,6 +248,7 @@ function serveBuilds(root) {
     ".json": "application/json",
     ".svg": "image/svg+xml",
   };
+  const compressed = new Map();
   const server = createServer((request, response) => {
     const path = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
     let file = join(root, path);
@@ -261,7 +262,19 @@ function serveBuilds(root) {
         .end();
       return;
     }
-    response.writeHead(200, { "Content-Type": types[extname(file)] ?? "application/octet-stream" });
+    const headers = { "Content-Type": types[extname(file)] ?? "application/octet-stream" };
+    // A host serves the gzipped file to a browser that accepts it, and the transfer is what a
+    // slow network pays for, so the server does the same. Each file is compressed once.
+    if (String(request.headers["accept-encoding"] ?? "")
+      .includes("gzip")) {
+      if (!compressed.has(file)) {
+        compressed.set(file, gzipSync(readFileSync(file), { level: 9 }));
+      }
+      response.writeHead(200, { ...headers, "Content-Encoding": "gzip", "Vary": "Accept-Encoding" });
+      response.end(compressed.get(file));
+      return;
+    }
+    response.writeHead(200, headers);
     response.end(readFileSync(file));
   });
   return new Promise((done) => server.listen(0, "127.0.0.1", () => done(server)));
