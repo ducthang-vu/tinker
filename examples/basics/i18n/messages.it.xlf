@@ -17,17 +17,6 @@
         <target>Un servizio che avvia qualcosa, come un timer, lo ferma in un metodo <ph id="1" equiv="&lt;0&gt;"/>onDestroy<ph id="2" equiv="&lt;/0&gt;"/>. L'iniettore che ha creato il servizio chiama quel metodo quando viene distrutto. Il servizio implementa il tipo OnDestroy, così il compilatore verifica che il metodo ci sia:</target>
       </segment>
     </unit>
-    <unit id="01d3503497588ace">
-      <segment>
-        <source>
-        A component reads a service with <ph id="1" equiv="&lt;0&gt;"/>inject()<ph id="2" equiv="&lt;/0&gt;"/>, as a field. A service listed in the
-        component's <ph id="3" equiv="&lt;1&gt;"/>providers<ph id="4" equiv="&lt;/1&gt;"/> is made for each instance of the component, so two
-        counters keep two counts. The example app's counter demo shows this, in the folder
-        <ph id="5" equiv="&lt;2&gt;"/>features/examples/demos/counter<ph id="6" equiv="&lt;/2&gt;"/>.
-      </source>
-        <target>Un componente legge un servizio con <ph id="1" equiv="&lt;0&gt;"/>inject()<ph id="2" equiv="&lt;/0&gt;"/>, come campo. Un servizio elencato nei <ph id="3" equiv="&lt;1&gt;"/>providers<ph id="4" equiv="&lt;/1&gt;"/> del componente viene creato per ogni istanza del componente, così due contatori tengono due conteggi. La demo del contatore dell'app di esempio lo mostra, nella cartella <ph id="5" equiv="&lt;2&gt;"/>features/examples/demos/counter<ph id="6" equiv="&lt;/2&gt;"/>.</target>
-      </segment>
-    </unit>
     <unit id="01ee810082e6d4d2">
       <segment>
         <source>Guides · Chapter 4</source>
@@ -224,6 +213,17 @@
         component, not in the template.
       </source>
         <target>Un template dovrebbe dire cosa mostra, non come calcola il valore. Tieni la logica nel componente, come signal computed, e usa le funzioni del template per la formattazione. Il template non accetta funzioni freccia, quindi un filtro va in un signal computed nel componente, non nel template.</target>
+      </segment>
+    </unit>
+    <unit id="23ac0be6a56e8f60">
+      <segment>
+        <source>
+        A component reads a service with <ph id="1" equiv="&lt;0&gt;"/>inject()<ph id="2" equiv="&lt;/0&gt;"/>, as a field. A service listed in the
+        component's <ph id="3" equiv="&lt;1&gt;"/>providers<ph id="4" equiv="&lt;/1&gt;"/> is made for each instance of the component, so two
+        counters keep two counts. The example app's counter demo shows this, in the folder
+        <ph id="5" equiv="&lt;2&gt;"/>src/examples/demos/counter<ph id="6" equiv="&lt;/2&gt;"/>.
+      </source>
+        <target>Un componente legge un servizio con <ph id="1" equiv="&lt;0&gt;"/>inject()<ph id="2" equiv="&lt;/0&gt;"/>, come campo. Un servizio elencato nei <ph id="3" equiv="&lt;1&gt;"/>providers<ph id="4" equiv="&lt;/1&gt;"/> del componente viene creato per ogni istanza del componente, così due contatori tengono due conteggi. La demo del contatore dell'app di esempio lo mostra, nella cartella <ph id="5" equiv="&lt;2&gt;"/>src/examples/demos/counter<ph id="6" equiv="&lt;/2&gt;"/>.</target>
       </segment>
     </unit>
     <unit id="248331f405478345">
@@ -2417,9 +2417,9 @@
       <segment>
         <source>
         Each card is a small, working part of Tinker. The source of each is in
-        <ph id="1" equiv="&lt;0&gt;"/>examples/basics/src/features/examples/demos<ph id="2" equiv="&lt;/0&gt;"/>, one folder per topic.
+        <ph id="1" equiv="&lt;0&gt;"/>examples/basics/src/examples/demos<ph id="2" equiv="&lt;/0&gt;"/>, one folder per topic.
       </source>
-        <target>Ogni scheda è una piccola parte funzionante di Tinker. Il codice sorgente di ciascuna si trova in <ph id="1" equiv="&lt;0&gt;"/>examples/basics/src/features/examples/demos<ph id="2" equiv="&lt;/0&gt;"/>, una cartella per argomento.</target>
+        <target>Ogni scheda è una piccola parte funzionante di Tinker. Il codice sorgente di ciascuna si trova in <ph id="1" equiv="&lt;0&gt;"/>examples/basics/src/examples/demos<ph id="2" equiv="&lt;/0&gt;"/>, una cartella per argomento.</target>
       </segment>
     </unit>
     <unit id="examples.title">

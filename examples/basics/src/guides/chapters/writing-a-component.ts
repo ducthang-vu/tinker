@@ -241,7 +241,7 @@ const TEST = [
         A component reads a service with <code>inject()</code>, as a field. A service listed in the
         component's <code>providers</code> is made for each instance of the component, so two
         counters keep two counts. The example app's counter demo shows this, in the folder
-        <code>features/examples/demos/counter</code>.
+        <code>src/examples/demos/counter</code>.
       </p>
 
       <h2 i18n>Testing</h2>

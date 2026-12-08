@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { TestBed } from "@tinker/testing";
 import { Plurals } from "./plurals.ts";
-import { buttonNamed } from "../../../../../testing/testing-helpers.ts";
+import { buttonNamed } from "../../../testing/testing-helpers.ts";
 
 describe("Plurals", () => {
   test("starts with nothing in the basket, and the cat asleep", () => {
