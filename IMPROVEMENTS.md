@@ -151,11 +151,3 @@ focus of a `FocusedSignal` is wanted, add an overload that composes its Optional
 equal by content: an Iso that builds a new object in `to` notifies on every change of the source.
 
 **To do.** Add an `equal` option to `focus`, as `computed` has, if such optics turn out common.
-
-## Names in templates at build time (`packages/compiler/src/plugin.ts`, `packages/core/src/view/internal/template/template-names.ts`)
-
-### 1. Some `let-` names of a `<template>` are typed `any`
-
-**Problem.** `tinker-types` types the `let-` names of a template that only outlets of the same template render, from their contexts. When the template is read anywhere else (passed to an input, used in an expression), queried by the component's code, or rendered by an outlet in its own body, the contexts it may get are not known, and its names are `any`.
-
-**To do.** Let a template declare the type of its context, so its names are typed wherever it is rendered, and each outlet's `context` is checked against it.

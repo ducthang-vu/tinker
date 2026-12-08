@@ -315,12 +315,12 @@ describe("checkFileOf", () => {
       .toContain("void (box);");
   });
 
-  test("a template declaration's name is visible, and its let- names are any", () => {
+  test("a template declaration's name is visible, and its let- names are any without a declared context", () => {
     const text = checkFileOf([page("<template #row let-cell><p>{{ cell }}</p></template>{{ row }}")], outputFile);
     expect(text)
       .toContain("const row: any = undefined;");
-    expect(text)
-      .toContain("const cell: any = undefined;");
+    expect(typeOf(text, "cell"))
+      .toBe("$Declared<typeof Page, \"row\", \"cell\", any>");
   });
 
   test("a @match checks its subject, and each case's guard and body, and its default", () => {
@@ -473,7 +473,29 @@ describe("checkFileOf", () => {
       expect(text)
         .toContain("var $context_1 = $c[\"pair\"];");
       expect(typeOf(text, "item"))
-        .toBe("(typeof $context_0)[\"item\"] | (typeof $context_1)[\"item\"]");
+        .toBe("$Declared<typeof Page, \"row\", \"item\", (typeof $context_0)[\"item\"] | (typeof $context_1)[\"item\"]>");
+    });
+
+    test("are typed from the static member of the owner named after the template, and its contexts are checked against it", () => {
+      const text = checkFileOf([pageWith(
+        `${declared}<tk-container [outlet]="row" [context]="{ item: 1, i: 2 }"></tk-container>`,
+        [outlet],
+      )], outputFile);
+      expect(typeOf(text, "item"))
+        .toBe("$Declared<typeof Page, \"row\", \"item\", (typeof $context_0)[\"item\"]>");
+      expect(text)
+        .toContain("void (({ \"item\": 1, \"i\": 2 }) satisfies $Context<typeof Page, \"row\">);");
+      expect(text)
+        .toContain("type $Context<C, K> = K extends keyof C ? C[K] : any;");
+    });
+
+    test("a context is checked against nothing unless its element's outlet names a template of the component", () => {
+      const text = checkFileOf([pageWith(
+        "<p [context]=\"{ a: 1 }\"></p><tk-container [outlet]=\"pick(1)\" [context]=\"{}\"></tk-container>",
+        [outlet],
+      )], outputFile);
+      expect(text)
+        .not.toContain("satisfies $Context");
     });
 
     test("an outlet with no context gives an empty one", () => {
@@ -485,7 +507,8 @@ describe("checkFileOf", () => {
     test("are any when the template is read elsewhere, queried, rendered in itself, or not rendered", () => {
       const untyped = (template: string, queried: CheckedTemplate["queried"] = []) => {
         const text = checkFileOf([{ ...pageWith(template, [outlet]), queried }], outputFile);
-        return text.includes("const item: any = undefined;") && !text.includes("$context_");
+        return typeOf(text, "item") === "$Declared<typeof Page, \"row\", \"item\", any>"
+          && !text.includes("$context_");
       };
       const rendered = `${declared}<tk-container [outlet]="row"></tk-container>`;
       expect(untyped(`${rendered}{{ row }}`))
