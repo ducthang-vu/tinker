@@ -111,16 +111,13 @@ function streamed(outcome: Task<HttpResponse, Failure>): StreamedBody {
           sink.next(Right.of(value));
         }
       } catch (error) {
-        if (!cancelled) {
-          sink.end(Left.of(toError(error)));
-        }
+        sink.end(Left.of(toError(error)));
       }
     };
     return () => {
       cancelled = true;
       cancelOutcome();
-      void reader?.cancel()
-        .catch(() => undefined);
+      void reader?.cancel();
     };
   });
 }
