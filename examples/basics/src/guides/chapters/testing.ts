@@ -148,7 +148,7 @@ const MOCK_SOURCE = [
   "  imports: [Gauge],",
   "})",
   "export class Panel {",
-  "  readonly gauge = query.required(Gauge);",
+  "  readonly gauge = query(Gauge);",
   "",
   "  report(): void {",
   "    this.gauge().show(3);",

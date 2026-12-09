@@ -60,7 +60,7 @@ describe("two-way bindings", () => {
     @Component({ selector: "tk-form", template: `<tk-field [(value)]="text"></tk-field>`, imports: [Field] })
     class Form {
       readonly text = signal("first");
-      readonly field = query.required(Field);
+      readonly field = query(Field);
     }
     const engine = Engine.create();
     const view = valueOrThrow(renderComponent(engine, Form));

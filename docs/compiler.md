@@ -184,7 +184,7 @@ are git-ignored and rewritten each run.
   is checked against it. Without the member, each name is typed from the contexts of the outlets
   of the same template (the union, when there are several), and a context without the name is a
   type error, as the run time throws. When the template is read anywhere else (passed to an input,
-  used in an expression), queried by the component's code (`query("row")`), or rendered by an
+  used in an expression), queried by the component's code (`query.optional("row")`), or rendered by an
   outlet inside its own body, and it has no such member, its names are `any`.
 
 `examples/library` is a sample library built this way (`--emit`), with its

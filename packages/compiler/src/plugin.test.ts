@@ -1063,12 +1063,12 @@ export class A {}
 
 describe("queriedIn", () => {
   test("lists the template names queried by a literal, and skips the queries of a class", () => {
-    expect(queriedIn("query(\"row\"); query.required('cell'); query(Child); queryAll(Item);"))
+    expect(queriedIn("query.optional(\"row\"); query('cell'); query.optional(Child); queryAll(Item);"))
       .toEqual(["row", "cell"]);
   });
 
   test("is any when a query names its target with a value", () => {
-    expect(queriedIn("query(name)"))
+    expect(queriedIn("query.optional(name)"))
       .toBe("any");
   });
 });

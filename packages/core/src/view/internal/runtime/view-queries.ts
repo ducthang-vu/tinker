@@ -165,9 +165,9 @@ export class ViewQueries {
  * The content queries of a component: the instances its parent's template passes in, recorded by
  * the parent: those on the direct children of its element as direct matches, and those nested
  * deeper (in a plain element, a `@if` branch, a `@map` row, a `<tk-container>`) as descendants.
- * The component reads them with `query(…, { from: "content" })`, adding `descendants: true` for
- * the nested ones. It is the same registry as ViewQueries, a separate token, so the two sources
- * cannot be mixed up.
+ * The component reads them with `query.optional(…, { from: "content" })`, adding
+ * `descendants: true` for the nested ones. It is the same registry as ViewQueries, a separate
+ * token, so the two sources cannot be mixed up.
  */
 @Injectable()
 export class ContentQueries extends ViewQueries {}

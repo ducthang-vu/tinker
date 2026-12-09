@@ -21,11 +21,11 @@ class Item {}
 })
 class List {
   readonly items = queryAll(Item, { from: "content" });
-  readonly firstItem = query.required(Item, { from: "content" });
+  readonly firstItem = query(Item, { from: "content" });
   readonly elements = queryAll(Item, { from: "content", read: ElementRef });
   readonly own = queryAll(Item);
   readonly nested = queryAll(Item, { from: "content", descendants: true });
-  readonly firstNested = query(Item, { from: "content", descendants: true });
+  readonly firstNested = query.optional(Item, { from: "content", descendants: true });
   readonly nestedElements = queryAll(Item, { from: "content", descendants: true, read: ElementRef });
 }
 
@@ -37,7 +37,7 @@ describe("content queries", () => {
       imports: [List, Item],
     })
     class Parent {
-      readonly list = query.required(List);
+      readonly list = query(List);
       readonly all = queryAll(Item);
     }
     const view = valueOrThrow(renderComponent(Engine.create(), Parent));
@@ -52,19 +52,19 @@ describe("content queries", () => {
       .toHaveLength(2);
   });
 
-  test("query.required throws when the content has no match", () => {
+  test("query throws when the content has no match", () => {
     @Component({
       selector: "tk-empty",
       template: `<tk-list></tk-list>`,
       imports: [List],
     })
     class Empty {
-      readonly list = query.required(List);
+      readonly list = query(List);
     }
     const view = valueOrThrow(renderComponent(Engine.create(), Empty));
     expect(() => view.instance.list()
       .firstItem())
-      .toThrow("No Item found, which query.required(Item) needs");
+      .toThrow("No Item found, which query(Item) needs");
   });
 
   test("descendants: true also lists the matches nested in the content, in document order", async () => {
@@ -80,7 +80,7 @@ describe("content queries", () => {
       imports: [List, Item],
     })
     class Nested {
-      readonly list = query.required(List);
+      readonly list = query(List);
       readonly shown = signal(true);
       readonly rows = signal(["d", "e"]);
     }
@@ -135,7 +135,7 @@ describe("content queries", () => {
       imports: [List, Item, Outlet],
     })
     class Declared {
-      readonly list = query.required(List);
+      readonly list = query(List);
     }
     const view = valueOrThrow(renderComponent(Engine.create(), Declared));
     await tick();
