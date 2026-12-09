@@ -7,6 +7,7 @@ import { InjectionToken } from "../../di/index.ts";
 import { isDevBuild } from "../../utils/dev-build.ts";
 import type { Class } from "../../utils/types.ts";
 import type { Renderer } from "./renderer.ts";
+import type { TickScheduler } from "./runtime/tick-scheduler.ts";
 import type { TemplateParser } from "./template/parser.ts";
 
 /**
@@ -24,6 +25,9 @@ export const DOCUMENT = new InjectionToken<Document>("DOCUMENT");
 
 /** Builds the DOM (default: a DomRenderer on DOCUMENT). */
 export const RENDERER = new InjectionToken<Renderer>("RENDERER");
+
+/** When a tick runs (default: on the next animation frame or timer, FrameTickScheduler). */
+export const TICK_SCHEDULER = new InjectionToken<TickScheduler>("TICK_SCHEDULER");
 
 /** Turns templates into syntax trees (default: the browser's parser on DOCUMENT). */
 export const TEMPLATE_PARSER = new InjectionToken<TemplateParser>("TEMPLATE_PARSER");

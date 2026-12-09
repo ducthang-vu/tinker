@@ -1,17 +1,26 @@
 import { tick } from "../test-support.ts";
 import { describe, expect, test, vi } from "vitest";
-import { inject, Injector, runInInjectionContext } from "../../../di/index.ts";
+import { inject, Injector, runInInjectionContext, provide } from "../../../di/index.ts";
 import { signal, watch } from "../../../signals/index.ts";
 import { ChangeDetection, ChangeDetectionLoopError } from "./change-detection.ts";
 import { RenderHookRegistry } from "./render-hook-registry.ts";
 import { EffectScheduler } from "./schedulers/effect-scheduler.ts";
 import { Ticker } from "./ticker.ts";
 import { ViewScheduler } from "./schedulers/view-scheduler.ts";
+import { TICK_SCHEDULER } from "../tokens.ts";
+import { FrameTickScheduler } from "./tick-scheduler.ts";
 
 /** Change detection, a log, and helpers queuing named work in each phase. */
 function setup() {
   const { injector } = Injector.create({
-    providers: [Ticker, EffectScheduler, ViewScheduler, RenderHookRegistry, ChangeDetection],
+    providers: [
+      Ticker,
+      provide(TICK_SCHEDULER, { useClass: FrameTickScheduler }),
+      EffectScheduler,
+      ViewScheduler,
+      RenderHookRegistry,
+      ChangeDetection,
+    ],
   });
   const changeDetection = runInInjectionContext(injector, () => inject(ChangeDetection));
   const log: string[] = [];

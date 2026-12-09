@@ -1,18 +1,22 @@
 // The ticker: decides WHEN change detection ticks. One per engine.
 //
 // Schedulers ask it for a tick whenever they get work (`requestTick`). It
-// runs at most one tick per microtask, however many requests come in, by
+// runs at most one tick per request burst, however many requests come in, by
 // calling the tick registered with `onTick` (ChangeDetection registers its
-// own). What a tick does is ChangeDetection's business, not the ticker's.
+// own). What a tick does is ChangeDetection's business, not the ticker's. When
+// the tick runs is the TickScheduler's business: the ticker knows no frames or
+// timers, so a host with another timing provides its own TICK_SCHEDULER.
 //
 // Requests made during a tick are covered by it: the next request after
 // the tick schedules a new one. This is the one place to change if ticks
 // should run at another moment (see https://github.com/ducthang-vu/tinker/issues).
 
-import { Injectable } from "../../../di/index.ts";
+import { Injectable, inject } from "../../../di/index.ts";
+import { TICK_SCHEDULER } from "../tokens.ts";
 
 @Injectable()
 export class Ticker {
+  private readonly scheduler = inject(TICK_SCHEDULER);
   /** What a tick does: nothing until ChangeDetection registers its tick. */
   private tick: () => void = () => {};
   private tickRequested = false;
@@ -23,34 +27,22 @@ export class Ticker {
   }
 
   /**
-   * Run a tick soon, once however often it is called. The tick waits for the next frame
-   * or a timer, whichever comes first: a write made in the same task, or after an `await`
-   * that resolves within it, is covered by the same tick. A frame is not drawn before the
-   * tick runs, so the screen never shows a value the bindings have not written. The timer
-   * is the fallback for a background tab, where no frame is drawn.
+   * Run a tick soon, once however often it is called. The tick is scheduled by TICK_SCHEDULER: a
+   * write made in the same task, or after an `await` that resolves within it, is covered by the
+   * same tick.
    */
   requestTick(): void {
     if (this.tickRequested) {
       return;
     }
     this.tickRequested = true;
-    // Whichever fires first cancels the other, so the tick runs once. A server has no frames, so
-    // there the timer alone runs the tick.
-    const run = () => {
-      if (frame !== undefined) {
-        cancelAnimationFrame(frame);
-      }
-      clearTimeout(timer);
+    this.scheduler.schedule(() => {
       try {
         this.tick();
       } finally {
         // Only now: requests made during the tick were handled by it.
         this.tickRequested = false;
       }
-    };
-    const frame = typeof requestAnimationFrame === "function"
-      ? requestAnimationFrame(run)
-      : undefined;
-    const timer = setTimeout(run);
+    });
   }
 }

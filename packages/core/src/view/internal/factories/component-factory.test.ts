@@ -23,6 +23,8 @@ import { ViewScheduler } from "../runtime/schedulers/view-scheduler.ts";
 import { EmbeddedViewFactory } from "./embedded-view-factory.ts";
 import type { ViewNode } from "../runtime/schedulers/view-scheduler.ts";
 import { valueOrThrow, isNone, getOrElse, flatMap } from "@tinker/functional";
+import { TICK_SCHEDULER } from "../tokens.ts";
+import { FrameTickScheduler } from "../runtime/tick-scheduler.ts";
 
 /** A ComponentFactory created the way the engine creates it: through an injector. */
 function makeFactory(overrides: readonly Provider[] = []) {
@@ -35,6 +37,7 @@ function makeFactory(overrides: readonly Provider[] = []) {
       provide(CLASS_REPLACEMENTS, { useValue: new Map() }),
       ElementContexts,
       Ticker,
+      provide(TICK_SCHEDULER, { useClass: FrameTickScheduler }),
       EffectScheduler,
       ViewScheduler,
       RenderHookRegistry,

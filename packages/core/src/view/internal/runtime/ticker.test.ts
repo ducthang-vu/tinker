@@ -1,70 +1,79 @@
-import { afterEach, describe, expect, test, vi } from "vitest";
-import { tick } from "../test-support.ts";
+import { describe, expect, test } from "vitest";
+import { inject, Injector, provide, runInInjectionContext } from "../../../di/index.ts";
+import { TICK_SCHEDULER } from "../tokens.ts";
+import type { TickScheduler } from "./tick-scheduler.ts";
 import { Ticker } from "./ticker.ts";
 
+/** A scheduler that holds its runs until the test runs them, as a frame or a timer would. */
+class Held implements TickScheduler {
+  private held: (() => void)[] = [];
+
+  /** How many runs are held. */
+  get count(): number {
+    return this.held.length;
+  }
+
+  schedule(run: () => void): void {
+    this.held.push(run);
+  }
+
+  /** Runs the held callbacks. */
+  run(): void {
+    const runs = this.held;
+    this.held = [];
+    for (const run of runs) {
+      run();
+    }
+  }
+}
+
+/** A Ticker from an injector whose scheduler is `scheduler`. */
+function ticker(scheduler: Held): Ticker {
+  const { injector } = Injector.create({
+    providers: [Ticker, provide(TICK_SCHEDULER, { useValue: scheduler })],
+  });
+  return runInInjectionContext(injector, () => inject(Ticker));
+}
+
 describe("Ticker", () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
-  test("without requestAnimationFrame, as on a server, the timer runs the tick", async () => {
-    vi.stubGlobal("requestAnimationFrame", undefined);
-    const ticker = new Ticker();
-    let ticks = 0;
-    ticker.onTick(() => ticks++);
-    ticker.requestTick();
-    await tick();
-    expect(ticks)
+  test("asks the scheduler for one tick however many requests come in", () => {
+    const scheduler = new Held();
+    const ticks = ticker(scheduler);
+    let ran = 0;
+    ticks.onTick(() => ran++);
+    ticks.requestTick();
+    ticks.requestTick();
+    expect(scheduler.count)
+      .toBe(1);
+    scheduler.run();
+    expect(ran)
       .toBe(1);
   });
 
-  test("runs the registered tick once a frame or a timer has passed, once for many requests", async () => {
-    const ticker = new Ticker();
-    let ticks = 0;
-    ticker.onTick(() => ticks++);
-    ticker.requestTick();
-    ticker.requestTick();
-    expect(ticks)
-      .toBe(0);
-    await tick();
-    expect(ticks)
-      .toBe(1);
-  });
-
-  test("a write made after a microtask in the same task is covered by the same tick", async () => {
-    const ticker = new Ticker();
-    let ticks = 0;
-    ticker.onTick(() => ticks++);
-    ticker.requestTick();
-    await Promise.resolve();
-    ticker.requestTick();
-    await tick();
-    expect(ticks)
-      .toBe(1);
-  });
-
-  test("requests made during a tick are covered by it; later ones get a new tick", async () => {
-    const ticker = new Ticker();
-    let ticks = 0;
-    ticker.onTick(() => {
-      ticks++;
-      ticker.requestTick(); // during the tick: no new one
+  test("a request made during a tick is covered by it; a later one asks for a new tick", () => {
+    const scheduler = new Held();
+    const ticks = ticker(scheduler);
+    let ran = 0;
+    ticks.onTick(() => {
+      ran++;
+      ticks.requestTick(); // during the tick: no new one
     });
-    ticker.requestTick();
-    await tick();
-    expect(ticks)
+    ticks.requestTick();
+    scheduler.run();
+    expect(ran)
       .toBe(1);
-    ticker.requestTick();
-    await tick();
-    expect(ticks)
+    expect(scheduler.count)
+      .toBe(0);
+    ticks.requestTick();
+    scheduler.run();
+    expect(ran)
       .toBe(2);
   });
 
-  test("without a registered tick, a request does nothing", async () => {
-    const ticker = new Ticker();
-    ticker.requestTick();
-    await tick();
-    ticker.onTick(() => {});
-    expect(() => ticker.requestTick()).not.toThrow();
+  test("without a registered tick, a request does nothing", () => {
+    const scheduler = new Held();
+    const ticks = ticker(scheduler);
+    ticks.requestTick();
+    expect(() => scheduler.run()).not.toThrow();
   });
 });

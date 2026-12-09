@@ -18,6 +18,8 @@ import { ComponentView } from "../runtime/component-view.ts";
 import { BindingFactory } from "../runtime/text-binding.ts";
 import { DirectiveFactory } from "./directive-factory.ts";
 import { valueOrThrow, Some, None, isNone, getOrElse, map, use } from "@tinker/functional";
+import { TICK_SCHEDULER } from "../tokens.ts";
+import { FrameTickScheduler } from "../runtime/tick-scheduler.ts";
 
 /** A DirectiveFactory created the way the engine creates it: through an injector. */
 function setup() {
@@ -174,6 +176,7 @@ describe("DirectiveFactory injection context", () => {
         ElementScope,
         Theme,
         Ticker,
+        provide(TICK_SCHEDULER, { useClass: FrameTickScheduler }),
         EffectScheduler,
         ViewScheduler,
         RenderHookRegistry,
