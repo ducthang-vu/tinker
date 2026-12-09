@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { Title } from "./title.ts";
 
 test("set writes the title of the document", () => {
@@ -6,4 +6,14 @@ test("set writes the title of the document", () => {
     .set("Todos");
   expect(document.title)
     .toBe("Todos");
+});
+
+test("set does nothing where there is no document, as on a server", () => {
+  vi.stubGlobal("document", undefined);
+  try {
+    expect(() => new Title()
+      .set("Todos")).not.toThrow();
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

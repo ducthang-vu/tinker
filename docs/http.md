@@ -227,7 +227,8 @@ the header. A server that does not set the cookie sees no change.
 - It adds nothing when the cookie is missing or empty, and never replaces a header the request
   sets itself, in any case.
 - It reads the cookie through `DOCUMENT`, so a test gives it a page of its own. Without an
-  injector that provides `DOCUMENT`, it reads the global `document`.
+  injector that provides `DOCUMENT`, it reads the global `document`. Where there is no
+  document, as on a server, it sends no token.
 - It is an interceptor like the others, so it runs where `HTTP_PROVIDERS` stands in the list of
   providers: an app's interceptor listed after `HTTP_PROVIDERS` sees the request with the header.
 

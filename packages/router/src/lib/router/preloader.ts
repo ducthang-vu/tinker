@@ -49,7 +49,7 @@ export async function preloadInBackground(
  */
 function whenIdle(): Promise<void> {
   return new Promise((resolve) => {
-    if ("requestIdleCallback" in window) {
+    if (typeof window !== "undefined" && "requestIdleCallback" in window) {
       window.requestIdleCallback(() => resolve());
     } else {
       setTimeout(resolve, 0);

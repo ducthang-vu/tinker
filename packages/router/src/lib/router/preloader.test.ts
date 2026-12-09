@@ -153,3 +153,15 @@ test("preloads nothing when the root has no loaded children", async () => {
   expect(chosen.calls())
     .toBe(0);
 });
+
+test("waits on a timer where there is no window, as on a server", async () => {
+  vi.stubGlobal("window", undefined);
+  try {
+    const chosen = lazy("chosen");
+    await preloadInBackground(rootOf([chosen.route]), new PreloadAll(), never);
+    expect(chosen.calls())
+      .toBe(1);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

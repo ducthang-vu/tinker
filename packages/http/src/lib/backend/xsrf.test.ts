@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { DOCUMENT, inject, Injector, provide, runInInjectionContext, type Provider } from "@tinker/core";
 import { toPromise } from "@tinker/functional";
 import {
@@ -139,6 +139,20 @@ describe("HTTP_XSRF_CONFIG", () => {
     await toPromise(http.post("/todos", {}));
     expect(headers[0]?.["x-xsrf-token"])
       .toBeUndefined();
+  });
+
+  test("sends no token where there is no page, as on a server", async () => {
+    setCookie("XSRF-TOKEN", "t0k3n");
+    const { headers, transport } = recorder();
+    vi.stubGlobal("document", undefined);
+    const http = clientOver(transport);
+    try {
+      await toPromise(http.post("/todos", {}));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(headers.every((sent) => !("x-xsrf-token" in sent)))
+      .toBe(true);
   });
 
   test("reads the page through DOCUMENT when it is provided", async () => {

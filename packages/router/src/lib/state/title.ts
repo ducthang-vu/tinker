@@ -9,6 +9,10 @@ export class Title {
    * @param value The new title.
    */
   set(value: string): void {
-    document.title = value;
+    // On a server there is no document, so nothing is set. A server that needs the title provides
+    // its own Title.
+    if (typeof document !== "undefined") {
+      document.title = value;
+    }
   }
 }

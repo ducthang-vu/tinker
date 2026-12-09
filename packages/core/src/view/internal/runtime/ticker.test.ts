@@ -1,8 +1,23 @@
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { tick } from "../test-support.ts";
 import { Ticker } from "./ticker.ts";
 
 describe("Ticker", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  test("without requestAnimationFrame, as on a server, the timer runs the tick", async () => {
+    vi.stubGlobal("requestAnimationFrame", undefined);
+    const ticker = new Ticker();
+    let ticks = 0;
+    ticker.onTick(() => ticks++);
+    ticker.requestTick();
+    await tick();
+    expect(ticks)
+      .toBe(1);
+  });
+
   test("runs the registered tick once a frame or a timer has passed, once for many requests", async () => {
     const ticker = new Ticker();
     let ticks = 0;

@@ -34,9 +34,12 @@ export class Ticker {
       return;
     }
     this.tickRequested = true;
-    // Whichever fires first cancels the other, so the tick runs once.
+    // Whichever fires first cancels the other, so the tick runs once. A server has no frames, so
+    // there the timer alone runs the tick.
     const run = () => {
-      cancelAnimationFrame(frame);
+      if (frame !== undefined) {
+        cancelAnimationFrame(frame);
+      }
       clearTimeout(timer);
       try {
         this.tick();
@@ -45,7 +48,9 @@ export class Ticker {
         this.tickRequested = false;
       }
     };
-    const frame = requestAnimationFrame(run);
+    const frame = typeof requestAnimationFrame === "function"
+      ? requestAnimationFrame(run)
+      : undefined;
     const timer = setTimeout(run);
   }
 }
