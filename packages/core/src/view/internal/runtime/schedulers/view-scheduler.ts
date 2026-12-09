@@ -6,7 +6,7 @@
 // the watch may need to re-run, it asks this scheduler, which queues it
 // (once, however often it is asked) and requests a tick. The tick flushes
 // the queue, parents first: only the views that were scheduled re-render. Known
-// gaps: see "Change detection" in IMPROVEMENTS.md.
+// gaps: see https://github.com/ducthang-vu/tinker/issues.
 
 import { inject, Injectable } from "../../../../di/index.ts";
 import type { Runnable, WatchScheduler } from "../../../../signals/index.ts";

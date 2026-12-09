@@ -1,7 +1,7 @@
 # Conventions
 
-How code is written in Tinker. Known gaps and planned work are in
-[IMPROVEMENTS.md](IMPROVEMENTS.md).
+How code is written in Tinker. Known gaps and planned work are in the
+[issue tracker](https://github.com/ducthang-vu/tinker/issues).
 
 ## Services get collaborators through DI, not `new`
 

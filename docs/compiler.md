@@ -293,6 +293,4 @@ text, an element, or a block is located at the innermost one. Block errors, such
 
 ## Limits
 
-The known limits, and what would close each, are in `IMPROVEMENTS.md` under
-"Build-time template compiler", "Checking a library without Vite", and
-"Compiling a library".
+The known limits, and what would close each, are in the [issue tracker](https://github.com/ducthang-vu/tinker/issues).

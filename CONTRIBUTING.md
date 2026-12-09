@@ -11,8 +11,8 @@ Open an issue at <https://github.com/ducthang-vu/tinker/issues> and say:
 - why it matters;
 - what you would change, if you already have an idea.
 
-Check [IMPROVEMENTS.md](IMPROVEMENTS.md) first. It lists known gaps and planned work,
-and a gap listed there may already have an issue.
+Check the issues first. They list known gaps and planned work, and a gap may
+already have one.
 
 Questions, support requests and ideas that are not yet a concrete change belong in
 issues too.

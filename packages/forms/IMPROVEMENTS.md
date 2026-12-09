@@ -2,7 +2,7 @@
 
 Known limitations of the forms package, written down so they are not forgotten. Each entry says
 what the problem is, why it matters, and what to do. The gaps of the rest of the repository are in
-the [root IMPROVEMENTS.md](../../IMPROVEMENTS.md).
+the [issue tracker](https://github.com/ducthang-vu/tinker/issues).
 
 ## The form (`src/lib/form.ts`)
 

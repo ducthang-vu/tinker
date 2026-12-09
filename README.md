@@ -325,7 +325,8 @@ Run its focused tests with `npm run test:repo-map`.
   native nodes, `View`s and `ViewContainerRef`s relate, with diagrams.
 - [docs/hosting.md](docs/hosting.md): how a host must serve a Tinker app, so its deep links work.
 - [docs/i18n.md](docs/i18n.md): how text is marked for translation, and how each locale is built.
-- [IMPROVEMENTS.md](IMPROVEMENTS.md): known gaps and planned work.
+- [Issues](https://github.com/ducthang-vu/tinker/issues): known gaps and planned work. Contributions start as an issue; see
+  [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Not there yet: two-way binding `[(value)]` on plain elements, and the gaps listed in
-[IMPROVEMENTS.md](IMPROVEMENTS.md).
+the [issue tracker](https://github.com/ducthang-vu/tinker/issues).

@@ -5,8 +5,8 @@ tool runs it. They are guidance, not dogma: use common sense, and when a rule
 gets in the way of clear code, say why and do what reads best.
 [CLAUDE.md](CLAUDE.md) adds notes for Claude; read
 [CONVENTIONS.md](CONVENTIONS.md) before writing code and
-[IMPROVEMENTS.md](IMPROVEMENTS.md) before adding something it may already
-list.
+the [issue tracker](https://github.com/ducthang-vu/tinker/issues) before adding something it may already
+cover.
 
 ## Design
 
@@ -86,24 +86,24 @@ An AI agent must not change that API on its own.
     to an area goes in that file. Add a new file only for a new area.
   - The comment at the top of each module: what the module is for, and the
     rules its code follows. Keep it true when the code changes.
-  - `IMPROVEMENTS.md`: open gaps only, as the rule above says. A package that
-    has its own `IMPROVEMENTS.md` (such as `packages/functional`) lists its gaps
-    there, and the root file links to it.
+  - Known gaps are GitHub issues, not a file. A package with its own
+    `IMPROVEMENTS.md` (such as `packages/functional`) lists its gaps there, and
+    links to the issue tracker.
 - Write docs in the present tense, describing the code as it is. A doc does not
   record history, what changed, or who asked for it.
 - A doc that describes a rule (such as the sanitizer's cases) is updated in the
   same commit as the code that changes the rule.
-- Record each known limitation of a new feature in `IMPROVEMENTS.md`, with the
-  problem and what to do about it. A limitation left out of that file is one
-  nobody will remember.
-- `IMPROVEMENTS.md` lists only future work: open gaps, limitations and planned
+- Open an issue for each known limitation of a new feature, with the problem
+  and what to do about it. A limitation without an issue is one nobody will
+  remember.
+- Issues for gaps are future work only: open gaps, limitations and planned
   work. Never write what is done, a changelog, or a status line such as "Done".
-  When a change finishes an entry, remove the entry in the same commit.
+  When a pull request finishes an issue, it closes that issue.
 - A decision not to do something (for example, that a part of the code will not
   be translated or changed) is not future work. It is written in the doc of the
-  area it affects, in the present tense, and never in `IMPROVEMENTS.md`.
+  area it affects, in the present tense, and never in an issue.
 - Before each commit, read `AGENTS.md` again and check the commit against it:
-  the dead-code search, the docs, and `IMPROVEMENTS.md`.
+  the dead-code search, the docs, and the issues it closes.
 - Do not open pull requests, or push to `main`, unless the user asks.
 - Before you open a pull request, rebase the branch onto the latest `main` (`git fetch origin main`, then `git rebase origin/main`), resolve any conflicts, and run the checks again. Open the pull request only after that. Regenerate generated files (the API reference, the repo maps) rather than picking a side in a conflict.
 - Before pushing, rebase the branch onto the latest `main` (`git fetch origin`, then

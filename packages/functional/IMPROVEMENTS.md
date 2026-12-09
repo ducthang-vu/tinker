@@ -2,7 +2,7 @@
 
 Known limitations of the functional library, written down so they are not forgotten. Each entry
 says what the problem is, why it matters, and what to do. The gaps of the rest of the repository
-are in the [root IMPROVEMENTS.md](../../IMPROVEMENTS.md).
+are in the [issue tracker](https://github.com/ducthang-vu/tinker/issues).
 
 ## Optics (`src/lib/optics/`)
 

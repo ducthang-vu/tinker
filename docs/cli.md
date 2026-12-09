@@ -204,4 +204,4 @@ which can be added to the script, but they are not set up here.
 
 - The generated app depends on the Tinker packages as workspace packages (`"*"`). Those are
   private, so the app must be created inside this repository's workspace, under `examples/` or
-  `packages/`, for `npm install` to link them. See `IMPROVEMENTS.md`.
+  `packages/`, for `npm install` to link them. See the [issue tracker](https://github.com/ducthang-vu/tinker/issues).
