@@ -15,8 +15,8 @@
 // With `emit: true`, a template that compiles is also replaced in the file by the
 // expression that rebuilds its compiled tree (emitCompiled), so the component skips
 // the parser and the compiler at run time. That costs bundle size (see
-// IMPROVEMENTS.md), so it is for an app that measures a gain. The file's helper
-// imports are added at its top, under names that cannot clash with its own.
+// https://github.com/ducthang-vu/tinker/issues/423), so it is for an app that measures a gain.
+// The file's helper imports are added at its top, under names that cannot clash with its own.
 //
 // A component is skipped, with a warning, when something it needs is not written as
 // a literal (its template, its `imports` or a directive's selector), or when an
