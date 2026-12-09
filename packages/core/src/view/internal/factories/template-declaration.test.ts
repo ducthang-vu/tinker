@@ -191,7 +191,7 @@ describe("code can render a declared template too", () => {
   test("ViewContainerRef.createEmbeddedView renders an instance with plain values", async () => {
     @Directive({ selector: "[renders]" })
     class Renders {
-      readonly renders = input<TemplateRef | undefined>(undefined);
+      readonly renders = input.optional<TemplateRef | undefined>(undefined);
       readonly container = inject(ViewContainerRef);
     }
     @Component({

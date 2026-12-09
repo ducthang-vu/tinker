@@ -8,7 +8,7 @@ import { ComponentBuilder, MockComponentBuilder, MockDirectiveBuilder } from "..
 
 class Button {
   readonly pressed = output<number>();
-  readonly label = input("");
+  readonly label = input.optional("");
 
   press(times: number): string {
     return String(times);

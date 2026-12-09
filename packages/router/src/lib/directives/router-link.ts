@@ -83,7 +83,7 @@ export class RouterLink {
    * <a [routerlink]="['todos', id]">Todo {{ id }}</a>
    * ```
    */
-  readonly routerlink = input<string | readonly string[] | undefined>(undefined);
+  readonly routerlink = input.optional<string | readonly string[] | undefined>(undefined);
   /**
    * The browser target of the link. `_self`, or no target, navigates in this tab. Any other target,
    * such as `_blank`, is left to the browser, and the router does not navigate.
@@ -93,7 +93,7 @@ export class RouterLink {
    * <a routerlink="/todos" target="_blank">Open in a new tab</a>
    * ```
    */
-  readonly target = input<string | undefined>(undefined);
+  readonly target = input.optional<string | undefined>(undefined);
   /**
    * Query pairs added to the link's URL. They override the URL's pairs with the same name, and
    * `preserveQueryParams` decides which of the URL's other pairs are kept.
@@ -104,7 +104,7 @@ export class RouterLink {
    * <!-- href="/todos?sort=due" -->
    * ```
    */
-  readonly queryParams = input<Readonly<Record<string, string>> | undefined>(undefined);
+  readonly queryParams = input.optional<Readonly<Record<string, string>> | undefined>(undefined);
   /**
    * Which of the URL's own query pairs are kept, before `queryParams` are added. `"none"` (the
    * default) keeps none of them. `"all"` keeps them all. A list keeps only the names it gives.
@@ -118,7 +118,7 @@ export class RouterLink {
    * <!-- href="/todos?sort=due&tab=done" -->
    * ```
    */
-  readonly preserveQueryParams = input<"none" | "all" | readonly string[]>("none");
+  readonly preserveQueryParams = input.optional<"none" | "all" | readonly string[]>("none");
   /**
    * The fragment (the part after `#`) of the link's URL, without the `#`. When it is not set, the
    * fragment in `routerlink` is used.
@@ -129,7 +129,7 @@ export class RouterLink {
    * <!-- href="/todos/7#comments" -->
    * ```
    */
-  readonly fragment = input<string | undefined>(undefined);
+  readonly fragment = input.optional<string | undefined>(undefined);
   /**
    * The history state a click creates for the navigation.
    *
@@ -138,7 +138,7 @@ export class RouterLink {
    * <a routerlink="/todos" [state]="{ scroll: 320 }">Back to the list</a>
    * ```
    */
-  readonly state = input<unknown>(undefined);
+  readonly state = input.optional<unknown>(undefined);
   private readonly router = inject(Router);
   private readonly location = inject(Location);
   /** The activated route of the component this link sits in: the base of a relative URL. */

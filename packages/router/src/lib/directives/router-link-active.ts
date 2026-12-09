@@ -66,13 +66,13 @@ function sameQuery(
  */
 export class RouterLinkActive {
   /** The class names added while the link is active, separated by spaces. */
-  readonly routerLinkActive = input<string>("");
+  readonly routerLinkActive = input.optional<string>("");
   /** Whether the path must be the link's own, not the link's path and its children. */
-  readonly routerLinkActiveExact = input<boolean>(false);
+  readonly routerLinkActiveExact = input.optional<boolean>(false);
   /** Whether the query must be the link's query as well as the path. */
-  readonly mustMatchQuery = input<boolean>(false);
+  readonly mustMatchQuery = input.optional<boolean>(false);
   /** Whether the fragment must be the link's fragment as well as the path. */
-  readonly mustMatchFragment = input<boolean>(false);
+  readonly mustMatchFragment = input.optional<boolean>(false);
 
   private readonly link = inject(RouterLink);
   private readonly router = inject(Router);

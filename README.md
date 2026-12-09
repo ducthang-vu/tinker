@@ -30,7 +30,7 @@ class CounterStore {
 @Directive({ selector: "[step]", host: { "(click)": "apply()" } })
 class Step {
   private readonly store = inject(CounterStore);
-  private readonly step = input("1"); // set from the `step` attribute
+  private readonly step = input.optional("1"); // set from the `step` attribute
 
   apply() {
     this.store.count.update((count) => count + Number(this.step()));
@@ -192,9 +192,10 @@ it is on purpose.
   `change` for `checked`). The expression names the signal (`[(value)]="name"`,
   not `name()`); a computed, an input or a read-only view is refused, and so is
   any function that is not a signal (signals carry a private tag).
-- **Inputs are required unless they have a default.** `input<string>()`
-  throws if read before it is bound, and `input("top")` is optional: the
-  reverse of Angular's `input()` and `input.required()`.
+- **Inputs are required unless they are `input.optional`.** `input<string>()`
+  throws if read before it is bound, and `input.optional("top")` holds `"top"`
+  until it is. This is the reverse of Angular's `input()` (optional) and
+  `input.required()`.
 - **`[name]` sets an input, or else a DOM property.** It sets the input `name`
   of the directives and component on the element if one has that name. If none
   does, it sets the DOM property `name` of the element, as Angular does:
@@ -214,11 +215,13 @@ it is on purpose.
   `disabled` attribute, as the browser does.
   Class names keep their case: `[class.isOpen]` adds the class `isOpen`.
 - **Input options** name an input for templates and convert its plain
-  attribute. `input(0, { name: "size", adapter: numberAdapter })` is set by
+  attribute. `input.optional(0, { name: "size", adapter: numberAdapter })` is set by
   `size="3"` (the code reads a number, `3`), and `[size]="n()"` sets it as the
   expression gives it. `numberAdapter` and `booleanAdapter` are built in;
   `adapter` is any `(value: string) => T`. Without `name`, the property's name
-  is used. Input options are the second argument of `input()`.
+  is used. A required input takes its options as its only argument, `input(options)`;
+  an optional one takes them second, `input.optional(default, options)`. So an object
+  is always options in `input(...)`, and a default value in `input.optional(...)`.
 - **Multi tokens are declared once, on the token.**
   `InjectionToken.multi<Validator>("VALIDATORS")` instead of `multi: true` on
   every provider: `inject()` is typed as a list, a provider as one item, and

@@ -9,5 +9,5 @@ import { Component, input } from "@tinker/core";
 })
 export class CodeBlock {
   /** The text of the block, shown in a monospace box, with its line breaks. */
-  readonly code = input("");
+  readonly code = input.optional("");
 }

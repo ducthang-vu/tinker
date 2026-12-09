@@ -89,7 +89,7 @@ describe("ComponentFactory", () => {
     @Component({ selector: "tk-card", template: "" })
     class Card {
       readonly title = input<string>();
-      readonly size = input(1);
+      readonly size = input.optional(1);
     }
     const view = valueOrThrow(makeFactory().factory.create(Card));
 
@@ -289,7 +289,7 @@ describe("ComponentFactory view watch", () => {
   test("a component input bound with setInput updates the template", async () => {
     @Component({ selector: "tk-card", template: "<h1>{{ title() }}</h1>" })
     class Card {
-      readonly title = input("untitled");
+      readonly title = input.optional("untitled");
     }
     const { factory, scheduler } = makeFactory();
     const view = valueOrThrow(factory.create(Card));

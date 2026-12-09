@@ -33,7 +33,7 @@ class Callable {
 
 @Component({ selector: "tk-child", template: "{{ text() }}" })
 class Child {
-  readonly text = input("");
+  readonly text = input.optional("");
 }
 
 @Component({

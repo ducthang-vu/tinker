@@ -108,11 +108,11 @@ describe("a component is a directive on its element", () => {
     let inner: Inner | undefined;
     @Component({ selector: "tk-inner", template: "<p>{{ label() }}</p>" })
     class Inner {
-      readonly label = input("");
+      readonly label = input.optional("");
     }
     @Directive({ selector: "[sibling]" })
     class Sibling {
-      readonly mark = input(0);
+      readonly mark = input.optional(0);
       readonly peer = inject(Inner);
       constructor() {
         inner = this.peer;

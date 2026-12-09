@@ -58,7 +58,7 @@ const TALLY = [
   "  providers: [TallyStore],",
   "})",
   "export class TallyDirective {",
-  "  readonly label = input(\"Click to count\");",
+  "  readonly label = input.optional(\"Click to count\");",
   "  private readonly store = inject(TallyStore);",
   "",
   "  readonly count = this.store.count;",

@@ -9,7 +9,7 @@ import { Component, Directive, ElementRef, input, queryAll } from "../../index.t
   template: "<span>{{ label() }}</span>",
 })
 class Item {
-  readonly label = input("");
+  readonly label = input.optional("");
 }
 
 @Directive({ selector: "[mark]" })

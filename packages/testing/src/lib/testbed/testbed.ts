@@ -281,7 +281,7 @@ function optionalInput(
   templateNames: Readonly<Record<string, string>>,
 ): unknown {
   const name = templateNames[property];
-  return name === undefined ? input(defaultValue) : input(defaultValue, { name });
+  return name === undefined ? input.optional(defaultValue) : input.optional(defaultValue, { name });
 }
 
 /** The members of a mock instance: one input and one output per declared name. */

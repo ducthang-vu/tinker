@@ -23,10 +23,10 @@ function componentOn(engine: Engine, element: Element): object {
   template: "<i>{{ label() }}</i>",
 })
 class Item {
-  readonly size = input(0, { adapter: numberAdapter });
-  readonly label = input("", { name: "title" });
-  readonly open = input(false, { adapter: booleanAdapter });
-  readonly tags = input<string[]>([], { adapter: (value) => value.split(",") });
+  readonly size = input.optional(0, { adapter: numberAdapter });
+  readonly label = input.optional("", { name: "title" });
+  readonly open = input.optional(false, { adapter: booleanAdapter });
+  readonly tags = input.optional<string[]>([], { adapter: (value) => value.split(",") });
 }
 
 describe("input options: the adapter reads a plain attribute", () => {
@@ -100,7 +100,7 @@ describe("input options: template bindings are already typed", () => {
 });
 
 describe("input options: how input() reads its arguments", () => {
-  test("a single options object with only a name is options, not a default", () => {
+  test("input() with only a name is options, not a default", () => {
     @Component({ selector: "tk-named", template: "" })
     class Named {
       readonly label = input<string>({ name: "title" });
@@ -117,7 +117,7 @@ describe("input options: how input() reads its arguments", () => {
   test("a null default is a default value", () => {
     @Component({ selector: "tk-nullable", template: "" })
     class Nullable {
-      readonly value = input<string | null>(null);
+      readonly value = input.optional<string | null>(null);
     }
     const engine = Engine.create();
     const view = valueOrThrow(renderComponent(engine, Nullable));

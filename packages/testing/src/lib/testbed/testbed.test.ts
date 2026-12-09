@@ -15,12 +15,12 @@ import { run } from "@tinker/functional";
 
 @Component({ selector: "tk-greeting", template: "<h1>Hello {{ name() }}</h1>" })
 class Greeting {
-  readonly name = input("world");
+  readonly name = input.optional("world");
 }
 
 @Directive({ selector: "[mark]" })
 class Mark {
-  readonly label = input("m");
+  readonly label = input.optional("m");
   readonly must = input<string>();
 }
 
@@ -53,7 +53,7 @@ class StubItem {
 // An input under a template name: the compiler registers the name when the class is defined.
 @Component({ selector: "tk-titled", template: "<i>{{ label() }}</i>" })
 class Titled {
-  readonly label = input("", { name: "title" });
+  readonly label = input.optional("", { name: "title" });
 }
 
 describe("TestBed.build", () => {

@@ -66,7 +66,7 @@ describe("property bindings on plain elements", () => {
   test("an input of that name wins over the DOM property", () => {
     @Directive({ selector: "[field]" })
     class Field {
-      readonly value = input("");
+      readonly value = input.optional("");
     }
     @Component({
       selector: "tk-field-host",

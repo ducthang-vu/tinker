@@ -51,7 +51,7 @@ describe("ComponentView", () => {
   describe("setInput", () => {
     class Card {
       readonly title = input<string>();
-      readonly size = input(1);
+      readonly size = input.optional(1);
       readonly plain = "not an input";
     }
     function cardView() {

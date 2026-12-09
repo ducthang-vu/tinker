@@ -10,17 +10,7 @@ A package with its own file lists its gaps there:
 
 ## Inputs: options (`packages/core/src/view/internal/authoring/input.ts`, `input-adapters.ts`)
 
-### 1. A single argument is taken as options when it has a `name` or `adapter` key
-
-**Problem.** `input(value)` treats an object default that has a `name` or `adapter` key
-as options. Such a default must be written `input(value, {})`. The rule is simple but
-guessed from the keys, not from the type.
-
-**To do.** Use a marker that cannot clash with a value, such as an `InputOptions` class
-instance built by a helper (`inputOptions({ … })`), or accept only the two-argument form
-for object defaults.
-
-### 2. Adapters apply to plain attributes only
+### 1. Adapters apply to plain attributes only
 
 **Problem.** `[size]="n()"` sets the input as the expression gives it, so a binding of the
 wrong type is not converted, and a string bound to a number input is not caught.

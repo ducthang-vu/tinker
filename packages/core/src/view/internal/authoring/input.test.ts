@@ -51,7 +51,7 @@ describe("input", () => {
 
   test("an optional input holds its default until it is bound", () => {
     class Tooltip {
-      readonly position = input("top");
+      readonly position = input.optional("top");
     }
     const tooltip = new Tooltip();
     expect(tooltip.position())
@@ -63,13 +63,13 @@ describe("input", () => {
   });
 
   test("undefined is a valid default, not the same as no default", () => {
-    const hint = input<string | undefined>(undefined);
+    const hint = input.optional<string | undefined>(undefined);
     expect(hint())
       .toBeUndefined();
   });
 
   test("the default's type is the input's type", () => {
-    const position = input("top");
+    const position = input.optional("top");
     const value: string = position();
     expect(value)
       .toBe("top");
@@ -79,6 +79,22 @@ describe("input", () => {
     const text = input<string>();
     expect("set" in text)
       .toBe(false);
+  });
+});
+
+describe("input: an object default is a default value", () => {
+  test("an object with a name or adapter key is the default, not options", () => {
+    const config = input.optional({ name: "x", adapter: 1 });
+    expect(config())
+      .toEqual({ name: "x", adapter: 1 });
+  });
+});
+
+describe("input with options is required", () => {
+  test("throws until bound", () => {
+    const required = input({ name: "title" });
+    expect(() => required())
+      .toThrow(InputNotBoundError);
   });
 });
 

@@ -9,7 +9,7 @@ import { Component, Directive, ElementRef, input, ViewContainerRef, queryAll } f
 
 @Directive({ selector: "[label]" })
 class Label {
-  readonly label = input("");
+  readonly label = input.optional("");
 }
 
 @Directive({ selector: "[hosted]", host: { "[class.on]": "true" } })

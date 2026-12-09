@@ -7,7 +7,7 @@ import { renderComponent } from "./test-support.ts";
 
 @Component({ selector: "tk-label", template: "<p>{{ label() }}</p>" })
 class Label {
-  readonly label = input("");
+  readonly label = input.optional("");
   readonly picked = output<number>();
 
   pick(value: number): void {
