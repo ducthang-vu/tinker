@@ -4,7 +4,7 @@
 // instead of handing on a value that is not of its type.
 
 import type { Task } from "@tinker/core";
-import { createTask, flatMap, map, mapLeft, Right, type Either } from "@tinker/functional";
+import { createTask, flatMap, map, mapLeft, Left, Right, run, Stream, subscribe, toError, type Either } from "@tinker/functional";
 import type { HttpError } from "./backend.ts";
 import type { HttpRequest, HttpResponse } from "./request.ts";
 
@@ -51,4 +51,66 @@ export function parsedBody<T>(
   parse?: BodyParser<T>,
 ): Task<T, HttpError | Error> {
   return map(parsedResponse(sent, request, parse), (response) => response.body);
+}
+
+/** What a streamed response fails with: an HttpError for a status that is not 2xx, or an Error. */
+type Failure = HttpError | Error;
+
+/** The response of a streamed call, without its body: the body's chunks are its items. */
+export type StreamedHead = Omit<HttpResponse, "body">;
+
+/** The result of a streamed call: the body's chunks, then the response's status and headers. */
+export type StreamedBody = Stream<Uint8Array, StreamedHead, Failure>;
+
+/**
+ * The stream of a streamed call's outcome: its chunks as they arrive, then the response's head. The
+ * outcome's own failure (a status that is not 2xx, a network failure) ends the stream with it, and
+ * cancelling the stream cancels both the outcome and the body.
+ *
+ * @param outcome The call's outcome, which gives the response with its body unread.
+ * @returns A stream of the body's chunks, which ends with the response's status and headers.
+ */
+export function streamedBody(outcome: Task<HttpResponse, Failure>): StreamedBody {
+  return Stream.from<Uint8Array, StreamedHead, Failure>((sink) => {
+    let cancelled = false;
+    let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+    const cancelOutcome = run(outcome, {
+      ok: ({ body, ...head }) => {
+        const chunks = body as ReadableStream<Uint8Array> | null;
+        if (chunks === null) {
+          sink.end(Right.of(head));
+          return;
+        }
+        reader = chunks.getReader();
+        void readChunks(reader, head);
+      },
+      error: (error) => sink.end(Left.of(error)),
+    });
+    /** Delivers each chunk as it arrives, then ends with the head, or with the read's failure. */
+    const readChunks = async (
+      source: ReadableStreamDefaultReader<Uint8Array>,
+      head: StreamedHead,
+    ) => {
+      try {
+        for (;;) {
+          const { done, value } = await source.read();
+          if (cancelled) {
+            return;
+          }
+          if (done) {
+            sink.end(Right.of(head));
+            return;
+          }
+          sink.next(Right.of(value));
+        }
+      } catch (error) {
+        sink.end(Left.of(toError(error)));
+      }
+    };
+    return () => {
+      cancelled = true;
+      cancelOutcome();
+      void reader?.cancel();
+    };
+  });
 }

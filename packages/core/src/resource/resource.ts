@@ -13,16 +13,21 @@
 // A loader that returns `undefined` skips the load: nothing runs, and the state is "idle".
 
 import { signal, untracked, watch, type ReadonlySignal, type Runnable, type Watch } from "../signals/index.ts";
-import { run, Stream, type Task, use, Left, Right, type Either } from "@tinker/functional";
+import { type Cancel, Left, Right, Stream, subscribe, type Task, type Either, use } from "@tinker/functional";
 
 /** What the resource is doing, or what it last did. */
 export type ResourceState = "idle" | "loading" | "fetched" | "failed" | "written";
 
 /**
- * Runs the load: its reads are tracked, and it returns a promise or a task of the value. Returning
- * `undefined` skips the load: the value is kept and the state is "idle".
+ * Runs the load: its reads are tracked, and it returns a promise, a task of the value, or a stream.
+ * Returning `undefined` skips the load: the value is kept and the state is "idle".
+ *
+ * A stream's items are values as they arrive: each one sets `value` while the state stays
+ * "loading", and its end sets the state to "fetched". A stream that delivers no items ends with
+ * the value, as a task does.
  */
-export type Loader<T, E> = (signal: AbortSignal) => PromiseLike<T> | Task<T, E> | undefined;
+export type Loader<T, E> = (signal: AbortSignal) =>
+  PromiseLike<T> | Task<T, E> | Stream<T, unknown, E> | undefined;
 
 export interface ResourceOptions<T> {
   /** The value before the first success. */
@@ -85,7 +90,7 @@ export interface LoaderArgs<P> {
  */
 export function resource<T, E = Error, P = unknown>(
   trigger: () => { readonly params: P } | undefined,
-  loader: (args: LoaderArgs<P>) => PromiseLike<T> | Task<T, E>,
+  loader: (args: LoaderArgs<P>) => PromiseLike<T> | Task<T, E> | Stream<T, unknown, E>,
   options: ResourceOptions<T>,
 ): Resource<T, E>;
 /**
@@ -109,14 +114,16 @@ export function resource<T, E = Error>(
 ): Resource<T, E>;
 export function resource<T, E = Error, P = unknown>(
   first: Loader<T, E> | (() => { readonly params: P } | undefined),
-  second: ResourceOptions<T> | ((args: LoaderArgs<P>) => PromiseLike<T> | Task<T, E>),
+  second: ResourceOptions<T> | ((args: LoaderArgs<P>) =>
+    PromiseLike<T> | Task<T, E> | Stream<T, unknown, E>),
   third?: ResourceOptions<T>,
 ): Resource<T, E> {
   if (third === undefined) {
     return fromLoader(first as Loader<T, E>, second as ResourceOptions<T>);
   }
   const trigger = first as () => { readonly params: P } | undefined;
-  const loader = second as (args: LoaderArgs<P>) => PromiseLike<T> | Task<T, E>;
+  const loader = second as (args: LoaderArgs<P>) =>
+    PromiseLike<T> | Task<T, E> | Stream<T, unknown, E>;
   return fromLoader((abortSignal) => {
     // Read by the watch that runs the loader, so a change to what it reads starts a new load.
     const request = trigger();
@@ -162,6 +169,48 @@ function fromLoader<T, E>(loader: Loader<T, E>, options: ResourceOptions<T>): Re
     });
   };
 
+  /**
+   * Follows a stream of run `id`: each item is a value, and a failed item keeps the last value. The
+   * end settles the run, unless the stream delivered items: then it only marks the state fetched.
+   */
+  const streamed = (id: number, source: Stream<T, unknown, E>): Cancel => {
+    let delivered = false;
+    return subscribe(source, {
+      // Cancelling a superseded run ends its items, so an item here is the current run's.
+      next: (item) => {
+        untracked(() => use(item, {
+          Left: (failure) => {
+            error.set(failure);
+          },
+          Right: (next) => {
+            delivered = true;
+            value.set(next);
+            error.set(undefined);
+            sourced.set(true);
+            lastUpdated.set(new Date());
+          },
+        }));
+      },
+      end: (result) => {
+        if (!delivered) {
+          // Without items the end is the value, as a task's is; a failed end is the failure.
+          settle(id, result as Either<T, E>);
+          return;
+        }
+        cancelTask = undefined;
+        untracked(() => use(result, {
+          Left: (failure) => {
+            error.set(failure);
+            state.set("failed");
+          },
+          Right: () => {
+            state.set("fetched");
+          },
+        }));
+      },
+    });
+  };
+
   /** Start run `id`: the loader's reads are tracked by the watch that calls this. */
   const start = (): void => {
     const id = ++current;
@@ -170,7 +219,7 @@ function fromLoader<T, E>(loader: Loader<T, E>, options: ResourceOptions<T>): Re
     const controller = new AbortController();
     abortRun = controller;
     untracked(() => state.set("loading"));
-    let pending: PromiseLike<T> | Task<T, E> | undefined;
+    let pending: PromiseLike<T> | Task<T, E> | Stream<T, unknown, E> | undefined;
     try {
       pending = loader(controller.signal);
     } catch (thrown) {
@@ -183,10 +232,7 @@ function fromLoader<T, E>(loader: Loader<T, E>, options: ResourceOptions<T>): Re
       return;
     }
     if (pending instanceof Stream) {
-      cancelTask = run(pending, {
-        ok: (loaded) => settle(id, Right.of(loaded)),
-        error: (failure) => settle(id, Left.of(failure)),
-      });
+      cancelTask = streamed(id, pending);
       return;
     }
     pending.then(

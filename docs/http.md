@@ -140,6 +140,9 @@ run(chunks, {
   cancelling does nothing.
 - `parse` and `observe` do not apply: the chunks are not checked, and the response is what the
   stream ends with.
+- `httpResource` takes `responseType: "stream"` too: its value is the latest chunk, as bytes, and
+  `default` is the value of a body with no chunks. Its `parse` does not apply. See
+  [`resource.md`](resource.md#streams).
 - The interceptors see the response head, and its body is the unread stream: the chunks do not
   pass through them.
 - The timeout covers the response head only. The body is read after it, so a long stream is not
