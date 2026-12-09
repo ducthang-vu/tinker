@@ -186,4 +186,6 @@ const READERS: Readonly<
   text: (response) => response.text(),
   blob: (response) => response.blob(),
   arrayBuffer: (response) => response.arrayBuffer(),
+  // Not read: the body is handed on as the stream fetch gives it (null when there is none).
+  stream: async (response) => response.body,
 };

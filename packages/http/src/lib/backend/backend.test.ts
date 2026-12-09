@@ -308,6 +308,21 @@ describe("the timeout of a request", () => {
       .toBeInstanceOf(TimeoutError);
   });
 
+  test("a stream response is due within it: its body is read after, and may take longer", async () => {
+    const stalled: HttpTransport = async () =>
+      new Response(new ReadableStream({
+        start: (controller) => {
+          setTimeout(() => controller.enqueue(new Uint8Array([104])), 50);
+        },
+      }), { status: 200 });
+    const head = await run(backendWith(stalled)
+      .handle(new HttpRequest("GET", "/stream", { timeout: 20, responseType: "stream" })));
+    expect(head.status)
+      .toBe(200);
+    expect(head.body)
+      .toBeInstanceOf(ReadableStream);
+  });
+
   test("a response within it is the outcome; without one, there is no limit", async () => {
     const backend = backendWith(slowTransport(10).transport);
     expect((await run(backend.handle(new HttpRequest("GET", "/quick", { timeout: 1000 })))).body)

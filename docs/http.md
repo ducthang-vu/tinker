@@ -98,6 +98,7 @@ run(outcome, {
   | `"text"` | The text, whatever the content type; `""` when it is empty. |
   | `"blob"` | A `Blob`, for a download: an image, a PDF. |
   | `"arrayBuffer"` | An `ArrayBuffer` of the bytes. |
+  | `"stream"` | Not read: the body is a `ReadableStream` of its bytes, for the interceptors. The client gives it as a stream of chunks (see [Streamed responses](#streamed-responses)). |
 
   The client, `httpResource` and the mutations take `responseType` in their options.
 - A status that is not 2xx fails with an `HttpError`, which carries the whole `response` and the
@@ -108,6 +109,43 @@ run(outcome, {
 - A 2xx response whose body says it is JSON and is not valid JSON fails with an `Error` that
   names the request, with the parse error as its `cause`. A network failure fails with an
   `Error`.
+
+## Streamed responses
+
+A verb with `responseType: "stream"` gives a `Stream` (from `@tinker/functional`) of the body's
+chunks, instead of a `Task`. It is the same request as any other, with the same verb, URL and
+options:
+
+```ts
+const decoder = new TextDecoder();
+const chunks = http.get("/events", { responseType: "stream" });
+run(chunks, {
+  next: (chunk) => console.log(decoder.decode(chunk, { stream: true })),
+  ok: (response) => console.log(response.status, response.headers),
+  error: (error) => console.error(error),
+});
+```
+
+- Each item is a `Uint8Array`, the bytes of one chunk as they arrive. Nothing is decoded: a
+  multi-byte character can be split across two chunks, so decode with `TextDecoder` in streaming
+  mode, as above.
+- The stream ends with the response's `status` and `headers`, without a body. A body-less
+  response (a 204, say) gives no items, and ends at once.
+- A status that is not 2xx ends the stream with an `HttpError`, and a network failure before the
+  response ends it with an `Error`. A failure while the body is read ends it with that `Error`,
+  after the chunks read before it.
+- The request is sent when the stream is subscribed to, and each subscription sends its own. Like
+  any stream, it is cold.
+- Cancelling the stream cancels the request, or the body if it is being read. After its end,
+  cancelling does nothing.
+- `parse` and `observe` do not apply: the chunks are not checked, and the response is what the
+  stream ends with.
+- The interceptors see the response head, and its body is the unread stream: the chunks do not
+  pass through them.
+- The timeout covers the response head only. The body is read after it, so a long stream is not
+  cut off by `timeout`.
+- Only the verbs of `HttpClient` take `responseType: "stream"`. The Task overloads take every other
+  response type, so the type of a call says which one it gives.
 
 ## Interceptors
 
@@ -149,7 +187,8 @@ The interceptor itself is a plain function, which may run outside any injection 
 
 `fetch` has no timeout of its own: a request waits until the browser gives up, often after
 minutes, so a server that never answers keeps a resource loading all that time. `timeout`, in
-milliseconds, limits how long a request may take, from the send to the end of the body. Past it,
+milliseconds, limits how long a request may take, from the send to the end of the body (to the
+response head for `responseType: "stream"`, see [Streamed responses](#streamed-responses)). Past it,
 the request is aborted and fails with a `TimeoutError` (from `@tinker/functional`, holding the
 `milliseconds`). There is no limit unless one is set.
 

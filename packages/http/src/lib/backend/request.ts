@@ -10,9 +10,10 @@ import { HttpContext } from "./context.ts";
  * How the body of a response is read. `"auto"` parses it when its content type is JSON
  * (`application/json`, or any `+json` type such as `application/problem+json`), gives the text
  * otherwise, and `undefined` when it is empty. The others read it as a string, a `Blob` or an
- * `ArrayBuffer`, whatever its content type.
+ * `ArrayBuffer`, whatever its content type. `"stream"` leaves it unread: the body is a
+ * `ReadableStream` of its bytes, which the client reads as chunks.
  */
-export type HttpResponseType = "auto" | "text" | "blob" | "arrayBuffer";
+export type HttpResponseType = "auto" | "text" | "blob" | "arrayBuffer" | "stream";
 
 /** A value of a query parameter: a number or a boolean is sent as its text. */
 export type HttpParamValue = string | number | boolean;
@@ -56,8 +57,9 @@ export interface RequestOptions {
   /** What fetch takes besides the verb, headers, body and signal: credentials, cache, ... */
   readonly fetchOptions?: HttpFetchOptions;
   /**
-   * How long the request may take, in milliseconds, from the send to the end of the body. Past
-   * it, the request is aborted and fails with a TimeoutError. No limit when it is not given.
+   * How long the request may take, in milliseconds, from the send to the end of the body (to the
+   * response head when `responseType` is `"stream"`: the body is then read after it). Past it,
+   * the request is aborted and fails with a TimeoutError. No limit when it is not given.
    */
   readonly timeout?: number;
   /** What the interceptors know about the request, beyond what is sent. It is never sent. */

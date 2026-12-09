@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, test } from "vitest";
 import { inject, Injector, provide, runInInjectionContext, type Provider, type Task } from "@tinker/core";
-import { Left, Right, run, toPromise, type Either } from "@tinker/functional";
+import { type Cancel, Left, Right, run, Stream, toPromise, type Either } from "@tinker/functional";
 import {
   HTTP_INTERCEPTORS,
   HTTP_PROVIDERS,
@@ -11,6 +11,7 @@ import {
   HttpError,
   type HttpInterceptor,
   type HttpResponse,
+  type HttpResponseType,
   type HttpTransport,
 } from "../../index.ts";
 
@@ -186,4 +187,179 @@ test("the type of a call: the body's comes from parse, and observe picks the bod
     .toEqualTypeOf<Task<unknown, HttpError | Error>>();
   // @ts-expect-error A DELETE takes no body argument: request("DELETE", url, { body }) sends one.
   void http.delete("/todos", [1, 2]);
+});
+
+/** A body of `chunks`, delivered as they are written, and then closed (or failed, with `error`). */
+function bodyOf(chunks: readonly string[], error?: Error): ReadableStream<Uint8Array> {
+  const encoder = new TextEncoder();
+  return new ReadableStream<Uint8Array>({
+    start: (controller) => {
+      for (const chunk of chunks) {
+        controller.enqueue(encoder.encode(chunk));
+      }
+      if (error) {
+        controller.error(error);
+      } else {
+        controller.close();
+      }
+    },
+  });
+}
+
+/** The items of a stream as they arrive, and its end (or the failure that ended it). */
+function collect<T, R, E>(stream: Stream<T, R, E>): Promise<{ items: T[]; end: R | E }> {
+  return new Promise((resolve, reject) => {
+    const items: T[] = [];
+    run(stream, {
+      next: (item) => items.push(item),
+      ok: (end) => resolve({ items, end }),
+      error: (error) => reject(error),
+    });
+  });
+}
+
+/** The text of the chunks of a streamed body, decoded. */
+const textOf = (items: readonly Uint8Array[]) => items.map((item) => new TextDecoder()
+  .decode(item));
+
+describe("HttpClient streamed responses", () => {
+  test("responseType stream gives the chunks of the body, then the status and headers", async () => {
+    const { sent, transport } = transportWith(() => new Response(bodyOf(["one ", "two"]), {
+      status: 201,
+      headers: { "x-total": "2" },
+    }));
+    const { items, end } = await collect(clientOver(transport)
+      .get("/events", { responseType: "stream" }));
+    expect(textOf(items))
+      .toEqual(["one ", "two"]);
+    expect(end)
+      .toMatchObject({ status: 201, headers: { "x-total": "2" } });
+    expect(sent[0]?.url)
+      .toBe("/events");
+  });
+
+  test("every verb streams, and a body-less response gives no chunks", async () => {
+    const { transport } = transportWith(() => new Response(null, { status: 204 }));
+    const http = clientOver(transport);
+    const calls = [
+      http.request("POST", "/a", { responseType: "stream", body: { n: 1 } }),
+      http.delete("/a", { responseType: "stream" }),
+      http.query("/a", {}, { responseType: "stream" }),
+      http.post("/a", {}, { responseType: "stream" }),
+      http.put("/a", {}, { responseType: "stream" }),
+      http.patch("/a", {}, { responseType: "stream" }),
+    ];
+    for (const call of calls) {
+      const { items, end } = await collect(call);
+      expect(items)
+        .toEqual([]);
+      expect(end)
+        .toMatchObject({ status: 204 });
+    }
+  });
+
+  test("a status that is not 2xx ends the stream with an HttpError, and no chunk comes", async () => {
+    const { transport } = transportWith(() => new Response(bodyOf(["gone"]), { status: 404 }));
+    await expect(collect(clientOver(transport)
+      .get("/a", { responseType: "stream" })))
+      .rejects
+      .toBeInstanceOf(HttpError);
+  });
+
+  test("a network failure before the response ends the stream with that error", async () => {
+    const failing: HttpTransport = async () => {
+      throw new Error("offline");
+    };
+    await expect(collect(clientOver(failing)
+      .get("/a", { responseType: "stream" })))
+      .rejects
+      .toThrow("offline");
+  });
+
+  test("a failure while the body is read ends the stream after the chunks read before it", async () => {
+    // Pulled one read at a time, so the chunk is read before the failure is raised.
+    let pulls = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull: (controller) => {
+        pulls += 1;
+        if (pulls === 1) {
+          controller.enqueue(new TextEncoder()
+            .encode("partial"));
+        } else {
+          controller.error(new Error("cut"));
+        }
+      },
+    }, { highWaterMark: 0 });
+    const { transport } = transportWith(() => new Response(body, { status: 200 }));
+    const seen: string[] = [];
+    const cancel = await new Promise<Cancel>((resolve) => {
+      const stop = run(clientOver(transport)
+        .get("/a", { responseType: "stream" }), {
+        next: (item) => seen.push(...textOf([item])),
+        error: (error) => {
+          expect((error as Error).message)
+            .toBe("cut");
+          resolve(stop);
+        },
+      });
+    });
+    expect(seen)
+      .toEqual(["partial"]);
+    // Cancelling a stream after its end does nothing, and does not fail.
+    expect(() => cancel())
+      .not.toThrow();
+  });
+
+  test("cancelling the stream cancels the body, and nothing more is delivered", async () => {
+    let cancelled = false;
+    const encoder = new TextEncoder();
+    const body = new ReadableStream<Uint8Array>({
+      start: (controller) => {
+        controller.enqueue(encoder.encode("first"));
+      },
+      pull: (controller) => {
+        controller.enqueue(encoder.encode("later"));
+      },
+      cancel: () => {
+        cancelled = true;
+      },
+    });
+    const { transport } = transportWith(() => new Response(body, { status: 200 }));
+    const seen: string[] = [];
+    const cancel = run(clientOver(transport)
+      .get("/a", { responseType: "stream" }), {
+      next: (item) => {
+        seen.push(...textOf([item]));
+        cancel();
+      },
+      ok: () => seen.push("ended"),
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(seen)
+      .toEqual(["first"]);
+    expect(cancelled)
+      .toBe(true);
+  });
+
+  test("cancelling before the response cancels the request", async () => {
+    const { sent, transport } = transportWith(() => new Response(bodyOf(["x"]), { status: 200 }));
+    const cancel = run(clientOver(transport)
+      .get("/a", { responseType: "stream" }));
+    cancel();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(sent)
+      .toHaveLength(1);
+  });
+
+  test("a stream is typed as a Stream of chunks; a Task call takes no stream response type", () => {
+    const { transport } = transportWith(() => json({}));
+    const http = clientOver(transport);
+    expectTypeOf(http.get("/a", { responseType: "stream" }))
+      .toEqualTypeOf<Stream<Uint8Array, Omit<HttpResponse, "body">, HttpError | Error>>();
+    expectTypeOf(http.get("/a"))
+      .toEqualTypeOf<Task<unknown, HttpError | Error>>();
+    const wide: HttpResponseType = "text";
+    // @ts-expect-error a response type that may be "stream" has no overload: it must be narrowed
+    http.get("/a", { responseType: wide as "text" | "stream" });
+  });
 });
