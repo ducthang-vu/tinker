@@ -25,7 +25,7 @@ describe("query", () => {
     })
     class First {
       readonly labels = signal<string[]>([]);
-      readonly first = query(FirstItem);
+      readonly first = query.optional(FirstItem);
     }
     const el = document.createElement("section");
     const app = bootstrap(First, { host: el });
@@ -52,7 +52,7 @@ describe("query", () => {
       imports: [FirstItem],
     })
     class FirstElement {
-      readonly first = query(FirstItem, { read: ElementRef });
+      readonly first = query.optional(FirstItem, { read: ElementRef });
     }
     const el = document.createElement("section");
     const app = bootstrap(FirstElement, { host: el });
@@ -63,7 +63,7 @@ describe("query", () => {
     app.destroy();
   });
 
-  test("query.required is the instance itself, and throws when the template has none", async () => {
+  test("query is the instance itself, and throws when the template has none", async () => {
     @Component({
       selector: "tk-required",
       template: "@map labels(); let label; track label { <tk-first-item [label]=\"label\"></tk-first-item> }",
@@ -71,7 +71,7 @@ describe("query", () => {
     })
     class Required {
       readonly labels = signal<string[]>([]);
-      readonly item = query.required(FirstItem);
+      readonly item = query(FirstItem);
     }
     const el = document.createElement("section");
     const app = bootstrap(Required, { host: el });
@@ -92,22 +92,22 @@ describe("query", () => {
       template: "<p>nothing here</p>",
     })
     class RequiredMessage {
-      readonly item = query.required(FirstItem);
+      readonly item = query(FirstItem);
     }
     const app = bootstrap(RequiredMessage, { host: document.createElement("section") });
     await tick();
     expect(() => app.root.instance.item())
-      .toThrow("No FirstItem found, which query.required(FirstItem) needs");
+      .toThrow("No FirstItem found, which query(FirstItem) needs");
     app.destroy();
   });
 
-  test("query.required with read: ElementRef gives the element, and throws when missing", async () => {
+  test("query with read: ElementRef gives the element, and throws when missing", async () => {
     @Component({
       selector: "tk-required-element",
       template: "<p>nothing here</p>",
     })
     class RequiredElement {
-      readonly element = query.required(FirstItem, { read: ElementRef });
+      readonly element = query(FirstItem, { read: ElementRef });
     }
     const app = bootstrap(RequiredElement, { host: document.createElement("section") });
     await tick();
@@ -118,7 +118,7 @@ describe("query", () => {
 });
 
 describe("a query for a replaced class finds its replacement", () => {
-  test("query, query.required and queryAll match the replacement on the page", () => {
+  test("query, query.optional and queryAll match the replacement on the page", () => {
     @Component({ selector: "tk-gauge", template: "" })
     class Gauge {}
     @Component({ selector: "tk-gauge", template: "" })
@@ -129,8 +129,8 @@ describe("a query for a replaced class finds its replacement", () => {
       imports: [Gauge],
     })
     class Parent {
-      readonly first = query(Gauge);
-      readonly required = query.required(Gauge);
+      readonly first = query.optional(Gauge);
+      readonly required = query(Gauge);
       readonly all = queryAll(Gauge);
     }
     const el = document.createElement("section");

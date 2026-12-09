@@ -4,9 +4,9 @@
 // `queryAll` every one, in blocks too. The source is the
 // component's own template (the default) or its content, the children its parent's
 // template passes in: the direct ones, or with `descendants: true` the nested ones too.
-// `query` is the first match, as a Maybe; `query.required` is the
-// match itself and throws when there is none; `queryAll` is every match, in document
-// order. `{ read: ElementRef }` gives the elements the instances sit on instead.
+// `query` is the match itself and throws when there is none; `query.optional` is the first
+// match, as a Maybe; `queryAll` is every match, in document order. `{ read: ElementRef }`
+// gives the elements the instances sit on instead.
 
 import { inject } from "../../../di/index.ts";
 import { computed, type ReadonlySignal } from "../../../signals/index.ts";
@@ -35,12 +35,12 @@ export interface ElementQueryOptions extends QueryOptions {
 }
 
 /**
- * Thrown when `query.required` is read and there is no match. `target` is the query as
- * written, e.g. `Item` or `"tab"`.
+ * Thrown when `query` is read and there is no match. `target` is the query as written,
+ * e.g. `Item` or `"tab"`.
  */
 export class QueryMissingError extends Error {
   constructor(target: string) {
-    super(`No ${target} found, which query.required(${target}) needs`);
+    super(`No ${target} found, which query(${target}) needs`);
     this.name = "QueryMissingError";
   }
 }
@@ -132,8 +132,11 @@ function requiredQuery(
   return computed(() => getOrThrow(first(), () => new QueryMissingError(written)));
 }
 
-/** `query(Type)`: the first match, as a Maybe. `query.required(Type)`: the match itself. */
-export const query = Object.assign(optionalQuery, { required: requiredQuery });
+/**
+ * `query(Type)`: the match itself, throwing when there is none. `query.optional(Type)`: the
+ * first match, as a Maybe.
+ */
+export const query = Object.assign(requiredQuery, { optional: optionalQuery });
 
 /**
  * Every match of `type`, in document order: child components and directives, including

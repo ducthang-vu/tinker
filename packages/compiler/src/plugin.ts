@@ -746,7 +746,7 @@ async function checkedDirectivesOf(
 }
 
 /**
- * The template names `code` queries with `query("name")` or `query.required("name")`, which its
+ * The template names `code` queries with `query.optional("name")` or `query("name")`, which its
  * code may render with any context; `"any"` when a query names its target with a value the build
  * cannot read (a class, whose name starts with a capital, is not a template).
  *
@@ -755,7 +755,7 @@ async function checkedDirectivesOf(
  */
 export function queriedIn(code: string): readonly string[] | "any" {
   const names: string[] = [];
-  for (const [, argument] of code.matchAll(/\bquery(?:\.required)?\(\s*([^,)\s]*)/g)) {
+  for (const [, argument] of code.matchAll(/\bquery(?:\.optional)?\(\s*([^,)\s]*)/g)) {
     const literal = /^(["'`])([\w$]+)\1$/.exec(argument!);
     if (literal !== null) {
       names.push(literal[2]!);

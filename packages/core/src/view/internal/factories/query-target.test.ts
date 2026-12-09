@@ -26,7 +26,7 @@ describe("query with a template variable as the target", () => {
       imports: [Tagged],
     })
     class A {
-      readonly item = query<Tagged>("item");
+      readonly item = query.optional<Tagged>("item");
     }
     const view = valueOrThrow(renderComponent(Engine.create(), A));
     await tick();
@@ -41,7 +41,7 @@ describe("query with a template variable as the target", () => {
       imports: [Marker],
     })
     class B {
-      readonly m = query.required<Marker>("m");
+      readonly m = query<Marker>("m");
     }
     const view = valueOrThrow(renderComponent(Engine.create(), B));
     expect(view.instance.m())
@@ -54,7 +54,7 @@ describe("query with a template variable as the target", () => {
       template: `<p #para>x</p>`,
     })
     class C {
-      readonly para = query<HTMLParagraphElement>("para");
+      readonly para = query.optional<HTMLParagraphElement>("para");
     }
     const view = valueOrThrow(renderComponent(Engine.create(), C));
     await tick();
@@ -68,7 +68,7 @@ describe("query with a template variable as the target", () => {
       template: `@if (true) { <p #inner></p> }`,
     })
     class D {
-      readonly inner = query("inner");
+      readonly inner = query.optional("inner");
     }
     const view = valueOrThrow(renderComponent(Engine.create(), D));
     await tick();
@@ -76,19 +76,19 @@ describe("query with a template variable as the target", () => {
       .toBe(true);
   });
 
-  test("query.required names the query when the variable has no value", () => {
+  test("query names the query when the variable has no value", () => {
     @Component({
       selector: "tk-e",
       template: `<p>x</p>`,
     })
     class E {
-      readonly missing = query.required("missing");
+      readonly missing = query("missing");
     }
     const view = valueOrThrow(renderComponent(Engine.create(), E));
     expect(() => view.instance.missing())
       .toThrow(QueryMissingError);
     expect(() => view.instance.missing())
-      .toThrow(`No "missing" found, which query.required("missing") needs`);
+      .toThrow(`No "missing" found, which query("missing") needs`);
   });
 });
 

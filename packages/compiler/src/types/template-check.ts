@@ -69,8 +69,8 @@ export interface CheckedTemplate {
   /** The directives and components it imports whose class the check can import. */
   readonly directives: readonly CheckedDirective[];
   /**
-   * The template names its file's code queries (`query("row")`), whose templates the code may
-   * render with any context; `"any"` when a query's name is not a literal.
+   * The template names its file's code queries (`query.optional("row")`), whose templates the
+   * code may render with any context; `"any"` when a query's name is not a literal.
    */
   readonly queried: readonly string[] | "any";
 }

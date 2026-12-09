@@ -108,7 +108,7 @@ describe("a parent and child linked by an input, an output and a model", () => {
   class Panel {
     readonly level = signal(3);
     readonly sliders = queryAll(Slider);
-    readonly first = query.required(Slider);
+    readonly first = query(Slider);
     setLevel(value: number): void {
       this.level.set(value);
     }

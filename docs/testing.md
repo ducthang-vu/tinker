@@ -41,7 +41,7 @@ Every part of the page a test looks at is a testing element.
 - `getAttribute(name)` reads an attribute, or `null` when it is not set.
 - `dispatchEvent(type, init?)` dispatches an event and then runs change detection, so the
   DOM shows what the listeners changed. `dispatchEvent("click")` is a click.
-- `query(selector | Class)` is the first match, in document order, among all descendants. It
+- `query.optional(selector | Class)` is the first match, in document order, among all descendants. It
   throws, naming what was looked for, when nothing matches.
 - `queryAll(selector | Class)` is every match, or an empty array. Use it to check that
   something is absent.
