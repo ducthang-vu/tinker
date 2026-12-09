@@ -121,7 +121,7 @@ and `" "` (a space).
 | `ok(pattern)` | an `Either` that is a Right whose value matches the pattern | `@case ok(n)` | done |
 | `error(pattern)` | an `Either` that is a Left whose error matches the pattern | `@case error(message)` | done |
 | `not` | anything the inner pattern does not match (it binds no names) | `@case not "guest"` | done |
-| Regex, `/body/flags` | a string that the regex matches. Each named group `(?<name>…)` binds its text, or `undefined` when the group did not take part. Only strings match, and the `g` and `y` flags are refused | `@case /^\d+$/`, `@case /(?<id>\d+)/i` | done (named groups: see IMPROVEMENTS) |
+| Regex, `/body/flags` | a string that the regex matches. Each named group `(?<name>…)` binds its text, or `undefined` when the group did not take part. Only strings match, and the `g` and `y` flags are refused | `@case /^\d+$/`, `@case /(?<id>\d+)/i` | done (named groups: see the issue tracker) |
 | `pattern as name` | the pattern matches; the whole value is also bound to `name` (in the branch and in the guard). The alias covers the whole pattern, alternatives included, and may not repeat a name the pattern binds | `@case { id, name } as user` | done |
 
 A regex starts only where a pattern can begin: after the start of the pattern, a bar,
@@ -136,7 +136,7 @@ heuristic: a group that repeats something safe, such as `/^(a{2})+$/`, is refuse
 the fix is the same. Other regexes are not checked.
 
 An alias does not bind names inside `@map`'s `let` yet, and a `@case` without a
-subject takes only `_`, so `_ as x` is refused there. See `IMPROVEMENTS.md`.
+subject takes only `_`, so `_ as x` is refused there. See the [issue tracker](https://github.com/ducthang-vu/tinker/issues).
 
 Type names (`number`, `string`, `boolean`, `object`, `function`, `undefined`)
 are reserved words in patterns, so a field named `number` cannot be bound by a

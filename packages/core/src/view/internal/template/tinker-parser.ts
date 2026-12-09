@@ -17,7 +17,7 @@
 // predictable error is a value, and nothing in the scanner throws. The scanner goes on after
 // an error (parseAll returns them all), and parse returns the first one as a Left.
 // Each element and text node carries its span, the offsets it covers in the source.
-// Known limits (see IMPROVEMENTS.md): only a few named entities are decoded, and
+// Known limits (see the issue tracker): only a few named entities are decoded, and
 // `script` and `style` are read as raw text.
 // Comments are dropped.
 

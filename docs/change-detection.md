@@ -143,7 +143,7 @@ doesn't.
 ## Known gaps
 
 - **Refresh order is not enforced.** The view scheduler doesn't yet run parents
-  before children (see `IMPROVEMENTS.md`). With reactive `@let`, a child doesn't
+  before children (see the [issue tracker](https://github.com/ducthang-vu/tinker/issues)). With reactive `@let`, a child doesn't
   depend on its parent's order for scope values, but the parent's own bindings
   and structural changes still depend on it.
 - **A scheduled view may run more than once in a tick.** Nothing merges the runs
