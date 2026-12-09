@@ -8,34 +8,6 @@ A package with its own file lists its gaps there:
 - [`@tinker/functional`](packages/functional/IMPROVEMENTS.md): the functional library.
 - [`@tinker/forms`](packages/forms/IMPROVEMENTS.md): forms.
 
-## Change detection (`packages/core/src/view/internal/runtime/change-detection.ts`, its schedulers)
-
-A change detection cycle runs on the next animation frame or timer, whichever comes first:
-every signal write made in the same task (an event handler, a fetch callback, and the code after
-an `await` that resolves in it) leads to one cycle, before the browser paints. The cost of this
-policy is not measured yet, so the gaps below are the ones known today.
-
-### 1. No helper bridges a callback or stream into a signal
-
-**Problem.** Data from outside the signal graph (a socket message, a third-party callback, an
-event source) reaches a view only once it is written to a signal, and the framework gives no
-helper for that. Every app writes the same bridge by hand: subscribe, keep the value in a
-`signal`, unsubscribe when the owner is destroyed.
-
-**Why it matters.** The bridge is boilerplate, and it is easy to get wrong: a subscription that is
-not released when the component is destroyed, or a value kept in a plain field, which the view
-never sees (no signal is written, so no update runs).
-
-**Why not a manual refresh.** A "refresh this view" call was considered and is not planned. Change
-detection is driven only by signals by design (see `README.md`, and rule 1 of
-`docs/control-flow.md`: a value is never mutated in place). A manual refresh would be a second way to
-update a view, with its own tests and its own cost, to solve what a signal already solves.
-
-**To do.** Add a small bridge in `signals` (or `di`, for the destroy hook), for example
-`fromCallback(subscribe, initial)`, which returns a read-only signal and releases the subscription
-when the injection context is destroyed. Document the pattern in the README for sockets and
-third-party libraries. Keep the single update path: a bridge only writes signals.
-
 ## Inputs: options (`packages/core/src/view/internal/authoring/input.ts`, `input-adapters.ts`)
 
 ### 1. A single argument is taken as options when it has a `name` or `adapter` key

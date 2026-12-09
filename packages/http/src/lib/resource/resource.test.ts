@@ -327,3 +327,89 @@ describe("the timeout option of httpResource", () => {
       .toEqual([1000, 50]);
   });
 });
+
+/** A body of `chunks`, written as they are read, and closed (or failed) after them. */
+function chunked(chunks: readonly string[], failure?: Error): Response {
+  const encoder = new TextEncoder();
+  const body = new ReadableStream<Uint8Array>({
+    start: (controller) => {
+      for (const chunk of chunks) {
+        controller.enqueue(encoder.encode(chunk));
+      }
+      if (failure) {
+        controller.error(failure);
+      } else {
+        controller.close();
+      }
+    },
+  });
+  return new Response(body, { status: 200 });
+}
+
+describe("httpResource with responseType stream", () => {
+  test("each chunk of the body is the value, as bytes, and the state ends fetched", async () => {
+    const { urls, transport } = transportWith(() => chunked(["one ", "two"]));
+    const events = inBackend(transport, () =>
+      httpResource("/events", { default: new Uint8Array(0), responseType: "stream" }));
+    expect(events.state())
+      .toBe("loading");
+    await tick();
+    expect(urls)
+      .toEqual(["/events"]);
+    expect(events.state())
+      .toBe("fetched");
+    expect(new TextDecoder()
+      .decode(events.value()))
+      .toBe("two");
+  });
+
+  test("a body with no chunks gives the default value", async () => {
+    const { transport } = transportWith(() => new Response(null, { status: 204 }));
+    const events = inBackend(transport, () =>
+      httpResource("/events", { default: new Uint8Array([7]), responseType: "stream" }));
+    await tick();
+    expect(events.state())
+      .toBe("fetched");
+    expect(events.value())
+      .toEqual(new Uint8Array([7]));
+  });
+
+  test("a status that is not 2xx fails the resource", async () => {
+    const { transport } = transportWith(() => new Response("gone", { status: 404 }));
+    const events = inBackend(transport, () =>
+      httpResource("/events", { default: new Uint8Array(0), responseType: "stream" }));
+    await tick();
+    expect(events.state())
+      .toBe("failed");
+    expect(events.error())
+      .toMatchObject({ name: "HttpError" });
+  });
+
+  test("a function that returns a new URL sends the stream again, and cancels the one before", async () => {
+    const id = signal(1);
+    const cancelled: string[] = [];
+    const { urls, transport } = transportWith((url) => {
+      if (url.endsWith("1")) {
+        return new Response(new ReadableStream<Uint8Array>({
+          pull: () => undefined,
+          cancel: () => {
+            cancelled.push(url);
+          },
+        }, { highWaterMark: 0 }), { status: 200 });
+      }
+      return chunked(["fresh"]);
+    });
+    const events = inBackend(transport, () =>
+      httpResource(() => `/events/${id()}`, { default: new Uint8Array(0), responseType: "stream" }));
+    await tick();
+    id.set(2);
+    await tick();
+    expect(urls)
+      .toEqual(["/events/1", "/events/2"]);
+    expect(new TextDecoder()
+      .decode(events.value()))
+      .toBe("fresh");
+    expect(cancelled)
+      .toEqual(["/events/1"]);
+  });
+});

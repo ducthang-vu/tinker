@@ -32,6 +32,30 @@ user.reload();       // run the loader again
 `httpResource` is a resource whose loader is a read, in `@tinker/http`: a URL, sent as a GET,
 or a `GET` or `QUERY` request. See [`http.md`](http.md).
 
+## Streams
+
+A loader may return a `Stream` (from `@tinker/functional`) instead of a promise or a task. Its
+items are values as they arrive, which suits a socket, an event source, or a streamed response:
+
+```ts
+const messages = resource(() => socketMessages, { default: [] });
+```
+
+- **Each item is the value.** A `Right` item sets `value`, clears `error`, and makes `sourced`
+  true. The state stays `"loading"` while the stream runs.
+- **A `Left` item** sets `error` and keeps the last value. The next `Right` item clears it.
+- **The end** sets the state to `"fetched"`, when the stream ends normally, and `"failed"` with its
+  error, when it ends with a `Left`. The end's value is not written.
+- **A stream without items** ends with its value, as a task does: `resource(() => task)` and
+  `resource(() => streamWithoutItems)` behave the same.
+- **A new load cancels the stream in progress**, as it aborts a promise's run: a trigger change,
+  `reload()`, and `set()` all cancel it. Items that arrive after the cancel are ignored.
+
+To feed a resource from a callback rather than a stream, make a stream of the callback with
+`Stream.hot` or `Emitter` (both in `@tinker/functional`), and return it from the loader.
+Subscriptions are released when their owner goes away: a service that opens one closes it in its
+`onDestroy()`.
+
 ## Two forms
 
 A resource has two forms, and both take an options object with `default` and, optionally, `lazy`.

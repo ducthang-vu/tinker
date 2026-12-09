@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from "vitest";
 import { signal } from "../signals/index.ts";
 import { tick } from "../view/internal/test-support.ts";
 import { resource } from "./resource.ts";
-import { type Task, fromComputation, succeed, fail, run } from "@tinker/functional";
+import { type Task, type StreamSink, Left, Right, Stream, fromComputation, succeed, fail, run } from "@tinker/functional";
 
 /** A promise the test settles by hand. */
 function deferred<T>() {
@@ -303,5 +303,117 @@ describe("resource with a trigger and a loader", () => {
     await tick();
     expect(res.value())
       .toBe(2);
+  });
+});
+
+/** A stream the test feeds by hand: its sink, and how often it was cancelled. */
+function fed<T, R = unknown>() {
+  let sink!: StreamSink<T, R, Error>;
+  let cancelled = 0;
+  const stream = Stream.from<T, R, Error>((given) => {
+    sink = given;
+    return () => {
+      cancelled += 1;
+    };
+  });
+  return {
+    stream,
+    next: (value: T) => sink.next(Right.of(value)),
+    fail: (error: Error) => sink.next(Left.of(error)),
+    end: (result: R) => sink.end(Right.of(result)),
+    endWith: (error: Error) => sink.end(Left.of(error)),
+    cancelled: () => cancelled,
+  };
+}
+
+describe("resource loaders that are streams", () => {
+  test("each item is the value while loading, and the end fetches the state", () => {
+    const feed = fed<string>();
+    const res = resource(() => feed.stream, { default: "none" });
+    expect(res.state())
+      .toBe("loading");
+    feed.next("a");
+    expect(res.value())
+      .toBe("a");
+    expect(res.state())
+      .toBe("loading");
+    expect(res.sourced())
+      .toBe(true);
+    feed.next("b");
+    expect(res.value())
+      .toBe("b");
+    feed.end(undefined);
+    expect(res.state())
+      .toBe("fetched");
+    expect(res.value())
+      .toBe("b");
+  });
+
+  test("a failed item sets the error and keeps the last value; the next item clears it", () => {
+    const feed = fed<string>();
+    const res = resource(() => feed.stream, { default: "none" });
+    feed.next("a");
+    feed.fail(new Error("bad frame"));
+    expect(res.error()?.message)
+      .toBe("bad frame");
+    expect(res.value())
+      .toBe("a");
+    feed.next("b");
+    expect(res.error())
+      .toBeUndefined();
+    expect(res.value())
+      .toBe("b");
+  });
+
+  test("a stream that ends with a failure fails the resource, and keeps the last value", () => {
+    const feed = fed<string>();
+    const res = resource(() => feed.stream, { default: "none" });
+    feed.next("a");
+    feed.endWith(new Error("closed"));
+    expect(res.state())
+      .toBe("failed");
+    expect(res.error()?.message)
+      .toBe("closed");
+    expect(res.value())
+      .toBe("a");
+  });
+
+  test("a stream without items ends with its value, as a task does", () => {
+    const feed = fed<string, string>();
+    const res = resource(() => feed.stream, { default: "none" });
+    feed.end("done");
+    expect(res.state())
+      .toBe("fetched");
+    expect(res.value())
+      .toBe("done");
+  });
+
+  test("a new load cancels the stream in progress, and its late items are ignored", () => {
+    const feeds = [fed<string>(), fed<string>()];
+    const version = signal(0);
+    const res = resource(() => {
+      version();
+      return feeds[version()]!.stream;
+    }, { default: "none" });
+    feeds[0]!.next("old");
+    version.set(1);
+    expect(feeds[0]!.cancelled())
+      .toBe(1);
+    feeds[0]!.next("late");
+    expect(res.value())
+      .toBe("old");
+    feeds[1]!.next("new");
+    expect(res.value())
+      .toBe("new");
+  });
+
+  test("set cancels the stream in progress", () => {
+    const feed = fed<string>();
+    const res = resource(() => feed.stream, { default: "none" });
+    res.set("written");
+    expect(feed.cancelled())
+      .toBe(1);
+    expect(res.state())
+      .toBe("written");
   });
 });
