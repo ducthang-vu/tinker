@@ -248,8 +248,8 @@ it is on purpose.
   names of the component's inputs, with their types.
 - **A typed `provide()`:** `provide(API_URL, { useValue: 42 })` does not
   compile when `API_URL` holds a string.
-- **Change detection as separate parts:** a `Ticker` decides when a tick runs
-  (one per microtask), schedulers queue effects and views, and
+- **Change detection as separate parts:** a `Ticker` asks a tick scheduler to run
+  a tick (one per request burst; the browser runs it on the next frame or timer), schedulers queue effects and views, and
   `ChangeDetection` decides the order: effects, then views, then render hooks,
   repeated until nothing changes.
 
