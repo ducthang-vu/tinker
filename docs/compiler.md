@@ -159,9 +159,9 @@ are git-ignored and rewritten each run.
   attribute (`size="3"`) is a string and is not checked. The value is narrowed in the
   branch of an `@if`, and of a `@match` case with a `truthy`, `falsy`, or `present` pattern,
   so `@if (name === undefined) { … } @else { [size]="name" }` checks the else branch against
-  the narrowed type. A `when` guard does not narrow the value it tests, so an optional value
-  bound to a non-optional input inside a guarded case is a type error. To bind it there, take
-  the value through `@map` over a list that holds it or nothing.
+  the narrowed type. A `when` guard narrows too: its case's body is an `if` on the guard, so
+  `@case _ when name !== undefined { … }` reads `name` narrowed. A guarded case's default is
+  not narrowed, as its guard may fail.
 - Two-way bindings: `[(value)]="name"` checks that `name` is a writable signal (it has
   `set`), and its value against the input or property, as `[value]="name()"`.
 - References: `#name` is its element (`HTMLInputElement` for an `<input>`, `HTMLElement`

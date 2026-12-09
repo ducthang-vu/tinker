@@ -249,26 +249,33 @@ function emitNode(
       // A case whose pattern tests the subject is checked where the test holds, so TypeScript
       // narrows the subject's references in its body, as it does in an `if`. With a single case
       // and a default, the default is the `else`, where the test does not hold.
+      // A guard is the test of the body too, so it narrows the body as an `if` does. A guarded
+      // case is never the `else` of the default: when its guard fails, the default runs.
       const cases = node.cases.map((current) => {
         const inCase = withNames(scope, namesIn(current.pattern).declared);
-        const guard = current.guard === undefined
-          ? []
-          : [statement(current.guard, inCase, context.fns)];
+        const content = blockOf(emitNodes(current.body, inCase, context));
+        const guarded = current.guard === undefined
+          ? content
+          : [`if (${expressionOf(current.guard, inCase, context.fns)})`, ...content];
         const body = blockOf([
           ...declarationsOf(typesOf(current.pattern, type)),
-          ...guard,
-          ...emitNodes(current.body, inCase, context),
+          ...guarded,
         ]);
         const test = subjectText === undefined
           ? undefined
           : narrowingOf(current.pattern, subjectText);
-        return { body, test };
+        return { body, test, guarded: current.guard !== undefined };
       });
       const fallback = node.default === undefined
         ? []
         : blockOf(emitNodes(node.default, scope, context));
       const [only] = cases;
-      if (cases.length === 1 && only!.test !== undefined && node.default !== undefined) {
+      if (
+        cases.length === 1
+        && only!.test !== undefined
+        && !only!.guarded
+        && node.default !== undefined
+      ) {
         inner.push(`if (${only!.test})`, ...only!.body, "else", ...fallback);
       } else {
         for (const { body, test } of cases) {
