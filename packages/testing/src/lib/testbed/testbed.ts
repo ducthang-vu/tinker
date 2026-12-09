@@ -6,6 +6,7 @@ import { valueOrThrow, isSome, getOrThrow, use } from "@tinker/functional";
 import {
   Component,
   Directive,
+  DOCUMENT,
   input,
   output,
   type Provider,
@@ -158,7 +159,9 @@ class Bed<T extends object> implements TestBedApi<T> {
     const engine = Engine.create({
       providers: [provide(CLASS_REPLACEMENTS, { useValue: replacements }), ...this.state.providers],
     });
-    const host = this.state.host ?? document.createElement("div");
+    // The default host is made in the page the engine provides (DOCUMENT), not the global one.
+    const host = this.state.host ?? engine.get(DOCUMENT)
+      .createElement("div");
     // A bed without a component is a service test: it has no root, and its services come from
     // `get`.
     let root: TestingElement<T> | undefined;

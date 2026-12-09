@@ -6,6 +6,7 @@ import type { TemplateNode } from "./template/ast.ts";
 import { TinkerTemplateParser } from "./template/tinker-parser.ts";
 import { type ViewContainerRef, ViewContainerRefFactory } from "./runtime/view-container-ref.ts";
 import { Injector } from "../../di/index.ts";
+import { DOCUMENT } from "./tokens.ts";
 // Helpers for core's own tests. Not part of the public API.
 
 /** The message of a failure, or "no error" for a success: what a test checks against. */
@@ -30,8 +31,9 @@ export function renderComponent<T extends object>(
   engine: Engine,
   type: Class<T>,
 ): Either<ComponentRef<T>, Error> {
-  const anchor = document.createComment("");
-  document.createElement("div")
+  const page = engine.get(DOCUMENT);
+  const anchor = page.createComment("");
+  page.createElement("div")
     .append(anchor);
   return containerAt(engine, anchor)
     .createComponent(type);
