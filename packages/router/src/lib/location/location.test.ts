@@ -2,7 +2,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { DEV_MODE, DEV_WARNING, DOCUMENT, inject, Injector, provide, runInInjectionContext } from "@tinker/core";
 import { tick } from "../../../../core/src/view/internal/test-support.ts";
 import { Location } from "./location.ts";
-import { browserPlatformLocation, PLATFORM_LOCATION, type PlatformLocation } from "./platform-location.ts";
+import { BrowserPlatformLocation, PLATFORM_LOCATION, type PlatformLocation } from "./platform-location.ts";
 
 /** A platform location that records what the router does, and can go back in time. */
 function fakePlatform(url = "/todos", state: unknown = null) {
@@ -134,7 +134,7 @@ function warningsOf(dev: boolean | undefined): unknown[][] {
     .mockImplementation(() => undefined);
   const { injector, destroy } = Injector.create({
     providers: [
-      provide(PLATFORM_LOCATION, { useValue: browserPlatformLocation }),
+      provide(PLATFORM_LOCATION, { useClass: BrowserPlatformLocation }),
       provide(DOCUMENT, { useValue: document }),
       ...(dev === undefined ? [] : [provide(DEV_MODE, { useValue: dev })]),
       Location,
@@ -169,7 +169,7 @@ test("the warning goes to the DEV_WARNING sink when one is provided", () => {
   const seen: string[] = [];
   const { injector, destroy } = Injector.create({
     providers: [
-      provide(PLATFORM_LOCATION, { useValue: browserPlatformLocation }),
+      provide(PLATFORM_LOCATION, { useClass: BrowserPlatformLocation }),
       provide(DOCUMENT, { useValue: document }),
       provide(DEV_MODE, { useValue: true }),
       provide(DEV_WARNING, { useValue: (message: string) => seen.push(message) }),

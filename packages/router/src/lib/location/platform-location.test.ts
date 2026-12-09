@@ -1,5 +1,16 @@
 import { expect, test } from "vitest";
-import { baseFolderWarning, browserPlatformLocation, toAppPath } from "./platform-location.ts";
+import { DOCUMENT, inject, Injector, provide, runInInjectionContext } from "@tinker/core";
+import { baseFolderWarning, BrowserPlatformLocation, toAppPath } from "./platform-location.ts";
+
+/** The browser platform, built by an injector that provides the page as DOCUMENT. */
+function browserPlatform(): BrowserPlatformLocation {
+  const { injector } = Injector.create({
+    providers: [BrowserPlatformLocation, provide(DOCUMENT, { useValue: document })],
+  });
+  return runInInjectionContext(injector, () => inject(BrowserPlatformLocation));
+}
+
+const browserPlatformLocation = browserPlatform();
 
 test("the browser implementation reads and writes the address bar", () => {
   browserPlatformLocation.push("/todos/7?tab=done#top", { scroll: 3 });

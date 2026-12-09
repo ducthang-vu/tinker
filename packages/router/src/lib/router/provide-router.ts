@@ -6,7 +6,7 @@ import { Location } from "../location/location.ts";
 import { isEqual } from "@tinker/functional";
 import { ActivatedRoute } from "../state/activated-route.ts";
 import { NextRouteWithComponent, shownAfter } from "../state/next-route-with-component.ts";
-import { browserPlatformLocation, PLATFORM_LOCATION } from "../location/platform-location.ts";
+import { BrowserPlatformLocation, PLATFORM_LOCATION } from "../location/platform-location.ts";
 import { Router } from "./router.ts";
 import { AppPathBuilder } from "../destination/app-path-builder.ts";
 import type { Route } from "./route.ts";
@@ -42,7 +42,7 @@ export function provideRouter(
   const root: Route = { path: "", loadChildren: () => Promise.resolve(routes) };
   seedChildren(root, routes);
   return [
-    provide(PLATFORM_LOCATION, { useValue: browserPlatformLocation }),
+    provide(PLATFORM_LOCATION, { useClass: BrowserPlatformLocation }),
     provide(Location, { useClass: Location }),
     provide(AppPathBuilder, { useClass: AppPathBuilder }),
     provide(PreloadStrategy, { useClass: options.preload ?? NoPreloading }),

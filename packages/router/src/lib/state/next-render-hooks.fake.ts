@@ -1,7 +1,7 @@
 // A next-render hook source for tests: it keeps the hooks, and `render()` runs them, as a render
 // does. Tests that build a router on a bare injector provide it, through testRouterProviders.
 
-import { provide, type Provider } from "@tinker/core";
+import { DOCUMENT, provide, type Provider } from "@tinker/core";
 import type { Route } from "../router/route.ts";
 import { provideRouter, type ProvideRouterOptions } from "../router/provide-router.ts";
 import { NEXT_RENDER_HOOKS, ScrollRestoration, type NextRenderHooks } from "./scroll-restoration.ts";
@@ -80,7 +80,7 @@ export function testScrollProviders(): Provider[] {
 
 /**
  * The providers of a router that uses the browser's own location, for the tests that check the
- * address bar or the history. The scroll's test providers come first, as in provideTestRoutes.
+ * address bar or the history. The page is the test's document, then the scroll's test providers.
  *
  * @param routes The top-level routes.
  * @param options The router options.
@@ -90,7 +90,11 @@ export function browserRouterProviders(
   routes: readonly Route[],
   options: ProvideRouterOptions = {},
 ): Provider[] {
-  return [...testScrollProviders(), ...provideRouter(routes, options)];
+  return [
+    provide(DOCUMENT, { useValue: document }),
+    ...testScrollProviders(),
+    ...provideRouter(routes, options),
+  ];
 }
 
 /**
@@ -105,5 +109,9 @@ export function testRouterProviders(
   routes: readonly Route[],
   options: ProvideRouterOptions = {},
 ): Provider[] {
-  return [...testScrollProviders(), ...provideRouter(routes, options)];
+  return [
+    provide(DOCUMENT, { useValue: document }),
+    ...testScrollProviders(),
+    ...provideRouter(routes, options),
+  ];
 }
