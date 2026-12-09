@@ -4,6 +4,7 @@
 import { computed, inject, type Injector, type ReadonlySignal, runInInjectionContext, signal } from "@tinker/core";
 import { NoPreloading, PreloadStrategy } from "./preload.ts";
 import { preloadInBackground } from "./preloader.ts";
+import { BrowserIdleScheduler, IDLE_SCHEDULER } from "./idle-scheduler.ts";
 import { Title } from "../state/title.ts";
 import { ScrollRestoration } from "../state/scroll-restoration.ts";
 import { type Stream } from "@tinker/functional";
@@ -419,11 +420,16 @@ export class Router {
   private preloadAfterSettle(): void {
     this.runs += 1;
     const run = this.runs;
-    const strategy = runInInjectionContext(
-      this.injector,
-      () => inject(PreloadStrategy, { optional: true }),
-    ) ?? new NoPreloading();
-    void preloadInBackground(this.root, strategy, () => run !== this.runs);
+    const { strategy, idle } = runInInjectionContext(this.injector, () => ({
+      strategy: inject(PreloadStrategy, { optional: true }),
+      idle: inject(IDLE_SCHEDULER, { optional: true }) ?? new BrowserIdleScheduler(),
+    }));
+    void preloadInBackground(
+      this.root,
+      strategy ?? new NoPreloading(),
+      () => run !== this.runs,
+      idle,
+    );
   }
 }
 

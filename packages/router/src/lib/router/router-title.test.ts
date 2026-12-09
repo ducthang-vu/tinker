@@ -30,8 +30,13 @@ function routes(): Route[] {
 function createRouter(): { router: Router; set: ReturnType<typeof vi.fn>; destroy: () => void } {
   window.history.replaceState(null, "", "/");
   const set = vi.fn();
+  class SpyTitle extends Title {
+    override set(value: string): void {
+      set(value);
+    }
+  }
   const { injector, destroy } = Injector.create({
-    providers: [provide(Title, { useValue: { set } }), ...testRouterProviders(routes())],
+    providers: [provide(Title, { useClass: SpyTitle }), ...testRouterProviders(routes())],
   });
   return { router: runInInjectionContext(injector, () => inject(Router)), set, destroy };
 }

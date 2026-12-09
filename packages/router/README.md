@@ -362,8 +362,10 @@ const routes: Route[] = [
 
 - `/todos/7` sets "Todo"; `/todos` sets "Todos". A navigation whose routes have no title leaves
   the title as it was. A rejected navigation sets nothing.
-- The router sets the title through the `Title` service, which writes `document.title`. An app
-  can provide its own `Title` before `provideRouter`, to use another way to set it.
+- The router sets the title through the `Title` service, which writes the document that
+  `DOCUMENT` provides (`document.title` in the browser; nothing where the app provides no
+  document, as on a server). An app can provide its own `Title` before `provideRouter`, to use
+  another way to set it.
 
 ## Scroll restoration
 
