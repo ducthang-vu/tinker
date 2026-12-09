@@ -8,7 +8,7 @@ import { RouterOutlet } from "./router-outlet.ts";
 import { Router } from "../router/router.ts";
 import { AppPathBuilder } from "../destination/app-path-builder.ts";
 import { BrowserPlatformLocation, PLATFORM_LOCATION } from "../location/platform-location.ts";
-import { DOCUMENT, inject, Injector, provide, runInInjectionContext } from "@tinker/core";
+import { DOCUMENT, inject, Injector, provide, runInInjectionContext, WINDOW } from "@tinker/core";
 
 @Component({
   selector: "tk-todo-list",
@@ -55,7 +55,11 @@ class TodosShell {}
 /** The browser platform, built by an injector that provides the page as DOCUMENT. */
 function browserPlatform(): BrowserPlatformLocation {
   const { injector } = Injector.create({
-    providers: [BrowserPlatformLocation, provide(DOCUMENT, { useValue: document })],
+    providers: [
+      BrowserPlatformLocation,
+      provide(DOCUMENT, { useValue: document }),
+      provide(WINDOW, { useValue: window }),
+    ],
   });
   return runInInjectionContext(injector, () => inject(BrowserPlatformLocation));
 }

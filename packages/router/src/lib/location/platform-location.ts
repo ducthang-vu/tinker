@@ -5,7 +5,7 @@
 // element, which the build writes: "/" when there is none, "/tinker/" for a project site. The app's
 // routes are then "/" and "/api" wherever it is served.
 
-import { DOCUMENT, Injectable, inject, InjectionToken } from "@tinker/core";
+import { DOCUMENT, Injectable, inject, InjectionToken, WINDOW } from "@tinker/core";
 
 /** The browser's location and history, behind an interface so tests can replace it. */
 export interface PlatformLocation {
@@ -102,6 +102,7 @@ export function baseFolderWarning(
 @Injectable()
 /** The browser's own location and history, under the folder the app is served from. */
 export class BrowserPlatformLocation implements PlatformLocation {
+  private readonly win = inject(WINDOW);
   private readonly page = inject(DOCUMENT);
 
   /**
@@ -112,7 +113,7 @@ export class BrowserPlatformLocation implements PlatformLocation {
   url(): string {
     return toAppPath(
       this.base(),
-      `${window.location.pathname}${window.location.search}${window.location.hash}`,
+      `${this.win.location.pathname}${this.win.location.search}${this.win.location.hash}`,
     );
   }
 
@@ -122,7 +123,7 @@ export class BrowserPlatformLocation implements PlatformLocation {
    * @returns The state the history holds.
    */
   state(): unknown {
-    return window.history.state;
+    return this.win.history.state;
   }
 
   /**
@@ -132,7 +133,7 @@ export class BrowserPlatformLocation implements PlatformLocation {
    * @param state The state of the entry.
    */
   push(url: string, state: unknown): void {
-    window.history.pushState(state, "", toBrowserPath(this.base(), url));
+    this.win.history.pushState(state, "", toBrowserPath(this.base(), url));
   }
 
   /**
@@ -142,7 +143,7 @@ export class BrowserPlatformLocation implements PlatformLocation {
    * @param state The state of the entry.
    */
   replace(url: string, state: unknown): void {
-    window.history.replaceState(state, "", toBrowserPath(this.base(), url));
+    this.win.history.replaceState(state, "", toBrowserPath(this.base(), url));
   }
 
   /**
@@ -152,8 +153,8 @@ export class BrowserPlatformLocation implements PlatformLocation {
    * @returns The function that stops it.
    */
   onPop(listener: () => void): () => void {
-    window.addEventListener("popstate", listener);
-    return () => window.removeEventListener("popstate", listener);
+    this.win.addEventListener("popstate", listener);
+    return () => this.win.removeEventListener("popstate", listener);
   }
 
   /**

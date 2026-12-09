@@ -1,11 +1,11 @@
 // A next-render hook source for tests: it keeps the hooks, and `render()` runs them, as a render
 // does. Tests that build a router on a bare injector provide it, through testRouterProviders.
 
-import { DOCUMENT, provide, type Provider } from "@tinker/core";
+import { DOCUMENT, provide, type Provider, WINDOW } from "@tinker/core";
 import type { Route } from "../router/route.ts";
 import { provideRouter, type ProvideRouterOptions } from "../router/provide-router.ts";
 import { NEXT_RENDER_HOOKS, ScrollRestoration, type NextRenderHooks } from "./scroll-restoration.ts";
-import { browserViewport, VIEWPORT } from "./viewport.ts";
+import { BrowserViewport, VIEWPORT } from "./viewport.ts";
 
 /** A next-render source that runs its hooks when the test calls `render`. */
 export interface FakeNextRenderHooks {
@@ -72,9 +72,10 @@ export const immediateNextRenderHooks: NextRenderHooks = {
  */
 export function testScrollProviders(): Provider[] {
   return [
+    provide(WINDOW, { useValue: window }),
     provide(NEXT_RENDER_HOOKS, { useValue: immediateNextRenderHooks }),
     provide(ScrollRestoration, { useClass: ScrollRestoration }),
-    provide(VIEWPORT, { useValue: browserViewport }),
+    provide(VIEWPORT, { useClass: BrowserViewport }),
   ];
 }
 

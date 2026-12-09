@@ -23,6 +23,9 @@ export const DEV_WARNING = new InjectionToken<(message: string) => void>("DEV_WA
 /** The document the app runs in (default: the global one). */
 export const DOCUMENT = new InjectionToken<Document>("DOCUMENT");
 
+/** The window the app runs in (default: the global one). Absent where there is none (a server). */
+export const WINDOW = new InjectionToken<Window>("WINDOW");
+
 /** Builds the DOM (default: a DomRenderer on DOCUMENT). */
 export const RENDERER = new InjectionToken<Renderer>("RENDERER");
 

@@ -1,11 +1,15 @@
 import { expect, test } from "vitest";
-import { DOCUMENT, inject, Injector, provide, runInInjectionContext } from "@tinker/core";
+import { DOCUMENT, inject, Injector, provide, runInInjectionContext, WINDOW } from "@tinker/core";
 import { baseFolderWarning, BrowserPlatformLocation, toAppPath } from "./platform-location.ts";
 
 /** The browser platform, built by an injector that provides the page as DOCUMENT. */
 function browserPlatform(): BrowserPlatformLocation {
   const { injector } = Injector.create({
-    providers: [BrowserPlatformLocation, provide(DOCUMENT, { useValue: document })],
+    providers: [
+      BrowserPlatformLocation,
+      provide(DOCUMENT, { useValue: document }),
+      provide(WINDOW, { useValue: window }),
+    ],
   });
   return runInInjectionContext(injector, () => inject(BrowserPlatformLocation));
 }

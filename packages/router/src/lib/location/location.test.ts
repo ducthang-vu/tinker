@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { DEV_MODE, DEV_WARNING, DOCUMENT, inject, Injector, provide, runInInjectionContext } from "@tinker/core";
+import { DEV_MODE, DEV_WARNING, DOCUMENT, inject, Injector, provide, runInInjectionContext, WINDOW } from "@tinker/core";
 import { tick } from "../../../../core/src/view/internal/test-support.ts";
 import { Location } from "./location.ts";
 import { BrowserPlatformLocation, PLATFORM_LOCATION, type PlatformLocation } from "./platform-location.ts";
@@ -136,6 +136,7 @@ function warningsOf(dev: boolean | undefined): unknown[][] {
     providers: [
       provide(PLATFORM_LOCATION, { useClass: BrowserPlatformLocation }),
       provide(DOCUMENT, { useValue: document }),
+      provide(WINDOW, { useValue: window }),
       ...(dev === undefined ? [] : [provide(DEV_MODE, { useValue: dev })]),
       Location,
     ],
@@ -171,6 +172,7 @@ test("the warning goes to the DEV_WARNING sink when one is provided", () => {
     providers: [
       provide(PLATFORM_LOCATION, { useClass: BrowserPlatformLocation }),
       provide(DOCUMENT, { useValue: document }),
+      provide(WINDOW, { useValue: window }),
       provide(DEV_MODE, { useValue: true }),
       provide(DEV_WARNING, { useValue: (message: string) => seen.push(message) }),
       Location,

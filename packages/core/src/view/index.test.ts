@@ -10,6 +10,7 @@ test("the public API exports exactly these values", () => {
         "DEV_MODE",
         "DEV_WARNING",
         "DOCUMENT",
+        "WINDOW",
         "ElementRef",
         "Directive",
         "DomRenderer",

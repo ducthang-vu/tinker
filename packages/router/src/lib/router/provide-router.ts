@@ -14,7 +14,7 @@ import { seedChildren } from "./lazy-children.ts";
 import { NoPreloading, PreloadStrategy } from "./preload.ts";
 import { Title } from "../state/title.ts";
 import { BrowserIdleScheduler, IDLE_SCHEDULER } from "./idle-scheduler.ts";
-import { browserViewport, VIEWPORT } from "../state/viewport.ts";
+import { BrowserViewport, VIEWPORT } from "../state/viewport.ts";
 import { NEXT_RENDER_HOOKS, ScrollRestoration } from "../state/scroll-restoration.ts";
 
 /** The options of provideRouter. */
@@ -48,7 +48,7 @@ export function provideRouter(
     provide(PreloadStrategy, { useClass: options.preload ?? NoPreloading }),
     provide(Title, { useClass: Title }),
     provide(IDLE_SCHEDULER, { useClass: BrowserIdleScheduler }),
-    provide(VIEWPORT, { useValue: browserViewport }),
+    provide(VIEWPORT, { useClass: BrowserViewport }),
     provide(NEXT_RENDER_HOOKS, {
       useFactory: () => {
         const hooks = inject(RenderHooks);
