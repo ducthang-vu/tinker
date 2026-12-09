@@ -30,7 +30,7 @@ const directive = (
     exportAs?: string;
     isComponent?: boolean;
     allMembers?: boolean;
-    inputs?: readonly string[];
+    inputs?: Readonly<Record<string, string>>;
   } = {},
 ) => ({ className, selector, members, ...options });
 
@@ -58,7 +58,7 @@ function pageWith(
       selector: info.selector,
       members: info.members,
       allMembers: info.allMembers ?? true,
-      inputs: info.inputs ?? [],
+      inputs: info.inputs ?? {},
       ...(info.exportAs === undefined ? {} : { exportAs: info.exportAs }),
     })),
   };
@@ -524,10 +524,10 @@ describe("checkFileOf", () => {
     });
   });
 
-  test("a binding of a DOM property is checked against the property, one of an input is not", () => {
+  test("a binding of a DOM property is checked against the property, one of an input against the input", () => {
     const text = checkFileOf([pageWith(
       "<input [value]=\"name\"><b pick [label]=\"1\" [title]=\"2\" [alias]=\"3\" (x)=\"go()\"></b>",
-      [directive("Pick", "[pick]", ["label"], { inputs: ["alias"] })],
+      [directive("Pick", "[pick]", ["label"], { inputs: { alias: "alias" } })],
     )], outputFile);
     expect(text)
       .toContain("const $property: $Property<\"input\", \"value\"> | $Trusted = $c[\"name\"];");
@@ -536,7 +536,7 @@ describe("checkFileOf", () => {
     expect(text)
       .toContain("void (1);");
     expect(text)
-      .toContain("void (3);");
+      .toContain("const $input: $InputValue<(typeof $dir_0)[\"alias\"]> = 3;");
     expect(text)
       .toContain("type $Trusted = $TrustedHtml | $TrustedStyle | $TrustedUrl;");
   });
@@ -549,6 +549,28 @@ describe("checkFileOf", () => {
     expect(text)
       .not
       .toContain("$Property<");
+  });
+
+  test("an input binding that names its directive is checked against that directive's input", () => {
+    const text = checkFileOf([pageWith(
+      "<i pick [pick.alias]=\"3\"></i>",
+      [directive("Pick", "[pick]", [], { inputs: { alias: "alias" } })],
+    )], outputFile);
+    expect(text)
+      .toContain("const $input: $InputValue<(typeof $dir_0)[\"alias\"]> = 3;");
+  });
+
+  test("an input binding is not checked when a directive on its element is not typed", () => {
+    const template = pageWith(
+      "<b pick [alias]=\"3\"></b>",
+      [directive("Pick", "[pick]", [], { inputs: { alias: "alias" } })],
+    );
+    const text = checkFileOf([{ ...template, directives: [] }], outputFile);
+    expect(text)
+      .toContain("void (3);");
+    expect(text)
+      .not
+      .toContain("$InputValue<");
   });
 
   test("a slot checks nothing", () => {
