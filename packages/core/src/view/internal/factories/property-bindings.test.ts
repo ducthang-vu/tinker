@@ -101,6 +101,48 @@ describe("property bindings on plain elements", () => {
         `[nope] on <p>: no directive or component on this element has an input "nope", and <p> has no DOM property "nope" either`,
       );
   });
+
+  test("a custom element not defined when its template is built has no properties to bind", () => {
+    @Component({
+      selector: "tk-late",
+      template: `<tk-late-field [label]="text()"></tk-late-field>`,
+    })
+    class Late {
+      readonly text = signal("t");
+    }
+    const engine = Engine.create();
+    expect(() => valueOrThrow(renderComponent(engine, Late)))
+      .toThrow(
+        `[label] on <tk-late-field>: no directive or component on this element has an input "label", and <tk-late-field> has no DOM property "label" either`,
+      );
+  });
+
+  test("a custom element defined before its template is built binds its property", () => {
+    class ReadyField extends HTMLElement {
+      #value = "";
+      get label(): string {
+        return this.#value;
+      }
+
+      set label(value: string) {
+        this.#value = value;
+      }
+    }
+    customElements.define("tk-ready-field", ReadyField);
+    @Component({
+      selector: "tk-ready",
+      template: `<tk-ready-field [label]="text()"></tk-ready-field>`,
+    })
+    class Ready {
+      readonly text = signal("t");
+    }
+    const engine = Engine.create();
+    const view = valueOrThrow(renderComponent(engine, Ready));
+    engine.flush();
+    const field = view.host.nativeElement.querySelector("tk-ready-field") as ReadyField;
+    expect(field.label)
+      .toBe("t");
+  });
 });
 
 describe("properties that cannot be bound", () => {
