@@ -328,7 +328,7 @@ describe("checkFileOf", () => {
     expect(text)
       .toContain("const $subject = $c[\"count\"];");
     expect(text)
-      .toContain("void ($c[\"ready\"]);");
+      .toContain("if ($c[\"ready\"])");
   });
 
   test("a @case with no when has a body checked, and no guard", () => {
@@ -342,7 +342,25 @@ describe("checkFileOf", () => {
   test("a @match with no subject, and with no default, checks its cases alone", () => {
     const text = checkFileOf([page("@match { @case _ when ready { one } }")], outputFile);
     expect(text)
-      .toContain("void ($c[\"ready\"]);");
+      .toContain("if ($c[\"ready\"])");
+  });
+
+  test("a when guard narrows the body, as an if does", () => {
+    const component = "export class Page { name: string | undefined = undefined; }";
+    expect(typeErrorsOf(component, "@match { @case _ when name !== undefined { <p>{{ name.length }}</p> } }"))
+      .toEqual([]);
+    expect(typeErrorsOf(component, "@match { @case _ { <p>{{ name.length }}</p> } }"))
+      .not
+      .toEqual([]);
+  });
+
+  test("a guarded case with a default is not the default's else, as its guard may fail", () => {
+    const text = checkFileOf([page("@match name { @case present when ok { one } @default { other } }")], outputFile);
+    expect(text)
+      .not
+      .toContain("else");
+    expect(text)
+      .toContain("if ($c[\"ok\"])");
   });
 
   test("bindings of an element are checked: its attributes, classes, styles and inputs", () => {
