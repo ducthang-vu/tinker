@@ -240,24 +240,41 @@ function emitNode(
       };
     case "match": {
       // Each case's names are typed from the subject, narrowed by the case's pattern.
-      const subject = node.subject === undefined
-        ? []
-        : [`const $subject = ${expressionOf(node.subject, scope, context.fns)};`];
+      const subjectText = node.subject === undefined
+        ? undefined
+        : expressionOf(node.subject, scope, context.fns);
+      const subject = subjectText === undefined ? [] : [`const $subject = ${subjectText};`];
       const type = node.subject === undefined ? "unknown" : "typeof $subject";
       const inner = [...subject];
-      for (const current of node.cases) {
+      // A case whose pattern tests the subject is checked where the test holds, so TypeScript
+      // narrows the subject's references in its body, as it does in an `if`. With a single case
+      // and a default, the default is the `else`, where the test does not hold.
+      const cases = node.cases.map((current) => {
         const inCase = withNames(scope, namesIn(current.pattern).declared);
         const guard = current.guard === undefined
           ? []
           : [statement(current.guard, inCase, context.fns)];
-        inner.push(...blockOf([
+        const body = blockOf([
           ...declarationsOf(typesOf(current.pattern, type)),
           ...guard,
           ...emitNodes(current.body, inCase, context),
-        ]));
-      }
-      if (node.default !== undefined) {
-        inner.push(...blockOf(emitNodes(node.default, scope, context)));
+        ]);
+        const test = subjectText === undefined
+          ? undefined
+          : narrowingOf(current.pattern, subjectText);
+        return { body, test };
+      });
+      const fallback = node.default === undefined
+        ? []
+        : blockOf(emitNodes(node.default, scope, context));
+      const [only] = cases;
+      if (cases.length === 1 && only!.test !== undefined && node.default !== undefined) {
+        inner.push(`if (${only!.test})`, ...only!.body, "else", ...fallback);
+      } else {
+        for (const { body, test } of cases) {
+          inner.push(...(test === undefined ? body : [`if (${test})`, ...body]));
+        }
+        inner.push(...fallback);
       }
       return { lines: blockOf(inner), visible: scope };
     }
@@ -353,6 +370,27 @@ function emitNode(
     }
     case "slot":
       return { lines: [], visible: scope };
+  }
+}
+
+/**
+ * The test a case's pattern makes of the subject, which TypeScript narrows on, as the run time
+ * tests it: truthiness, falsiness, and presence. Undefined for a pattern that narrows nothing.
+ *
+ * @param pattern The case's pattern.
+ * @param subject The subject, as an expression.
+ * @returns The test, as TypeScript, or undefined.
+ */
+function narrowingOf(pattern: Pattern, subject: string): string | undefined {
+  switch (pattern.kind) {
+    case "truthy":
+      return `(${subject})`;
+    case "falsy":
+      return `!(${subject})`;
+    case "present":
+      return `(${subject}) !== undefined && (${subject}) !== null`;
+    default:
+      return undefined;
   }
 }
 

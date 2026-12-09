@@ -18,12 +18,11 @@ import { DocBody } from "./api-docs.ts";
   `,
   template: `
     <p class="crumbs"><a routerlink="/api">API</a> / <a [routerlink]="packageHref()">{{ slug() }}</a> / {{ name() }}</p>
-    @if (docs().length === 0) {
+    @let doc = item();
+    @if (doc === undefined) {
       <p>There is no export named "{{ name() }}" in this package.</p>
     } @else {
-      @map docs(); let doc {
-        <tk-doc-body [doc]="doc"></tk-doc-body>
-      }
+      <tk-doc-body [doc]="doc"></tk-doc-body>
       @if (members().length > 0) {
         <section class="members">
           <h2>Members</h2>
@@ -43,9 +42,4 @@ export class ApiSymbol {
   readonly packageHref = computed(() => `/api/${this.slug()}`);
   readonly item = computed(() => viewItemOf(apiReference, this.router.match()?.params ?? {}));
   readonly members = computed(() => this.item()?.members ?? []);
-  /** The export as a list: one entry when it exists, so the page renders it with `@map`. */
-  readonly docs = computed(() => {
-    const found = this.item();
-    return found === undefined ? [] : [found];
-  });
 }

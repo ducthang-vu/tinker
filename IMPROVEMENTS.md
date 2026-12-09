@@ -10,12 +10,12 @@ A package with its own file lists its gaps there:
 
 ## Build-time template compiler (`packages/compiler`)
 
-### 1. Narrowing does not reach the values a template reads
+### 1. A `when` guard does not narrow the value a template reads
 
-**Problem.** `@if`, `@match` with a `present` case, and `when` guards do not narrow the value a
-binding reads. An optional value bound to a non-optional input is therefore a type error at
-build time, although the template is correct at run time. Templates have to work around it, with
-a `@map` over a list that holds the value or nothing (see `docs/compiler.md`).
+**Problem.** A `when` guard does not narrow the value it tests. An optional value bound to a
+non-optional input inside a guarded case is therefore a type error at build time, although the
+template is correct at run time. Templates have to work around it, with a `@map` over a list that
+holds the value or nothing (see `docs/compiler.md`).
 
-**To do.** Narrow the value in the branch of the `@if` or `@match`, as the check already narrows
-the names a `@case` binds, so the branch reads it as the narrowed type.
+**To do.** Narrow the value in the guarded case's branch, as the check narrows the value in the
+branches of `@if` and of `@match` patterns.

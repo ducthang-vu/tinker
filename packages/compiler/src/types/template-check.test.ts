@@ -573,6 +573,47 @@ describe("checkFileOf", () => {
       .toContain("$InputValue<");
   });
 
+  test("an @if branch reads the subject narrowed by its test", () => {
+    const text = checkFileOf([page("@let doc = name; @if (doc === undefined) { <p>none</p> } @else { <p>{{ doc }}</p> }")], outputFile);
+    expect(text.indexOf("else"))
+      .toBeLessThan(text.indexOf("void (doc);"));
+  });
+
+  test("a @match present case reads the subject in the branch its test holds", () => {
+    const text = checkFileOf([page("@match name { @case present { <p>{{ name }}</p> } @default { <p>none</p> } }")], outputFile);
+    const test = text.indexOf("if ((\$c[\"name\"]) !== undefined");
+    expect(test)
+      .toBeGreaterThan(-1);
+    expect(test)
+      .toBeLessThan(text.indexOf("void ($c[\"name\"]);"));
+    expect(text.indexOf("void ($c[\"name\"]);"))
+      .toBeLessThan(text.indexOf("else"));
+  });
+
+  test("a @match truthy case with a default narrows its body as an if-else", () => {
+    const text = checkFileOf([page("@match name { @case truthy { <p>{{ name }}</p> } @default { <p>none</p> } }")], outputFile);
+    expect(text)
+      .toContain("if (($c[\"name\"]))");
+    expect(text.indexOf("else"))
+      .toBeGreaterThan(text.indexOf("void ($c[\"name\"]);"));
+  });
+
+  test("a @match falsy case with a default narrows its body as an if-else", () => {
+    const text = checkFileOf([page("@match name { @case falsy { <p>none</p> } @default { <p>{{ name }}</p> } }")], outputFile);
+    expect(text)
+      .toContain("if (!($c[\"name\"]))");
+    expect(text.indexOf("else"))
+      .toBeGreaterThan(text.indexOf("if (!($c[\"name\"]))"));
+  });
+
+  test("a @match case that narrows nothing is emitted without a test", () => {
+    const text = checkFileOf([page("@match name { @case \"a\" { <p>a</p> } @case present { <p>{{ name }}</p> } @default { <p>none</p> } }")], outputFile);
+    expect(text)
+      .toContain("if (($c[\"name\"]) !== undefined && ($c[\"name\"]) !== null)");
+    expect(text.split("!== undefined").length - 1)
+      .toBe(1);
+  });
+
   test("a slot checks nothing", () => {
     const text = checkFileOf([page("<slot></slot>")], outputFile);
     expect(text)
