@@ -172,6 +172,9 @@ export class ViewQueries {
 @Injectable()
 export class ContentQueries extends ViewQueries {}
 
+/** The DOM spec's bit for "the other node follows this one" (Node.DOCUMENT_POSITION_FOLLOWING). */
+const DOCUMENT_POSITION_FOLLOWING = 4;
+
 /**
  * Negative when `left` comes first in the document, positive when `right` does,
  * and zero for the same node.
@@ -180,5 +183,5 @@ function documentOrder(left: Node, right: Node): number {
   if (left === right) {
     return 0;
   }
-  return left.compareDocumentPosition(right) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
+  return left.compareDocumentPosition(right) & DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
 }
