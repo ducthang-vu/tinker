@@ -153,8 +153,13 @@ are git-ignored and rewritten each run.
   against the property (`string` for an `<input>`'s `value`), found ignoring case as the
   run time finds it; a trusted value (`TrustedHtml`, `TrustedStyle`, `TrustedUrl`) is taken
   for any property, as the sanitizer takes it. A property the element does not have is a
-  type error. A binding that a directive's or component's input takes is not a property
-  binding, and a custom element's properties are not typed.
+  type error. A custom element's properties are not typed.
+- Input bindings: `[size]="n()"` on a directive's or component's input checks the value
+  against the input's type (`InputValue` of the input, read through the instance). A plain
+  attribute (`size="3"`) is a string and is not checked. Narrowing does not reach these
+  values: `@if`, `@match` with a `present` case, and a `when` guard do not narrow the value
+  a binding reads, so an optional value bound to a non-optional input is a type error. To
+  bind it, take the value through `@map` over a list that holds it or nothing.
 - Two-way bindings: `[(value)]="name"` checks that `name` is a writable signal (it has
   `set`), and its value against the input or property, as `[value]="name()"`.
 - References: `#name` is its element (`HTMLInputElement` for an `<input>`, `HTMLElement`

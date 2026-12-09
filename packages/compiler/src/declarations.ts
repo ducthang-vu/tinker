@@ -60,6 +60,8 @@ export interface Declaration {
   readonly exportAsIsDynamic: boolean;
   /** The template names of its inputs, by property: from `input` or `input.optional` options. */
   readonly inputNames: Readonly<Record<string, string>>;
+  /** Every input of the class, by template name (its `name` option, or the property's name). */
+  readonly inputs: Readonly<Record<string, string>>;
   /** Where the class statement ends: the registration of its input names goes after it. */
   readonly statementEnd: number;
 }
@@ -203,6 +205,7 @@ function declarationOf(
     ...decorator,
     members: membersOf(declared),
     inputNames: inputNamesOf(declared, constants),
+    inputs: inputsOf(declared, constants),
     statementEnd: statement.end as number,
   }];
 }
@@ -238,7 +241,7 @@ function membersOf(declared: t.ClassDeclaration): readonly string[] {
 function templateFunctionInfo(
   decorator: t.Decorator,
   constants: ReadonlyMap<string, string>,
-): Omit<Declaration, "name" | "members" | "inputNames" | "statementEnd"> | undefined {
+): Omit<Declaration, "name" | "members" | "inputNames" | "inputs" | "statementEnd"> | undefined {
   const call = decorator.expression;
   if (!t.isCallExpression(call) || !t.isIdentifier(call.callee)
     || call.callee.name !== "TemplateFunction") {
@@ -278,6 +281,47 @@ function inputNamesOf(
 }
 
 /**
+ * Every input of a class, by its template name: the `name` option of each `x = input(…)` or
+ * `x = input.optional(…)` when it is a literal (or a constant of the file), else the property's
+ * name.
+ * An input whose options cannot be read is not listed.
+ */
+function inputsOf(
+  declared: t.ClassDeclaration,
+  constants: ReadonlyMap<string, string>,
+): Readonly<Record<string, string>> {
+  const inputs: Record<string, string> = {};
+  for (const member of declared.body.body) {
+    if (!t.isClassProperty(member) || member.computed || !t.isIdentifier(member.key)
+      || !isInputCall(member.value)) {
+      continue;
+    }
+    const options = optionsArgumentOf(member.value);
+    if (options !== undefined && !t.isObjectExpression(options)) {
+      continue;
+    }
+    const nameNode = options === undefined ? undefined : propertyOf(options, "name");
+    const template = nameNode === undefined ? member.key.name : literalOf(nameNode, constants);
+    if (template !== undefined) {
+      inputs[template] = member.key.name;
+    }
+  }
+  return inputs;
+}
+
+/** Whether a value is a call of `input(…)` or `input.optional(…)`. */
+function isInputCall(value: t.Node | null | undefined): value is t.CallExpression {
+  if (!t.isCallExpression(value)) {
+    return false;
+  }
+  const { callee } = value;
+  return t.isIdentifier(callee, { name: "input" })
+    || (t.isMemberExpression(callee)
+      && t.isIdentifier(callee.object, { name: "input" })
+      && t.isIdentifier(callee.property, { name: "optional" }));
+}
+
+/**
  * The `name` of an `input(…)` or `input.optional(…)` call, as `input()` reads its options.
  * Undefined when there is none.
  */
@@ -310,7 +354,7 @@ function optionsArgumentOf(call: t.CallExpression): t.Node | undefined {
 function decoratorInfo(
   decorator: t.Decorator,
   constants: ReadonlyMap<string, string>,
-): Omit<Declaration, "name" | "members" | "inputNames" | "statementEnd"> | undefined {
+): Omit<Declaration, "name" | "members" | "inputNames" | "inputs" | "statementEnd"> | undefined {
   const call = decorator.expression;
   if (!t.isCallExpression(call) || !t.isIdentifier(call.callee)) {
     return undefined;

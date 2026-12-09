@@ -13,6 +13,7 @@
 //   `typeof` test, `present`, the keys an object pattern reads), through `Maybe` and `Either`
 //   cases and alternatives too;
 // - references: `#name` is its element, `##name` the component, `#name="exportAs"` the directive;
+// - input bindings: the value fits the input's type, of an owned directive or component;
 // - two-way bindings: the signal must be writable, and its value fits the input or property;
 // - handlers: called with `$event`, the value of the outputs of that name of the element's
 //   directives and component, or else its DOM event.
@@ -54,8 +55,8 @@ export interface CheckedDirective {
   readonly members: readonly string[];
   /** Whether `members` has them all: false when its base classes could not be read. */
   readonly allMembers: boolean;
-  /** The template names its own inputs are given (their `name` option), besides its members. */
-  readonly inputs: readonly string[];
+  /** Its inputs, by the name templates give them: the property that holds each. */
+  readonly inputs: Readonly<Record<string, string>>;
 }
 
 /** A component's compiled template, with what it imports: what the check needs. */
@@ -327,7 +328,11 @@ function emitNode(
           const type = `$Property<${JSON.stringify(node.name)}, ${JSON.stringify(binding.name)}>`;
           lines.push(...blockOf([`const $property: ${type} | $Trusted = ${read};`]));
         } else {
-          lines.push(`void (${read});`);
+          // An input takes a value of its type, so the value is read as that type.
+          const types = inputTypesOf(binding, owned);
+          lines.push(...(types.length === 0
+            ? [`void (${read});`]
+            : types.flatMap((type) => blockOf([`const $input: ${type} = ${read};`]))));
         }
       }
       if (outlet !== undefined && contextOf(node) === undefined) {
@@ -691,8 +696,33 @@ function isProperty(
   const lower = binding.name.toLowerCase();
   return binding.owner === undefined && owned.every((directive) => directive !== undefined
     && directive.info.allMembers
-    && ![...directive.info.members, ...directive.info.inputs]
+    && ![...directive.info.members, ...Object.keys(directive.info.inputs)]
       .some((name) => name.toLowerCase() === lower));
+}
+
+/**
+ * The types an input binding must fit: the value of each input of an owned directive or component
+ * with the binding's name (and the binding's owner, when it names one). None when one of them is
+ * not typed, since it may have such an input.
+ *
+ * @param binding The input binding.
+ * @param owned The directives and component on the element.
+ * @returns The types, as TypeScript.
+ */
+function inputTypesOf(
+  binding: ElementNode["inputBindings"][number],
+  owned: readonly (TypedDirective | undefined)[],
+): string[] {
+  if (owned.includes(undefined)) {
+    return [];
+  }
+  const lower = binding.name.toLowerCase();
+  return (owned as readonly TypedDirective[])
+    .filter((directive) => binding.owner === undefined
+      || [binding.owner, `[${binding.owner}]`].includes(directive.info.selector))
+    .flatMap(({ info, instance }) => Object.entries(info.inputs)
+      .filter(([template]) => template.toLowerCase() === lower)
+      .map(([, property]) => `$InputValue<(typeof ${instance})[${JSON.stringify(property)}]>`));
 }
 
 /**
@@ -883,6 +913,9 @@ function callOf(
   return `(${expressionOf(callee, scope, fns)})(${args})`;
 }
 
+/** What a check file declares for an input binding: the type an input takes, from the core. */
+const INPUT_VALUE_HELPER = "import type { InputValue as $InputValue } from \"@tinker/core\";";
+
 /** What a check file declares for a two-way binding: a signal it can write. */
 const WRITABLE_HELPER = "type $Writable = { (): unknown; set(value: never): void };";
 
@@ -906,6 +939,7 @@ const HELPERS: readonly (readonly [string, readonly string[]])[] = [
   ["$DomEvent<", [DOM_EVENT_HELPER]],
   ["$Or<", [OR_HELPER]],
   ["$Property<", PROPERTY_HELPERS],
+  ["$InputValue<", [INPUT_VALUE_HELPER]],
   ["$Context<", [CONTEXT_HELPER]],
   ["$Declared<", DECLARED_HELPER],
   ["$emitted(", OUTPUT_HELPERS.slice(0, 2)],

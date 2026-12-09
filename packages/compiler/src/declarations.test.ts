@@ -22,6 +22,7 @@ describe("readSource", () => {
         members: [],
 
         inputNames: {},
+        inputs: {},
         statementEnd: expect.any(Number),
       }]);
   });
@@ -34,6 +35,7 @@ describe("readSource", () => {
         members: [],
 
         inputNames: {},
+        inputs: {},
         statementEnd: expect.any(Number),
       }]);
   });
@@ -189,6 +191,19 @@ describe("readSource", () => {
     `, "file.ts");
     expect([...constants.keys()])
       .toEqual(["plain"]);
+  });
+
+  test("lists every input by template name, an unnamed input by its property", () => {
+    const [declaration] = read(`
+      @Component({ selector: "tk-a", template: "" })
+      class A {
+        readonly size = input<number>();
+        readonly label = input.optional("", { name: "title" });
+        readonly plain = 3;
+      }
+    `).declarations;
+    expect(declaration!.inputs)
+      .toEqual({ size: "size", title: "label" });
   });
 
   test("reads the input names of a class: input(options), or input.optional(default, options)", () => {

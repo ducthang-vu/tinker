@@ -8,13 +8,14 @@ A package with its own file lists its gaps there:
 - [`@tinker/functional`](packages/functional/IMPROVEMENTS.md): the functional library.
 - [`@tinker/forms`](packages/forms/IMPROVEMENTS.md): forms.
 
-## Inputs: options (`packages/core/src/view/internal/authoring/input.ts`, `input-adapters.ts`)
+## Build-time template compiler (`packages/compiler`)
 
-### 1. Adapters apply to plain attributes only
+### 1. Narrowing does not reach the values a template reads
 
-**Problem.** `[size]="n()"` sets the input as the expression gives it, so a binding of the
-wrong type is not converted, and a string bound to a number input is not caught.
+**Problem.** `@if`, `@match` with a `present` case, and `when` guards do not narrow the value a
+binding reads. An optional value bound to a non-optional input is therefore a type error at
+build time, although the template is correct at run time. Templates have to work around it, with
+a `@map` over a list that holds the value or nothing (see `docs/compiler.md`).
 
-**To do.** Nothing yet: this matches Angular's split between attributes and bindings. If
-type errors at bind time are wanted, check the value against the input's adapter, or
-add a dev-mode check next to the other development warnings.
+**To do.** Narrow the value in the branch of the `@if` or `@match`, as the check already narrows
+the names a `@case` binds, so the branch reads it as the narrowed type.
