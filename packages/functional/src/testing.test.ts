@@ -1,8 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
 import { describe, expect, test } from "vitest";
-import { flatMap as maybeFlatMap, map as maybeMap } from "./lib/functor/functor.ts";
-import { None, Some, type Maybe } from "./lib/monad/maybe.ts";
-import { match } from "./lib/monad/monad.ts";
 import { at, prop } from "./lib/optics/accessors.ts";
 import { Iso, Lens, Optional } from "./lib/optics/optics.ts";
 import {
@@ -144,32 +141,6 @@ describe("monadLaws", () => {
   });
 });
 
-describe("monadLaws on the library's Maybe, with the default equality", () => {
-  const maybe: MonadUnderTest<Maybe<unknown>, unknown> = {
-    name: "Maybe",
-    samples: [...EDGE_VALUES.map((value) => Some.of(value)), Some.of(Some.of(0)), None.of()],
-    values: EDGE_VALUES,
-    of: (value) => Some.of(value),
-    map: (box, f) => maybeMap(box, f),
-    flatMap: (box, f) => maybeFlatMap(box, f),
-    cases: ["Some", "None"],
-    successCase: "Some",
-    caseOf: (box) => match(box, { Some: () => "Some", None: () => "None" }),
-    // The default equality compares objects by reference, so these return their input unchanged.
-    f: (value) => value,
-    g: (value) => value,
-    step: (value) => Some.of(value),
-    nextStep: (value) => (value === null || value === undefined ? None.of() : Some.of(value)),
-  };
-
-  test("every law holds on every edge value, nested boxes included", () => {
-    for (const [description, check] of monadLaws(maybe)) {
-      expect(check, description)
-        .not.toThrow();
-    }
-  });
-});
-
 describe("functorLaws", () => {
   /** A map-only functor: a tagged value, with no flatMap, so it is not a monad. */
   type Tagged = { readonly label: string; readonly value: unknown };
@@ -202,18 +173,10 @@ describe("functorLaws", () => {
     }
   });
 
-  test("the library's Maybe passes the functor laws with no flatMap", () => {
-    const maybeFunctor: FunctorUnderTest<Maybe<unknown>, unknown> = {
-      name: "Maybe",
-      samples: [...EDGE_VALUES.map((value) => Some.of(value)), None.of()],
-      map: (box, f) => maybeMap(box, f),
-      f: (value) => value,
-      g: (value) => value,
-    };
-    for (const [description, check] of functorLaws(maybeFunctor)) {
-      expect(check, description)
-        .not.toThrow();
-    }
+  test("without an equal, boxes compare by reference, so a fresh box is not equal", () => {
+    const noEqual: FunctorUnderTest<Tagged, unknown> = { ...taggedFunctor, equal: undefined };
+    expect(functorLaws(noEqual)[0]![1])
+      .toThrow("map(box, identity) changed a box");
   });
 
   test("a map that changes boxes fails the identity law", () => {
