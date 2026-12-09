@@ -1,5 +1,14 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { DOCUMENT, inject, Injector, provide, runInInjectionContext } from "@tinker/core";
 import { I18n, localeHref, nameOf } from "./i18n.ts";
+
+/** An I18n from an injector that provides the page as DOCUMENT. */
+function i18n(): I18n {
+  const { injector } = Injector.create({
+    providers: [I18n, provide(DOCUMENT, { useValue: document })],
+  });
+  return runInInjectionContext(injector, () => inject(I18n));
+}
 
 // The languages the build defines, as tinker.json gives them (see i18n.ts).
 vi.hoisted(() => {
@@ -15,19 +24,19 @@ afterEach(() => {
 
 describe("I18n", () => {
   test("langs are the languages the build defines, named in their own language", () => {
-    expect(new I18n().langs.map((lang) => [lang.id, lang.path, lang.label]))
+    expect(i18n().langs.map((lang) => [lang.id, lang.path, lang.label]))
       .toEqual([["en", "", "English"], ["it", "it", "Italiano"]]);
   });
 
   test("currentLang is the language the page's lang attribute names", () => {
     document.documentElement.lang = "it";
-    expect(new I18n().currentLang.id)
+    expect(i18n().currentLang.id)
       .toBe("it");
   });
 
   test("currentLang falls back to the first language", () => {
     document.documentElement.lang = "de";
-    expect(new I18n().currentLang.id)
+    expect(i18n().currentLang.id)
       .toBe("en");
   });
 

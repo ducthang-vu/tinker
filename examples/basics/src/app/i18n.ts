@@ -1,7 +1,7 @@
 // The i18n facade of the app: its languages, and the language of the page. A component injects
 // `I18n` for these, so it does not read the build's globals or the page itself.
 
-import { Injectable } from "@tinker/core";
+import { DOCUMENT, inject, Injectable } from "@tinker/core";
 
 /** A language of the app: its code, the folder its build is served from, and its name in itself. */
 export interface Lang {
@@ -64,10 +64,11 @@ export class I18n {
   /** The languages of the app, in tinker.json's order. */
   readonly langs: readonly Lang[] = LANGS;
   /** The language of this page: the one its `lang` attribute names, or the first one. */
-  readonly currentLang: Lang = LANGS.find((lang) => lang.id === document.documentElement.lang)
+  private readonly page = inject(DOCUMENT);
+  readonly currentLang: Lang = LANGS.find((lang) => lang.id === this.page.documentElement.lang)
     ?? LANGS[0]!;
 
-  private readonly pageBase = document.baseURI;
+  private readonly pageBase = this.page.baseURI;
 
   /**
    * The URL of a page of the app in another language, so a link to it is a plain link.

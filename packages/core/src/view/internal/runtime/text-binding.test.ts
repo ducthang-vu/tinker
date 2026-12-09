@@ -9,7 +9,7 @@ import { Scope } from "../template/scope.ts";
 import { match, Left, Right, valueOrThrow } from "@tinker/functional";
 
 function bind(text: string, component: object) {
-  const renderer = new DomRenderer();
+  const renderer = new DomRenderer(document);
   const setText = vi.spyOn(renderer, "setText");
   const node = document.createTextNode("");
   const interpolation = valueOrThrow(parseInterpolation(text));
@@ -76,7 +76,7 @@ describe("TextBinding", () => {
 
 describe("BindingFactory", () => {
   test("creates text bindings using the app's renderer", () => {
-    const renderer = new DomRenderer();
+    const renderer = new DomRenderer(document);
     const setText = vi.spyOn(renderer, "setText");
     const { injector } = Injector.create({
       providers: [provide(RENDERER, { useValue: renderer }), BindingFactory],

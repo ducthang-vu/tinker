@@ -14,7 +14,7 @@ function makeView() {
   const nodes = [document.createElement("p"), document.createTextNode("text")];
   host.append(...nodes);
   const component = { name: "component" };
-  const view = new ComponentView(host, component, nodes, new DomRenderer(), {});
+  const view = new ComponentView(host, component, nodes, new DomRenderer(document), {});
   return { view, host, kept, nodes, component };
 }
 
@@ -56,7 +56,7 @@ describe("ComponentView", () => {
     }
     function cardView() {
       const card = new Card();
-      const view = new ComponentView(document.createElement("div"), card, [], new DomRenderer(), {});
+      const view = new ComponentView(document.createElement("div"), card, [], new DomRenderer(document), {});
       view.addInputs(card, inputsOf(card));
       return { card, view };
     }
@@ -133,7 +133,7 @@ describe("ComponentView", () => {
   test("destroy first destroys the views of components on its elements", () => {
     const { view } = makeView();
     const childHost = document.createElement("tk-child");
-    const child = new ComponentView(childHost, {}, [], new DomRenderer(), {});
+    const child = new ComponentView(childHost, {}, [], new DomRenderer(document), {});
     const context = new ElementContext(childHost);
     context.attachComponent(child);
     view.addElement(context);
@@ -228,7 +228,7 @@ describe("RenderScope", () => {
     const { view } = makeView();
     const scope = view.renderScope();
     const context = new ElementContext(document.createElement("section"));
-    const child = new ComponentView(document.createElement("div"), {}, [], new DomRenderer(), {});
+    const child = new ComponentView(document.createElement("div"), {}, [], new DomRenderer(document), {});
     context.attachComponent(child);
     scope.addElement(context);
     scope.destroy();

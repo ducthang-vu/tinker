@@ -12,7 +12,7 @@ describe("StyleBinding", () => {
   test("sets the style property to the value, and changes it when the value changes", () => {
     const element = document.createElement("p");
     const color = signal<string | undefined>("red");
-    const binding = new StyleBinding(element, "color", parse("color()"), new Scope({ color }), new DomRenderer());
+    const binding = new StyleBinding(element, "color", parse("color()"), new Scope({ color }), new DomRenderer(document));
     binding.update();
     expect(element.style.color)
       .toBe("red");
@@ -27,7 +27,7 @@ describe("StyleBinding", () => {
       const element = document.createElement("p");
       element.style.color = "red";
       const value = signal<unknown>(empty);
-      new StyleBinding(element, "color", parse("value()"), new Scope({ value }), new DomRenderer())
+      new StyleBinding(element, "color", parse("value()"), new Scope({ value }), new DomRenderer(document))
         .update();
       expect(element.style.color)
         .toBe("");
@@ -37,7 +37,7 @@ describe("StyleBinding", () => {
   test("numbers are written as text; custom properties work", () => {
     const element = document.createElement("p");
     const size = signal(12);
-    new StyleBinding(element, "--size", parse("size()"), new Scope({ size }), new DomRenderer())
+    new StyleBinding(element, "--size", parse("size()"), new Scope({ size }), new DomRenderer(document))
       .update();
     expect(element.style.getPropertyValue("--size"))
       .toBe("12");
@@ -45,7 +45,7 @@ describe("StyleBinding", () => {
 
   test("writes the DOM only when the value changed; its key names the property", () => {
     const element = document.createElement("p");
-    const renderer = new DomRenderer();
+    const renderer = new DomRenderer(document);
     const set = vi.spyOn(renderer, "setStyle");
     const color = signal("red");
     const binding = new StyleBinding(element, "color", parse("color()"), new Scope({ color }), renderer);
@@ -60,7 +60,7 @@ describe("StyleBinding", () => {
   test("an empty first value leaves the property unset, whatever the element had", () => {
     const element = document.createElement("p");
     const value = signal<unknown>(undefined);
-    new StyleBinding(element, "color", parse("value()"), new Scope({ value }), new DomRenderer())
+    new StyleBinding(element, "color", parse("value()"), new Scope({ value }), new DomRenderer(document))
       .update();
     expect(element.style.color)
       .toBe("");

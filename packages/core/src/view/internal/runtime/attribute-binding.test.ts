@@ -12,7 +12,7 @@ describe("AttributeBinding", () => {
   test("sets the attribute to the value, and changes it when the value changes", () => {
     const element = document.createElement("p");
     const title = signal("first");
-    const binding = new AttributeBinding(element, "title", parse("title()"), new Scope({ title }), new DomRenderer());
+    const binding = new AttributeBinding(element, "title", parse("title()"), new Scope({ title }), new DomRenderer(document));
     binding.update();
     expect(element.getAttribute("title"))
       .toBe("first");
@@ -25,7 +25,7 @@ describe("AttributeBinding", () => {
   test("true sets it with an empty value; false, null and undefined remove it", () => {
     const element = document.createElement("button");
     const flag = signal<unknown>(true);
-    const binding = new AttributeBinding(element, "disabled", parse("flag()"), new Scope({ flag }), new DomRenderer());
+    const binding = new AttributeBinding(element, "disabled", parse("flag()"), new Scope({ flag }), new DomRenderer(document));
     binding.update();
     expect(element.getAttribute("disabled"))
       .toBe("");
@@ -44,7 +44,7 @@ describe("AttributeBinding", () => {
   test("numbers and other values are written as text", () => {
     const element = document.createElement("div");
     const width = signal(200);
-    new AttributeBinding(element, "data-width", parse("width()"), new Scope({ width }), new DomRenderer())
+    new AttributeBinding(element, "data-width", parse("width()"), new Scope({ width }), new DomRenderer(document))
       .update();
     expect(element.getAttribute("data-width"))
       .toBe("200");
@@ -52,7 +52,7 @@ describe("AttributeBinding", () => {
 
   test("writes the DOM only when the value changed; its key names the attribute", () => {
     const element = document.createElement("p");
-    const renderer = new DomRenderer();
+    const renderer = new DomRenderer(document);
     const set = vi.spyOn(renderer, "setAttribute");
     const title = signal("x");
     const binding = new AttributeBinding(element, "title", parse("title()"), new Scope({ title }), renderer);
@@ -67,7 +67,7 @@ describe("AttributeBinding", () => {
   test("a null first value leaves the attribute absent", () => {
     const element = document.createElement("p");
     const value = signal<unknown>(null);
-    new AttributeBinding(element, "title", parse("value()"), new Scope({ value }), new DomRenderer())
+    new AttributeBinding(element, "title", parse("value()"), new Scope({ value }), new DomRenderer(document))
       .update();
     expect(element.hasAttribute("title"))
       .toBe(false);

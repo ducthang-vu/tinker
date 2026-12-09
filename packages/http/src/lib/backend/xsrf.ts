@@ -45,15 +45,15 @@ const SAFE_METHODS: ReadonlySet<string> = new Set(["GET", "HEAD", "OPTIONS", "QU
  */
 export function xsrfInterceptor(): HttpInterceptor {
   const config = inject(HTTP_XSRF_CONFIG, { optional: true }) ?? {};
-  // On a server there is no page, so there is no cookie to copy and no token is sent.
-  const page: Document | undefined = inject(DOCUMENT, { optional: true })
-    ?? (typeof document === "undefined" ? undefined : document);
+  // Without a DOCUMENT (on a server) there is no page, so there is no cookie to copy and no token
+  // is sent.
+  const page = inject(DOCUMENT, { optional: true });
   const { enabled = true, cookieName = "XSRF-TOKEN", headerName = "X-XSRF-TOKEN" } = config;
   if (!enabled) {
     return (request, next) => next(request);
   }
   return (request, next) => {
-    const token = page !== undefined && needsToken(request, headerName, page)
+    const token = page && needsToken(request, headerName, page)
       ? cookieOf(page.cookie, cookieName)
       : undefined;
     return next(token === undefined

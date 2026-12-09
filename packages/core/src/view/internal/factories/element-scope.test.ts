@@ -9,7 +9,7 @@ import { ElementScope } from "./element-scope.ts";
 /** An element injector holding what `ElementScope` gives for `placement`. */
 function elementInjectorFor(placement: Placement): Injector {
   const { injector: root } = Injector.create({
-    providers: [provide(RENDERER, { useValue: new DomRenderer() }), ElementScope],
+    providers: [provide(RENDERER, { useValue: new DomRenderer(document) }), ElementScope],
   });
   const scope = runInInjectionContext(root, () => inject(ElementScope));
   // The containers read the injector lazily, so it is needed only if one is injected.

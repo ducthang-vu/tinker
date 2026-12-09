@@ -49,8 +49,8 @@ export interface Renderer {
 
 /** A Renderer that works on a real DOM document (the browser, or jsdom in tests). */
 export class DomRenderer implements Renderer {
-  /** @param document The document to create nodes in (default: the global one). */
-  constructor(private readonly document: Document = globalThis.document) {}
+  /** @param document The document to create nodes in (the engine's DOCUMENT). */
+  constructor(private readonly document: Document) {}
 
   createElement(name: string): Element {
     return this.document.createElement(name);

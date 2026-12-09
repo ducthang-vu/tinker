@@ -31,7 +31,7 @@ function makeFactory(overrides: readonly Provider[] = []) {
   const { injector } = Injector.create({
     providers: [
       ...overrides,
-      provide(RENDERER, { useValue: new DomRenderer() }),
+      provide(RENDERER, { useValue: new DomRenderer(document) }),
       provide(DEV_MODE, { useValue: false }),
       provide(TEMPLATE_PARSER, { useValue: new TinkerTemplateParser() }),
       provide(CLASS_REPLACEMENTS, { useValue: new Map() }),

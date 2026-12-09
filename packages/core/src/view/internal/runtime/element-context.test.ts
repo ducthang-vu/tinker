@@ -5,7 +5,7 @@ import { ComponentView } from "./component-view.ts";
 import { isNone, getOrElse } from "@tinker/functional";
 
 const element = () => document.createElement("div");
-const view = () => new ComponentView(element(), {}, [], new DomRenderer(), {});
+const view = () => new ComponentView(element(), {}, [], new DomRenderer(document), {});
 
 describe("ElementContext", () => {
   test("starts empty", () => {

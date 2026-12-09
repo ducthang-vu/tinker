@@ -24,7 +24,12 @@ function recorder() {
 /** The client over `transport`, with the default providers and `extra` before them. */
 function clientOver(transport: HttpTransport, ...extra: Provider[]): HttpClient {
   const { injector } = Injector.create({
-    providers: [provide(HTTP_TRANSPORT, { useValue: transport }), ...extra, ...HTTP_PROVIDERS],
+    providers: [
+      provide(HTTP_TRANSPORT, { useValue: transport }),
+      ...extra,
+      provide(DOCUMENT, { useValue: document }),
+      ...HTTP_PROVIDERS,
+    ],
   });
   return runInInjectionContext(injector, () => inject(HttpClient));
 }
@@ -98,6 +103,7 @@ describe("the XSRF interceptor, on by default", () => {
     const { injector } = Injector.create({
       providers: [
         provide(HTTP_TRANSPORT, { useValue: recorder().transport }),
+        provide(DOCUMENT, { useValue: document }),
         ...HTTP_PROVIDERS,
         provide(HTTP_INTERCEPTORS, { useValue: look }),
       ],
@@ -141,16 +147,14 @@ describe("HTTP_XSRF_CONFIG", () => {
       .toBeUndefined();
   });
 
-  test("sends no token where there is no page, as on a server", async () => {
+  test("sends no token where the app provides no DOCUMENT, as on a server", async () => {
     setCookie("XSRF-TOKEN", "t0k3n");
     const { headers, transport } = recorder();
-    vi.stubGlobal("document", undefined);
-    const http = clientOver(transport);
-    try {
-      await toPromise(http.post("/todos", {}));
-    } finally {
-      vi.unstubAllGlobals();
-    }
+    const { injector } = Injector.create({
+      providers: [provide(HTTP_TRANSPORT, { useValue: transport }), ...HTTP_PROVIDERS],
+    });
+    const http = runInInjectionContext(injector, () => inject(HttpClient));
+    await toPromise(http.post("/todos", {}));
     expect(headers.every((sent) => !("x-xsrf-token" in sent)))
       .toBe(true);
   });

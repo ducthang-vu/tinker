@@ -9,7 +9,7 @@ import { match, Left, Right, valueOrThrow } from "@tinker/functional";
 const bindingsOf = (host?: Readonly<Record<string, string>>): HostBindings =>
   valueOrThrow(HostBindings.parse(host));
 
-const renderer = new DomRenderer();
+const renderer = new DomRenderer(document);
 const makeView = (host: Element) => new ComponentView(host, {}, [], renderer, {});
 
 describe("HostBindings parsing", () => {

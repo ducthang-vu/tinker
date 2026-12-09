@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 import { DomRenderer } from "./renderer.ts";
 
-const renderer = new DomRenderer();
+const renderer = new DomRenderer(document);
 
 describe("DomRenderer", () => {
   test("removes a stylesheet by its id, and does nothing for an id it does not have", () => {
