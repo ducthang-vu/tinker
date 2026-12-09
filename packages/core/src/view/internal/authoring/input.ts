@@ -4,7 +4,7 @@
 //   @Directive({ selector: "[tooltip]" })
 //   class Tooltip {
 //     readonly text = input<string>();          // required
-//     readonly position = input("top");         // optional, "top" until bound
+//     readonly position = input.optional("top"); // optional, "top" until bound
 //     readonly shout = computed(() => this.text().toUpperCase());
 //   }
 //
@@ -22,14 +22,13 @@
 // - A required input (`input<T>()`) has no value until it is bound: reading
 //   it before throws InputNotBoundError, e.g. in the constructor, since
 //   bindings are set after the instance is created.
-// - An optional input (`input(defaultValue)`) has its default until it is
+// - An optional input (`input.optional(defaultValue)`) has its default until it is
 //   bound, so it can always be read.
-// - Options (`input(defaultValue, { name, adapter })`, or alone for a required input:
-//   `input(inputOptions({ adapter }))`): `name` is the name templates use, in `[name]`
-//   and in a plain `name="…"` attribute; `adapter` turns that attribute's string into
-//   the input's type (see input-adapters.ts). Template bindings are already typed, so
-//   they skip the adapter. An object default is never options: it is only taken as
-//   them when it is wrapped by `inputOptions()`.
+// - Options: `input(options)` for a required input, `input.optional(defaultValue, options)`
+//   for an optional one. `name` is the name templates use, in `[name]` and in a plain
+//   `name="…"` attribute; `adapter` turns that attribute's string into the input's type
+//   (see input-adapters.ts). Template bindings are already typed, so they skip the adapter.
+//   An object default is always a default value: it needs `input.optional`.
 
 import { computed, type ReadonlySignal, type Signal, signal, untracked } from "../../../signals/index.ts";
 import { match, Some, None, fromNullable, getOrThrow, use, type Maybe } from "@tinker/functional";
@@ -75,23 +74,6 @@ export interface InputOptions<T> {
    * Without one, the string is set as it is.
    */
   readonly adapter?: (value: string) => T;
-}
-
-/**
- * The options of an input, wrapped by `inputOptions()`. Only this wrapper makes a single
- * argument of `input()` options: a plain object is always the default value.
- */
-export class InputOptionsBox<T> {
-  /** @internal Use `inputOptions()`. */
-  constructor(readonly options: InputOptions<T>) {}
-}
-
-/**
- * The options of an input that has no default or has one: `input(inputOptions({ adapter }))`
- * is a required input whose plain attribute goes through the adapter.
- */
-export function inputOptions<T>(options: InputOptions<T>): InputOptionsBox<T> {
-  return new InputOptionsBox(options);
 }
 
 /** The framework's side of an input: binds values to the signal the directive reads. */
@@ -151,37 +133,22 @@ export class InputBinding<T> {
 const bindings = new WeakMap<object, InputBinding<unknown>>();
 
 /**
- * Declare a required input, as a field initializer: `readonly text = input<string>()`.
- * Make it `private` unless other code should set it: inputs are set by the template.
- * Its value comes from the template binding of the same name; reading it
- * before that throws InputNotBoundError.
+ * Declare a required input, as a field initializer: `readonly text = input<string>()`, or
+ * with options: `readonly size = input({ adapter: numberAdapter })`. Make it `private` unless
+ * other code should set it: inputs are set by the template. Its value comes from the template
+ * binding of the same name; reading it before that throws InputNotBoundError.
  */
-export function input<T>(): InputSignal<T>;
-/**
- * Declare a required input with options: `readonly size = input(inputOptions({ adapter }))`.
- * A plain attribute's string goes through the adapter.
- */
-export function input<T>(options: InputOptionsBox<T>): InputSignal<T>;
-/**
- * Declare an optional input: `private readonly position = input("top")`. It holds
- * `defaultValue` until the template binding of the same name sets it.
- */
-export function input<T>(defaultValue: T): InputSignal<T>;
-/**
- * Declare an optional input with options: `input(0, { adapter: numberAdapter })`, or
- * `input("", { name: "title" })` (set by `title="…"` in templates).
- */
-export function input<T>(defaultValue: T, options: InputOptions<T>): InputSignal<T>;
-export function input<T>(...args: unknown[]): InputSignal<T> {
-  const [first, second] = args;
-  if (args.length === 0) {
-    return createInput(None.of<T>(), {});
-  }
-  if (args.length === 1 && first instanceof InputOptionsBox) {
-    return createInput(None.of<T>(), first.options as InputOptions<T>);
-  }
-  return createInput(Some.of(first as T), (second ?? {}) as InputOptions<T>);
+export function input<T>(options: InputOptions<T> = {}): InputSignal<T> {
+  return createInput(None.of<T>(), options);
 }
+
+/**
+ * Declare an optional input: `private readonly position = input.optional("top")`. It holds
+ * `defaultValue` until the template binding of the same name sets it. Options go in the
+ * second argument: `input.optional("", { name: "title" })` (set by `title="…"` in templates).
+ */
+input.optional = <T>(defaultValue: T, options: InputOptions<T> = {}): InputSignal<T> =>
+  createInput(Some.of(defaultValue), options);
 
 function createInput<T>(initial: Maybe<T>, options: InputOptions<T>): InputSignal<T> {
   const binding = InputBinding.create(initial, options);

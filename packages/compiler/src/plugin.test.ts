@@ -101,7 +101,7 @@ describe("tinkerCompiler", () => {
 
   test("registers the template names of a class's inputs right after the class", async () => {
     const { result } = transform(
-      `@Component({ selector: "tk-a", template: "<p></p>" }) class A { readonly label = input("", { name: "title" }); }`,
+      `@Component({ selector: "tk-a", template: "<p></p>" }) class A { readonly label = input.optional("", { name: "title" }); }`,
       "/app/a.ts",
     );
     const output = (await result) as { code: string };
@@ -113,7 +113,7 @@ describe("tinkerCompiler", () => {
 
   test("a class with no named input is not changed for its inputs", async () => {
     const { result } = transform(
-      `@Component({ selector: "tk-a", template: "<p></p>" }) class A { readonly a = input(); readonly b = input(1, { adapter: (v: string) => v.length }); }`,
+      `@Component({ selector: "tk-a", template: "<p></p>" }) class A { readonly a = input(); readonly b = input.optional(1, { adapter: (v: string) => v.length }); }`,
       "/app/a.ts",
     );
     expect(await result)

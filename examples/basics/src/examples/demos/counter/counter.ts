@@ -25,7 +25,7 @@ export class CounterStore {
 export class Step {
   private readonly store = inject(CounterStore);
   /** From the `step` attribute: a string, like every attribute. */
-  private readonly step = input("1");
+  private readonly step = input.optional("1");
   /** Each change made, for the template that uses this directive. */
   private readonly stepped = output<number>();
 

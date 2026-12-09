@@ -52,7 +52,7 @@ describe("a shared store, a directive that changes it, and a list that shows it"
   @Directive({ selector: "[add]", host: { "(click)": "buy()" } })
   class Add {
     private readonly cart = inject(Cart);
-    readonly item = input("");
+    readonly item = input.optional("");
     buy(): void {
       this.cart.add(this.item());
     }
@@ -290,7 +290,7 @@ describe("a parent updates before the child it contains", () => {
     template: `<p>{{ shown() }}</p>`,
   })
   class Child {
-    readonly value = input(0);
+    readonly value = input.optional(0);
     private readonly levelStore = inject(Level);
     /** Reads the shared signal and the input, so it renders when either changes. */
     shown(): string {

@@ -203,7 +203,7 @@ test("a model and an input are signals; a model has the id of its read-only side
   const idOf = (value: unknown): number => (value as { readonly [SIGNAL]: SignalTag })[SIGNAL].id;
   class Owner {
     readonly value = model("a");
-    readonly label = input("x");
+    readonly label = input.optional("x");
   }
   const owner = new Owner();
   expect(isSignal(owner.value) && isSignal(owner.label))

@@ -299,7 +299,7 @@ describe("a recursive component", () => {
     imports: [ForwardRef.of(() => TreeNode)],
   })
   class TreeNode {
-    readonly depth = input(0);
+    readonly depth = input.optional(0);
   }
 
   test("renders each level, and stops where its template does", async () => {

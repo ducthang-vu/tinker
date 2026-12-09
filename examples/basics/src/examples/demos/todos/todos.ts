@@ -49,7 +49,7 @@ export class TodoStore {
 @Directive({ selector: "[toggle]", host: { "(click)": "flip()" } })
 export class Toggle {
   private readonly store = inject(TodoStore);
-  private readonly row = input(0);
+  private readonly row = input.optional(0);
 
   flip(): void {
     this.store.toggle(this.row());

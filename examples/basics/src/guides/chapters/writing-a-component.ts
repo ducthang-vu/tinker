@@ -47,7 +47,7 @@ const TEMPLATE_FILE = [
   "  styleUrls: [\"./card.css\"],",
   "})",
   "export class CardComponent {",
-  "  readonly title = input(\"Untitled\");",
+  "  readonly title = input.optional(\"Untitled\");",
   "}",
 ].join("\n");
 
@@ -79,7 +79,7 @@ const PRICE = [
   "})",
   "export class PriceComponent {",
   "  readonly amount = input<number>();",
-  "  readonly currency = input(\"EUR\");",
+  "  readonly currency = input.optional(\"EUR\");",
   "}",
 ].join("\n");
 
@@ -208,7 +208,7 @@ const TEST = [
       <h2 i18n>Inputs: data in</h2>
       <p i18n>
         <code>input()</code> declares a value the parent sets from its template. A default value
-        makes the input optional: <code>input("EUR")</code> holds <code>"EUR"</code> until the
+        makes the input optional: <code>input.optional("EUR")</code> holds <code>"EUR"</code> until the
         template sets it. Without a default, the input is required, and reading it before the
         template binds it throws. The template sets an input with <code>[name]="value"</code>, or
         with a plain attribute, <code>name="text"</code>, which gives a string.

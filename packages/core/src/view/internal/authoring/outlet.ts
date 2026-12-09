@@ -19,9 +19,9 @@ import { input } from "./input.ts";
 export class Outlet {
   private readonly container = inject(ViewContainerRef);
   /** The template to render: a `<template #name>`, given as its name. */
-  readonly outlet = input<TemplateRef | undefined>(undefined);
+  readonly outlet = input.optional<TemplateRef | undefined>(undefined);
   /** The values for the template's `let-` names. */
-  readonly context = input<TemplateContext>({});
+  readonly context = input.optional<TemplateContext>({});
 
   /** The template being shown, and the signals its instance reads. */
   private shown: TemplateRef | undefined;

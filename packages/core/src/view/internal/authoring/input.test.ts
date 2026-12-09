@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { computed, signal, watch } from "../../../signals/index.ts";
-import { InputNotBoundError, input, inputOptions, inputsOf } from "./input.ts";
+import { InputNotBoundError, input, inputsOf } from "./input.ts";
 
 const syncScheduler = { schedule: (task: { run(): void }) => task.run() };
 
@@ -51,7 +51,7 @@ describe("input", () => {
 
   test("an optional input holds its default until it is bound", () => {
     class Tooltip {
-      readonly position = input("top");
+      readonly position = input.optional("top");
     }
     const tooltip = new Tooltip();
     expect(tooltip.position())
@@ -63,13 +63,13 @@ describe("input", () => {
   });
 
   test("undefined is a valid default, not the same as no default", () => {
-    const hint = input<string | undefined>(undefined);
+    const hint = input.optional<string | undefined>(undefined);
     expect(hint())
       .toBeUndefined();
   });
 
   test("the default's type is the input's type", () => {
-    const position = input("top");
+    const position = input.optional("top");
     const value: string = position();
     expect(value)
       .toBe("top");
@@ -82,30 +82,19 @@ describe("input", () => {
   });
 });
 
-describe("input: a single argument is options only when wrapped by inputOptions()", () => {
-  test("an object default with a name or adapter key is the default value", () => {
-    const config = input({ name: "x", adapter: 1 });
+describe("input: an object default is a default value", () => {
+  test("an object with a name or adapter key is the default, not options", () => {
+    const config = input.optional({ name: "x", adapter: 1 });
     expect(config())
       .toEqual({ name: "x", adapter: 1 });
   });
+});
 
-  test("an object default is the default even with inputOptions() as the second argument", () => {
-    const config = input({ name: "x" }, {});
-    expect(config())
-      .toEqual({ name: "x" });
-  });
-
-  test("inputOptions() alone makes a required input, which throws until bound", () => {
-    const required = input(inputOptions({ name: "title" }));
+describe("input with options is required", () => {
+  test("throws until bound", () => {
+    const required = input({ name: "title" });
     expect(() => required())
       .toThrow(InputNotBoundError);
-  });
-
-  test("inputOptions() wraps the options object itself, not a copy of it", () => {
-    const options = { name: "title" };
-    const wrapped = inputOptions(options);
-    expect(wrapped.options)
-      .toBe(options);
   });
 });
 

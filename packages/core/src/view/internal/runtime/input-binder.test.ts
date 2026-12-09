@@ -32,7 +32,7 @@ describe("InputBinder", () => {
 
   test("passes any value through as is, undefined included", () => {
     class Card {
-      readonly data = input<unknown>("default");
+      readonly data = input.optional<unknown>("default");
     }
     const card = new Card();
     new InputBinder(inputsNamed([card], "data"), parse("missing"), new Scope({}))
@@ -45,11 +45,11 @@ describe("InputBinder", () => {
 describe("inputsNamed", () => {
   test("finds the inputs of that name on several instances, case-insensitively", () => {
     class A {
-      readonly maxWidth = input(0);
+      readonly maxWidth = input.optional(0);
     }
     class B {
-      readonly maxwidth = input(0);
-      readonly other = input(0);
+      readonly maxwidth = input.optional(0);
+      readonly other = input.optional(0);
     }
     class C {}
     expect(inputsNamed([new A(), new B(), new C()], "MAXWIDTH"))

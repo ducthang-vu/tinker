@@ -163,8 +163,8 @@ describe("directives in templates", () => {
     @Directive({ selector: "[tooltip]" })
     class Tooltip {
       readonly text = input<string>();
-      readonly maxWidth = input("auto");
-      readonly position = input("top");
+      readonly maxWidth = input.optional("auto");
+      readonly position = input.optional("top");
       constructor() {
         inject(Effects)
           .create(() => void seen.push(`${this.text()} ${this.maxWidth()} ${this.position()}`));

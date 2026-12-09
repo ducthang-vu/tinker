@@ -19,8 +19,8 @@ export { queryAll, type QueryOptions } from "./internal/authoring/query.ts";
 export { query, QueryMissingError } from "./internal/authoring/query.ts";
 export { Outlet } from "./internal/authoring/outlet.ts";
 export type { TemplateContext, TemplateRef } from "./internal/runtime/template-ref.ts";
-export { input, inputOptions, InputNotBoundError, type InputName, type InputSignal, type InputValue } from "./internal/authoring/input.ts";
-export { type InputOptions, type InputOptionsBox } from "./internal/authoring/input.ts";
+export { input, InputNotBoundError, type InputName, type InputSignal, type InputValue } from "./internal/authoring/input.ts";
+export { type InputOptions } from "./internal/authoring/input.ts";
 export { booleanAdapter, numberAdapter } from "./internal/authoring/input-adapters.ts";
 // The compiler emits a call to this in compiled apps, so it is part of the public API.
 export { registerInputNames } from "./internal/authoring/input-names.ts";

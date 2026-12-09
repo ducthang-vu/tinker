@@ -24,7 +24,7 @@ class Named {
   template: "<span>{{ label() }}</span>",
 })
 class Tagged {
-  readonly label = input("");
+  readonly label = input.optional("");
 }
 
 describe("template references", () => {

@@ -106,7 +106,7 @@ describe("two-way bindings", () => {
       .toContain("[(title)] on <p>: no directive or component on it has a model \"title\", and it has no property \"title\" the user changes");
     @Directive({ selector: "[shown]" })
     class Shown {
-      readonly value = input("");
+      readonly value = input.optional("");
     }
     @Component({
       selector: "tk-box",

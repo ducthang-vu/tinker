@@ -191,21 +191,21 @@ describe("readSource", () => {
       .toEqual(["plain"]);
   });
 
-  test("reads the input names of a class: inputOptions() alone, or an options object as the second argument", () => {
+  test("reads the input names of a class: input(options), or input.optional(default, options)", () => {
     const [declaration] = read(`
       @Component({ selector: "tk-a", template: "" })
       class A {
-        readonly alone = input(inputOptions({ name: "one" }));
-        readonly second = input(1, { name: "two" });
-        readonly first = input(1, { adapter: numberAdapter });
+        readonly alone = input({ name: "one" });
+        readonly second = input.optional(1, { name: "two" });
+        readonly first = input.optional(1, { adapter: numberAdapter });
         readonly none = input();
-        readonly value = input(1);
+        readonly value = input.optional(1);
         readonly literal = input(name);
-        readonly object = input({ name: "x" }, { adapter: numberAdapter });
-        readonly defaultObject = input({ name: "w" });
+        readonly object = input.optional({ name: "x" }, { adapter: numberAdapter });
+        readonly defaultObject = input.optional({ name: "w" });
         readonly notInput = other({ name: "y" });
         readonly plain = 3;
-        ["computed"] = input(1, { name: "z" });
+        ["computed"] = input.optional(1, { name: "z" });
         method() {}
       }
     `).declarations;

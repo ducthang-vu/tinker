@@ -13,7 +13,7 @@ import { valueOrThrow, isNone, getOrThrow, map, match } from "@tinker/functional
   template: "<span>{{ label() }}</span>",
 })
 class FirstItem {
-  readonly label = input("");
+  readonly label = input.optional("");
 }
 
 describe("query", () => {

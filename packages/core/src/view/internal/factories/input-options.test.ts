@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "vitest";
 import { Component } from "../authoring/decorators.ts";
 import { booleanAdapter, numberAdapter } from "../authoring/input-adapters.ts";
-import { input, inputOptions, InputNotBoundError } from "../authoring/input.ts";
+import { input, InputNotBoundError } from "../authoring/input.ts";
 import { Engine } from "../engine.ts";
 import { signal } from "../../../signals/index.ts";
 import { valueOrThrow, getOrThrow } from "@tinker/functional";
@@ -23,10 +23,10 @@ function componentOn(engine: Engine, element: Element): object {
   template: "<i>{{ label() }}</i>",
 })
 class Item {
-  readonly size = input(0, { adapter: numberAdapter });
-  readonly label = input("", { name: "title" });
-  readonly open = input(false, { adapter: booleanAdapter });
-  readonly tags = input<string[]>([], { adapter: (value) => value.split(",") });
+  readonly size = input.optional(0, { adapter: numberAdapter });
+  readonly label = input.optional("", { name: "title" });
+  readonly open = input.optional(false, { adapter: booleanAdapter });
+  readonly tags = input.optional<string[]>([], { adapter: (value) => value.split(",") });
 }
 
 describe("input options: the adapter reads a plain attribute", () => {
@@ -100,10 +100,10 @@ describe("input options: template bindings are already typed", () => {
 });
 
 describe("input options: how input() reads its arguments", () => {
-  test("a single inputOptions() with only a name is options, not a default", () => {
+  test("input() with only a name is options, not a default", () => {
     @Component({ selector: "tk-named", template: "" })
     class Named {
-      readonly label = input<string>(inputOptions({ name: "title" }));
+      readonly label = input<string>({ name: "title" });
     }
     @Component({ selector: "tk-parent", template: `<tk-named title="x"></tk-named>`, imports: [Named] })
     class Parent {}
@@ -117,7 +117,7 @@ describe("input options: how input() reads its arguments", () => {
   test("a null default is a default value", () => {
     @Component({ selector: "tk-nullable", template: "" })
     class Nullable {
-      readonly value = input<string | null>(null);
+      readonly value = input.optional<string | null>(null);
     }
     const engine = Engine.create();
     const view = valueOrThrow(renderComponent(engine, Nullable));
@@ -130,7 +130,7 @@ describe("input options: a required input with an adapter", () => {
   test("throws when read before a plain attribute or a binding sets it", () => {
     @Component({ selector: "tk-required", template: "" })
     class Required {
-      readonly count = input(inputOptions({ adapter: numberAdapter }));
+      readonly count = input({ adapter: numberAdapter });
     }
     @Component({ selector: "tk-parent", template: "<tk-required></tk-required>", imports: [Required] })
     class Parent {}

@@ -95,7 +95,7 @@ describe("dev-mode warnings for names that shadow another", () => {
 describe("plain attributes that an adapter cannot read", () => {
   @Component({ selector: "tk-sized", template: "" })
   class Sized {
-    readonly size = input(0, { adapter: numberAdapter });
+    readonly size = input.optional(0, { adapter: numberAdapter });
   }
   @Component({ selector: "tk-sized-host", template: `<tk-sized size="abc"></tk-sized>`, imports: [Sized] })
   class SizedHost {}

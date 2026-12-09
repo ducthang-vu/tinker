@@ -58,7 +58,7 @@ export interface Declaration {
   readonly exportAs: string | undefined;
   /** Whether the decorator gives an `exportAs` that is not a literal, which is not read. */
   readonly exportAsIsDynamic: boolean;
-  /** The template names of its inputs, by property: from `input(…, { name: "…" })`. */
+  /** The template names of its inputs, by property: from `input` or `input.optional` options. */
   readonly inputNames: Readonly<Record<string, string>>;
   /** Where the class statement ends: the registration of its input names goes after it. */
   readonly statementEnd: number;
@@ -256,8 +256,9 @@ function templateFunctionInfo(
 }
 
 /**
- * The template names of a class's inputs, by property: each `x = input(…, { name: "…" })` whose
- * name is a literal (or a constant of the file). An input without a name is not listed.
+ * The template names of a class's inputs, by property: each `x = input(…)` or
+ * `x = input.optional(…)` with a `name` that is a literal (or a constant of the file).
+ * An input without a name is not listed.
  */
 function inputNamesOf(
   declared: t.ClassDeclaration,
@@ -277,30 +278,32 @@ function inputNamesOf(
 }
 
 /**
- * The `name` of an `input(…)` call: its options are the second argument, or (alone) the
- * object wrapped by `inputOptions({…})`, as `input()` reads them. Undefined when there is none.
+ * The `name` of an `input(…)` or `input.optional(…)` call, as `input()` reads its options.
+ * Undefined when there is none.
  */
 function nameOfInput(
   value: t.Expression | null | undefined,
   constants: ReadonlyMap<string, string>,
 ): string | undefined {
-  if (!t.isCallExpression(value) || !t.isIdentifier(value.callee, { name: "input" })) {
+  if (!t.isCallExpression(value)) {
     return undefined;
   }
-  const args = value.arguments;
-  const options = args.length === 1 ? boxedOptionsOf(args[0]) : args[1];
+  const options = optionsArgumentOf(value);
   if (!t.isObjectExpression(options)) {
     return undefined;
   }
   return literalOf(propertyOf(options, "name"), constants);
 }
 
-/** The object of an `inputOptions({…})` call, the only single argument that is options. */
-function boxedOptionsOf(arg: t.Node | undefined): t.Node | undefined {
-  if (!t.isCallExpression(arg) || !t.isIdentifier(arg.callee, { name: "inputOptions" })) {
-    return undefined;
+/** The options of `input(options)` (first argument), or of `input.optional` (second). */
+function optionsArgumentOf(call: t.CallExpression): t.Node | undefined {
+  if (t.isIdentifier(call.callee, { name: "input" })) {
+    return call.arguments[0];
   }
-  return arg.arguments[0];
+  const isOptional = t.isMemberExpression(call.callee)
+    && t.isIdentifier(call.callee.object, { name: "input" })
+    && t.isIdentifier(call.callee.property, { name: "optional" });
+  return isOptional ? call.arguments[1] : undefined;
 }
 
 /** The kind and the literal options of a `@Component({...})` or `@Directive({...})`. */

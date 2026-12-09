@@ -46,7 +46,7 @@ describe("input bindings", () => {
   test("set a directive's input; what derives from it follows", async () => {
     @Directive({ selector: "[tooltip]" })
     class Tooltip {
-      readonly text = input("");
+      readonly text = input.optional("");
       readonly shout = computed(() => this.text()
         .toUpperCase());
     }
@@ -69,11 +69,11 @@ describe("input bindings", () => {
   test("an unqualified input that two instances on the element have is an error, and a qualified one sets one", () => {
     @Directive({ selector: "[labelled]" })
     class Labelled {
-      readonly label = input("");
+      readonly label = input.optional("");
     }
     @Component({ selector: "tk-item", template: "" })
     class Item {
-      readonly label = input("");
+      readonly label = input.optional("");
     }
     @Component({
       selector: "tk-list",
@@ -90,11 +90,11 @@ describe("input bindings", () => {
   test("[owner.input] sets the input of the directive or component with that selector", async () => {
     @Directive({ selector: "[labelled]" })
     class Labelled {
-      readonly label = input("");
+      readonly label = input.optional("");
     }
     @Component({ selector: "tk-item", template: "" })
     class Item {
-      readonly label = input("");
+      readonly label = input.optional("");
     }
     @Component({
       selector: "tk-list",
@@ -116,7 +116,7 @@ describe("input bindings", () => {
   test("match input names case-insensitively, and override a plain attribute of that name", () => {
     @Component({ selector: "tk-box", template: "{{ maxWidth() }}" })
     class Box {
-      readonly maxWidth = input("auto");
+      readonly maxWidth = input.optional("auto");
     }
     @Component({
       selector: "tk-a",
@@ -137,7 +137,7 @@ describe("input bindings", () => {
     let childRenders = 0;
     @Component({ selector: "tk-item", template: "{{ render() }}" })
     class Item {
-      readonly label = input("");
+      readonly label = input.optional("");
       render() {
         childRenders++;
         return this.label();
@@ -183,7 +183,7 @@ describe("input bindings", () => {
   test("an invalid expression is reported where it is written", () => {
     @Component({ selector: "tk-item", template: "" })
     class Item {
-      readonly label = input("");
+      readonly label = input.optional("");
     }
     @Component({ selector: "tk-list", template: `<tk-item [label]="a(1 2)"></tk-item>`, imports: [Item] })
     class List {}

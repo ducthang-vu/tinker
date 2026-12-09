@@ -54,7 +54,7 @@ export interface CheckedDirective {
   readonly members: readonly string[];
   /** Whether `members` has them all: false when its base classes could not be read. */
   readonly allMembers: boolean;
-  /** The template names its own inputs are given (`input(…, { name })`), besides its members. */
+  /** The template names its own inputs are given (their `name` option), besides its members. */
   readonly inputs: readonly string[];
 }
 

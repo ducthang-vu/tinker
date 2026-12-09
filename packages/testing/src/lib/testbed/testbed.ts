@@ -7,7 +7,6 @@ import {
   Component,
   Directive,
   input,
-  inputOptions,
   output,
   type Provider,
   type ProviderToken,
@@ -272,7 +271,7 @@ const NO_MEMBERS: MockMembers = {
  */
 function requiredInput(property: string, templateNames: Readonly<Record<string, string>>): unknown {
   const name = templateNames[property];
-  return name === undefined ? input() : input(inputOptions({ name }));
+  return name === undefined ? input() : input({ name });
 }
 
 /** An optional input of a mock, with its default, under its template name (see requiredInput). */
@@ -282,7 +281,7 @@ function optionalInput(
   templateNames: Readonly<Record<string, string>>,
 ): unknown {
   const name = templateNames[property];
-  return name === undefined ? input(defaultValue) : input(defaultValue, { name });
+  return name === undefined ? input.optional(defaultValue) : input.optional(defaultValue, { name });
 }
 
 /** The members of a mock instance: one input and one output per declared name. */
