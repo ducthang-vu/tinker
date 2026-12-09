@@ -7,8 +7,8 @@ import { RouterLink } from "./router-link.ts";
 import { RouterOutlet } from "./router-outlet.ts";
 import { Router } from "../router/router.ts";
 import { AppPathBuilder } from "../destination/app-path-builder.ts";
-import { browserPlatformLocation, PLATFORM_LOCATION } from "../location/platform-location.ts";
-import { provide } from "@tinker/core";
+import { BrowserPlatformLocation, PLATFORM_LOCATION } from "../location/platform-location.ts";
+import { DOCUMENT, inject, Injector, provide, runInInjectionContext, WINDOW } from "@tinker/core";
 
 @Component({
   selector: "tk-todo-list",
@@ -51,6 +51,18 @@ class App {}
 
 @Component({ selector: "tk-todos", template: "<router-outlet></router-outlet>", imports: [RouterOutlet] })
 class TodosShell {}
+
+/** The browser platform, built by an injector that provides the page as DOCUMENT. */
+function browserPlatform(): BrowserPlatformLocation {
+  const { injector } = Injector.create({
+    providers: [
+      BrowserPlatformLocation,
+      provide(DOCUMENT, { useValue: document }),
+      provide(WINDOW, { useValue: window }),
+    ],
+  });
+  return runInInjectionContext(injector, () => inject(BrowserPlatformLocation));
+}
 
 const ROUTES = [
   nested({
@@ -244,7 +256,7 @@ test("a destination given as segments is joined, and resolved against the route"
 
 test("the href attribute is in the platform's form, when the platform has one", () => {
   window.history.replaceState(null, "", "/todos");
-  const platform = { ...browserPlatformLocation, href: (path: string) => `/base${path}` };
+  const platform = Object.assign(browserPlatform(), { href: (path: string) => `/base${path}` });
   // The first provider of a token wins, so the platform comes before provideRouter's.
   const fixture = TestBed
     .providers(provide(PLATFORM_LOCATION, { useValue: platform }), ...provideRouter(ROUTES))
@@ -257,7 +269,7 @@ test("the href attribute is in the platform's form, when the platform has one", 
 
 test("without an href on the platform, the href attribute is the app's path", () => {
   window.history.replaceState(null, "", "/todos");
-  const platform = { ...browserPlatformLocation, href: undefined };
+  const platform = Object.assign(browserPlatform(), { href: undefined });
   const fixture = TestBed
     .providers(provide(PLATFORM_LOCATION, { useValue: platform }), ...provideRouter(ROUTES))
     .component(App)

@@ -1,14 +1,22 @@
 import { describe, expect, test } from "vitest";
 import { signal, watch } from "../../../signals/index.ts";
 import { RunFirstNow } from "./run-first-now.ts";
-import { inject, Injector, runInInjectionContext } from "../../../di/index.ts";
+import { inject, Injector, runInInjectionContext, provide } from "../../../di/index.ts";
 import { Ticker } from "./ticker.ts";
 import { ViewScheduler } from "./schedulers/view-scheduler.ts";
 import { isNone, getOrElse } from "@tinker/functional";
+import { TICK_SCHEDULER } from "../tokens.ts";
+import { FrameTickScheduler } from "./tick-scheduler.ts";
 
 /** A ViewScheduler from an injector (its ticks are requested, never run here: flush by hand). */
 function views(): ViewScheduler {
-  const { injector } = Injector.create({ providers: [Ticker, ViewScheduler] });
+  const { injector } = Injector.create({
+    providers: [
+      Ticker,
+      provide(TICK_SCHEDULER, { useClass: FrameTickScheduler }),
+      ViewScheduler,
+    ],
+  });
   return runInInjectionContext(injector, () => inject(ViewScheduler));
 }
 

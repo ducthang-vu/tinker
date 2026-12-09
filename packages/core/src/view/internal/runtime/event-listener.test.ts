@@ -10,7 +10,7 @@ function setup(modifiers: readonly EventModifier[]) {
   button.append(child);
   parent.append(button);
   const calls: Event[] = [];
-  const stop = listenWithModifiers(new DomRenderer(), button, { event: "click", modifiers }, (event) => {
+  const stop = listenWithModifiers(new DomRenderer(document), button, { event: "click", modifiers }, (event) => {
     calls.push(event);
   });
   const outer: Event[] = [];

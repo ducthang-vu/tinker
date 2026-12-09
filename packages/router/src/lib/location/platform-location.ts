@@ -5,7 +5,7 @@
 // element, which the build writes: "/" when there is none, "/tinker/" for a project site. The app's
 // routes are then "/" and "/api" wherever it is served.
 
-import { InjectionToken } from "@tinker/core";
+import { DOCUMENT, Injectable, inject, InjectionToken, WINDOW } from "@tinker/core";
 
 /** The browser's location and history, behind an interface so tests can replace it. */
 export interface PlatformLocation {
@@ -33,10 +33,11 @@ export const PLATFORM_LOCATION = new InjectionToken<PlatformLocation>("PLATFORM_
  * The folder the app is served under, from the page's `<base>` element, ending in "/": "/" when
  * the page has none.
  *
+ * @param page The document of the page, which holds the `<base>` element.
  * @returns The path of the base, such as "/" or "/tinker/".
  */
-export function appBase(): string {
-  const base = document.querySelector("base");
+export function appBase(page: Document): string {
+  const base = page.querySelector("base");
   if (base === null) {
     return "/";
   }
@@ -98,18 +99,80 @@ export function baseFolderWarning(
     + "(tinkerConfig() does it).";
 }
 
+@Injectable()
 /** The browser's own location and history, under the folder the app is served from. */
-export const browserPlatformLocation: PlatformLocation = {
-  url: () => toAppPath(
-    appBase(),
-    `${window.location.pathname}${window.location.search}${window.location.hash}`,
-  ),
-  state: () => window.history.state,
-  push: (url, state) => window.history.pushState(state, "", toBrowserPath(appBase(), url)),
-  replace: (url, state) => window.history.replaceState(state, "", toBrowserPath(appBase(), url)),
-  onPop: (listener) => {
-    window.addEventListener("popstate", listener);
-    return () => window.removeEventListener("popstate", listener);
-  },
-  href: (path) => toBrowserPath(appBase(), path),
-};
+export class BrowserPlatformLocation implements PlatformLocation {
+  private readonly win = inject(WINDOW);
+  private readonly page = inject(DOCUMENT);
+
+  /**
+   * The current path, query and hash, as the app sees them.
+   *
+   * @returns The app's path, such as "/todos/7?tab=done#top".
+   */
+  url(): string {
+    return toAppPath(
+      this.base(),
+      `${this.win.location.pathname}${this.win.location.search}${this.win.location.hash}`,
+    );
+  }
+
+  /**
+   * The state of the current history entry.
+   *
+   * @returns The state the history holds.
+   */
+  state(): unknown {
+    return this.win.history.state;
+  }
+
+  /**
+   * Adds a history entry for `url`, with `state`.
+   *
+   * @param url The app's path.
+   * @param state The state of the entry.
+   */
+  push(url: string, state: unknown): void {
+    this.win.history.pushState(state, "", toBrowserPath(this.base(), url));
+  }
+
+  /**
+   * Replaces the current history entry with `url` and `state`.
+   *
+   * @param url The app's path.
+   * @param state The state of the entry.
+   */
+  replace(url: string, state: unknown): void {
+    this.win.history.replaceState(state, "", toBrowserPath(this.base(), url));
+  }
+
+  /**
+   * Calls `listener` when the user goes back or forward.
+   *
+   * @param listener What to call.
+   * @returns The function that stops it.
+   */
+  onPop(listener: () => void): () => void {
+    this.win.addEventListener("popstate", listener);
+    return () => this.win.removeEventListener("popstate", listener);
+  }
+
+  /**
+   * The `href` of a link to the app's `path`, with the folder the app is served under.
+   *
+   * @param path The app's path.
+   * @returns The href in the browser.
+   */
+  href(path: string): string {
+    return toBrowserPath(this.base(), path);
+  }
+
+  /**
+   * The folder the app is served under, read from the page.
+   *
+   * @returns The base path, such as "/" or "/tinker/".
+   */
+  private base(): string {
+    return appBase(this.page);
+  }
+}

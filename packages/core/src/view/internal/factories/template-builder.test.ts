@@ -24,9 +24,11 @@ import { ViewScheduler } from "../runtime/schedulers/view-scheduler.ts";
 import { RenderHookRegistry } from "../runtime/render-hook-registry.ts";
 import { EmbeddedViewFactory } from "./embedded-view-factory.ts";
 import { DEV_MODE } from "../tokens.ts";
+import { TICK_SCHEDULER } from "../tokens.ts";
+import { FrameTickScheduler } from "../runtime/tick-scheduler.ts";
 
 /** A TemplateBuilderFactory created the way the engine creates it: through an injector. */
-function builderFactory(renderer = new DomRenderer()): TemplateBuilderFactory {
+function builderFactory(renderer = new DomRenderer(document)): TemplateBuilderFactory {
   const { injector } = Injector.create({
     providers: [
       provide(RENDERER, { useValue: renderer }),
@@ -39,6 +41,7 @@ function builderFactory(renderer = new DomRenderer()): TemplateBuilderFactory {
       EmbeddedViewFactory,
       ChangeDetection,
       Ticker,
+      provide(TICK_SCHEDULER, { useClass: FrameTickScheduler }),
       EffectScheduler,
       ViewScheduler,
       RenderHookRegistry,
@@ -103,7 +106,7 @@ describe("TemplateBuilder", () => {
 
 describe("TemplateBuilderFactory", () => {
   test("creates builders that use the app's renderer", async () => {
-    const renderer = new DomRenderer();
+    const renderer = new DomRenderer(document);
     const createText = vi.spyOn(renderer, "createText");
     const builder = builderFactory(renderer)
       .create({ name: "Ada" }, noComponents, new ViewQueries());

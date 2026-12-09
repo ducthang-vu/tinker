@@ -6,6 +6,7 @@
 import type { PreloadStrategy } from "./preload.ts";
 import type { Route } from "./route.ts";
 import { loadChildrenOnce, loadedChildrenOf } from "./lazy-children.ts";
+import type { IdleScheduler } from "./idle-scheduler.ts";
 
 /**
  * Downloads the children of the top-level routes the strategy chooses, one at a time, each when the
@@ -14,12 +15,14 @@ import { loadChildrenOnce, loadedChildrenOf } from "./lazy-children.ts";
  * @param root The root of the route tree, whose children are the top-level routes.
  * @param strategy The strategy that chooses the routes.
  * @param isCancelled Asked before each download: true stops the run.
+ * @param idle Says when each download may start.
  * @returns A promise that resolves when the run stops or has no more routes to download.
  */
 export async function preloadInBackground(
   root: Route,
   strategy: PreloadStrategy,
   isCancelled: () => boolean,
+  idle: IdleScheduler,
 ): Promise<void> {
   for (const route of loadedChildrenOf(root) ?? []) {
     const loader = route.loadChildren;
@@ -31,7 +34,7 @@ export async function preloadInBackground(
     ) {
       continue;
     }
-    await whenIdle();
+    await idle.whenIdle();
     if (isCancelled()) {
       return;
     }
@@ -39,20 +42,4 @@ export async function preloadInBackground(
     await hold.promise.catch(() => undefined);
     hold.release();
   }
-}
-
-/**
- * Resolves when the browser is idle, or on the next timer turn where `requestIdleCallback` is not
- * available.
- *
- * @returns A promise that resolves when the browser is idle.
- */
-function whenIdle(): Promise<void> {
-  return new Promise((resolve) => {
-    if ("requestIdleCallback" in window) {
-      window.requestIdleCallback(() => resolve());
-    } else {
-      setTimeout(resolve, 0);
-    }
-  });
 }

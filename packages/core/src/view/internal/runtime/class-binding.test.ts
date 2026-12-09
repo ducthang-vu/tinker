@@ -8,7 +8,7 @@ import { match, Left, Right, valueOrThrow } from "@tinker/functional";
 
 describe("ClassBinding", () => {
   test("turns the class on while the expression is truthy, writing only changes", () => {
-    const renderer = new DomRenderer();
+    const renderer = new DomRenderer(document);
     const add = vi.spyOn(renderer, "addClass");
     const remove = vi.spyOn(renderer, "removeClass");
     const element = document.createElement("p");
@@ -32,7 +32,7 @@ describe("ClassBinding", () => {
   test("a falsy first value removes nothing it did not add, but leaves other classes", () => {
     const element = document.createElement("p");
     element.className = "keep";
-    new ClassBinding(element, "open", valueOrThrow(ExpressionParser.parse("open")), new Scope({ open: false }), new DomRenderer())
+    new ClassBinding(element, "open", valueOrThrow(ExpressionParser.parse("open")), new Scope({ open: false }), new DomRenderer(document))
       .update();
     expect(element.className)
       .toBe("keep");

@@ -1,8 +1,10 @@
 import { describe, expect, test, vi } from "vitest";
-import { inject, Injector, runInInjectionContext } from "../../../../di/index.ts";
+import { inject, Injector, runInInjectionContext, provide } from "../../../../di/index.ts";
 import { signal, watch } from "../../../../signals/index.ts";
 import { EffectScheduler } from "./effect-scheduler.ts";
 import { Ticker } from "../ticker.ts";
+import { TICK_SCHEDULER } from "../../tokens.ts";
+import { FrameTickScheduler } from "../tick-scheduler.ts";
 
 /** A task that records its runs. */
 const task = (log: string[], name: string, run?: () => void) => ({
@@ -14,7 +16,13 @@ const task = (log: string[], name: string, run?: () => void) => ({
 
 /** The scheduler and its Ticker, from an injector; tick requests are counted. */
 function setup() {
-  const { injector } = Injector.create({ providers: [Ticker, EffectScheduler] });
+  const { injector } = Injector.create({
+    providers: [
+      Ticker,
+      provide(TICK_SCHEDULER, { useClass: FrameTickScheduler }),
+      EffectScheduler,
+    ],
+  });
   const { scheduler, ticker } = runInInjectionContext(injector, () => ({
     scheduler: inject(EffectScheduler),
     ticker: inject(Ticker),

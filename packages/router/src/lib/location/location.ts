@@ -3,8 +3,8 @@
 // forward move does not change the view: it is announced to `onPop` listeners, and the router
 // decides whether the entry is committed, or restored with `replace`.
 
-import { computed, DEV_MODE, DEV_WARNING, inject, Injectable, type OnDestroy, type ReadonlySignal, signal } from "@tinker/core";
-import { appBase, baseFolderWarning, browserPlatformLocation, PLATFORM_LOCATION } from "./platform-location.ts";
+import { computed, DEV_MODE, DEV_WARNING, DOCUMENT, inject, Injectable, type OnDestroy, type ReadonlySignal, signal } from "@tinker/core";
+import { appBase, baseFolderWarning, BrowserPlatformLocation, PLATFORM_LOCATION } from "./platform-location.ts";
 
 interface Entry {
   readonly url: string;
@@ -61,11 +61,12 @@ export class Location implements OnDestroy {
   constructor() {
     // In development, a page whose <base> is not the build's folder is warned about once.
     const dev = inject(DEV_MODE, { optional: true }) === true;
-    if (dev && this.platform === browserPlatformLocation) {
+    if (dev && this.platform instanceof BrowserPlatformLocation) {
+      const page = inject(DOCUMENT);
       const warning = baseFolderWarning(
         (globalThis as { __TINKER_BASE__?: unknown }).__TINKER_BASE__,
-        appBase(),
-        document.querySelector("base") !== null,
+        appBase(page),
+        page.querySelector("base") !== null,
       );
       if (warning !== undefined) {
         // Without an engine, such as in a test, the warning goes to console.warn.

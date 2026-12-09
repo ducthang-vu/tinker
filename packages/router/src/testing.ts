@@ -231,7 +231,7 @@ export function provideTestRoutes(
 ): Provider[] {
   return [
     provide(PLATFORM_LOCATION, { useValue: memoryLocation(options.url ?? "/") }),
-    provide(Title, { useValue: new MemoryTitle() }),
+    provide(Title, { useClass: MemoryTitle }),
     provide(VIEWPORT, { useValue: new MemoryViewport() }),
     ...provideRouter(routes, options),
   ];

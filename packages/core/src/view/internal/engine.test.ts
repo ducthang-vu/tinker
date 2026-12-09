@@ -21,7 +21,14 @@ import { ViewScheduler } from "./runtime/schedulers/view-scheduler.ts";
 /** A ChangeDetection of its own, from an injector, to hand to an engine and inspect. */
 function changeDetection(): ChangeDetection {
   const { injector } = Injector.create({
-    providers: [Ticker, EffectScheduler, ViewScheduler, RenderHookRegistry, ChangeDetection],
+    providers: [
+      Ticker,
+      provide(TICK_SCHEDULER, { useClass: FrameTickScheduler }),
+      EffectScheduler,
+      ViewScheduler,
+      RenderHookRegistry,
+      ChangeDetection,
+    ],
   });
   return runInInjectionContext(injector, () => inject(ChangeDetection));
 }
@@ -29,6 +36,8 @@ import { ComponentRef } from "./component-ref.ts";
 import type { ComponentView } from "./runtime/component-view.ts";
 import { valueOrThrow, isNone, getOrElse, map, flatMap } from "@tinker/functional";
 import { containerAt, renderComponent } from "./test-support.ts";
+import { TICK_SCHEDULER } from "./tokens.ts";
+import { FrameTickScheduler } from "./runtime/tick-scheduler.ts";
 
 afterEach(() => {
   document.body.innerHTML = "";

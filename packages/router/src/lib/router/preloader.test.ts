@@ -5,6 +5,7 @@ import { preloadInBackground } from "./preloader.ts";
 import { NoPreloading, PreloadAll, PreloadStrategy } from "./preload.ts";
 import { loadedChildrenOf, seedChildren } from "./lazy-children.ts";
 import type { Route } from "./route.ts";
+import type { IdleScheduler } from "./idle-scheduler.ts";
 
 class Page {}
 
@@ -50,9 +51,12 @@ class Only extends PreloadStrategy {
 
 const never = (): boolean => false;
 
+/** An idle scheduler that is idle at once. */
+const idle: IdleScheduler = { whenIdle: () => Promise.resolve() };
+
 test("downloads the children of a route the strategy chooses", async () => {
   const chosen = lazy("chosen");
-  await preloadInBackground(rootOf([chosen.route]), new PreloadAll(), never);
+  await preloadInBackground(rootOf([chosen.route]), new PreloadAll(), never, idle);
   expect(chosen.calls())
     .toBe(1);
   expect(loadedChildrenOf(chosen.route))
@@ -61,7 +65,7 @@ test("downloads the children of a route the strategy chooses", async () => {
 
 test("does not download a route the strategy declines", async () => {
   const declined = lazy("declined");
-  await preloadInBackground(rootOf([declined.route]), new Only([]), never);
+  await preloadInBackground(rootOf([declined.route]), new Only([]), never, idle);
   expect(declined.calls())
     .toBe(0);
 });
@@ -69,7 +73,7 @@ test("does not download a route the strategy declines", async () => {
 test("does not download a route with canMatch, even when the strategy chooses it", async () => {
   const guarded = lazy("guarded");
   const route: Route = { ...guarded.route, canMatch: [() => succeed(new AllowCommand())] };
-  await preloadInBackground(rootOf([route]), new PreloadAll(), never);
+  await preloadInBackground(rootOf([route]), new PreloadAll(), never, idle);
   expect(guarded.calls())
     .toBe(0);
 });
@@ -77,22 +81,22 @@ test("does not download a route with canMatch, even when the strategy chooses it
 test("does not download a route whose children are loaded already", async () => {
   const done = lazy("done");
   const root = rootOf([done.route]);
-  await preloadInBackground(root, new PreloadAll(), never);
-  await preloadInBackground(root, new PreloadAll(), never);
+  await preloadInBackground(root, new PreloadAll(), never, idle);
+  await preloadInBackground(root, new PreloadAll(), never, idle);
   expect(done.calls())
     .toBe(1);
 });
 
 test("skips routes without loadChildren, such as a page", async () => {
   const page: Route = { path: "page", component: Page };
-  await preloadInBackground(rootOf([page]), new PreloadAll(), never);
+  await preloadInBackground(rootOf([page]), new PreloadAll(), never, idle);
   expect(loadedChildrenOf(page))
     .toBeUndefined();
 });
 
 test("does nothing with NoPreloading", async () => {
   const chosen = lazy("chosen");
-  await preloadInBackground(rootOf([chosen.route]), new NoPreloading(), never);
+  await preloadInBackground(rootOf([chosen.route]), new NoPreloading(), never, idle);
   expect(chosen.calls())
     .toBe(0);
 });
@@ -105,6 +109,7 @@ test("stops before the next download once the run is cancelled", async () => {
     rootOf([first.route, second.route]),
     new PreloadAll(),
     () => cancelled,
+    idle,
   );
   cancelled = true;
   await run;
@@ -123,33 +128,20 @@ test("a failed download is not kept, so a later run tries it again", async () =>
       : Promise.resolve([{ path: "", component: Page }]);
   });
   const root = rootOf([flaky.route]);
-  await preloadInBackground(root, new PreloadAll(), never);
+  await preloadInBackground(root, new PreloadAll(), never, idle);
   expect(loadedChildrenOf(flaky.route))
     .toBeUndefined();
-  await preloadInBackground(root, new PreloadAll(), never);
+  await preloadInBackground(root, new PreloadAll(), never, idle);
   expect(loadedChildrenOf(flaky.route))
     .toHaveLength(1);
   expect(attempts)
     .toBe(2);
 });
 
-test("waits for requestIdleCallback when the browser has it", async () => {
-  const idle = vi.fn((callback: () => void) => callback());
-  vi.stubGlobal("requestIdleCallback", idle);
-  try {
-    const chosen = lazy("chosen");
-    await preloadInBackground(rootOf([chosen.route]), new PreloadAll(), never);
-    expect(idle)
-      .toHaveBeenCalledTimes(1);
-  } finally {
-    vi.unstubAllGlobals();
-  }
-});
-
 test("preloads nothing when the root has no loaded children", async () => {
   const chosen = lazy("chosen");
   const unseeded: Route = { path: "", loadChildren: () => Promise.resolve([chosen.route]) };
-  await preloadInBackground(unseeded, new PreloadAll(), never);
+  await preloadInBackground(unseeded, new PreloadAll(), never, idle);
   expect(chosen.calls())
     .toBe(0);
 });

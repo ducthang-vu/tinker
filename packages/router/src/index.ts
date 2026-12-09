@@ -19,14 +19,14 @@ export { RouterLinkActive } from "./lib/directives/router-link-active.ts";
 export { AppPathBuilder, ParseError } from "./lib/destination/app-path-builder.ts";
 export { NextRouteWithComponent } from "./lib/state/next-route-with-component.ts";
 export { Title } from "./lib/state/title.ts";
-export { browserViewport, VIEWPORT, type Viewport } from "./lib/state/viewport.ts";
+export { BrowserViewport, VIEWPORT, type Viewport } from "./lib/state/viewport.ts";
 export { routeParam } from "./lib/state/route-param.ts";
 export { routeFragment, routeQuery } from "./lib/state/route-query.ts";
 export type { RouteMatch, RouteParams } from "./lib/router/match.ts";
 export { type ProvideRouterOptions, provideRouter } from "./lib/router/provide-router.ts";
 export { NoPreloading, PreloadAll, PreloadStrategy } from "./lib/router/preload.ts";
 export { Location } from "./lib/location/location.ts";
-export { browserPlatformLocation, PLATFORM_LOCATION } from "./lib/location/platform-location.ts";
+export { BrowserPlatformLocation, PLATFORM_LOCATION } from "./lib/location/platform-location.ts";
 export type { PlatformLocation } from "./lib/location/platform-location.ts";
 export {
   AllowCommand,

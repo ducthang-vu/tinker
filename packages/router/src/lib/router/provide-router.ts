@@ -6,14 +6,15 @@ import { Location } from "../location/location.ts";
 import { isEqual } from "@tinker/functional";
 import { ActivatedRoute } from "../state/activated-route.ts";
 import { NextRouteWithComponent, shownAfter } from "../state/next-route-with-component.ts";
-import { browserPlatformLocation, PLATFORM_LOCATION } from "../location/platform-location.ts";
+import { BrowserPlatformLocation, PLATFORM_LOCATION } from "../location/platform-location.ts";
 import { Router } from "./router.ts";
 import { AppPathBuilder } from "../destination/app-path-builder.ts";
 import type { Route } from "./route.ts";
 import { seedChildren } from "./lazy-children.ts";
 import { NoPreloading, PreloadStrategy } from "./preload.ts";
 import { Title } from "../state/title.ts";
-import { browserViewport, VIEWPORT } from "../state/viewport.ts";
+import { BrowserIdleScheduler, IDLE_SCHEDULER } from "./idle-scheduler.ts";
+import { BrowserViewport, VIEWPORT } from "../state/viewport.ts";
 import { NEXT_RENDER_HOOKS, ScrollRestoration } from "../state/scroll-restoration.ts";
 
 /** The options of provideRouter. */
@@ -41,12 +42,13 @@ export function provideRouter(
   const root: Route = { path: "", loadChildren: () => Promise.resolve(routes) };
   seedChildren(root, routes);
   return [
-    provide(PLATFORM_LOCATION, { useValue: browserPlatformLocation }),
+    provide(PLATFORM_LOCATION, { useClass: BrowserPlatformLocation }),
     provide(Location, { useClass: Location }),
     provide(AppPathBuilder, { useClass: AppPathBuilder }),
     provide(PreloadStrategy, { useClass: options.preload ?? NoPreloading }),
     provide(Title, { useClass: Title }),
-    provide(VIEWPORT, { useValue: browserViewport }),
+    provide(IDLE_SCHEDULER, { useClass: BrowserIdleScheduler }),
+    provide(VIEWPORT, { useClass: BrowserViewport }),
     provide(NEXT_RENDER_HOOKS, {
       useFactory: () => {
         const hooks = inject(RenderHooks);

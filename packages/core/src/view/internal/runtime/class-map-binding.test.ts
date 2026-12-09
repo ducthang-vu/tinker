@@ -11,7 +11,7 @@ describe("ClassMapBinding", () => {
   test("adds the classes of the truthy keys and removes the ones that turn falsy", () => {
     const element = document.createElement("p");
     const component: { value: Value } = { value: { a: true, b: false } };
-    const binding = new ClassMapBinding(element, valueOrThrow(ExpressionParser.parse("value")), new Scope(component), new DomRenderer());
+    const binding = new ClassMapBinding(element, valueOrThrow(ExpressionParser.parse("value")), new Scope(component), new DomRenderer(document));
     binding.update();
     expect(element.className)
       .toBe("a");
@@ -27,7 +27,7 @@ describe("ClassMapBinding", () => {
   test("a null or non-object value sets no classes, and clears the ones it had", () => {
     const element = document.createElement("p");
     const component: { value: Value } = { value: { a: true } };
-    const binding = new ClassMapBinding(element, valueOrThrow(ExpressionParser.parse("value")), new Scope(component), new DomRenderer());
+    const binding = new ClassMapBinding(element, valueOrThrow(ExpressionParser.parse("value")), new Scope(component), new DomRenderer(document));
     binding.update();
     component.value = null;
     binding.update();

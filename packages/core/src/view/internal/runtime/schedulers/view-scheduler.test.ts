@@ -1,8 +1,10 @@
 import { describe, expect, test, vi } from "vitest";
-import { inject, Injector, runInInjectionContext } from "../../../../di/index.ts";
+import { inject, Injector, runInInjectionContext, provide } from "../../../../di/index.ts";
 import { signal, watch } from "../../../../signals/index.ts";
 import { type ViewNode, ViewScheduler } from "./view-scheduler.ts";
 import { Ticker } from "../ticker.ts";
+import { TICK_SCHEDULER } from "../../tokens.ts";
+import { FrameTickScheduler } from "../tick-scheduler.ts";
 
 /** A view node `depth` owners below a root: depth 0 is a root. */
 const nodeAt = (depth: number): ViewNode => (depth === 0 ? {} : { owner: nodeAt(depth - 1) });
@@ -17,7 +19,13 @@ const task = (log: string[], name: string, run?: () => void) => ({
 
 /** The scheduler and its Ticker, from an injector; tick requests are counted. */
 function setup() {
-  const { injector } = Injector.create({ providers: [Ticker, ViewScheduler] });
+  const { injector } = Injector.create({
+    providers: [
+      Ticker,
+      provide(TICK_SCHEDULER, { useClass: FrameTickScheduler }),
+      ViewScheduler,
+    ],
+  });
   const { scheduler, ticker } = runInInjectionContext(injector, () => ({
     scheduler: inject(ViewScheduler),
     ticker: inject(Ticker),

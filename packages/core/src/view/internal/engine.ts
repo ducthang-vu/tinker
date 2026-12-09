@@ -26,7 +26,7 @@ import { TemplateBuilderFactory } from "./factories/template-builder.ts";
 import { EmbeddedViewFactory } from "./factories/embedded-view-factory.ts";
 import { DomRenderer } from "./renderer.ts";
 import { TinkerTemplateParser } from "./template/tinker-parser.ts";
-import { BUILD_DEV_MODE, CLASS_REPLACEMENTS, DEV_MODE, DEV_WARNING, DOCUMENT, RENDERER, TEMPLATE_PARSER } from "./tokens.ts";
+import { BUILD_DEV_MODE, CLASS_REPLACEMENTS, DEV_MODE, DEV_WARNING, DOCUMENT, RENDERER, TEMPLATE_PARSER, TICK_SCHEDULER, WINDOW } from "./tokens.ts";
 import { type ComponentView, ComponentViewFactory } from "./runtime/component-view.ts";
 import { ComponentRef, refOf } from "./component-ref.ts";
 import { type Either, flatMap, Left, map, Right, Some, None, fromNullable, match, use, type Maybe } from "@tinker/functional";
@@ -38,6 +38,7 @@ import { ChangeDetection } from "./runtime/change-detection.ts";
 import { RenderHookRegistry } from "./runtime/render-hook-registry.ts";
 import { EffectScheduler } from "./runtime/schedulers/effect-scheduler.ts";
 import { Ticker } from "./runtime/ticker.ts";
+import { FrameTickScheduler } from "./runtime/tick-scheduler.ts";
 import { ViewScheduler } from "./runtime/schedulers/view-scheduler.ts";
 
 /** What the engine is built from. */
@@ -49,9 +50,11 @@ export interface EngineOptions {
 /** The engine's browser defaults. */
 const DEFAULT_PROVIDERS: readonly Provider[] = [
   provide(DOCUMENT, { useFactory: () => globalThis.document }),
+  provide(WINDOW, { useFactory: () => globalThis.window }),
   provide(RENDERER, { useFactory: () => new DomRenderer(inject(DOCUMENT)) }),
   provide(TEMPLATE_PARSER, { useFactory: () => new TinkerTemplateParser() }),
   provide(CLASS_REPLACEMENTS, { useFactory: () => new Map() }),
+  provide(TICK_SCHEDULER, { useClass: FrameTickScheduler }),
   provide(DEV_MODE, { useValue: BUILD_DEV_MODE }),
   provide(DEV_WARNING, { useValue: (message: string) => console.warn(message) }),
   ElementContexts,

@@ -18,10 +18,12 @@ import { ComponentView } from "../runtime/component-view.ts";
 import { BindingFactory } from "../runtime/text-binding.ts";
 import { DirectiveFactory } from "./directive-factory.ts";
 import { valueOrThrow, Some, None, isNone, getOrElse, map, use } from "@tinker/functional";
+import { TICK_SCHEDULER } from "../tokens.ts";
+import { FrameTickScheduler } from "../runtime/tick-scheduler.ts";
 
 /** A DirectiveFactory created the way the engine creates it: through an injector. */
 function setup() {
-  const renderer = new DomRenderer();
+  const renderer = new DomRenderer(document);
   const { injector } = Injector.create({
     providers: [
       provide(RENDERER, { useValue: renderer }),
@@ -101,7 +103,7 @@ describe("DirectiveFactory", () => {
     class Other {}
     const { factory, contexts, element, view } = setup();
     const counter = factory.create(Counter, element, view);
-    const otherView = new ComponentView(document.createElement("div"), {}, [], new DomRenderer(), {});
+    const otherView = new ComponentView(document.createElement("div"), {}, [], new DomRenderer(document), {});
     const other = factory.create(Other, element, otherView);
 
     view.destroy();
@@ -167,13 +169,14 @@ describe("DirectiveFactory injection context", () => {
     }
     const { injector } = Injector.create({
       providers: [
-        provide(RENDERER, { useValue: new DomRenderer() }),
+        provide(RENDERER, { useValue: new DomRenderer(document) }),
         ElementContexts,
         BindingFactory,
         DirectiveFactory,
         ElementScope,
         Theme,
         Ticker,
+        provide(TICK_SCHEDULER, { useClass: FrameTickScheduler }),
         EffectScheduler,
         ViewScheduler,
         RenderHookRegistry,
@@ -185,7 +188,7 @@ describe("DirectiveFactory injection context", () => {
       factory: inject(DirectiveFactory),
       changeDetection: inject(ChangeDetection),
     }));
-    const view = new ComponentView(document.createElement("div"), {}, [], new DomRenderer(), {});
+    const view = new ComponentView(document.createElement("div"), {}, [], new DomRenderer(document), {});
 
     const tip = factory.create(Tip, document.createElement("p"), view);
     changeDetection.tick();
