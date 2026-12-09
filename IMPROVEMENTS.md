@@ -15,48 +15,26 @@ every signal write made in the same task (an event handler, a fetch callback, an
 an `await` that resolves in it) leads to one cycle, before the browser paints. The cost of this
 policy is not measured yet, so the gaps below are the ones known today.
 
-### 1. A view cannot be refreshed by its author
+### 1. No helper bridges a callback or stream into a signal
 
-**Problem.** A plain field changed by code outside the signal graph (a library callback, an
-in-place mutation of a plain object, a socket message) updates nothing: the view's watch runs only
-when a signal it read changed. There is no public way to say "refresh this view". Scheduling the
-view's watch by hand does nothing either: `Watch.run()` returns early when no recorded dependency
-changed (`runOnce`), and the watch's `dirty` flag is private. Angular's `watch` behaves the same way
-(its `run` checks `consumerPollProducersForChange` after the first run), so an Angular-style
-`markForCheck` cannot be copied as is.
+**Problem.** Data from outside the signal graph (a socket message, a third-party callback, an
+event source) reaches a view only once it is written to a signal, and the framework gives no
+helper for that. Every app writes the same bridge by hand: subscribe, keep the value in a
+`signal`, unsubscribe when the owner is destroyed.
 
-**Why it matters.** Apps that receive data from outside the signal graph (a socket, a third-party
-callback, an object mutated in place) have no way to show it short of wrapping it in a signal. They
-need a manual update trigger, called from their own code, to refresh a view.
+**Why it matters.** The bridge is boilerplate, and it is easy to get wrong: a subscription that is
+not released when the component is destroyed, or a value kept in a plain field, which the view
+never sees (no signal is written, so no update runs).
 
-**To do.** Split each view's update in two, in `component-factory.ts` and `embedded-view-factory.ts`:
+**Why not a manual refresh.** A "refresh this view" call was considered and is not planned. Change
+detection is driven only by signals by design (see `README.md`, and rule 1 of
+`docs/control-flow.md`: a value is never mutated in place). A manual refresh would be a second way to
+update a view, with its own tests and its own cost, to solve what a signal already solves.
 
-- `dependencies()` reads every signal the view's bindings use, and returns the values. It is the
-  only code that reads signals, so the watch records exactly the reads that matter.
-- `writeTemplate(...args)` takes plain values and writes the DOM (rule 6: only changed values). It
-  reads no signals, so it can be called from anywhere without changing the recorded dependencies.
-
-The watch becomes `watch(() => writeTemplate(...dependencies()), scheduler)`. A refresh from
-outside is then `writeTemplate(...dependencies())`, and it needs no check signal and no change to
-`Watch`. Before this, check two things:
-
-- `dependencies()` must read the same signals on every run. A read made only under a condition
-  inside it is tracked only when the condition holds, which is the stale-dependency problem.
-- A structural binding (`@if`, `@map`) creates child views in its write, and a child's reads come
-  after that write. So the split applies per view: each child has its own `dependencies()` and
-  `writeTemplate`, run by its own watch. The evaluation order of the bindings must stay the same.
-
-On top of the split, one author-facing API with two methods, both on the view's own handle:
-
-- `scheduleForNextTick()` queues a `Runnable` that calls `writeTemplate(...dependencies())`, through
-  the view scheduler. It keeps the parent-first order and the single tick.
-- `detectChangesNow()` runs the same expression at once. For the subtree it recurses over the view's
-  children, pre-order (parent before children), so a child's `dependencies()` sees the values its
-  parent just wrote. Its cost is that it reads every view below, even when nothing changed there.
-  Rule 6 keeps the DOM writes down.
-
-Both are a second way to write a view, so they need tests showing that the watch's own runs and
-the manual ones agree on the DOM, and that a manual run with no change writes nothing.
+**To do.** Add a small bridge in `signals` (or `di`, for the destroy hook), for example
+`fromCallback(subscribe, initial)`, which returns a read-only signal and releases the subscription
+when the injection context is destroyed. Document the pattern in the README for sockets and
+third-party libraries. Keep the single update path: a bridge only writes signals.
 
 ## Templates (`packages/core/src/view/internal/template/`, `factories/template-builder.ts`)
 
