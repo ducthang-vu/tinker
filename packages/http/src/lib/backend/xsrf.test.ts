@@ -172,3 +172,34 @@ describe("HTTP_XSRF_CONFIG", () => {
       .toEqual(["from-the-page", undefined]);
   });
 });
+
+describe("the XSRF interceptor, over a document without cookies or URL", () => {
+  /** A document as a server DOM gives it: a base URI, but no cookie and no URL. */
+  function serverPage(fields: { cookie?: string; URL?: string }): Document {
+    return { baseURI: "http://localhost/", ...fields } as unknown as Document;
+  }
+
+  /** The client over `transport`, with `page` as the app's document. */
+  function clientWithPage(transport: HttpTransport, page: Document): HttpClient {
+    const { injector } = Injector.create({
+      providers: [
+        provide(HTTP_TRANSPORT, { useValue: transport }),
+        provide(DOCUMENT, { useValue: page }),
+        ...HTTP_PROVIDERS,
+      ],
+    });
+    return runInInjectionContext(injector, () => inject(HttpClient));
+  }
+
+  test.each([
+    ["no cookie", serverPage({ URL: "http://localhost/" })],
+    ["no URL", serverPage({ cookie: "XSRF-TOKEN=t0k3n" })],
+    ["neither", serverPage({})],
+  ])("sends no token and does not throw, with %s", async (_case, page) => {
+    const { headers, transport } = recorder();
+    const http = clientWithPage(transport, page);
+    await toPromise(http.post("/todos", {}));
+    expect(headers.map((sent) => "x-xsrf-token" in sent))
+      .toEqual([false]);
+  });
+});

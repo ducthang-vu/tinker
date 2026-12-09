@@ -45,9 +45,9 @@ const SAFE_METHODS: ReadonlySet<string> = new Set(["GET", "HEAD", "OPTIONS", "QU
  */
 export function xsrfInterceptor(): HttpInterceptor {
   const config = inject(HTTP_XSRF_CONFIG, { optional: true }) ?? {};
-  // Without a DOCUMENT (on a server) there is no page, so there is no cookie to copy and no token
-  // is sent.
-  const page = inject(DOCUMENT, { optional: true });
+  // Without a page there is no cookie to copy, so no token is sent. A document that lacks the
+  // cookie or the URL (a server DOM such as linkedom) is treated as having no page.
+  const page = pageWithCookies(inject(DOCUMENT, { optional: true }));
   const { enabled = true, cookieName = "XSRF-TOKEN", headerName = "X-XSRF-TOKEN" } = config;
   if (!enabled) {
     return (request, next) => next(request);
@@ -60,6 +60,18 @@ export function xsrfInterceptor(): HttpInterceptor {
       ? request
       : request.clone({ headers: { ...request.headers, [headerName]: token } }));
   };
+}
+
+/**
+ * The document, when it can say what cookies and URL the page has.
+ *
+ * @param document The document the app provides, if any.
+ * @returns The document, or `undefined` when it is absent or has no cookie string or URL.
+ */
+function pageWithCookies(document: Document | null): Document | undefined {
+  return document !== null && typeof document.cookie === "string" && typeof document.URL === "string"
+    ? document
+    : undefined;
 }
 
 /**
