@@ -1,7 +1,9 @@
+import { isDeepStrictEqual } from "node:util";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { flatMap, map } from "../functor/functor.ts";
 import { Left, Right } from "../monad/either.ts";
 import { match } from "../monad/monad.ts";
+import { EDGE_VALUES, type MonadUnderTest, monadLaws } from "../../testing.ts";
 import { type Cancel, run, Stream, subscribe } from "./stream.ts";
 import {
   delay,
@@ -203,31 +205,45 @@ describe("Task", () => {
     });
   });
 
-  describe("monad laws", () => {
-    const f = (n: number): Task<number, string> =>
-      n > 0 ? succeed(n * 2) : fail("not positive");
-    const g = (n: number) => succeed(`#${n}`);
-    const tasks: Task<number, string>[] = [succeed(3), succeed(-1), fail("e")];
-    const outcome = <T, E>(t: Task<T, E>) => record(t).log;
+  describe("monad laws, from the testing helpers", () => {
+    /**
+     * A task's outcome as plain data: its kind, and its value. A task in a value is settled too,
+     * so nested tasks compare by their outcomes.
+     */
+    type Settled = readonly [kind: string, value: unknown];
+    function settle(task: Task<unknown, unknown>): Settled {
+      const [[kind, value]] = record(task).log as [[string, unknown]];
+      return [kind, value instanceof Stream ? settle(value) : value];
+    }
 
-    test("left identity: of(a).flatMap(f) = f(a)", () => {
-      for (const a of [3, -1]) {
-        expect(outcome(flatMap(succeed(a), f)))
-          .toEqual(outcome(f(a)));
-      }
-    });
-    test("right identity: m.flatMap(of) = m", () => {
-      for (const m of tasks) {
-        expect(outcome(flatMap(m, (value: number) => succeed(value))))
-          .toEqual(outcome(m));
-      }
-    });
-    test("associativity", () => {
-      for (const m of tasks) {
-        expect(outcome(flatMap(flatMap(m, f), g)))
-          .toEqual(outcome(flatMap(m, (x: number) => flatMap(f(x), g))));
-      }
-    });
+    /** Tasks succeeding or failing with each edge value, and tasks nesting a task in a success. */
+    const samples: Task<unknown, unknown>[] = [
+      ...EDGE_VALUES.map((value) => succeed(value)),
+      ...EDGE_VALUES.map((value) => fail(value)),
+      succeed(succeed(1)),
+      succeed(fail("inner")),
+    ];
+
+    const taskMonad: MonadUnderTest<Task<unknown, unknown>, unknown> = {
+      name: "Task",
+      samples,
+      values: EDGE_VALUES,
+      of: (value) => succeed(value),
+      map: (task, f) => map(task, f),
+      flatMap: (task, f) => flatMap(task, f),
+      equal: (a, b) => isDeepStrictEqual(settle(a), settle(b)),
+      cases: ["ok", "error"],
+      successCase: "ok",
+      caseOf: (task) => settle(task)[0],
+      f: (value) => [value],
+      g: (value) => ({ wrapped: value }),
+      step: (value) => (value === null ? fail("null") : succeed([value])),
+      nextStep: (value) => (value === undefined ? fail("undefined") : succeed({ wrapped: value })),
+    };
+
+    for (const [description, check] of monadLaws(taskMonad)) {
+      test(description, check);
+    }
   });
 });
 
