@@ -26,7 +26,12 @@ export type { RouteMatch, RouteParams } from "./lib/router/match.ts";
 export { type ProvideRouterOptions, provideRouter } from "./lib/router/provide-router.ts";
 export { NoPreloading, PreloadAll, PreloadStrategy } from "./lib/router/preload.ts";
 export { Location } from "./lib/location/location.ts";
-export { BrowserPlatformLocation, PLATFORM_LOCATION } from "./lib/location/platform-location.ts";
+export {
+  BrowserPlatformLocation,
+  PLATFORM_LOCATION,
+  REQUEST_URL,
+  ServerPlatformLocation,
+} from "./lib/location/platform-location.ts";
 export type { PlatformLocation } from "./lib/location/platform-location.ts";
 export {
   AllowCommand,
