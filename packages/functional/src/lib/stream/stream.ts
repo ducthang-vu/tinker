@@ -6,7 +6,9 @@
 //   things end a subscription: the source ending the stream, or the subscriber cancelling.
 // - The end is an `Either<R, E>` too: `R` is what the stream ends with, or a `Left` when it ended
 //   because it failed. After it, nothing more is delivered.
-// - Cancelling is silent: after it, no item and no end arrives.
+// - Cancelling is silent: after it, no item and no end arrives. A synchronous source (such as
+//   `fromIterable`) runs to its end before `subscribe` returns, so cancelling it from inside `next`
+//   has no effect; only an asynchronous or hot source can be stopped early.
 //
 // The monad is on the END, not on the items: `map` and `flatMap` transform what the stream ends
 // with. Failures short-circuit, as in Either: if the stream ends with a Left, the step never runs.
@@ -141,6 +143,11 @@ export class Stream<T, R = void, E = Error> implements Functor<R>, Chain<R> {
 
   /**
    * The successful items, in order, then the end.
+   *
+   * The items are all delivered before `subscribe` returns, so the cancel function is not available
+   * to them: a cancel from inside `next` has no effect until the iteration has finished. An
+   * infinite iterable therefore never ends. For a stream that can be stopped early, use an
+   * asynchronous or hot source.
    *
    * @param items The items to deliver, in iteration order.
    * @returns A stream of the items that ends successfully once they are all delivered.
