@@ -30,6 +30,30 @@ jobs:
       - name: Generate the API reference
         run: npm run docs:api
 
+      # Some ubuntu-26.04 runners start with no Ubuntu archive in their apt
+      # sources (only packages.microsoft.com), so the fonts Playwright installs
+      # from universe cannot be found (#480). Restore the archive when it is missing.
+      - name: Make sure apt can reach the Ubuntu archive
+        run: |
+          if grep -rqsE 'ubuntu\.com/ubuntu|apt-mirrors\.txt' /etc/apt/sources.list /etc/apt/sources.list.d; then
+            exit 0
+          fi
+          codename="$(. /etc/os-release && echo "$VERSION_CODENAME")"
+          echo "No Ubuntu archive in the apt sources; adding it for $codename"
+          sudo tee /etc/apt/sources.list.d/ubuntu-archive.sources > /dev/null <<EOF
+          Types: deb
+          URIs: http://archive.ubuntu.com/ubuntu/
+          Suites: $codename $codename-updates $codename-backports
+          Components: main restricted universe multiverse
+          Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
+
+          Types: deb
+          URIs: http://security.ubuntu.com/ubuntu/
+          Suites: $codename-security
+          Components: main restricted universe multiverse
+          Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
+          EOF
+
       - name: Install Chromium and its system libraries
         run: npm exec --workspace=@tinker/example-basics -- playwright install --with-deps chromium
 
