@@ -1,8 +1,8 @@
-// httpResource: a resource whose loader is a read. The read is a URL (a GET), or a request
-// whose verb is GET or QUERY: a resource only reads, and the verbs that change the server are
-// the mutations' (mutation.ts). A function is read by the loader, so a signal it reads sends the
-// request again, and the request in progress is cancelled, which aborts it. The value is the
-// response body; a failure is in `error`.
+// httpResource: a resource whose loader is a read. The read is a URL (a GET), or a request with
+// any verb: a POST that reads, as GraphQL sends, is a read too. Which verb reads is the app's
+// call; the tool for a write is a mutation (mutation.ts). A function is read by the loader, so a
+// signal it reads sends the request again, and the request in progress is cancelled, which aborts
+// it. The value is the response body; a failure is in `error`.
 
 import { inject, type Resource, resource, type Task } from "@tinker/core";
 import { map, type Either, type Stream } from "@tinker/functional";
@@ -19,26 +19,19 @@ import { parsedBody, streamedBody } from "../backend/body.ts";
 /** The headers of a request, by name. */
 type HeaderMap = Readonly<Record<string, string>>;
 
-/** A read a resource sends: a GET has no body, a QUERY has one. */
-export type HttpResourceRequest
-  = | {
-    readonly method: "GET";
-    readonly url: string;
-    readonly params?: HttpParams;
-    readonly headers?: HeaderMap;
-    readonly body?: undefined;
-    readonly timeout?: number;
-    readonly context?: HttpContext;
-  }
-  | {
-    readonly method: "QUERY";
-    readonly url: string;
-    readonly params?: HttpParams;
-    readonly headers?: HeaderMap;
-    readonly body: unknown;
-    readonly timeout?: number;
-    readonly context?: HttpContext;
-  };
+/**
+ * A read a resource sends, with any verb. The body is sent as JSON like any other; a GET or a HEAD
+ * with a body is refused by fetch, and the resource fails.
+ */
+export interface HttpResourceRequest {
+  readonly method: string;
+  readonly url: string;
+  readonly params?: HttpParams;
+  readonly headers?: HeaderMap;
+  readonly body?: unknown;
+  readonly timeout?: number;
+  readonly context?: HttpContext;
+}
 
 /** What a resource reads: a URL (a GET), or a function of one or of a request. */
 export type HttpResourceSource = string | (() => string | HttpResourceRequest | undefined);
@@ -79,7 +72,7 @@ export interface HttpResourceOptions<T> {
  * With `responseType: "stream"` the value is each chunk of the body as it arrives, as bytes, and
  * `default` is the value of a body with no chunks (see `httpResource` for the stream's rules).
  *
- * @param source The URL, or a function of the URL or of a GET or QUERY request.
+ * @param source The URL, or a function of the URL or of a request, with any verb.
  * @param options The default value, whether to wait for `reload()`, what every request sends, and
  *   the check of each body.
  * @returns The resource.
@@ -143,7 +136,7 @@ interface RequestDefaults {
 /**
  * The request the backend sends for a read.
  *
- * @param read A URL, sent as a GET, or a GET or QUERY request.
+ * @param read A URL, sent as a GET, or a request with any verb.
  * @param defaults The params and headers (under the request's own), the context (when the request
  *   has none of its own), the response type and the fetch options of every request, and the
  *   timeout (when the request has none of its own).

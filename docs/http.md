@@ -393,14 +393,19 @@ const todos = httpResource<Todo[]>("/api/todos", { default: [] });
 const user = httpResource<User>(() => `/users/${id()}`, { default: emptyUser });
 ```
 
-A function can also return a request, whose verb is `GET` or `QUERY`, and no other: a resource
-only reads, and the verbs that change the server are the mutations'. A `QUERY` has a body, sent as
-JSON like any other; a `GET` has none, and the type refuses one:
+A function can also return a request, with any verb and a body, sent as JSON like any other. A
+resource's loader should read: a `QUERY`, or a `POST` that reads, as GraphQL sends. Which verb
+reads is the app's call; the tool for a write is a [mutation](#mutations). `fetch` refuses a body
+on a `GET` or a `HEAD`, and the resource then fails.
 
 ```ts
 const found = httpResource<Todo[]>(
   () => ({ method: "QUERY", url: "/api/todos", body: { term: term() } }),
   { default: [] },
+);
+const todos = httpResource<TodosResult>(
+  () => ({ method: "POST", url: "/graphql", body: { query: TODOS, variables: { page: page() } } }),
+  { default: emptyResult },
 );
 ```
 

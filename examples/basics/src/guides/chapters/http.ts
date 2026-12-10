@@ -248,7 +248,8 @@ const DEMO_TRANSPORT = [
 
       <h2 i18n>Reading with a body: QUERY</h2>
       <p i18n>
-        A resource only reads, so its verb is GET or QUERY. A search whose criteria do not fit in
+        A resource reads, with any verb: a POST that reads, as GraphQL sends, works too, and a
+        write is a mutation's job. A search whose criteria do not fit in
         the URL is a QUERY: the function returns a request, with the verb, the URL and the body,
         sent as JSON. A request can carry its own headers too, and the headers in the options are
         sent with every request. The demo's static server cannot answer a QUERY, so this one has
