@@ -1,6 +1,12 @@
 import { isDeepStrictEqual } from "node:util";
 import { describe, expect, test } from "vitest";
-import { EDGE_VALUES } from "../../testing.ts";
+import {
+  EDGE_VALUES,
+  type FunctorUnderTest,
+  functorLaws,
+  monadLaws,
+  type MonadUnderTest,
+} from "../../testing.ts";
 import {
   fromNullable,
   getOrElse,
@@ -147,5 +153,63 @@ describe("getOrElse and orElse", () => {
       .toBe(true);
     expect(orElse(None.of<number>(), () => Some.of(2)))
       .toEqual(Some.of(2));
+  });
+});
+
+// The law checks run with functions that change the value's shape: `x => [x]` and
+// `x => ({ wrapped: x })`. Identity functions would make the composition law trivially true.
+// Maybe compares under EQUALS, which compares values with `isEqual`: a fresh array or object is
+// never `isEqual` to another, so the checks compare the values with `isDeepStrictEqual`.
+
+describe("monadLaws on the library's Maybe", () => {
+  const maybe: MonadUnderTest<Maybe<unknown>, unknown> = {
+    name: "Maybe",
+    samples: [...EDGE_VALUES.map((value) => Some.of(value)), Some.of(Some.of(0)), None.of()],
+    values: EDGE_VALUES,
+    of: (value) => Some.of(value),
+    map: (self, f) => map(self, f),
+    flatMap: (self, f) => flatMap(self, f),
+    equal: (a, b) => isDeepStrictEqual(a, b),
+    cases: ["Some", "None"],
+    successCase: "Some",
+    caseOf: (self) => match(self, { Some: () => "Some", None: () => "None" }),
+    f: (value) => [value],
+    g: (value) => ({ wrapped: value }),
+    step: (value) => Some.of(value),
+    nextStep: (value) => (value === null || value === undefined ? None.of() : Some.of([value])),
+  };
+
+  test("every law holds on every edge value, nested boxes included", () => {
+    for (const [description, check] of monadLaws(maybe)) {
+      expect(check, description)
+        .not.toThrow();
+    }
+  });
+});
+
+describe("functorLaws on the library's Maybe, which has no flatMap of its own here", () => {
+  const maybeFunctor: FunctorUnderTest<Maybe<unknown>, unknown> = {
+    name: "Maybe",
+    samples: [...EDGE_VALUES.map((value) => Some.of(value)), None.of()],
+    map: (self, f) => map(self, f),
+    equal: (a, b) => isDeepStrictEqual(a, b),
+    f: (value) => [value],
+    g: (value) => ({ wrapped: value }),
+  };
+
+  test("every functor law holds on every edge value", () => {
+    for (const [description, check] of functorLaws(maybeFunctor)) {
+      expect(check, description)
+        .not.toThrow();
+    }
+  });
+
+  test("a map that applies its function twice fails the composition law", () => {
+    const broken: FunctorUnderTest<Maybe<unknown>, unknown> = {
+      ...maybeFunctor,
+      map: (self, f) => map(self, (value) => f(f(value))),
+    };
+    expect(functorLaws(broken)[1]![1])
+      .toThrow("map does not compose");
   });
 });
