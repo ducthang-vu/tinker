@@ -1,6 +1,7 @@
-// The page for a URL that no route matches.
+// The page for a URL that no route matches. The `**` route shows it, so the router matched: on a
+// server, the page sets the 404 itself.
 
-import { Component } from "@tinker/core";
+import { Component, inject, ServerResponse } from "@tinker/core";
 import { RouterLink } from "@tinker/router";
 
 @Component({
@@ -14,4 +15,10 @@ import { RouterLink } from "@tinker/router";
   `,
   imports: [RouterLink],
 })
-export class NotFound {}
+export class NotFound {
+  constructor() {
+    // In a browser there is no response to set.
+    inject(ServerResponse, { optional: true })
+      ?.setStatus(404);
+  }
+}

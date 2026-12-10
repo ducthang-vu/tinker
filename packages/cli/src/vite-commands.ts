@@ -6,6 +6,7 @@
 import { existsSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { build, createServer, preview, type Plugin } from "vite";
+import { buildServer, previewServer, requireServerSources } from "./ssr-commands.ts";
 import { type I18nSettings, localeBuilds, type LocaleBuild, readI18n } from "./i18n.ts";
 
 /** The name of the Tinker compiler's plugin, which the app's Vite config must include. */
@@ -131,13 +132,15 @@ function devGlobals(globals: Readonly<Record<string, string>>): Plugin {
 }
 
 /**
- * The options of the commands: the dev server's port, the folder the app is served under, and the
- * one locale to build (`build` only, and only for an app with i18n settings).
+ * The options of the commands: the dev server's port, the folder the app is served under, the
+ * one locale to build (`build` only, and only for an app with i18n settings), and whether to build
+ * or run the server too (`build` and `preview`).
  */
 export interface AppOptions {
   readonly port?: number;
   readonly base?: string;
   readonly locale?: string;
+  readonly ssr?: boolean;
 }
 
 /** Serves the app in `root` with Vite's dev server. It keeps running until the process stops. */
@@ -176,6 +179,9 @@ export async function buildApp(
   options: AppOptions = {},
 ): Promise<void> {
   const settings = readI18n(root);
+  if (options.ssr === true) {
+    requireServerSources(root);
+  }
   if (settings === undefined) {
     if (options.locale !== undefined) {
       throw new Error("--locale needs i18n settings in tinker.json");
@@ -186,6 +192,15 @@ export async function buildApp(
       build: { outDir: "dist" },
       plugins: [requireCompiler(root)],
     });
+    if (options.ssr === true) {
+      const base = options.base ?? "/";
+      await buildServer(root, {
+        base,
+        builds: [{ path: "", base, define: {} }],
+        paths: [""],
+        plugins: [requireCompiler(root)],
+      });
+    }
     return;
   }
   const base = options.base ?? "/";
@@ -203,6 +218,18 @@ export async function buildApp(
       build: { outDir: entry.outDir, emptyOutDir: false },
       ...localeDefine(settings, entry.locale),
       plugins: [requireCompiler(root), htmlLang(entry.locale, alternates)],
+    });
+  }
+  if (options.ssr === true) {
+    await buildServer(root, {
+      base,
+      builds: builds.map((entry) => ({
+        path: entry.path,
+        base: entry.base,
+        define: appGlobals(settings, entry.locale),
+      })),
+      paths: settings.locales.map((entry) => entry.path),
+      plugins: [requireCompiler(root)],
     });
   }
 }
@@ -264,12 +291,16 @@ function clearOutputs(root: string, settings: I18nSettings, builds: readonly Loc
 
 /**
  * Serves the built app in `root`'s `dist` folder, as a host would serve it. It keeps running until
- * the process stops. It needs `tinker build` first: without the folder, it refuses.
+ * the process stops. It needs `tinker build` first: without the folder, it refuses. With `ssr`, it
+ * runs the app's built server instead, which reads its base from the server build.
  */
 export async function previewApp(
   root: string,
   options: AppOptions = {},
 ): Promise<void> {
+  if (options.ssr === true) {
+    return previewServer(root, options.port);
+  }
   if (!existsSync(join(root, "dist"))) {
     throw new Error(`There is no dist folder in ${root}: run tinker build first`);
   }

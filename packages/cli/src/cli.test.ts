@@ -19,7 +19,7 @@ vi.mock("./vite-commands.ts", () => ({
   serveApp: vi.fn(async () => undefined),
 }));
 
-const USAGE = "Usage: tinker new <name> [--dir <parent>] [--prefix <prefix>] [--test-runner <vitest|node>] [--install] | tinker dev [--port <n>] [--base <path>] | tinker build [--base <path>] [--locale <code>] | tinker preview [--port <n>] [--base <path>] | tinker generate <kind> <name> | tinker extract-i18n [--xliff <1.2|2.0>] [--check] | tinker i18n-status [--check]";
+const USAGE = "Usage: tinker new <name> [--dir <parent>] [--prefix <prefix>] [--test-runner <vitest|node>] [--install] | tinker dev [--port <n>] [--base <path>] | tinker build [--base <path>] [--locale <code>] [--ssr] | tinker preview [--port <n>] [--base <path>] [--ssr] | tinker generate <kind> <name> | tinker extract-i18n [--xliff <1.2|2.0>] [--check] | tinker i18n-status [--check]";
 
 describe("tinker command", () => {
   let parent: string;
@@ -331,6 +331,13 @@ describe("tinker command", () => {
         .toHaveBeenCalledWith(process.cwd(), { base: undefined, locale: "fr" });
     });
 
+    test("takes --ssr, and passes it on", async () => {
+      expect(await run(["build", "--ssr"], output))
+        .toBe(0);
+      expect(buildApp)
+        .toHaveBeenCalledWith(process.cwd(), { base: undefined, ssr: true });
+    });
+
     test("refuses a base that does not start and end with /", async () => {
       expect(await run(["build", "--base", "tinker"], output))
         .toBe(2);
@@ -380,6 +387,13 @@ describe("tinker command", () => {
         .toBe(0);
       expect(previewApp)
         .toHaveBeenCalledWith(process.cwd(), { port: 4173, base: "/app/" });
+    });
+
+    test("takes --ssr, and passes it on", async () => {
+      expect(await run(["preview", "--ssr", "-p", "3000"], output))
+        .toBe(0);
+      expect(previewApp)
+        .toHaveBeenCalledWith(process.cwd(), { port: 3000, base: undefined, ssr: true });
     });
 
     test("refuses an invalid port, and a positional argument", async () => {

@@ -44,6 +44,36 @@ const { html, status, headers } = await renderToString(AppComponent, {
   while rendering is read with `redirect()`; see the router's README.
 - `PAGE_COOKIES` gives the request's cookies, for the XSRF token and the session cookie; see
   [docs/http.md](http.md).
+- The first provider of a token wins, so the request's providers come before the app's, which
+  provide the browser's location.
+
+On a server, `renderToString` runs the app's change detection itself, while it waits. An error the
+app throws while it renders rejects the render, and the app is destroyed either way, so nothing of
+it runs after the response.
+
+## Build and run
+
+`@tinker/ssr` serves the app from Node, with `requestHandler`, so an app does not write the code
+above itself. The app has two more files, both TypeScript:
+
+- `src/main.server.ts` exports `render(page, request)`, which calls `renderToString` with the
+  request's providers;
+- `src/server.ts` starts a Node server with `requestHandler`, and exports the handler.
+
+`tinker build --ssr` builds the client into `dist/`, as `tinker build` does, and the server into
+`dist-server/`: one `main.server.js` per locale, `server.js`, and a manifest. `node
+dist-server/server.js` runs it (`PORT` gives the port, 3000 by default), and so does `tinker
+preview --ssr`. For each request, the handler sends a file of the client build, or renders the
+page in the request's locale, with the status the app set; see the
+[README of @tinker/ssr](../packages/ssr/README.md) and [docs/cli.md](cli.md).
+
+The page the handler renders into knows the request's URL, and its `<base>` as an absolute URL,
+as a page in a browser does. The scheme is `http`, or the one a proxy names in
+`X-Forwarded-Proto`.
+
+The example app is built both ways: `npm run build` for a static host such as GitHub Pages, and
+`npm run build:ssr` for a Node host. A page a route shows for unknown URLs (a `**` route) sets its
+own 404, as the example's does, since the router matched it.
 
 ## Waiting for pending work
 
@@ -100,6 +130,7 @@ stored by a shared cache: send it with `Cache-Control: private`.
 
 ## Not there yet
 
-- There is no server build or host entry yet: [#431](https://github.com/ducthang-vu/tinker/issues/431).
+- The example app is not deployed to a Node host yet:
+  [#476](https://github.com/ducthang-vu/tinker/issues/476).
 - The browser renders the page again; it does not hydrate the server's HTML:
   [#432](https://github.com/ducthang-vu/tinker/issues/432).
