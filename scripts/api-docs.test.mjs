@@ -43,6 +43,7 @@ const LIBRARY = {
     "export { Frozen } from \"./helpers.ts\";",
     "export { Tagged } from \"./helpers.ts\";",
     "export { Shown } from \"./helpers.ts\";",
+    "export { Service, Plumbing, Plain } from \"./decorated.ts\";",
     "export const VERSION = \"1.0\";",
     "",
   ].join("\n"),
@@ -106,6 +107,23 @@ const LIBRARY = {
     "export const Tagged = 1;",
     "/** @public @protected Read, not shown as tags. */",
     "export const Shown = 2;",
+    "",
+  ].join("\n"),
+  "packages/demo/src/decorated.ts": [
+    "function Injectable() { return <T>(target: T, _context: unknown): T => target; }",
+    "@Injectable()",
+    "/**",
+    " * A service, documented after its decorator.",
+    " * @param size how big",
+    " * @see Plain",
+    " */",
+    "export class Service { constructor(size = 1) { void size; } }",
+    "@Injectable()",
+    "/** @privateAPI Not for apps: left out, though the comment follows the decorator. */",
+    "export class Plumbing {}",
+    "@Injectable()",
+    "// A line comment is not TSDoc.",
+    "export class Plain {}",
     "",
   ].join("\n"),
   "packages/demo/src/extra.ts": "/** An extra export. */\nexport const extra = true;\n",
@@ -310,6 +328,21 @@ test("each overload of a function has its own TSDoc, and the function's own doc 
     assert.equal(byName.returns, "the item with the name");
     assert.deepEqual(byName.examples, []);
     assert.match(byName.declaration, /^pick\(name: string\)/);
+  } finally {
+    rmSync(rootDir, { recursive: true, force: true });
+  }
+});
+
+test("reads the TSDoc written between a class's decorator and the class", () => {
+  const rootDir = project(LIBRARY);
+  try {
+    const lib = buildApiReference(rootDir).entries[0];
+    const byName = Object.fromEntries(lib.exports.map((item) => [item.name, item]));
+
+    assert.equal(byName.Service.description, "A service, documented after its decorator.");
+    assert.deepEqual(byName.Service.see, ["Plain"]);
+    assert.equal(byName.Plumbing, undefined);
+    assert.equal(byName.Plain.description, "");
   } finally {
     rmSync(rootDir, { recursive: true, force: true });
   }
