@@ -64,7 +64,32 @@ export interface StreamHandlers<T, R, E> {
 /** How a stream starts a run for an observer. Kept outside the class, for `subscribe` to read. */
 type Start<T, R, E> = (observer: StreamObserver<T, R, E>) => Cancel;
 
-const starts = new WeakMap<object, Start<unknown, unknown, unknown>>();
+/**
+ * A step that `map` records on the end of a stream: it takes the end as it is, and gives the end
+ * the map produces. Steps are applied in order, by `subscribe`, to the end the source delivers.
+ */
+type EndStep = (result: Either<unknown, unknown>) => Either<unknown, unknown>;
+
+/**
+ * The steps `map` recorded on a stream's end: the newest, and the ones before it. A list shared by
+ * the streams that extend it, so mapping a stream costs one node, not a copy of the list.
+ */
+interface Steps {
+  readonly step: EndStep;
+  readonly before: Steps | undefined;
+}
+
+/**
+ * What `subscribe` needs for a stream: how its source starts, and the steps `map` recorded on its
+ * end. Recording a step, instead of subscribing to the source again, keeps a chain of maps from
+ * nesting its subscriptions, so it runs at a constant depth however long it is.
+ */
+interface Plan {
+  readonly start: Start<unknown, unknown, unknown>;
+  readonly steps: Steps | undefined;
+}
+
+const plans = new WeakMap<object, Plan>();
 
 /**
  * A cold stream, of items and an end. Build one with `from`, `hot`, `end`, `fail`, `fromEither` or
@@ -79,12 +104,13 @@ const starts = new WeakMap<object, Start<unknown, unknown, unknown>>();
  */
 export class Stream<T, R = void, E = Error> implements Functor<R>, Chain<R> {
   /**
-   * Keeps how the stream starts a run, for `subscribe` to read.
+   * Keeps how the stream starts a run, and the end steps recorded on it, for `subscribe` to read.
    *
    * @param start How a run starts for an observer, and returns how to cancel it.
+   * @param steps The steps `map` recorded on the end of the source, the newest first.
    */
-  private constructor(start: Start<T, R, E>) {
-    starts.set(this, start as Start<unknown, unknown, unknown>);
+  private constructor(start: Start<T, R, E>, steps: Steps | undefined = undefined) {
+    plans.set(this, { start: start as Start<unknown, unknown, unknown>, steps });
   }
 
   /**
@@ -239,18 +265,19 @@ export class Stream<T, R = void, E = Error> implements Functor<R>, Chain<R> {
   /**
    * Map what the stream ends with. Items and a failure pass through. A throw fails the stream.
    *
+   * The function is recorded on the stream, not run through a new subscription, so a chain of maps
+   * is one subscription, of any length.
+   *
    * @param f The function applied to the stream's successful end.
    * @returns A stream with the same items, that ends with `f`'s result, or with the failure.
    */
   [MAP]<U>(f: (result: R) => U): Stream<T, U, E | Error> {
-    return Stream.make<T, U, E | Error>((sink) =>
-      subscribe(this, {
-        next: (item) => later(() => sink.next(item)),
-        end: (result) => later(() => sink.end(match<R, E, Either<U, E | Error>>(result, {
-          Right: (value) => attemptAsError(() => f(value)),
-          Left: (error) => Left.of(error),
-        }))),
-      }));
+    const { start, steps } = plans.get(this) as Plan;
+    const step: EndStep = (result) => match<unknown, unknown, Either<unknown, unknown>>(result, {
+      Right: (value) => attemptAsError(() => f(value as R)),
+      Left: (error) => Left.of(error),
+    });
+    return new Stream<T, U, E | Error>(start as Start<T, U, E | Error>, { step, before: steps });
   }
 
   /**
@@ -348,8 +375,37 @@ export function subscribe<T, R, E>(
   stream: Stream<T, R, E>,
   observer: StreamObserver<T, R, E> = {},
 ): Cancel {
-  const start = starts.get(stream) as Start<T, R, E>;
-  return start(observer);
+  const { start, steps } = plans.get(stream) as Plan;
+  const erased = observer as StreamObserver<unknown, unknown, unknown>;
+  // The recorded steps run on the end first, so a map's function runs once per subscriber, even
+  // when the observer has no end handler.
+  return start({
+    next: erased.next,
+    end: (result) => {
+      // Applied before the optional call: an observer with no end handler must not skip the steps.
+      const ended = applySteps(steps, result);
+      erased.end?.(ended);
+    },
+  });
+}
+
+/**
+ * The end after the recorded steps: each step takes the end the one before it gave, oldest first.
+ * Collected in a loop, so a long chain of maps needs no recursion.
+ *
+ * @param steps The steps of the stream, the newest first.
+ * @param result The end the source delivered.
+ * @returns The end after every step.
+ */
+function applySteps(
+  steps: Steps | undefined,
+  result: Either<unknown, unknown>,
+): Either<unknown, unknown> {
+  const newestFirst: EndStep[] = [];
+  for (let node = steps; node !== undefined; node = node.before) {
+    newestFirst.push(node.step);
+  }
+  return newestFirst.reduceRight((end, step) => step(end), result);
 }
 
 /**
