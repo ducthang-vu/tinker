@@ -492,6 +492,19 @@
       </source>
       </segment>
     </unit>
+    <unit id="48f8ef47138c956c">
+      <segment>
+        <source>
+        A resource is only for reading data, and its request must be idempotent. GET and QUERY
+        are the usual verbs; another verb is the developer's call for a request that only reads,
+        as a GraphQL POST, and a request that changes data is a mutation. A search whose criteria
+        do not fit in the URL is a QUERY: the function returns a request, with the verb, the URL
+        and the body, sent as JSON. A request can carry its own headers too, and the headers in
+        the options are sent with every request. The demo's static server cannot answer a QUERY,
+        so this one has no demo:
+      </source>
+      </segment>
+    </unit>
     <unit id="4d055599ab94a721">
       <segment>
         <source>
@@ -1349,17 +1362,6 @@
         Its mutator makes the request. Calling <ph id="1" equiv="&lt;0&gt;"/>mutate<ph id="2" equiv="&lt;/0&gt;"/> starts one, and does not wait for
         it. When the write succeeds, the resource it names is updated from the result: here the
         created todo is added to the list. A failed write leaves the resource alone:
-      </source>
-      </segment>
-    </unit>
-    <unit id="cc0cde729295102e">
-      <segment>
-        <source>
-        A resource only reads, so its verb is GET or QUERY. A search whose criteria do not fit in
-        the URL is a QUERY: the function returns a request, with the verb, the URL and the body,
-        sent as JSON. A request can carry its own headers too, and the headers in the options are
-        sent with every request. The demo's static server cannot answer a QUERY, so this one has
-        no demo:
       </source>
       </segment>
     </unit>

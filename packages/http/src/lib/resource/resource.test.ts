@@ -131,6 +131,22 @@ describe("the request of an httpResource", () => {
       });
   });
 
+  test("a POST that reads sends its body, and its value is the response", async () => {
+    const { urls, inits, transport } = transportWith(() => json({ data: { todos: [] } }));
+    const query = signal("{ todos { id } }");
+    const todos = inBackend(transport, () =>
+      httpResource(() => ({ method: "POST", url: "/graphql", body: { query: query() } }), {
+        default: {},
+      }));
+    await tick();
+    expect(urls)
+      .toEqual(["/graphql"]);
+    expect(inits[0])
+      .toMatchObject({ method: "POST", body: JSON.stringify({ query: "{ todos { id } }" }) });
+    expect(todos.value())
+      .toEqual({ data: { todos: [] } });
+  });
+
   test("a GET request carries headers that depend on signals", async () => {
     const { inits, transport } = transportWith(() => json({}));
     const lang = signal("en");
@@ -146,12 +162,10 @@ describe("the request of an httpResource", () => {
   });
 });
 
-test("a resource only reads: the type refuses another verb, and a GET with a body", () => {
+test("a resource takes a request with any verb", () => {
   const sources: HttpResourceSource[] = [
-    // @ts-expect-error a resource does not POST: that is a mutation
-    () => ({ method: "POST", url: "/todos", body: {} }),
-    // @ts-expect-error a GET has no body
-    () => ({ method: "GET", url: "/todos", body: {} }),
+    () => ({ method: "POST", url: "/graphql", body: { query: "{ todos { id } }" } }),
+    () => ({ method: "HEAD", url: "/todos" }),
   ];
   expect(sources)
     .toHaveLength(2);

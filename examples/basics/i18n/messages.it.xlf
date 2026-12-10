@@ -560,6 +560,20 @@
         <target>Dai i provider predefiniti del pacchetto all'app quando si avvia. Inviano ogni richiesta con il fetch del browser:</target>
       </segment>
     </unit>
+    <unit id="48f8ef47138c956c">
+      <segment>
+        <source>
+        A resource is only for reading data, and its request must be idempotent. GET and QUERY
+        are the usual verbs; another verb is the developer's call for a request that only reads,
+        as a GraphQL POST, and a request that changes data is a mutation. A search whose criteria
+        do not fit in the URL is a QUERY: the function returns a request, with the verb, the URL
+        and the body, sent as JSON. A request can carry its own headers too, and the headers in
+        the options are sent with every request. The demo's static server cannot answer a QUERY,
+        so this one has no demo:
+      </source>
+        <target>Una risorsa serve solo a leggere dati, e la sua richiesta deve essere idempotente. GET e QUERY sono i verbi abituali; un altro verbo è una scelta dello sviluppatore per una richiesta che legge soltanto, come una POST di GraphQL, e una richiesta che modifica dati è una mutation. Una ricerca i cui criteri non entrano nell'URL è una QUERY: la funzione restituisce una richiesta, con il verbo, l'URL e il corpo, inviata come JSON. Anche una richiesta può avere le proprie intestazioni, e quelle nelle opzioni sono inviate con ogni richiesta. Il server statico della demo non sa rispondere a una QUERY, quindi questa non ha una demo:</target>
+      </segment>
+    </unit>
     <unit id="4d055599ab94a721">
       <segment>
         <source>
@@ -1534,18 +1548,6 @@
         created todo is added to the list. A failed write leaves the resource alone:
       </source>
         <target>Una mutation è una scrittura verso un server: una chiamata che modifica i dati, invece di leggerli. Il suo mutator fa la richiesta. Chiamare <ph id="1" equiv="&lt;0&gt;"/>mutate<ph id="2" equiv="&lt;/0&gt;"/> ne avvia una, senza aspettarla. Quando la scrittura riesce, la risorsa che indica viene aggiornata dal risultato: qui il todo creato viene aggiunto alla lista. Una scrittura fallita lascia la risorsa com'è:</target>
-      </segment>
-    </unit>
-    <unit id="cc0cde729295102e">
-      <segment>
-        <source>
-        A resource only reads, so its verb is GET or QUERY. A search whose criteria do not fit in
-        the URL is a QUERY: the function returns a request, with the verb, the URL and the body,
-        sent as JSON. A request can carry its own headers too, and the headers in the options are
-        sent with every request. The demo's static server cannot answer a QUERY, so this one has
-        no demo:
-      </source>
-        <target>Una risorsa legge soltanto, quindi il suo verbo è GET o QUERY. Una ricerca i cui criteri non entrano nell'URL è una QUERY: la funzione restituisce una richiesta, con il verbo, l'URL e il corpo, inviata come JSON. Anche una richiesta può avere le proprie intestazioni, e quelle nelle opzioni sono inviate con ogni richiesta. Il server statico della demo non sa rispondere a una QUERY, quindi questa non ha una demo:</target>
       </segment>
     </unit>
     <unit id="cc2e8ba559ae185b">

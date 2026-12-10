@@ -393,14 +393,26 @@ const todos = httpResource<Todo[]>("/api/todos", { default: [] });
 const user = httpResource<User>(() => `/users/${id()}`, { default: emptyUser });
 ```
 
-A function can also return a request, whose verb is `GET` or `QUERY`, and no other: a resource
-only reads, and the verbs that change the server are the mutations'. A `QUERY` has a body, sent as
-JSON like any other; a `GET` has none, and the type refuses one:
+A function can also return a request, with a verb and a body, sent as JSON like any other.
+
+**A resource is only for reading data, and its request must be idempotent.** A resource sends its
+request again whenever a signal it reads changes, and on `reload()`, so sending it twice must
+change nothing on the server.
+
+- `GET` and `QUERY` are the usual verbs: a `GET` for a read that fits in the URL, a `QUERY` for one
+  whose question is the body.
+- Another verb is allowed when the app developer judges that the request only reads. GraphQL is
+  the common case: its queries are usually sent as a `POST`.
+- A request that changes data is a [mutation](#mutations), never a resource.
 
 ```ts
 const found = httpResource<Todo[]>(
   () => ({ method: "QUERY", url: "/api/todos", body: { term: term() } }),
   { default: [] },
+);
+const todos = httpResource<TodosResult>(
+  () => ({ method: "POST", url: "/graphql", body: { query: TODOS, variables: { page: page() } } }),
+  { default: emptyResult },
 );
 ```
 

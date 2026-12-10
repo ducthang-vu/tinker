@@ -248,11 +248,13 @@ const DEMO_TRANSPORT = [
 
       <h2 i18n>Reading with a body: QUERY</h2>
       <p i18n>
-        A resource only reads, so its verb is GET or QUERY. A search whose criteria do not fit in
-        the URL is a QUERY: the function returns a request, with the verb, the URL and the body,
-        sent as JSON. A request can carry its own headers too, and the headers in the options are
-        sent with every request. The demo's static server cannot answer a QUERY, so this one has
-        no demo:
+        A resource is only for reading data, and its request must be idempotent. GET and QUERY
+        are the usual verbs; another verb is the developer's call for a request that only reads,
+        as a GraphQL POST, and a request that changes data is a mutation. A search whose criteria
+        do not fit in the URL is a QUERY: the function returns a request, with the verb, the URL
+        and the body, sent as JSON. A request can carry its own headers too, and the headers in
+        the options are sent with every request. The demo's static server cannot answer a QUERY,
+        so this one has no demo:
       </p>
       <tk-code-block [code]="query"></tk-code-block>
 
