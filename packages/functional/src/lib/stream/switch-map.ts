@@ -4,6 +4,10 @@
 // settled. It ends once the source has ended and no task is running. A failure of the source
 // fails the result and cancels the running task; so does a throw of `f`, which also cancels the
 // source. Unsubscribing cancels it too.
+//
+// The state is data, changed only by `reduce`, which gives the effects to make. `apply` makes them.
+// So the rules are in one pure function over events, and the calls (sink, tasks, cancels) are in
+// one place.
 
 import { type Either, Left, Right } from "../monad/either.ts";
 import { match } from "../monad/monad.ts";
@@ -32,10 +36,129 @@ export interface Switched<T, U, F> {
   readonly outcome: Either<U, F | Superseded>;
 }
 
-/** The task running for the current value, and how to cancel it. */
-interface Active<T> {
+/** The task running for the current value. `cancel` is known once `run` has returned. */
+interface Running<T> {
+  readonly id: object;
   readonly value: T;
-  readonly cancel: Cancel;
+  readonly cancel: Cancel | undefined;
+}
+
+/** Everything the rules need to know between events. */
+interface State<T> {
+  readonly running: Running<T> | undefined;
+  readonly sourceEnded: boolean;
+  readonly failed: boolean;
+}
+
+/** What happens: a source event, a task settling, a task starting, or a throw of `f`. */
+type Event<T, U, F, E>
+  = | { readonly kind: "value"; readonly value: T }
+    | { readonly kind: "sourceFailed"; readonly error: E }
+    | { readonly kind: "sourceEnded" }
+    | { readonly kind: "settled"; readonly value: T; readonly outcome: Either<U, F> }
+    | { readonly kind: "started"; readonly id: object; readonly cancel: Cancel }
+    | { readonly kind: "thrown"; readonly error: Error }
+    | { readonly kind: "unsubscribed" };
+
+/** What to do, in order. Only `run` calls `f`, and it is always the last effect of its event. */
+type Effect<T, U, F, E>
+  = | { readonly kind: "item"; readonly item: Switched<T, U, F> }
+    | { readonly kind: "end"; readonly result: Either<void, E | Error> }
+    | { readonly kind: "cancel"; readonly cancel: Cancel }
+    | { readonly kind: "cancelSource" }
+    | { readonly kind: "run"; readonly id: object; readonly value: T };
+
+type Step<T, U, F, E> = [State<T>, Effect<T, U, F, E>[]];
+
+/**
+ * The effects of a value's arrival: the replaced task is cancelled and reported, then the value's
+ * task is started.
+ * @param state
+ * @param value
+ * @returns The next state, and the effects to make.
+ */
+function startValue<T, U, F, E>(state: State<T>, value: T): Step<T, U, F, E> {
+  const id = {};
+  const replaced = state.running;
+  const effects: Effect<T, U, F, E>[] = [];
+  if (replaced !== undefined) {
+    if (replaced.cancel !== undefined) {
+      effects.push({ kind: "cancel", cancel: replaced.cancel });
+    }
+    effects.push({
+      kind: "item",
+      item: { value: replaced.value, outcome: Left.of<F | Superseded, U>(Superseded.of()) },
+    });
+  }
+  effects.push({ kind: "run", id, value });
+  return [{ ...state, running: { id, value, cancel: undefined } }, effects];
+}
+
+/**
+ * Ends the result, once the source has ended and no task is running.
+ * @param state
+ * @returns The end, or no effect.
+ */
+function endIfDone<T, U, F, E>(state: State<T>): Effect<T, U, F, E>[] {
+  return state.sourceEnded && state.running === undefined
+    ? [{ kind: "end", result: Right.of<void, E | Error>(undefined) }]
+    : [];
+}
+
+/**
+ * Ends the result with a failure, and cancels the task still running, and the source.
+ * @param state
+ * @param error
+ * @returns The next state, and the effects to make.
+ */
+function fail<T, U, F, E>(state: State<T>, error: E | Error): Step<T, U, F, E> {
+  const cancel: Effect<T, U, F, E>[] = state.running?.cancel === undefined
+    ? []
+    : [{ kind: "cancel", cancel: state.running.cancel }];
+  return [
+    { ...state, running: undefined, failed: true },
+    [...cancel, { kind: "end", result: Left.of<E | Error, void>(error) }, { kind: "cancelSource" }],
+  ];
+}
+
+/**
+ * The rules: the next state, and the effects of an event.
+ * @param state
+ * @param event
+ * @returns The next state, and the effects to make.
+ */
+function reduce<T, U, F, E>(state: State<T>, event: Event<T, U, F, E>): Step<T, U, F, E> {
+  switch (event.kind) {
+    case "value":
+      return state.failed ? [state, []] : startValue(state, event.value);
+    case "sourceFailed":
+      return state.failed ? [state, []] : fail(state, event.error);
+    case "sourceEnded": {
+      const next = { ...state, sourceEnded: true };
+      return state.failed ? [state, []] : [next, endIfDone(next)];
+    }
+    case "settled": {
+      // A task that was cancelled never settles (see `run`), so this is the running one.
+      const next = { ...state, running: undefined };
+      return [next, [
+        { kind: "item", item: { value: event.value, outcome: event.outcome } },
+        ...endIfDone<T, U, F, E>(next),
+      ]];
+    }
+    case "started": {
+      // A task that settled, or was replaced, before it started is cancelled at once.
+      if (state.running?.id !== event.id) {
+        return [state, [{ kind: "cancel", cancel: event.cancel }]];
+      }
+      return [{ ...state, running: { ...state.running, cancel: event.cancel } }, []];
+    }
+    case "thrown":
+      return fail(state, event.error);
+    case "unsubscribed":
+      return [{ ...state, running: undefined }, state.running?.cancel === undefined
+        ? [{ kind: "cancelSource" }]
+        : [{ kind: "cancel", cancel: state.running.cancel }, { kind: "cancelSource" }]];
+  }
 }
 
 /**
@@ -60,105 +183,73 @@ export function switchMap<T, R, E, U, F>(
   f: (value: T) => Task<U, F>,
 ): Stream<Switched<T, U, F>, void, E | Error> {
   return Stream.from<Switched<T, U, F>, void, E | Error>((sink) => {
-    let active: Active<T> | undefined;
-    let sourceEnded = false;
-    let failed = false;
+    let state: State<T> = { running: undefined, sourceEnded: false, failed: false };
     let cancelSource: Cancel = () => {};
 
-    const settle = (value: T, outcome: Either<U, F | Superseded>): void => {
-      sink.next(Right.of<Switched<T, U, F>, E>({ value, outcome }));
-    };
-
-    const endIfDone = (): void => {
-      if (sourceEnded && active === undefined) {
-        sink.end(Right.of<void, E>(undefined));
+    const dispatch = (event: Event<T, U, F, E>): void => {
+      const [next, effects] = reduce(state, event);
+      state = next;
+      for (const effect of effects) {
+        perform(effect);
       }
     };
 
-    // A task that settles is the active one: a superseded task was cancelled, so it never
-    // calls back.
-    const complete = (value: T, outcome: Either<U, F | Superseded>): void => {
-      active = undefined;
-      settle(value, outcome);
-      endIfDone();
-    };
-
-    const supersedeActive = (): void => {
-      if (active !== undefined) {
-        const previous = active;
-        active = undefined;
-        previous.cancel();
-        settle(previous.value, Left.of<F | Superseded, U>(Superseded.of()));
-      }
-    };
-
-    // A failure of the source, or a throw of `f`, ends the result with it, and cancels the task
-    // still running and the source.
-    const failWith = (error: E | Error): void => {
-      failed = true;
-      active?.cancel();
-      active = undefined;
-      sink.end(Left.of<E | Error, void>(error));
-      cancelSource();
-    };
-
-    const startTask = (value: T): void => {
-      supersedeActive();
-      let finished = false;
-      match<Task<U, F>, Error, void>(attemptAsError(() => f(value)), {
-        Right: (task) => {
-          const cancel = run(task, {
-            ok: (result) => {
-              finished = true;
-              complete(value, Right.of<U, F | Superseded>(result));
+    const perform = (effect: Effect<T, U, F, E>): void => {
+      switch (effect.kind) {
+        case "item":
+          sink.next(Right.of<Switched<T, U, F>, E | Error>(effect.item));
+          return;
+        case "end":
+          sink.end(effect.result);
+          return;
+        case "cancel":
+          effect.cancel();
+          return;
+        case "cancelSource":
+          cancelSource();
+          return;
+        case "run": {
+          const id = effect.id;
+          match(attemptAsError(() => f(effect.value)), {
+            Left: (error) => {
+              dispatch({ kind: "thrown", error });
             },
-            error: (failure) => {
-              finished = true;
-              complete(value, Left.of<F | Superseded, U>(failure));
+            Right: (task) => {
+              const cancel = run(task, {
+                ok: (result) => {
+                  dispatch({ kind: "settled", value: effect.value, outcome: Right.of<U, F>(result) });
+                },
+                error: (failure) => {
+                  dispatch({ kind: "settled", value: effect.value, outcome: Left.of<F, U>(failure) });
+                },
+              });
+              dispatch({ kind: "started", id, cancel });
             },
           });
-          if (!finished) {
-            active = { value, cancel };
-          }
-        },
-        Left: failWith,
-      });
+          return;
+        }
+      }
     };
 
     cancelSource = subscribe(source, {
       next: (item) => {
-        if (failed) {
-          return;
-        }
-        match<T, E, void>(item, {
-          Right: (value) => {
-            startTask(value);
-          },
-          Left: (error) => {
-            failWith(error);
-          },
-        });
+        dispatch(match<T, E, Event<T, U, F, E>>(item, {
+          Right: (value) => ({ kind: "value", value }),
+          Left: (error) => ({ kind: "sourceFailed", error }),
+        }));
       },
       end: (result) => {
-        match<R, E, void>(result, {
-          Right: () => {
-            sourceEnded = true;
-            endIfDone();
-          },
-          Left: (error) => {
-            failWith(error);
-          },
-        });
+        dispatch(match<R, E, Event<T, U, F, E>>(result, {
+          Right: () => ({ kind: "sourceEnded" }),
+          Left: (error) => ({ kind: "sourceFailed", error }),
+        }));
       },
     });
-
-    if (failed) {
+    if (state.failed) {
       cancelSource();
     }
     return () => {
-      cancelSource();
-      active?.cancel();
-      active = undefined;
+      dispatch({ kind: "unsubscribed" });
     };
   });
 }
