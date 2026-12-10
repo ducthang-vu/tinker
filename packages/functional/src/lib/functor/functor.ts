@@ -5,7 +5,7 @@
 import { Left, Right, type Either, valueOrThrow } from "../monad/either.ts";
 import type { Stream } from "../stream/stream.ts";
 import type { Maybe } from "../monad/maybe.ts";
-import type { Matchable } from "../monad/monad.ts";
+import { match, type Matchable } from "../monad/monad.ts";
 import { CHAIN, MAP } from "./symbols.ts";
 
 export { CHAIN, MAP };

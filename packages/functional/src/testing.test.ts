@@ -89,7 +89,7 @@ describe("monadLaws", () => {
     }
   });
 
-  test("the last two edge values cannot be turned into a string, so names must not use String", () => {
+  test("the last two edge values cannot be turned into a string, so the test names use inspect", () => {
     const [noPrototype, throwingToString] = EDGE_VALUES.slice(-2);
     expect(() => String(noPrototype))
       .toThrow(TypeError);
