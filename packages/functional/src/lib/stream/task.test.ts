@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
+import fc from "fast-check";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { flatMap, map } from "../functor/functor.ts";
 import { Left, Right } from "../monad/either.ts";
@@ -253,6 +254,38 @@ describe("Task", () => {
     for (const [description, check] of monadLaws(taskMonad)) {
       test(description, check);
     }
+
+    // Synchronous tasks only: they settle during the check, so each law compares final outcomes.
+    test("every law holds on generated synchronous tasks, values and functions", () => {
+      const values = fc.anything({ maxDepth: 2 });
+      const tasks = fc.oneof(
+        values.map((value) => succeed<unknown>(value)),
+        values.map((error) => fail<unknown>(error)),
+      );
+      fc.assert(
+        fc.property(
+          fc.array(tasks, { maxLength: 6 }),
+          fc.array(values, { maxLength: 4 }),
+          fc.func(values),
+          fc.func(values),
+          fc.func(tasks),
+          fc.func(tasks),
+          (generatedSamples, generated, f, g, step, nextStep) => {
+            monadLaws({
+              ...taskMonad,
+              samples: [...taskMonad.samples, ...generatedSamples],
+              values: [...EDGE_VALUES, ...generated],
+              f,
+              g,
+              step,
+              nextStep,
+            })
+              .forEach(([, check]) => check());
+          },
+        ),
+        { seed: 2026, numRuns: 200 },
+      );
+    });
   });
 });
 

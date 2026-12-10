@@ -1,4 +1,5 @@
 import { inspect, isDeepStrictEqual } from "node:util";
+import fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { EDGE_VALUES, monadLaws, type MonadUnderTest } from "../../testing.ts";
 import { Left, mapLeft, Right, toError, type Either, valueOrThrow } from "./either.ts";
@@ -185,6 +186,37 @@ describe("the monad laws on Either, with structural equality", () => {
   test.each(monadLaws(either))("%s", (_, check) => {
     expect(check)
       .not.toThrow();
+  });
+
+  test("every law holds on generated boxes, values and functions", () => {
+    const values = fc.anything({ maxDepth: 2 });
+    const boxes = fc.oneof(
+      values.map((value) => Right.of<unknown, unknown>(value)),
+      values.map((error) => Left.of<unknown, unknown>(error)),
+    );
+    fc.assert(
+      fc.property(
+        fc.array(boxes, { maxLength: 6 }),
+        fc.array(values, { maxLength: 4 }),
+        fc.func(values),
+        fc.func(values),
+        fc.func(boxes),
+        fc.func(boxes),
+        (generatedSamples, generated, f, g, step, nextStep) => {
+          monadLaws({
+            ...either,
+            samples: [...either.samples, ...generatedSamples],
+            values: [...EDGE_VALUES, ...generated],
+            f,
+            g,
+            step,
+            nextStep,
+          })
+            .forEach(([, check]) => check());
+        },
+      ),
+      { seed: 2026, numRuns: 200 },
+    );
   });
 });
 

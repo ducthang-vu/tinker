@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
+import fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { Left, Right, type Either } from "../monad/either.ts";
 import { flatMap, map } from "../functor/functor.ts";
@@ -471,4 +472,36 @@ describe("monad laws on the end", () => {
   for (const [description, check] of monadLaws(streamMonad)) {
     test(description, check);
   }
+
+  // Synchronous, finite streams only: each one runs to its end during the check.
+  test("every law holds on generated synchronous streams, values and functions", () => {
+    const values = fc.anything({ maxDepth: 2 });
+    const outcomes = fc.oneof(values.map((value) => Right.of<unknown, unknown>(value)),
+      values.map((error) => Left.of<unknown, unknown>(error)));
+    const streams = fc.tuple(fc.array(outcomes, { maxLength: 3 }), outcomes)
+      .map(([items, end]) => ending(end, items));
+    fc.assert(
+      fc.property(
+        fc.array(streams, { maxLength: 4 }),
+        fc.array(values, { maxLength: 4 }),
+        fc.func(values),
+        fc.func(values),
+        fc.func(streams),
+        fc.func(streams),
+        (generatedSamples, generated, f, g, step, nextStep) => {
+          monadLaws({
+            ...streamMonad,
+            samples: [...streamMonad.samples, ...generatedSamples],
+            values: [...EDGE_VALUES, ...generated],
+            f,
+            g,
+            step,
+            nextStep,
+          })
+            .forEach(([, check]) => check());
+        },
+      ),
+      { seed: 2026, numRuns: 200 },
+    );
+  });
 });

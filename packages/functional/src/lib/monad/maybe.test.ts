@@ -1,5 +1,6 @@
 import { inspect } from "node:util";
 import { isDeepStrictEqual } from "node:util";
+import fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import {
   EDGE_VALUES,
@@ -185,6 +186,38 @@ describe("monadLaws on the library's Maybe", () => {
       expect(check, description)
         .not.toThrow();
     }
+  });
+
+  test("every law holds on generated boxes, values and functions", () => {
+    const boxes = fc.oneof(
+      fc.constant(None.of<unknown>()),
+      fc.anything({ maxDepth: 2 })
+        .map((value) => Some.of<unknown>(value)),
+    );
+    const values = fc.anything({ maxDepth: 2 });
+    fc.assert(
+      fc.property(
+        fc.array(boxes, { maxLength: 6 }),
+        fc.array(values, { maxLength: 4 }),
+        fc.func(values),
+        fc.func(values),
+        fc.func(boxes),
+        fc.func(boxes),
+        (samples, generated, f, g, step, nextStep) => {
+          monadLaws({
+            ...maybe,
+            samples: [...maybe.samples, ...samples],
+            values: [...EDGE_VALUES, ...generated],
+            f,
+            g,
+            step,
+            nextStep,
+          })
+            .forEach(([, check]) => check());
+        },
+      ),
+      { seed: 2026, numRuns: 200 },
+    );
   });
 });
 
