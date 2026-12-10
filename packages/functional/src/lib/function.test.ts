@@ -2,7 +2,6 @@ import { describe, expect, test } from "vitest";
 import { Right, type Either } from "./monad/either.ts";
 import { None, Some, type Maybe } from "./monad/maybe.ts";
 import { type Functor, MAP } from "./functor/functor.ts";
-import { implementMap } from "./functor/registry.ts";
 import { MATCHABLE, type Matchable } from "./monad/monad.ts";
 import { Stream, run } from "./stream/stream.ts";
 import { flatMap, map } from "./functor/functor.ts";
@@ -88,15 +87,6 @@ describe("pipe with every kind of box, no annotations", () => {
     const typed: Functor<number> = result;
     expect(typed)
       .toBeDefined();
-  });
-
-  test("a registered matchable case through data-first map infers Matchable", () => {
-    implementMap("PipeCase", (box, f) => ({ [MATCHABLE]: { name: "PipeCase", args: [f(box[MATCHABLE].args[0])] } }));
-    const box: Matchable = { [MATCHABLE]: { name: "PipeCase", args: [1] } };
-    const result = map(box, (n: number) => n + 1);
-    const typed: Matchable = result;
-    expect(typed[MATCHABLE])
-      .toEqual({ name: "PipeCase", args: [2] });
   });
 });
 

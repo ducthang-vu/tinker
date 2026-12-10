@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 import { describe, expect, test } from "vitest";
 import { Left, Right } from "../monad/either.ts";
 import { CHAIN, type Chain, type Functor, flatMap, MAP, map, sequence } from "./functor.ts";
-import { MATCHABLE, type Matchable } from "../monad/monad.ts";
+import { type Case, MATCHABLE, type Matchable } from "../monad/monad.ts";
 import { chainLaws, type ChainUnderTest, EDGE_VALUES } from "../../testing.ts";
 
 /** A functor that is not matchable: it maps itself under the MAP protocol. */
@@ -30,9 +30,10 @@ describe("the MAP protocol", () => {
       .toEqual(new Tagged("t", 2));
   });
 
-  test("a matchable box with no MAP method is still mapped through the registry", () => {
-    expect(map(Right.of(1), (n: number) => n + 1))
-      .toEqual(Right.of(2));
+  test("a matchable box with no MAP method is not mapped: a name is not a protocol", () => {
+    const named = { [MATCHABLE]: { name: "Some", args: [1] } } as unknown as Matchable;
+    expect(() => map(named, (n: number) => n + 1))
+      .toThrow("map needs a functor");
   });
 
   test("a value with a MAP property that is not a function is not a functor", () => {
@@ -43,7 +44,7 @@ describe("the MAP protocol", () => {
 
   test("a plain object is neither a functor nor matchable", () => {
     expect(() => map({ value: 1 } as unknown as Matchable, (value: unknown) => value))
-      .toThrow("map needs a functor (a value with the MAP method) or a matchable box");
+      .toThrow("map needs a functor");
   });
 
   test("null and primitives are neither a functor nor matchable", () => {
@@ -53,10 +54,10 @@ describe("the MAP protocol", () => {
       .toThrow("map needs a functor");
   });
 
-  test("a matchable box is recognised by its MATCHABLE record", () => {
+  test("a matchable box is not mapped by its MATCHABLE record alone", () => {
     const box = { [MATCHABLE]: { name: "Unregistered", args: [1] } } as unknown as Matchable;
     expect(() => map(box, (value: unknown) => value))
-      .toThrow("map is not implemented for the case Unregistered");
+      .toThrow("map needs a functor");
   });
 });
 
@@ -82,9 +83,10 @@ describe("the CHAIN protocol", () => {
       .toEqual(new Boxed(2));
   });
 
-  test("a matchable Right is still chained through the registry", () => {
-    expect(flatMap(Right.of(1), (n: number) => Right.of(n + 1)))
-      .toEqual(Right.of(2));
+  test("a matchable box with no CHAIN method is not chained", () => {
+    const named = { [MATCHABLE]: { name: "Right", args: [1] } } as unknown as Matchable;
+    expect(() => flatMap(named, (n: unknown) => Right.of(n)))
+      .toThrow("flatMap needs a chain");
   });
 
   test("a value with a CHAIN property that is not a function is not a chain", () => {
@@ -96,7 +98,7 @@ describe("the CHAIN protocol", () => {
   test("a plain object, null and a primitive are neither a chain nor matchable", () => {
     const identity = (value: unknown) => value as Matchable;
     expect(() => flatMap({ value: 1 } as unknown as Matchable, identity))
-      .toThrow("flatMap needs a chain (a value with the CHAIN method) or a matchable box");
+      .toThrow("flatMap needs a chain: a value with the CHAIN method");
     expect(() => flatMap(null as unknown as Matchable, (value: unknown) => value as Matchable))
       .toThrow("flatMap needs a chain");
     expect(() => flatMap(1 as unknown as Matchable, (value: unknown) => value as Matchable))
@@ -225,5 +227,36 @@ describe("sequence", () => {
     const result = sequence(eithers);
     expect(result)
       .toEqual(Right.of(Array.from({ length: size }, (_, index) => index)));
+  });
+});
+
+describe("a custom monad defined with MAP and CHAIN", () => {
+  // The example in the docs: a box that always holds one value. No registry: the class maps itself.
+  class Identity<T> implements Matchable<"Identity", readonly [T]>, Functor<T>, Chain<T> {
+    readonly [MATCHABLE]: Case<"Identity", readonly [T]>;
+
+    private constructor(value: T) {
+      this[MATCHABLE] = { name: "Identity", args: [value] };
+    }
+
+    static of<T>(value: T): Identity<T> {
+      return new Identity<T>(value);
+    }
+
+    [MAP]<U>(f: (value: T) => U): Identity<U> {
+      return Identity.of(f(this[MATCHABLE].args[0]));
+    }
+
+    [CHAIN]<U>(f: (value: T) => Chain<U>): Chain<U> {
+      return f(this[MATCHABLE].args[0]);
+    }
+  }
+
+  test("map and flatMap work on the class's own MAP and CHAIN methods", () => {
+    const boxed = Identity.of(2);
+    expect(map(boxed, (n: number) => n + 1))
+      .toEqual(Identity.of(3));
+    expect(flatMap(boxed, (n: number) => Identity.of(n * 10)))
+      .toEqual(Identity.of(20));
   });
 });
