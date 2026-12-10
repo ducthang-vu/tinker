@@ -2,7 +2,7 @@
 // method, and chains itself by its CHAIN method. The library's boxes (Right, Left, Some, None,
 // Stream, Task) implement both on their classes, and so does any value an app defines.
 
-import { Left, Right, type Either, valueOrThrow } from "../monad/either.ts";
+import { Right, type Either } from "../monad/either.ts";
 import type { Stream } from "../stream/stream.ts";
 import type { Maybe } from "../monad/maybe.ts";
 import { match, type Matchable } from "../monad/monad.ts";
@@ -186,26 +186,21 @@ export function flatMap(...args: readonly unknown[]): unknown {
 }
 
 /**
- * The values of a list of Eithers, in order: a Right of all of them, or the first Left. Every
- * step is run, so use it for steps that have no effects.
+ * The values of a list of Eithers, in order: a Right of all of them, or the first Left. The
+ * Eithers are values already, so reading them runs no effect; after the first Left, nothing more
+ * is read.
  *
  * @param eithers The Eithers to combine, in order.
  * @returns A Right of the values in order, or the first Left.
  */
 export function sequence<T, E>(eithers: readonly Either<T, E>[]): Either<T[], E> {
-  const firstLeft = eithers.find((either) => isLeft(either));
-  return firstLeft ?? Right.of(eithers.map((either) => valueOrThrow(either)));
-}
-
-/**
- * Whether an Either is a Left. Read by `match`, so it holds for any copy of the Either type.
- *
- * @param either The Either to test.
- * @returns True for a Left, false for a Right.
- */
-function isLeft<T, E>(either: Either<T, E>): either is Left<E> {
-  return match<T, E, boolean>(either, {
-    Right: () => false,
-    Left: () => true,
-  });
+  const values: T[] = [];
+  // `flatMap` skips every step after the first Left, so only the Rights are collected.
+  const checked = eithers.reduce<Either<void, E>>(
+    (result, either) => flatMap(result, () => map(either, (value) => {
+      values.push(value);
+    })),
+    Right.of<void, E>(undefined),
+  );
+  return map(checked, () => values);
 }

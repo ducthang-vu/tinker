@@ -101,14 +101,36 @@ export class Stream<T, R = void, E = Error> implements Functor<R>, Chain<R> {
   }
 
   /**
-   * A hot stream: `subscribe` registers an observer and returns how to remove it. The source must
-   * keep the grammar itself (items, then one end, and nothing after a cancel).
+   * A hot stream: `subscribe` registers an observer and returns how to remove it. The stream keeps
+   * the grammar for each observer (items, then one end, and nothing after a cancel), whatever the
+   * source does.
    *
    * @param subscribe Registers an observer with the source, and returns how to remove it.
    * @returns A hot stream over the source.
    */
   static hot<T, R, E>(subscribe: (observer: StreamObserver<T, R, E>) => Cancel): Stream<T, R, E> {
-    return new Stream(subscribe);
+    return new Stream((observer) => {
+      let stopped = false;
+      // Whatever the source does, the observer gets the grammar: nothing after the end or a cancel,
+      // and one end. The source's own cancel still runs, to remove its observer.
+      const remove = subscribe({
+        next: (item) => {
+          if (!stopped) {
+            observer.next?.(item);
+          }
+        },
+        end: (result) => {
+          if (!stopped) {
+            stopped = true;
+            observer.end?.(result);
+          }
+        },
+      });
+      return () => {
+        stopped = true;
+        remove();
+      };
+    });
   }
 
   /**
@@ -223,11 +245,11 @@ export class Stream<T, R = void, E = Error> implements Functor<R>, Chain<R> {
   [MAP]<U>(f: (result: R) => U): Stream<T, U, E | Error> {
     return Stream.make<T, U, E | Error>((sink) =>
       subscribe(this, {
-        next: (item) => sink.next(item),
-        end: (result) => sink.end(match<R, E, Either<U, E | Error>>(result, {
+        next: (item) => later(() => sink.next(item)),
+        end: (result) => later(() => sink.end(match<R, E, Either<U, E | Error>>(result, {
           Right: (value) => attemptAsError(() => f(value)),
           Left: (error) => Left.of(error),
-        })),
+        }))),
       }));
   }
 

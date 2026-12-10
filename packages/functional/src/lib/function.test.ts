@@ -213,6 +213,22 @@ describe("memoise", () => {
       .toBe(1);
   });
 
+  test("if the function throws, the last result is not kept either", () => {
+    let calls = 0;
+    const read = memoise((n: number) => {
+      calls++;
+      if (n === 2) throw new Error("not two");
+      return n * 10;
+    });
+    read(1);
+    expect(() => read(2))
+      .toThrow("not two");
+    expect(read(1))
+      .toBe(10);
+    expect(calls)
+      .toBe(3);
+  });
+
   test("if the function throws, nothing is kept: the next call calls it again", () => {
     let fail = true;
     const read = memoise((n: number) => {
