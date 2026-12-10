@@ -3,7 +3,7 @@
 // implementation (see registry.ts). The built-in cases are registered at the bottom of this file:
 // Right and Left for Either, Some and None for Maybe.
 
-import { Right, type Either } from "../monad/either.ts";
+import { Left, Right, type Either, valueOrThrow } from "../monad/either.ts";
 import type { Stream } from "../stream/stream.ts";
 import { Some, type Maybe } from "../monad/maybe.ts";
 import { MATCHABLE, match, type Matchable } from "../monad/monad.ts";
@@ -116,7 +116,7 @@ export function map(...args: readonly unknown[]): unknown {
   }
   const [self, f] = args as [unknown, (value: unknown) => unknown];
   if (Array.isArray(self)) {
-    return self.map(f);
+    return self.map((value) => f(value));
   }
   if (hasMethod(self, MAP)) {
     return (self as Functor<unknown>)[MAP](f);
@@ -202,7 +202,7 @@ export function flatMap(...args: readonly unknown[]): unknown {
   }
   const [self, f] = args as [unknown, (value: unknown) => unknown];
   if (Array.isArray(self)) {
-    return self.flatMap(f as (value: unknown) => readonly unknown[]);
+    return self.flatMap((value) => (f as (value: unknown) => readonly unknown[])(value));
   }
   if (hasMethod(self, CHAIN)) {
     return (self as Chain<unknown>)[CHAIN](f as (value: unknown) => Chain<unknown>);
@@ -283,17 +283,19 @@ implementFlatMap("None", maybeFlatMap);
  * @returns A Right of the values in order, or the first Left.
  */
 export function sequence<T, E>(eithers: readonly Either<T, E>[]): Either<T[], E> {
-  return eithers.reduce<Either<T[], E>>((all, next) =>
-    flatMap(all, (values) => appendTo(values, next)), Right.of<T[], E>([]));
+  const firstLeft = eithers.find((either) => isLeft(either));
+  return firstLeft ?? Right.of(eithers.map((either) => valueOrThrow(either)));
 }
 
 /**
- * `next`'s value added after `values`.
+ * Whether an Either is a Left. Read by `match`, so it holds for any copy of the Either type.
  *
- * @param values The values so far.
- * @param next The Either whose value is added.
- * @returns A Right of the values with `next`'s value at the end, or `next`'s Left.
+ * @param either The Either to test.
+ * @returns True for a Left, false for a Right.
  */
-function appendTo<T, E>(values: readonly T[], next: Either<T, E>): Either<T[], E> {
-  return map(next, (value): T[] => [...values, value]);
+function isLeft<T, E>(either: Either<T, E>): either is Left<E> {
+  return match<T, E, boolean>(either, {
+    Right: () => false,
+    Left: () => true,
+  });
 }
