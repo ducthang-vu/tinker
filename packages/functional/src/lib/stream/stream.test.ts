@@ -1,6 +1,9 @@
+import { isDeepStrictEqual } from "node:util";
 import { describe, expect, test } from "vitest";
 import { Left, Right, type Either } from "../monad/either.ts";
 import { flatMap, map } from "../functor/functor.ts";
+import { match } from "../monad/monad.ts";
+import { EDGE_VALUES, type MonadUnderTest, monadLaws } from "../../testing.ts";
 import { run, Stream, subscribe, type StreamObserver } from "./stream.ts";
 
 /** Everything a subscriber is told, in order, as a readable log. */
@@ -311,4 +314,82 @@ describe("flatMap on the end", () => {
     expect(seen)
       .toEqual([Right.of(2)]);
   });
+});
+
+describe("monad laws on the end", () => {
+  /**
+   * What a subscriber is told, as plain data: each item, then the end. A stream in a success is
+   * logged too, so nested streams compare by what they deliver, not by identity.
+   */
+  function logOf(stream: Stream<unknown, unknown, unknown>): unknown[] {
+    const events: unknown[] = [];
+    subscribe(stream, {
+      next: (item) => events.push(["item", item]),
+      end: (result) => events.push(["end", showValue(match(result, {
+        Right: (value) => value,
+        Left: (error) => error,
+      }))]),
+    });
+    return events;
+  }
+
+  /** A value with streams inside arrays logged, so nested streams compare by content. */
+  function showValue(value: unknown): unknown {
+    if (value instanceof Stream) {
+      return logOf(value);
+    }
+    return Array.isArray(value) ? value.map(showValue) : value;
+  }
+
+  /** The case the end is in: "Right" or "Left", or "none" when the stream never ends. */
+  function endCase(stream: Stream<unknown, unknown, unknown>): string {
+    let kind = "none";
+    subscribe(stream, {
+      end: (result) => {
+        kind = match(result, { Right: () => "Right", Left: () => "Left" });
+      },
+    });
+    return kind;
+  }
+
+  /** A stream with `items` delivered, then the end `end`. */
+  function ending(
+    end: Either<unknown, unknown>,
+    items: readonly Either<unknown, unknown>[] = [],
+  ): Stream<unknown, unknown, unknown> {
+    return Stream.from<unknown, unknown, unknown>((sink) => {
+      for (const item of items) {
+        sink.next(item);
+      }
+      sink.end(end);
+    });
+  }
+
+  const streamMonad: MonadUnderTest<Stream<unknown, unknown, unknown>, unknown> = {
+    name: "Stream",
+    samples: [
+      ...EDGE_VALUES.map((value) => ending(Right.of(value), [Right.of(1), Left.of("bad")])),
+      ...EDGE_VALUES.map((value) => ending(Left.of(value), [Right.of(2)])),
+      ending(Right.of(Stream.end("inner")), [Right.of(3)]),
+      ending(Right.of(Stream.fail("inner failure"))),
+      Stream.fromIterable([1, 2]),
+    ],
+    values: EDGE_VALUES,
+    of: (value) => Stream.end(value),
+    map: (stream, f) => map(stream, f),
+    flatMap: (stream, f) => flatMap(stream, f),
+    equal: (a, b) => isDeepStrictEqual(logOf(a), logOf(b)),
+    cases: ["Right", "Left"],
+    successCase: "Right",
+    caseOf: endCase,
+    f: (value) => [value],
+    g: (value) => [value, value],
+    step: (value) => (value === null ? Stream.fail("null") : Stream.end([value])),
+    nextStep: (value) =>
+      (value === undefined ? Stream.fail("undefined") : Stream.end([value, value])),
+  };
+
+  for (const [description, check] of monadLaws(streamMonad)) {
+    test(description, check);
+  }
 });
