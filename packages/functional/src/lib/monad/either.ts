@@ -13,9 +13,11 @@
 //   const bad = parseId("x");                         // Left("not a number"): the other case
 //   const same = map(bad, (n) => `user ${n}`);        // Left("not a number"): the step was skipped
 //
-// A Left skips every step after it and reaches the end unchanged. `mapLeft` changes what a Left
-// holds, and `match` is where the pipeline ends: it reads the value of a Right and what a Left
-// holds.
+// A Left skips every step after it and reaches the end unchanged. A step that throws is not caught:
+// the exception propagates out of `map` or `flatMap`, as it would from any function. To turn a
+// throw into a Left, catch it in the step and return a Left, so the choice is visible where it is
+// made. `mapLeft` changes what a Left holds, and `match` is where the pipeline ends: it reads the
+// value of a Right and what a Left holds.
 
 import {
   EQUALS,

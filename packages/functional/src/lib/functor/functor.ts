@@ -65,7 +65,9 @@ export type MaybeFlatMapFn<T, U> = (self: Maybe<T>) => Maybe<U>;
 /**
  * Map the value of a box: `f` is applied to a value inside the box, and a box of the same case
  * holds the result. A case with no value is returned unchanged. A value that implements the MAP
- * protocol maps itself, and a value without the protocol cannot be mapped. Data-first
+ * protocol maps itself, and a value without the protocol cannot be mapped. A throw from `f`
+ * propagates to the caller for an Either or a Maybe, which do not catch it; a Stream ends with a
+ * failure instead. Data-first
  * `map(box, f)`, or data-last `map(f)`, which returns a function of the box.
  *
  * @param self The box to map: an Either, a Maybe, an array, a stream, or another functor.

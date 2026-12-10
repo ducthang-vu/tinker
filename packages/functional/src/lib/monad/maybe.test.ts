@@ -214,3 +214,20 @@ describe("functorLaws on the library's Maybe, which has no flatMap of its own he
       .toThrow("map does not compose");
   });
 });
+
+describe("a throwing step on a Maybe", () => {
+  // Maybe does not catch a throw either: the exception propagates out of map and flatMap (#460).
+  test("map lets a throw from the step propagate", () => {
+    expect(() => map(Some.of(1), () => {
+      throw new Error("step failed");
+    }))
+      .toThrow("step failed");
+  });
+
+  test("flatMap lets a throw from the step propagate", () => {
+    expect(() => flatMap(Some.of(1), () => {
+      throw new Error("step failed");
+    }))
+      .toThrow("step failed");
+  });
+});

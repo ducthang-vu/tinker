@@ -187,3 +187,27 @@ describe("the monad laws on Either, with structural equality", () => {
       .not.toThrow();
   });
 });
+
+describe("a throwing step", () => {
+  // Either does not catch a throw: the exception propagates out of map and flatMap (#460).
+  test("map lets a throw from the step propagate", () => {
+    expect(() => map(Right.of(1), () => {
+      throw new Error("step failed");
+    }))
+      .toThrow("step failed");
+  });
+
+  test("flatMap lets a throw from the step propagate", () => {
+    expect(() => flatMap(Right.of(1), () => {
+      throw new Error("step failed");
+    }))
+      .toThrow("step failed");
+  });
+
+  test("a Left never runs the step, so nothing is thrown", () => {
+    expect(map(Left.of("no"), () => {
+      throw new Error("never runs");
+    }))
+      .toEqual(Left.of("no"));
+  });
+});
