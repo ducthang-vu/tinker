@@ -437,6 +437,10 @@ const user = httpResource<User>(() => (id() === undefined ? undefined : `/users/
 });
 ```
 
+With `transfer: true`, what a server render loads is handed to the browser, whose first load of
+the same request takes it instead of sending the request (see
+[Server rendering](server-rendering.md#handing-data-to-the-browser)).
+
 ## Mutations
 
 There is one factory per verb: `httpPost`, `httpPut`, `httpPatch` and `httpDelete`. Each returns

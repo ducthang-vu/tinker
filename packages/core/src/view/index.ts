@@ -7,6 +7,7 @@ export { bootstrap, type AppRef, type BootstrapOptions } from "./bootstrap.ts";
 export { renderToString, type RenderResult, type RenderToStringOptions } from "./render-to-string.ts";
 export { PendingTasks } from "./pending-tasks.ts";
 export { ServerResponse } from "./server-response.ts";
+export { TransferState } from "./transfer-state.ts";
 
 // Writing components and directives
 export { Component, type ComponentMetadata, Directive, type DirectiveMetadata } from "./internal/authoring/decorators.ts";

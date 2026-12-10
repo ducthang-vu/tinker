@@ -72,9 +72,34 @@ request and returns what the app set. The router sets it on a server:
 A guard that rejects the navigation keeps the status as it is. An app can set its own with
 `inject(ServerResponse, { optional: true })`; in a browser there is none.
 
+## Handing data to the browser
+
+A resource with `transfer: true` hands what the server loaded to the browser, so the browser's
+first render starts with it and sends no request:
+
+```ts
+readonly todos = httpResource<Todo[]>(() => `/api/todos?page=${this.page()}`, {
+  default: [],
+  transfer: true,
+});
+```
+
+- On the server, the response is kept under its request: the verb, the URL with its params, and
+  the body. `renderToString` writes what was kept into the page as one JSON script, with `<`,
+  `>`, `&`, U+2028 and U+2029 escaped, so a value cannot end the script.
+- In the browser, the first load of the same request takes the response from the page, and the
+  resource starts with its value. The resource's `parse` runs on it as on a network response.
+- A request that differs in the browser, because one of its inputs differs, is sent as usual.
+- Once the first render has settled, the page's values are dropped, so later loads go to the
+  network.
+- Only a response type of `"auto"` or `"text"` can be handed over; with another, development mode
+  throws.
+
+The values are readable in the page's source. A page whose data is the user's own must not be
+stored by a shared cache: send it with `Cache-Control: private`.
+
 ## Not there yet
 
-- State is not passed to the browser: [#430](https://github.com/ducthang-vu/tinker/issues/430).
 - There is no server build or host entry yet: [#431](https://github.com/ducthang-vu/tinker/issues/431).
 - The browser renders the page again; it does not hydrate the server's HTML:
   [#432](https://github.com/ducthang-vu/tinker/issues/432).
