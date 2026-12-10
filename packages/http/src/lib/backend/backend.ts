@@ -3,7 +3,7 @@
 // under HTTP_TRANSPORT. A test replaces the transport, and the interceptors still run.
 // A request always has a context (see request.ts), and the context is never sent.
 
-import { inject, Injectable, InjectionToken, type Task } from "@tinker/core";
+import { inject, Injectable, InjectionToken, PendingTasks, type Task } from "@tinker/core";
 import { HTTP_INTERCEPTORS, type HttpOutcome } from "./interceptors.ts";
 import type { HttpRequest, HttpResponse, HttpResponseType } from "./request.ts";
 import { flatMap, fromPromise, succeed, fail, timeout } from "@tinker/functional";
@@ -45,6 +45,8 @@ export const HTTP_BACKEND = new InjectionToken<FetchHttpBackend>("HTTP_BACKEND")
 export class FetchHttpBackend {
   private readonly transport = inject(HTTP_TRANSPORT);
   private readonly interceptors = inject(HTTP_INTERCEPTORS);
+  // A request is pending work while it runs, so a server waits for it before it reads the page.
+  private readonly pending = inject(PendingTasks, { optional: true });
 
   /** Send `request` through the interceptors. Cancelling the task aborts the transport. */
   handle(request: HttpRequest): HttpOutcome {
@@ -65,17 +67,22 @@ export class FetchHttpBackend {
   private send(request: HttpRequest): HttpOutcome {
     const sent = flatMap(
       fromPromise(async (signal) => {
-        const init = serialize(request);
-        const response = await this.transport(request.urlWithParams, {
-          ...request.fetchOptions,
-          ...init,
-          signal,
-        });
-        return {
-          status: response.status,
-          headers: Object.fromEntries(response.headers),
-          body: await READERS[request.responseType](response, request),
-        } satisfies HttpResponse;
+        const done = this.pending?.add();
+        try {
+          const init = serialize(request);
+          const response = await this.transport(request.urlWithParams, {
+            ...request.fetchOptions,
+            ...init,
+            signal,
+          });
+          return {
+            status: response.status,
+            headers: Object.fromEntries(response.headers),
+            body: await READERS[request.responseType](response, request),
+          } satisfies HttpResponse;
+        } finally {
+          done?.();
+        }
       }),
       (response) =>
         response.status >= 200 && response.status < 300

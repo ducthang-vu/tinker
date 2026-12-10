@@ -16,6 +16,8 @@ test("the public API exports exactly these values", () => {
         "DomRenderer",
         "bootstrap",
         "renderToString",
+        "PendingTasks",
+        "ServerResponse",
         "InputNotBoundError",
         "booleanAdapter",
         "registerInputNames",

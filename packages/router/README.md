@@ -517,6 +517,11 @@ const providers = [
 const moved = (injector.resolve(PLATFORM_LOCATION) as ServerPlatformLocation).redirect();
 ```
 
+Rendered with `renderToString`, the router sets the server's response itself: 302 and a
+`Location` header for a redirect, 404 for a URL no route takes, and 500 for a route whose lazy
+children fail to load. A navigation is pending work while it runs, so the page is read once the
+route and its title are shown; see [docs/server-rendering.md](../../docs/server-rendering.md).
+
 ## What it does not do
 
 - There are no resolvers: data is not loaded before a route is shown.

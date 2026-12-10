@@ -1,8 +1,12 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { parseHTML } from "linkedom";
 import { inject, InjectionToken, provide } from "../di/index.ts";
+import { signal } from "../signals/index.ts";
 import { Component } from "./internal/authoring/decorators.ts";
+import { DEV_MODE, DEV_WARNING } from "./internal/tokens.ts";
+import { PendingTasks } from "./pending-tasks.ts";
 import { renderToString } from "./render-to-string.ts";
+import { ServerResponse } from "./server-response.ts";
 
 /** A server's document for a request, parsed with linkedom from the app's page. */
 function page(html: string): Document {
@@ -26,9 +30,27 @@ class App {
   title = "Hello";
 }
 
+/** A component whose text arrives after `ms` milliseconds, as a data request does. */
+function slowApp(ms: number) {
+  @Component({ selector: "tk-app", template: "<p>{{ text() }}</p>" })
+  class Slow {
+    readonly text = signal("loading");
+
+    constructor() {
+      const done = inject(PendingTasks)
+        .add();
+      setTimeout(() => {
+        this.text.set("loaded");
+        done();
+      }, ms);
+    }
+  }
+  return Slow;
+}
+
 describe("renderToString, over a linkedom document", () => {
-  test("renders the root into its host, and returns the document with its doctype", () => {
-    const html = renderToString(App, { document: page(appPage) });
+  test("renders the root into its host, and returns the document with its doctype", async () => {
+    const { html, status, headers } = await renderToString(App, { document: page(appPage) });
     expect(html.startsWith("<!DOCTYPE html><html>"))
       .toBe(true);
     expect(html)
@@ -37,10 +59,14 @@ describe("renderToString, over a linkedom document", () => {
       .toContain("Hello</h1>");
     expect(html.match(/item<\/li>/g))
       .toHaveLength(2);
+    expect(status)
+      .toBe(200);
+    expect(headers)
+      .toEqual({});
   });
 
-  test("puts each component's styles in the head once", () => {
-    const html = renderToString(App, { document: page(appPage) });
+  test("puts each component's styles in the head once", async () => {
+    const { html } = await renderToString(App, { document: page(appPage) });
     const head = html.slice(0, html.indexOf("</head>"));
     expect(head.match(/<style/g))
       .toHaveLength(1);
@@ -48,13 +74,13 @@ describe("renderToString, over a linkedom document", () => {
       .toContain("color: red");
   });
 
-  test("gives the app its providers, as bootstrap does", () => {
+  test("gives the app its providers, as bootstrap does", async () => {
     const GREETING = new InjectionToken<string>("GREETING");
     @Component({ selector: "tk-app", template: "<p>{{ greeting }}</p>" })
     class Greeter {
       greeting = inject(GREETING);
     }
-    const html = renderToString(Greeter, {
+    const { html } = await renderToString(Greeter, {
       document: page(appPage),
       providers: [provide(GREETING, { useValue: "Bonjour" })],
     });
@@ -62,14 +88,72 @@ describe("renderToString, over a linkedom document", () => {
       .toContain("Bonjour</p>");
   });
 
-  test("returns a document with no doctype as it is", () => {
-    const html = renderToString(App, { document: page("<html><body><tk-app></tk-app></body></html>") });
+  test("returns a document with no doctype as it is", async () => {
+    const document = page("<html><body><tk-app></tk-app></body></html>");
+    const { html } = await renderToString(App, { document });
     expect(html.startsWith("<html>"))
       .toBe(true);
   });
 
-  test("throws when the page has no element for the root", () => {
-    expect(() => renderToString(App, { document: page("<!doctype html><html><body></body></html>") }))
-      .toThrow("No host element matches \"tk-app\"");
+  test("rejects when the page has no element for the root", async () => {
+    const document = page("<!doctype html><html><body></body></html>");
+    await expect(renderToString(App, { document }))
+      .rejects.toThrow("No host element matches \"tk-app\"");
+  });
+});
+
+describe("renderToString, waiting for pending work", () => {
+  test("renders the page once the pending work is done, not its loading state", async () => {
+    const { html } = await renderToString(slowApp(20), { document: page(appPage) });
+    expect(html)
+      .toContain("<p>loaded</p>");
+  });
+
+  test("past the timeout, renders the page as it is, and warns in development", async () => {
+    const warnings: string[] = [];
+    const { html } = await renderToString(slowApp(200), {
+      document: page(appPage),
+      timeout: 20,
+      providers: [
+        provide(DEV_MODE, { useValue: true }),
+        provide(DEV_WARNING, { useValue: (message: string) => warnings.push(message) }),
+      ],
+    });
+    expect(html)
+      .toContain("<p>loading</p>");
+    expect(warnings)
+      .toHaveLength(1);
+    expect(warnings[0])
+      .toContain("still pending after 20 ms");
+  });
+
+  test("past the timeout outside development, renders the page as it is, without a warning", async () => {
+    const warn = vi.fn();
+    const { html } = await renderToString(slowApp(200), {
+      document: page(appPage),
+      timeout: 20,
+      providers: [provide(DEV_MODE, { useValue: false }), provide(DEV_WARNING, { useValue: warn })],
+    });
+    expect(html)
+      .toContain("<p>loading</p>");
+    expect(warn).not.toHaveBeenCalled();
+  });
+});
+
+describe("renderToString, with the response the app sets", () => {
+  test("returns the status and headers the app set on ServerResponse", async () => {
+    @Component({ selector: "tk-app", template: "<p>moved</p>" })
+    class Moved {
+      constructor() {
+        const response = inject(ServerResponse);
+        response.setStatus(302);
+        response.setHeader("Location", "/tinker/login");
+      }
+    }
+    const { status, headers } = await renderToString(Moved, { document: page(appPage) });
+    expect(status)
+      .toBe(302);
+    expect(headers)
+      .toEqual({ Location: "/tinker/login" });
   });
 });

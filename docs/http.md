@@ -233,6 +233,11 @@ the header. A server that does not set the cookie sees no change.
 - It is an interceptor like the others, so it runs where `HTTP_PROVIDERS` stands in the list of
   providers: an app's interceptor listed after `HTTP_PROVIDERS` sees the request with the header.
 
+### Pending work on a server
+
+Each request is pending work (`PendingTasks`) while it runs, so a server's `renderToString` waits
+for it, and the page it renders holds the response, not the loading state.
+
 ### Session cookie on a server
 
 A browser sends the page's cookies with each request to its own origin. On a server, native `fetch`
