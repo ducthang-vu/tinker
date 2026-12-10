@@ -185,22 +185,28 @@ const valueComparers: readonly Comparer[] = [
 ];
 
 /**
- * Whether `a` and `b` are equal. A value with the EQUALS protocol decides for itself. A Date is
- * equal to another with the same time; a Map to one with the same keys (SameValueZero) and equal
- * values; a Set to one with the same members (SameValueZero). Any other value is equal to another
- * when they are the same value, with NaN equal to NaN and 0 to -0 (SameValueZero, the rule `Set`
- * and `Map` use). Other objects, records included, are equal only to themselves.
+ * Whether `a` and `b` are equal. A value is equal to itself (NaN to NaN, as SameValueZero says), so
+ * reflexivity holds for every value. When either value has the EQUALS protocol, the two sides must
+ * agree: each side with EQUALS must answer `true` for the other, so the answer does not depend on
+ * the order of the arguments. Otherwise a Date is equal to another with the same time; a Map to one
+ * with the same keys (SameValueZero) and equal values; a Set to one with the same members
+ * (SameValueZero). Any other value is equal only to itself, and 0 is equal to -0. Other objects,
+ * records included, are equal only to themselves.
+ *
+ * An EQUALS implementation must be reflexive, symmetric and transitive, as an equivalence relation
+ * is: this function makes the symmetry hold for mixed pairs, but it cannot check transitivity.
  *
  * @param a The first value.
  * @param b The second value.
  * @returns `true` when the two values are equal.
+ * @throws {TypeError} When a value has an EQUALS that is not a function.
  */
 export function isEqual(a: unknown, b: unknown): boolean {
-  if (hasEquals(a)) {
-    return a[EQUALS](b);
-  }
   if (a === b || (typeof a === "number" && typeof b === "number" && Number.isNaN(a) && Number.isNaN(b))) {
     return true;
+  }
+  if (hasEquals(a) || hasEquals(b)) {
+    return (!hasEquals(a) || a[EQUALS](b)) && (!hasEquals(b) || b[EQUALS](a));
   }
   return valueComparers.map((compare) => compare(a, b))
     .find((verdict) => verdict !== undefined)
@@ -234,9 +240,16 @@ export function equalCases(self: Matchable, other: unknown): boolean {
  *
  * @param value The value to check.
  * @returns `true` when `value` is an object with an EQUALS method.
+ * @throws {TypeError} When `value` has an EQUALS that is not a function.
  */
 function hasEquals(value: unknown): value is Equatable {
-  return typeof value === "object" && value !== null && EQUALS in value;
+  if (typeof value !== "object" || value === null || !(EQUALS in value)) {
+    return false;
+  }
+  if (typeof (value as Record<symbol, unknown>)[EQUALS] !== "function") {
+    throw new TypeError("EQUALS must be a function");
+  }
+  return true;
 }
 
 /**

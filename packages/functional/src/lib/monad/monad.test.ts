@@ -2,6 +2,7 @@ import { describe, expect, test, vi } from "vitest";
 import { Left, Right, type Either } from "./either.ts";
 import { EQUALS, type Equatable, isEqual, MATCHABLE, match, use } from "./monad.ts";
 import { None, Some } from "./maybe.ts";
+import { EDGE_VALUES } from "../../testing.ts";
 
 describe("match with a case that has no handler", () => {
   test("a case name with no handler throws a named error", () => {
@@ -241,5 +242,104 @@ describe("isEqual on Date, Map and Set (#461)", () => {
     const record = { a: 1 };
     expect(isEqual(record, record))
       .toBe(true);
+  });
+});
+
+describe("isEqual with custom equality", () => {
+  class Cents implements Equatable {
+    constructor(readonly amount: number) {}
+
+    [EQUALS](other: unknown): boolean {
+      return other instanceof Cents && Math.round(other.amount) === Math.round(this.amount);
+    }
+  }
+
+  // Says yes only to a Tag whose name is its own: asymmetric with a Tag that is named otherwise.
+  class Tag implements Equatable {
+    constructor(readonly name: string) {}
+
+    [EQUALS](other: unknown): boolean {
+      return other instanceof Tag && other.name === this.name;
+    }
+  }
+
+  // Accepts any Tag: its verdict on another Tag disagrees with the other side's verdict.
+  class Lenient implements Equatable {
+    [EQUALS](other: unknown): boolean {
+      return other instanceof Tag;
+    }
+  }
+
+  test("the answer does not depend on the order of the arguments", () => {
+    expect(isEqual(new Lenient(), new Tag("a")))
+      .toBe(isEqual(new Tag("a"), new Lenient()));
+    expect(isEqual(new Lenient(), new Tag("a")))
+      .toBe(false);
+  });
+
+  test("a custom verdict that the other side does not share makes the pair unequal, both ways", () => {
+    expect(isEqual(new Lenient(), new Lenient()))
+      .toBe(false);
+    expect(isEqual(new Lenient(), new Cents(1)))
+      .toBe(false);
+    expect(isEqual(new Cents(1), new Lenient()))
+      .toBe(false);
+  });
+
+  test("a custom value agrees with an ordinary value in both orders", () => {
+    expect(isEqual(new Cents(1), { amount: 1 }))
+      .toBe(false);
+    expect(isEqual({ amount: 1 }, new Cents(1)))
+      .toBe(false);
+    expect(isEqual(new Cents(1), Some.of(1)))
+      .toBe(false);
+    expect(isEqual(Some.of(1), new Cents(1)))
+      .toBe(false);
+  });
+
+  test("a value is equal to itself, even when its EQUALS says otherwise", () => {
+    class Stubborn implements Equatable {
+      [EQUALS](): boolean {
+        return false;
+      }
+    }
+    const value = new Stubborn();
+    expect(isEqual(value, value))
+      .toBe(true);
+    expect(isEqual(Number.NaN, Number.NaN))
+      .toBe(true);
+  });
+
+  test("an EQUALS that is not a function throws a TypeError", () => {
+    const broken = { [EQUALS]: "yes" };
+    expect(() => isEqual(broken, 1))
+      .toThrow(TypeError);
+    expect(() => isEqual(1, broken))
+      .toThrow(TypeError);
+  });
+
+  test("equality is reflexive, symmetric and transitive over boxes, edge values and custom values", () => {
+    const samples: unknown[] = [
+      ...EDGE_VALUES,
+      Right.of(1), Right.of(2), Left.of("bad"), Some.of(1), Some.of(2), None.of(),
+      new Cents(1.2), new Cents(0.9), new Cents(2),
+      new Tag("a"), new Tag("b"), new Lenient(),
+    ];
+    for (const a of samples) {
+      expect(isEqual(a, a))
+        .toBe(true);
+    }
+    for (const a of samples) {
+      for (const b of samples) {
+        expect(isEqual(a, b))
+          .toBe(isEqual(b, a));
+        for (const c of samples) {
+          if (isEqual(a, b) && isEqual(b, c)) {
+            expect(isEqual(a, c))
+              .toBe(true);
+          }
+        }
+      }
+    }
   });
 });
