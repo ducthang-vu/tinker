@@ -31,5 +31,8 @@
   },
   "scripts": {
     "build": "node ../../node_modules/typescript7/bin/tsc -p tsconfig.build.json"
+  },
+  "devDependencies": {
+    "linkedom": "^0.18.15"
   }
 }

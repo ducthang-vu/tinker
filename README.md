@@ -324,6 +324,7 @@ Run its focused tests with `npm run test:repo-map`.
 - [docs/architecture.md](docs/architecture.md): how components, directives,
   native nodes, `View`s and `ViewContainerRef`s relate, with diagrams.
 - [docs/hosting.md](docs/hosting.md): how a host must serve a Tinker app, so its deep links work.
+- [docs/server-rendering.md](docs/server-rendering.md): how a server renders an app to HTML.
 - [docs/i18n.md](docs/i18n.md): how text is marked for translation, and how each locale is built.
 - [Issues](https://github.com/ducthang-vu/tinker/issues): known gaps and planned work. Contributions start as an issue; see
   [CONTRIBUTING.md](CONTRIBUTING.md).

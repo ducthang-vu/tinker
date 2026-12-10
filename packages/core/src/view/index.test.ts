@@ -15,6 +15,7 @@ test("the public API exports exactly these values", () => {
         "Directive",
         "DomRenderer",
         "bootstrap",
+        "renderToString",
         "InputNotBoundError",
         "booleanAdapter",
         "registerInputNames",
