@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { Emitter } from "./emitter.ts";
-import { run } from "./stream.ts";
+import { run, Stream } from "./stream.ts";
 import { filter } from "./filter.ts";
 
 test("keeps only the values the predicate accepts, in order", () => {
@@ -47,4 +47,52 @@ test("an error of the source passes through the filter", () => {
   numbers.emit(1);
   expect(seen)
     .toEqual(["error boom", "value 1"]);
+});
+
+test("a throwing predicate ends the stream with its Error, and the source is not read further (hot)", () => {
+  const numbers = Emitter.create<number>();
+  const seen: number[] = [];
+  const events: string[] = [];
+  run(
+    filter(numbers.stream, (value) => {
+      seen.push(value);
+      if (value === 2) {
+        throw new Error("boom");
+      }
+      return true;
+    }),
+    {
+      next: (value) => events.push(`item ${value}`),
+      error: (error) => events.push(error.message),
+    },
+  );
+  numbers.emit(1);
+  numbers.emit(2);
+  numbers.emit(3);
+  expect(events)
+    .toEqual(["item 1", "boom"]);
+  expect(seen)
+    .toEqual([1, 2]);
+});
+
+test("a throwing predicate ends a cold stream with its Error, and stops calling the predicate", () => {
+  const seen: number[] = [];
+  const events: string[] = [];
+  run(
+    filter(Stream.fromIterable([1, 2, 3]), (value) => {
+      seen.push(value);
+      if (value === 2) {
+        throw new Error("boom");
+      }
+      return true;
+    }),
+    {
+      next: (value) => events.push(`item ${value}`),
+      error: (error) => events.push(error.message),
+    },
+  );
+  expect(events)
+    .toEqual(["item 1", "boom"]);
+  expect(seen)
+    .toEqual([1, 2]);
 });

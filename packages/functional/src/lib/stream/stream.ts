@@ -236,24 +236,60 @@ export class Stream<T, R = void, E = Error> implements Functor<R>, Chain<R> {
   [CHAIN]<T2, R2, F>(f: (result: R) => Stream<T2, R2, F>): Stream<T | T2, R2, E | F | Error> {
     return Stream.make<T | T2, R2, E | F | Error>((sink) => {
       let cancelSecond: Cancel | undefined;
+      let stopped = false;
+      // Items and the end go through `later` too, so the results of a chain of any depth unwind
+      // without nesting their calls.
       const cancelFirst = subscribe(this, {
-        next: (item) => sink.next(item),
+        next: (item) => later(() => sink.next(item)),
         end: (result) => {
           // Pure up to here: the next stream, or the failure that replaces the end.
           const next = flatMap(result, (value) => attemptAsError(() => f(value)));
           use(next, {
-            Left: (error) => sink.end(Left.of(error)),
-            Right: (stream) => {
-              cancelSecond = subscribe(stream, {
-                next: (item) => sink.next(item),
-                end: (end) => sink.end(end),
-              });
-            },
+            Left: (error) => later(() => sink.end(Left.of(error))),
+            Right: (stream) => later(() => {
+              if (!stopped) {
+                cancelSecond = subscribe(stream, {
+                  next: (item) => later(() => sink.next(item)),
+                  end: (end) => later(() => sink.end(end)),
+                });
+              }
+            }),
           });
         },
       });
-      return () => (cancelSecond ?? cancelFirst)();
+      return () => {
+        stopped = true;
+        (cancelSecond ?? cancelFirst)();
+      };
     });
+  }
+}
+
+/** Work waiting for the synchronous run in progress to finish. */
+const waiting: (() => void)[] = [];
+let running = false;
+
+/**
+ * Run `work` once the synchronous run in progress has returned, so that chained streams do not
+ * nest their calls on the stack: a chain of a thousand `flatMap`s runs at a constant depth. Outside
+ * a run, `work` runs at once, and so does everything it schedules, before this returns.
+ *
+ * @param work The step to run after the current one.
+ */
+function later(work: () => void): void {
+  waiting.push(work);
+  if (running) {
+    return;
+  }
+  running = true;
+  try {
+    for (let next = waiting.shift(); next; next = waiting.shift()) {
+      next();
+    }
+  } finally {
+    running = false;
+    // A throw (an observer's bug) abandons the work still waiting, as it would unwind the stack.
+    waiting.length = 0;
   }
 }
 
@@ -263,7 +299,7 @@ export class Stream<T, R = void, E = Error> implements Functor<R>, Chain<R> {
  * @param f The function to call.
  * @returns A Right of `f`'s result, or a Left of what it threw, as an Error.
  */
-function attemptAsError<U>(f: () => U): Either<U, Error> {
+export function attemptAsError<U>(f: () => U): Either<U, Error> {
   try {
     return Right.of<U, Error>(f());
   } catch (error) {
