@@ -61,8 +61,8 @@ export class TransferState {
    * @returns The store, which records nothing.
    */
   static fromPage(page: Document | null): TransferState {
-    const script = page?.getElementById(TRANSFER_STATE_ID) ?? null;
-    const entries = script === null ? [] : storedEntries(script.textContent ?? "");
+    const text = page?.getElementById(TRANSFER_STATE_ID)?.textContent ?? null;
+    const entries = text === null ? [] : storedEntries(text);
     return new TransferState(new Map(entries), false);
   }
 
