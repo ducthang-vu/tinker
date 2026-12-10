@@ -81,9 +81,9 @@ describe("localeBuilds", () => {
   test("builds every locale: the root to dist, the others to dist/<path> under the base", () => {
     expect(localeBuilds(settings, "/"))
       .toEqual([
-        { locale: "en", base: "/", outDir: "dist" },
-        { locale: "fr", base: "/fr/", outDir: "dist/fr" },
-        { locale: "pt-BR", base: "/br/", outDir: "dist/br" },
+        { locale: "en", path: "", base: "/", outDir: "dist" },
+        { locale: "fr", path: "fr", base: "/fr/", outDir: "dist/fr" },
+        { locale: "pt-BR", path: "br", base: "/br/", outDir: "dist/br" },
       ]);
   });
 
@@ -91,6 +91,7 @@ describe("localeBuilds", () => {
     expect(localeBuilds(settings, "/tinker/")[1])
       .toEqual({
         locale: "fr",
+        path: "fr",
         base: "/tinker/fr/",
         outDir: "dist/fr",
       });
@@ -101,7 +102,7 @@ describe("localeBuilds", () => {
   test("builds only the given locale", () => {
     expect(localeBuilds(settings, "/", "fr"))
       .toEqual([
-        { locale: "fr", base: "/fr/", outDir: "dist/fr" },
+        { locale: "fr", path: "fr", base: "/fr/", outDir: "dist/fr" },
       ]);
   });
 

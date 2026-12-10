@@ -12,16 +12,37 @@
 // (TransferState) are written into the page as one JSON script, for the browser's first render.
 
 import { provide, type Provider } from "../di/index.ts";
-import { DEV_MODE, DEV_WARNING, DOCUMENT } from "./internal/tokens.ts";
+import { DEV_MODE, DEV_WARNING, DOCUMENT, TICK_SCHEDULER } from "./internal/tokens.ts";
+import type { TickScheduler } from "./internal/runtime/tick-scheduler.ts";
 import type { Class } from "../utils/types.ts";
 import { Engine } from "./internal/engine.ts";
 import { PendingTasks } from "./pending-tasks.ts";
 import { ServerResponse } from "./server-response.ts";
 import { TRANSFER_STATE_ID, TransferState } from "./transfer-state.ts";
-import { use, valueOrThrow } from "@tinker/functional";
+import { SERVER_RENDERED } from "./server-swap.ts";
+import { valueOrThrow } from "@tinker/functional";
 
 /** How long renderToString waits for pending work by default, in milliseconds. */
 const DEFAULT_TIMEOUT = 10_000;
+
+/**
+ * The ticks of a render on a server: queued, and run by `settle`, which renders the page anyway.
+ * A tick that ran on its own timer would throw an app's error outside the render, where nothing
+ * catches it and the server stops; run here, the error rejects the render.
+ */
+class QueuedTicks implements TickScheduler {
+  private readonly queue: (() => void)[] = [];
+
+  schedule(run: () => void): void {
+    this.queue.push(run);
+  }
+
+  /** Runs the queued ticks, and the ticks they queue. */
+  run(): void {
+    this.queue.splice(0)
+      .forEach((tick) => tick());
+  }
+}
 
 /** What `renderToString` takes besides the root component. */
 export interface RenderToStringOptions {
@@ -50,7 +71,8 @@ export interface RenderResult {
  * @param type The root component.
  * @param options The document to render into, the app's providers, and the timeout.
  * @returns The HTML, and the status and headers the app set.
- * @throws The error that stopped the root from starting, such as a missing host element.
+ * @throws The error that stopped the render: a missing host element, or an error the app threw
+ *   while it rendered. The app is destroyed either way.
  */
 export async function renderToString<T extends object>(
   type: Class<T>,
@@ -58,44 +80,58 @@ export async function renderToString<T extends object>(
 ): Promise<RenderResult> {
   const response = new ServerResponse();
   const transfer = TransferState.recording();
+  const ticks = new QueuedTicks();
   const engine = Engine.create({
     providers: [
+      provide(TICK_SCHEDULER, { useValue: ticks }),
       provide(DOCUMENT, { useValue: options.document }),
       provide(ServerResponse, { useValue: response }),
       provide(TransferState, { useValue: transfer }),
       ...(options.providers ?? []),
     ],
   });
-  const started = engine.bootstrap(type);
-  use(started, { Left: () => engine.destroy(), Right: () => undefined });
-  valueOrThrow(started);
-  const timeout = options.timeout ?? DEFAULT_TIMEOUT;
-  const settled = await settle(engine, engine.get(PendingTasks), Date.now() + timeout);
-  if (!settled && engine.get(DEV_MODE)) {
-    engine.get(DEV_WARNING)(`renderToString: work was still pending after ${timeout} ms, so the `
-      + "page is rendered as it was. Raise the timeout, or find the request that does not end.");
+  // The app is destroyed however the render ends: a render that throws leaves no tick or timer
+  // running, which would throw later, outside any request, and stop the server.
+  try {
+    // The browser's bootstrap finds the mark, and swaps this page for the running app.
+    valueOrThrow(engine.bootstrap(type)).host.nativeElement.setAttribute(SERVER_RENDERED, "");
+    const timeout = options.timeout ?? DEFAULT_TIMEOUT;
+    const render = (): void => {
+      ticks.run();
+      engine.flush();
+    };
+    const settled = await settle(render, engine.get(PendingTasks), Date.now() + timeout);
+    if (!settled && engine.get(DEV_MODE)) {
+      engine.get(DEV_WARNING)(`renderToString: work was still pending after ${timeout} ms, so the `
+        + "page is rendered as it was. Raise the timeout, or find the request that does not end.");
+    }
+    writeTransferState(options.document, transfer);
+    const html = htmlOf(options.document);
+    return { html, status: response.status(), headers: response.headers() };
+  } finally {
+    engine.destroy();
   }
-  writeTransferState(options.document, transfer);
-  const html = htmlOf(options.document);
-  engine.destroy();
-  return { html, status: response.status(), headers: response.headers() };
 }
 
 /**
  * Runs change detection until no work is pending, or the deadline passes. Work that ends can start
  * more (a resource that reads loaded data), so the check is made again after each render.
  *
- * @param engine The app's engine.
+ * @param render Renders the page: the queued ticks, then change detection.
  * @param pending The app's pending tasks.
  * @param deadline When to stop waiting, as a time in milliseconds.
  * @returns `true` when the app settled, `false` when the deadline passed first.
  */
-async function settle(engine: Engine, pending: PendingTasks, deadline: number): Promise<boolean> {
-  engine.flush();
+async function settle(
+  render: () => void,
+  pending: PendingTasks,
+  deadline: number,
+): Promise<boolean> {
+  render();
   // A task ends before the code waiting on it runs (a resource sets its value a few promise steps
   // later): one turn of the event loop lets that code run before the page is rendered.
   await nextTurn();
-  engine.flush();
+  render();
   if (pending.idle()) {
     return true;
   }
@@ -104,7 +140,7 @@ async function settle(engine: Engine, pending: PendingTasks, deadline: number): 
     return false;
   }
   await idleOrTimeout(pending, left);
-  return settle(engine, pending, deadline);
+  return settle(render, pending, deadline);
 }
 
 /**

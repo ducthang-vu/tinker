@@ -12,6 +12,8 @@ const PORT = 4173;
 export default defineConfig({
   testDir: ".",
   testMatch: "*.spec.ts",
+  // The server-rendered app has its own config (playwright.ssr.config.ts).
+  testIgnore: "*.ssr.spec.ts",
   reporter: process.env.CI ? [["github"], ["list"]] : "list",
   use: {
     baseURL: `http://localhost:${PORT}`,

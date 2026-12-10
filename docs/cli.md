@@ -52,12 +52,23 @@ not name it.
 - `tinker dev [--port <n> | -p <n>] [--base <path>]` serves the app with Vite's dev server, and
   keeps running until it is stopped. The port is a number from 1 to 65535; without `--port` Vite
   picks its default. `--port=<n>` works too.
-- `tinker build [--base <path>] [--locale <code>]` builds the app into its `dist/` folder. With an
-  `i18n` section in `tinker.json`, it builds once per locale: each locale is served under its own
-  `path` (the URL segment, `""` for the root), and written to `dist/<path>`, the root locale to
-  `dist/`. `--locale fr` builds only that locale and keeps the other locales' output.
-- `tinker preview [--port <n> | -p <n>] [--base <path>]` serves the built `dist/` folder, as a
-  host would, until it is stopped. It needs `tinker build` first: without `dist/`, it refuses.
+- `tinker build [--base <path>] [--locale <code>] [--ssr]` builds the app into its `dist/`
+  folder. With an `i18n` section in `tinker.json`, it builds once per locale: each locale is
+  served under its own `path` (the URL segment, `""` for the root), and written to `dist/<path>`,
+  the root locale to `dist/`. `--locale fr` builds only that locale and keeps the other locales'
+  output.
+- `tinker preview [--port <n> | -p <n>] [--base <path>] [--ssr]` serves the built `dist/`
+  folder, as a host would, until it is stopped. It needs `tinker build` first: without `dist/`,
+  it refuses.
+- `--ssr`, with `build`, also builds the app's server into `dist-server/`, next to `dist/`, which
+  stays as it is, so a static host keeps serving it. The server is built from two files of the
+  app: `src/main.server.ts`, which renders a request, and `src/server.ts`, which starts the
+  server. Each locale gets its own `main.server.js` (`dist-server/<path>/`), translated as its
+  client is; `server.js` is built once; and `tinker-server.json` lists the base and the locales
+  for `@tinker/ssr`. Each bundle holds its dependencies, so a host needs only `dist/` and
+  `dist-server/` and runs `node dist-server/server.js`. With `preview`, `--ssr` runs that server,
+  with `--port` as its `PORT` variable; its base is the one it was built with. See
+  [docs/server-rendering.md](server-rendering.md).
 
 `--base` is the folder the app is served under. It starts and ends with `/`, such as
 `/tinker/` for a project site on GitHub Pages; the default is `/`. When `--base` is not given,

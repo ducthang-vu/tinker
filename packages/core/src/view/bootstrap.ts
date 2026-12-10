@@ -11,12 +11,13 @@
 import { provide, type Provider } from "../di/index.ts";
 import { DEV_WARNING, TICK_SCHEDULER } from "./internal/tokens.ts";
 import { PendingTasks } from "./pending-tasks.ts";
-import { clearWhenSettled, TransferState } from "./transfer-state.ts";
+import { TransferState } from "./transfer-state.ts";
+import { hideServerRender, SWAP_TIMEOUT, whenSettled } from "./server-swap.ts";
 import type { Class } from "../utils/types.ts";
 import type { ComponentRef } from "./internal/component-ref.ts";
 import { Engine } from "./internal/engine.ts";
 import { setDevWarningSink } from "../utils/dev-warning.ts";
-import { map, use, valueOrThrow } from "@tinker/functional";
+import { flatMap, map, use, valueOrThrow } from "@tinker/functional";
 
 /** What `bootstrap` takes besides the root component. Both are optional. */
 export interface BootstrapOptions {
@@ -69,6 +70,24 @@ function providersOf(options: BootstrapOptions): readonly Provider[] | undefined
 }
 
 /**
+ * What follows the app's first render once it has settled: what a server render handed over is
+ * dropped, so later loads go to their source, and the app takes the place of the server's page.
+ * The swap is made past SWAP_TIMEOUT too, for an app whose work never ends.
+ *
+ * @param engine The app's engine.
+ * @param reveal Shows the app in place of the server's page, when a server rendered it.
+ */
+function settleFirstRender(engine: Engine, reveal: (() => void) | undefined): void {
+  const transfer = engine.get(TransferState);
+  const timer = reveal === undefined ? undefined : setTimeout(reveal, SWAP_TIMEOUT);
+  whenSettled(engine.get(PendingTasks), engine.get(TICK_SCHEDULER), () => {
+    transfer.clear();
+    clearTimeout(timer);
+    reveal?.();
+  });
+}
+
+/**
  * Start the application whose root component is `type`.
  *
  * @param type The root component.
@@ -83,20 +102,21 @@ export function bootstrap<T extends object>(
   const engine = Engine.create({ providers: providersOf(options) });
   // A signal's warning goes where the view's does: to onWarning, or to console.warn.
   const restoreSink = setDevWarningSink(options.onWarning ?? ((message) => console.warn(message)));
-  const started = engine.bootstrap(type, options.host);
+  const started = flatMap(engine.lookUp(type, options.host), (host) => {
+    // A page rendered on a server stays on screen while the app renders, hidden, into its host.
+    const reveal = hideServerRender(host);
+    return map(engine.bootstrap(type, host), (ref) => {
+      settleFirstRender(engine, reveal);
+      return ref;
+    });
+  });
   // A root that cannot start leaves no engine, and no sink, behind.
   use(started, {
     Left: () => {
       engine.destroy();
       restoreSink();
     },
-    // What a server render handed over is for the first render only: later loads go to their
-    // source.
-    Right: () => clearWhenSettled(
-      engine.get(TransferState),
-      engine.get(PendingTasks),
-      engine.get(TICK_SCHEDULER),
-    ),
+    Right: () => undefined,
   });
   return valueOrThrow(map(started, (ref) => new RunningApp(ref, engine, restoreSink)));
 }

@@ -21,9 +21,14 @@ export interface I18nSettings {
   readonly locales: readonly LocaleSettings[];
 }
 
-/** One build to make: its locale, the base it is served under, and the folder it is written to. */
+/**
+ * One build to make: its locale and URL segment, the base it is served under, and the folder it is
+ * written to.
+ */
 export interface LocaleBuild {
   readonly locale: string;
+  /** The URL segment of the locale, as in its settings; empty for the root. */
+  readonly path: string;
   readonly base: string;
   /** The output folder, relative to the app's root: `dist`, or `dist/<path>`. */
   readonly outDir: string;
@@ -121,6 +126,7 @@ export function localeBuilds(
   }
   return chosen.map(({ locale: code, path }) => ({
     locale: code,
+    path,
     base: path === "" ? base : `${base}${path}/`,
     outDir: path === "" ? "dist" : join("dist", path),
   }));

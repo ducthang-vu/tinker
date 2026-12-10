@@ -20,9 +20,9 @@
 // The API reference, generated from the TSDoc, is at "/api" (api/api-docs.ts).
 
 import { bootstrap } from "@tinker/core";
-import { provideRouter } from "@tinker/router";
 import { App } from "./app/app.ts";
-import { ROUTES } from "./app/routes.ts";
+import { appProviders } from "./app/app.config.ts";
 
-// The router finds the folder the app is served under from the page's <base> element.
-bootstrap(App, { providers: provideRouter(ROUTES) });
+// The router finds the folder the app is served under from the page's <base> element. When the
+// server rendered the page (main.server.ts), the app replaces it once its first render settles.
+bootstrap(App, { providers: appProviders });

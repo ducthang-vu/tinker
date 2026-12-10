@@ -18,10 +18,11 @@ const DOCUMENTED_PACKAGES = [
   "packages/router/src",
   "packages/forms/src",
   "packages/i18n/src",
+  "packages/ssr/src",
 ];
 
 export default [
-  { ignores: ["**/dist/", "coverage/", "**/node_modules/", ".bench/", "**/*.template-check.ts"] },
+  { ignores: ["**/dist/", "**/dist-server/", "coverage/", "**/node_modules/", ".bench/", "**/*.template-check.ts"] },
   // A disable comment that no longer disables anything is an error too.
   { linterOptions: { reportUnusedDisableDirectives: "error" } },
   {

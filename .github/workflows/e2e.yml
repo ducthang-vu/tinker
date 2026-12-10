@@ -59,3 +59,6 @@ jobs:
 
       - name: Run the example's browser tests
         run: npm run test:e2e --workspace=@tinker/example-basics
+
+      - name: Run the example's browser tests with server rendering
+        run: npm run test:e2e:ssr --workspace=@tinker/example-basics

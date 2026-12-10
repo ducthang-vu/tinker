@@ -3,6 +3,7 @@
 //   tinker new <name> [--dir <parent>]           writes a new Tinker app into `<parent>/<name>`
 //   tinker dev [--port <n>] [--base <path>]      serves the app in the current folder
 //   tinker build [--base <path>] [--locale <c>]  builds the app in the current folder into dist/
+//     [--ssr]                                    and its server into dist-server/
 //
 // `new` uses the current folder as its parent unless `--dir` gives one. `--port` and `--base` may
 // be written `-p` for the port. `--base` is the folder the app is served under, as a path that
@@ -29,7 +30,7 @@ export interface Output {
   readonly error: (line: string) => void;
 }
 
-const USAGE = "Usage: tinker new <name> [--dir <parent>] [--prefix <prefix>] [--test-runner <vitest|node>] [--install] | tinker dev [--port <n>] [--base <path>] | tinker build [--base <path>] [--locale <code>] | tinker preview [--port <n>] [--base <path>] | tinker generate <kind> <name> | tinker extract-i18n [--xliff <1.2|2.0>] [--check] | tinker i18n-status [--check]";
+const USAGE = "Usage: tinker new <name> [--dir <parent>] [--prefix <prefix>] [--test-runner <vitest|node>] [--install] | tinker dev [--port <n>] [--base <path>] | tinker build [--base <path>] [--locale <code>] [--ssr] | tinker preview [--port <n>] [--base <path>] [--ssr] | tinker generate <kind> <name> | tinker extract-i18n [--xliff <1.2|2.0>] [--check] | tinker i18n-status [--check]";
 
 /** What `tinker --help` prints: each command, and what it does. */
 const HELP = `${USAGE.replace("Usage: ", "Usage:\n  ")
@@ -54,6 +55,8 @@ Options:
   --base <path>   the folder the app is served under, such as /tinker/ (dev, build, preview);
                   TINKER_BASE gives it when --base is not given
   --locale <code> build only this locale, one of i18n.locales in tinker.json (build)
+  --ssr           also build the server into dist-server/, from src/main.server.ts and
+                  src/server.ts (build); run that server instead of serving dist/ (preview)
   --xliff <v>     the XLIFF version of the catalog: 2.0 (the default) or 1.2 (extract-i18n)
   --check         write nothing: fail when a catalog is out of date (extract-i18n), or when a
                   locale is not fully translated (i18n-status)
@@ -93,6 +96,7 @@ const BASE_OPTION = { base: { type: "string" } } as const;
 const PORT_OPTION = { port: { type: "string", short: "p" } } as const;
 /** The locale `build` makes, when the app has i18n settings. */
 const LOCALE_OPTION = { locale: { type: "string" } } as const;
+const SSR_OPTION = { ssr: { type: "boolean" } } as const;
 
 /** Runs the command with its arguments (without the program name). Returns the exit code. */
 export async function run(args: readonly string[], output: Output): Promise<number> {
@@ -126,12 +130,12 @@ export async function run(args: readonly string[], output: Output): Promise<numb
     return i18nStatusCommand(rest, output);
   }
   if (command === "preview") {
-    return appCommand(rest, output, { ...PORT_OPTION, ...BASE_OPTION }, (options) =>
+    return appCommand(rest, output, { ...PORT_OPTION, ...BASE_OPTION, ...SSR_OPTION }, (options) =>
       previewApp(process.cwd(), options));
   }
   if (command === "build") {
-    return appCommand(rest, output, { ...BASE_OPTION, ...LOCALE_OPTION }, (options) =>
-      buildApp(process.cwd(), options));
+    const options = { ...BASE_OPTION, ...LOCALE_OPTION, ...SSR_OPTION };
+    return appCommand(rest, output, options, (parsed) => buildApp(process.cwd(), parsed));
   }
   output.error(`Unknown command "${command}". ${USAGE}`);
   return 2;
@@ -333,11 +337,12 @@ async function appCommand(
       output.error(USAGE);
       return 2;
     }
-    const { port, base, locale } = values;
+    const { port, base, locale, ssr } = values;
     parsed = {
       port: typeof port === "string" ? parsePort(port) : undefined,
       base: baseOf(typeof base === "string" ? base : undefined),
       locale: typeof locale === "string" ? locale : undefined,
+      ssr: typeof ssr === "boolean" ? ssr : undefined,
     };
   } catch (error) {
     output.error((error as Error).message);
