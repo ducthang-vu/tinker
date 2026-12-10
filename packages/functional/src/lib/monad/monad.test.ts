@@ -171,3 +171,75 @@ describe("equality of built-in boxes with a plain object", () => {
       .toBe(true);
   });
 });
+
+describe("isEqual on Date, Map and Set (#461)", () => {
+  test("two Dates are equal when they hold the same time", () => {
+    expect(isEqual(new Date(0), new Date(0)))
+      .toBe(true);
+    expect(isEqual(new Date(0), new Date(1)))
+      .toBe(false);
+  });
+
+  test("two invalid Dates are equal, and an invalid Date is not equal to a valid one", () => {
+    expect(isEqual(new Date(NaN), new Date(NaN)))
+      .toBe(true);
+    expect(isEqual(new Date(NaN), new Date(0)))
+      .toBe(false);
+  });
+
+  test("a Date is not equal to a number or to a Map or Set", () => {
+    expect(isEqual(new Date(0), 0))
+      .toBe(false);
+    expect(isEqual(new Date(0), new Map()))
+      .toBe(false);
+    expect(isEqual(new Date(0), new Set()))
+      .toBe(false);
+  });
+
+  test("two Maps are equal when they have the same keys, each with an equal value", () => {
+    expect(isEqual(new Map([["k", new Date(0)]]), new Map([["k", new Date(0)]])))
+      .toBe(true);
+    expect(isEqual(new Map([["k", 1]]), new Map([["k", 2]])))
+      .toBe(false);
+    expect(isEqual(new Map([["k", 1]]), new Map([["j", 1]])))
+      .toBe(false);
+    expect(isEqual(new Map([["k", 1]]), new Map([["k", 1], ["j", 2]])))
+      .toBe(false);
+  });
+
+  test("Map keys match by SameValueZero, so NaN and -0 keys are found", () => {
+    expect(isEqual(new Map([[NaN, "x"]]), new Map([[NaN, "x"]])))
+      .toBe(true);
+    expect(isEqual(new Map([[0, "x"]]), new Map([[-0, "x"]])))
+      .toBe(true);
+  });
+
+  test("two Sets are equal when they have the same members", () => {
+    expect(isEqual(new Set([1, 2]), new Set([2, 1])))
+      .toBe(true);
+    expect(isEqual(new Set([1, 2]), new Set([1, 3])))
+      .toBe(false);
+    expect(isEqual(new Set([1]), new Set([1, 2])))
+      .toBe(false);
+  });
+
+  test("Set members match by identity: two equal objects are not the same member", () => {
+    expect(isEqual(new Set([{ a: 1 }]), new Set([{ a: 1 }])))
+      .toBe(false);
+  });
+
+  test("a box holding a Date is equal to a box holding an equal Date", () => {
+    expect(isEqual(Some.of(new Date(0)), Some.of(new Date(0))))
+      .toBe(true);
+    expect(isEqual(Some.of(new Date(0)), Some.of(new Date(1))))
+      .toBe(false);
+  });
+
+  test("records are still equal only to themselves", () => {
+    expect(isEqual({ a: 1 }, { a: 1 }))
+      .toBe(false);
+    const record = { a: 1 };
+    expect(isEqual(record, record))
+      .toBe(true);
+  });
+});
