@@ -247,15 +247,27 @@ describe("run", () => {
 });
 
 describe("map on the end", () => {
-  test("a chain of a thousand maps runs without overflowing the stack", () => {
+  test("a chain of a hundred thousand maps is one subscription, so it does not overflow the stack", () => {
     let stream = Stream.end(0) as Stream<never, number, Error>;
-    for (let level = 0; level < 1000; level++) {
+    for (let level = 0; level < 100_000; level++) {
       stream = map(stream, (n: number) => n + 1);
     }
     const seen: unknown[] = [];
     subscribe(stream, { end: (result) => seen.push(result) });
     expect(seen)
-      .toEqual([Right.of(1000)]);
+      .toEqual([Right.of(100_000)]);
+  });
+
+  test("the function of a map runs once for each subscriber, even with no end handler", () => {
+    let calls = 0;
+    const counted = map(Stream.end(1) as Stream<never, number, Error>, (n: number) => {
+      calls++;
+      return n;
+    });
+    subscribe(counted, {});
+    subscribe(counted, { end: () => {} });
+    expect(calls)
+      .toBe(2);
   });
 
   test("it transforms what the stream ends with", () => {
