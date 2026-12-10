@@ -8,7 +8,8 @@
 // It waits for the app's pending work (PendingTasks), such as a data request or the router's
 // navigation, before it reads the HTML, so the page holds the data and not its loading state. Past
 // the timeout, the page is read as it is, and development mode warns about it. The status and the
-// headers are what the app set on ServerResponse while it rendered.
+// headers are what the app set on ServerResponse while it rendered. The values the app handed over
+// (TransferState) are written into the page as one JSON script, for the browser's first render.
 
 import { provide, type Provider } from "../di/index.ts";
 import { DEV_MODE, DEV_WARNING, DOCUMENT } from "./internal/tokens.ts";
@@ -16,6 +17,7 @@ import type { Class } from "../utils/types.ts";
 import { Engine } from "./internal/engine.ts";
 import { PendingTasks } from "./pending-tasks.ts";
 import { ServerResponse } from "./server-response.ts";
+import { TRANSFER_STATE_ID, TransferState } from "./transfer-state.ts";
 import { use, valueOrThrow } from "@tinker/functional";
 
 /** How long renderToString waits for pending work by default, in milliseconds. */
@@ -55,10 +57,12 @@ export async function renderToString<T extends object>(
   options: RenderToStringOptions,
 ): Promise<RenderResult> {
   const response = new ServerResponse();
+  const transfer = TransferState.recording();
   const engine = Engine.create({
     providers: [
       provide(DOCUMENT, { useValue: options.document }),
       provide(ServerResponse, { useValue: response }),
+      provide(TransferState, { useValue: transfer }),
       ...(options.providers ?? []),
     ],
   });
@@ -71,6 +75,7 @@ export async function renderToString<T extends object>(
     engine.get(DEV_WARNING)(`renderToString: work was still pending after ${timeout} ms, so the `
       + "page is rendered as it was. Raise the timeout, or find the request that does not end.");
   }
+  writeTransferState(options.document, transfer);
   const html = htmlOf(options.document);
   engine.destroy();
   return { html, status: response.status(), headers: response.headers() };
@@ -127,6 +132,24 @@ function idleOrTimeout(pending: PendingTasks, ms: number): Promise<void> {
         resolve();
       });
   });
+}
+
+/**
+ * Writes the values the app handed over into `page`, as one JSON script at the end of the body,
+ * for the browser's first render. Nothing is written when there are none.
+ *
+ * @param page The document.
+ * @param transfer The values the app set while it rendered.
+ */
+function writeTransferState(page: Document, transfer: TransferState): void {
+  if (transfer.empty()) {
+    return;
+  }
+  const script = page.createElement("script");
+  script.setAttribute("type", "application/json");
+  script.setAttribute("id", TRANSFER_STATE_ID);
+  script.textContent = transfer.toScriptText();
+  page.body.append(script);
 }
 
 /**

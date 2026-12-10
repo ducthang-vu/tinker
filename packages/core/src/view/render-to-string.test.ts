@@ -7,6 +7,8 @@ import { DEV_MODE, DEV_WARNING } from "./internal/tokens.ts";
 import { PendingTasks } from "./pending-tasks.ts";
 import { renderToString } from "./render-to-string.ts";
 import { ServerResponse } from "./server-response.ts";
+import { TRANSFER_STATE_ID, TransferState } from "./transfer-state.ts";
+import { Some } from "@tinker/functional";
 
 /** A server's document for a request, parsed with linkedom from the app's page. */
 function page(html: string): Document {
@@ -155,5 +157,32 @@ describe("renderToString, with the response the app sets", () => {
       .toBe(302);
     expect(headers)
       .toEqual({ Location: "/tinker/login" });
+  });
+});
+
+describe("renderToString, with values the app hands to the browser", () => {
+  test("writes them into the page as one escaped JSON script", async () => {
+    @Component({ selector: "tk-app", template: "<p>ok</p>" })
+    class Handing {
+      constructor() {
+        inject(TransferState)
+          .set("GET /todos", [{ title: "</script>" }]);
+      }
+    }
+    const document = page(appPage);
+    const { html } = await renderToString(Handing, { document });
+    expect(html)
+      .toContain(`id="${TRANSFER_STATE_ID}"`);
+    expect(html)
+      .toContain("{\"GET /todos\":[{\"title\":\"\\u003c/script\\u003e\"}]}</script>");
+    expect(TransferState.fromPage(document)
+      .get("GET /todos"))
+      .toEqual(Some.of([{ title: "</script>" }]));
+  });
+
+  test("writes no script when the app hands over nothing", async () => {
+    const { html } = await renderToString(App, { document: page(appPage) });
+    expect(html)
+      .not.toContain(TRANSFER_STATE_ID);
   });
 });

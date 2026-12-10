@@ -18,6 +18,7 @@ test("the public API exports exactly these values", () => {
         "renderToString",
         "PendingTasks",
         "ServerResponse",
+        "TransferState",
         "InputNotBoundError",
         "booleanAdapter",
         "registerInputNames",

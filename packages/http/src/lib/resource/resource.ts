@@ -17,6 +17,7 @@ import {
   type HttpResponseType,
 } from "../backend/request.ts";
 import { parsedBody, streamedBody } from "../backend/body.ts";
+import { transferStore, viaTransfer } from "./transfer.ts";
 
 /** The headers of a request, by name. */
 type HeaderMap = Readonly<Record<string, string>>;
@@ -64,6 +65,13 @@ export interface HttpResourceOptions<T> {
    * refused, which makes the read fail. Without it the body is taken as `T` without a check.
    */
   readonly parse?: (body: unknown) => Either<T, Error>;
+  /**
+   * Whether the response a server render loads is handed to the browser, whose first load of the
+   * same request takes it instead of sending the request. The key is the request: its verb, URL,
+   * params and body. Only for a response type of `"auto"` or `"text"`. The response is readable
+   * in the page's source.
+   */
+  readonly transfer?: boolean;
 }
 
 /**
@@ -95,8 +103,18 @@ export function httpResource<T = unknown>(
   options: HttpResourceOptions<T>,
 ): Resource<T, HttpError | Error> {
   const backend = inject(HTTP_BACKEND);
-  const { params, headers, context, responseType, fetchOptions, timeout, parse, ...resourceOptions }
-    = options;
+  const {
+    params,
+    headers,
+    context,
+    responseType,
+    fetchOptions,
+    timeout,
+    parse,
+    transfer,
+    ...resourceOptions
+  } = options;
+  const store = transfer === true ? transferStore(responseType) : undefined;
   const defaults: RequestDefaults = {
     params,
     headers,
@@ -116,7 +134,13 @@ export function httpResource<T = unknown>(
           unknown,
         HttpError | Error
         >)
-      : parsedBody<T>(backend.handle(request), request, parse);
+      : parsedBody<T>(
+          store === undefined
+            ? backend.handle(request)
+            : viaTransfer(store, request, () => backend.handle(request)),
+          request,
+          parse,
+        );
   return resource<T, HttpError | Error>(
     () => {
       const current = read();

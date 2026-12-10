@@ -9,7 +9,9 @@
 //   app.destroy();       // destroys the app and everything it owns
 
 import { provide, type Provider } from "../di/index.ts";
-import { DEV_WARNING } from "./internal/tokens.ts";
+import { DEV_WARNING, TICK_SCHEDULER } from "./internal/tokens.ts";
+import { PendingTasks } from "./pending-tasks.ts";
+import { clearWhenSettled, TransferState } from "./transfer-state.ts";
 import type { Class } from "../utils/types.ts";
 import type { ComponentRef } from "./internal/component-ref.ts";
 import { Engine } from "./internal/engine.ts";
@@ -88,7 +90,13 @@ export function bootstrap<T extends object>(
       engine.destroy();
       restoreSink();
     },
-    Right: () => undefined,
+    // What a server render handed over is for the first render only: later loads go to their
+    // source.
+    Right: () => clearWhenSettled(
+      engine.get(TransferState),
+      engine.get(PendingTasks),
+      engine.get(TICK_SCHEDULER),
+    ),
   });
   return valueOrThrow(map(started, (ref) => new RunningApp(ref, engine, restoreSink)));
 }

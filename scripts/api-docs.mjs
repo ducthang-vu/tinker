@@ -73,11 +73,53 @@ function readCompilerOptions(rootDir) {
 
 /** The text and the tags of a symbol's TSDoc, with `@internal` reported apart. */
 function readDoc(symbol, checker) {
-  return docOf(
-    ts.displayPartsToString(symbol.getDocumentationComment(checker))
-      .trim(),
-    symbol.getJsDocTags(checker),
+  const description = ts.displayPartsToString(symbol.getDocumentationComment(checker))
+    .trim();
+  const tags = symbol.getJsDocTags(checker);
+  const afterDecorators = description === "" && tags.length === 0
+    ? docAfterDecorators(symbol.declarations?.[0])
+    : undefined;
+  return afterDecorators === undefined
+    ? docOf(description, tags)
+    : docOf(afterDecorators.description, afterDecorators.tags);
+}
+
+/**
+ * The TSDoc written between a declaration's decorators and the declaration, as the conventions
+ * place it (`@Injectable()`, then the comment, then `export class`). TypeScript does not attach
+ * that comment to the declaration, so it is read from the source here, in the form `readDoc`
+ * takes. Undefined when the declaration has no decorator, or no such comment.
+ */
+function docAfterDecorators(declaration) {
+  if (declaration === undefined || !ts.canHaveDecorators(declaration)) return undefined;
+  const last = (ts.getDecorators(declaration) ?? []).at(-1);
+  if (last === undefined) return undefined;
+  const text = declaration.getSourceFile().text;
+  const range = (ts.getLeadingCommentRanges(text, last.end) ?? [])
+    .findLast((comment) => text.startsWith("/**", comment.pos));
+  if (range === undefined) return undefined;
+  const parsed = ts.createSourceFile(
+    "doc.ts",
+    `${text.slice(range.pos, range.end)}\nclass Doc {}\n`,
+    ts.ScriptTarget.Latest,
+    true,
   );
+  const comment = ts.getJSDocCommentsAndTags(parsed.statements[0])
+    .findLast((node) => ts.isJSDoc(node));
+  return {
+    description: (ts.getTextOfJSDocComment(comment.comment) ?? "").trim(),
+    tags: (comment.tags ?? []).map((tag) => ({
+      name: tag.tagName.text,
+      text: [{ kind: "text", text: tagText(tag) }],
+    })),
+  };
+}
+
+/** The text of a parsed tag, as a symbol's tags give it: a param's or a see's name comes first. */
+function tagText(tag) {
+  const comment = ts.getTextOfJSDocComment(tag.comment) ?? "";
+  const named = ts.isJSDocParameterTag(tag) || ts.isJSDocSeeTag(tag);
+  return named && tag.name !== undefined ? `${tag.name.getText()} ${comment}`.trim() : comment;
 }
 
 /** The doc of a description and its tags: what `readDoc` reads from a symbol, or a signature. */

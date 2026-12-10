@@ -3,7 +3,9 @@ import { messageOf, tick } from "./internal/test-support.ts";
 import { inject, InjectionToken, provide } from "../di/index.ts";
 import { Component } from "./internal/authoring/decorators.ts";
 import { bootstrap } from "./bootstrap.ts";
-import { DEV_MODE } from "./internal/tokens.ts";
+import { DEV_MODE, DOCUMENT } from "./internal/tokens.ts";
+import { TRANSFER_STATE_ID, TransferState } from "./transfer-state.ts";
+import { getOrElse } from "@tinker/functional";
 import { signal } from "../signals/index.ts";
 
 const TITLE = new InjectionToken<string>("TITLE");
@@ -178,5 +180,29 @@ describe("onWarning", () => {
     await tick();
     expect(seen)
       .toEqual([]);
+  });
+});
+
+describe("bootstrap, with values a server render handed over", () => {
+  test("reads them from the page, and clears them once the first render has settled", async () => {
+    const page = document.implementation.createHTMLDocument("");
+    page.body.innerHTML = `<tk-app></tk-app><script type="application/json" id="${TRANSFER_STATE_ID}">`
+      + "{\"GET /todos\":[1]}</script>";
+    let state: TransferState | undefined;
+    @Component({ selector: "tk-app", template: "<p>{{ seen }}</p>" })
+    class Reading {
+      readonly seen = JSON.stringify(getOrElse(inject(TransferState)
+        .get("GET /todos"), null));
+
+      constructor() {
+        state = inject(TransferState);
+      }
+    }
+    const app = bootstrap(Reading, { providers: [provide(DOCUMENT, { useValue: page })] });
+    expect(app.root.instance.seen)
+      .toBe("[1]");
+    await vi.waitFor(() => expect(state?.empty())
+      .toBe(true));
+    app.destroy();
   });
 });
