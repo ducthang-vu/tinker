@@ -35,6 +35,46 @@ type Event<T, R, E>
   = | { readonly kind: "item"; readonly item: Either<T, E> }
     | { readonly kind: "end"; readonly result: Either<R, E> };
 
+/** The events waiting to be delivered, whether a delivery is running, and whether the end is in. */
+interface Line<T, R, E> {
+  readonly waiting: readonly Event<T, R, E>[];
+  readonly delivering: boolean;
+  /** Set when the end is emitted: anything emitted after it is ignored. */
+  readonly ended: boolean;
+}
+
+/**
+ * Adds an event to the line. Anything after the end is ignored.
+ *
+ * @param line The line before the event.
+ * @param event The item or the end to add.
+ * @returns The new line, and whether the event must start a delivery (it is the only one).
+ */
+function join<T, R, E>(line: Line<T, R, E>, event: Event<T, R, E>): [Line<T, R, E>, boolean] {
+  if (line.ended) {
+    return [line, false];
+  }
+  return [{
+    waiting: [...line.waiting, event],
+    delivering: true,
+    ended: line.ended || event.kind === "end",
+  }, !line.delivering];
+}
+
+/**
+ * Takes the next waiting event off the line. When none is left, the line goes idle.
+ *
+ * @param line The line before taking.
+ * @returns The new line, and the event taken, if any.
+ */
+function takeNext<T, R, E>(line: Line<T, R, E>): [Line<T, R, E>, Event<T, R, E> | undefined] {
+  const [next, ...waiting] = line.waiting;
+  if (next === undefined) {
+    return [{ ...line, delivering: false }, undefined];
+  }
+  return [{ ...line, waiting }, next];
+}
+
 /**
  * A hot source for a stream. Create one with `Emitter.create`, hand out `stream`, and emit into it.
  *
@@ -52,10 +92,8 @@ export class Emitter<T, R = void, E = never> {
   readonly stream: Stream<T, R, E>;
 
   private readonly subscriptions = new Set<Subscription<T, R, E>>();
-  private readonly queue: Event<T, R, E>[] = [];
-  private delivering = false;
-  /** Set when the end is emitted: anything emitted after it is ignored. */
-  private ended = false;
+  /** What waits to be delivered, and whether a delivery is running. */
+  private line: Line<T, R, E> = { waiting: [], delivering: false, ended: false };
   /** Set when the end reached the subscribers: later subscribers get it at once. */
   private final: Maybe<Either<R, E>> = None.of();
 
@@ -138,24 +176,38 @@ export class Emitter<T, R = void, E = never> {
    * @param event The item or the end to emit.
    */
   private enqueue(event: Event<T, R, E>): void {
-    if (this.ended) {
-      return;
+    const [line, start] = join(this.line, event);
+    this.line = line;
+    if (start) {
+      this.drain();
     }
-    if (event.kind === "end") {
-      this.ended = true;
-    }
-    this.queue.push(event);
-    if (this.delivering) {
-      return; // the delivery in progress takes it next, in order
-    }
-    this.delivering = true;
+  }
+
+  /**
+   * Delivers the waiting events, in order, until none is left. A delivery that is already running
+   * takes the event next, so this runs only when nothing else is.
+   */
+  private drain(): void {
     try {
-      for (let next = this.queue.shift(); next; next = this.queue.shift()) {
+      let next = this.take();
+      while (next !== undefined) {
         this.deliver(next);
+        next = this.take();
       }
     } finally {
-      this.delivering = false;
+      this.line = { ...this.line, delivering: false };
     }
+  }
+
+  /**
+   * The next waiting event, if any: none means the line is idle.
+   *
+   * @returns The event to deliver next, or undefined.
+   */
+  private take(): Event<T, R, E> | undefined {
+    const [line, next] = takeNext(this.line);
+    this.line = line;
+    return next;
   }
 
   /**

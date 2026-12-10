@@ -196,4 +196,89 @@ describe("switchMap", () => {
     expect(events)
       .toEqual(["boom"]);
   });
+
+  test("a superseded task that settles late, ignoring its cancel, is not reported again", () => {
+    const values = Emitter.create<number>();
+    const settles: { ok?: (value: number) => void }[] = [];
+    const events: string[] = [];
+    run(
+      switchMap(values.stream, () => {
+        const settle: { ok?: (value: number) => void } = {};
+        settles.push(settle);
+        // This task ignores cancellation: it only settles when told to.
+        return fromComputation<number, never>((ok) => {
+          settle.ok = ok;
+        });
+      }),
+      {
+        next: (item) => events.push(`${item.value}: ${item.outcome.constructor.name}`),
+      },
+    );
+    values.emit(1);
+    values.emit(2);
+    settles[0]?.ok?.(10);
+    settles[1]?.ok?.(20);
+    expect(events)
+      .toEqual(["1: Left", "2: Right"]);
+  });
+
+  test("a task that settles after unsubscribing, ignoring its cancel, is not reported", () => {
+    const values = Emitter.create<number>();
+    let settleLate: ((value: number) => void) | undefined;
+    const events: unknown[] = [];
+    const cancel = subscribe(
+      switchMap(values.stream, () =>
+        fromComputation<number, never>((ok) => {
+          settleLate = ok;
+        })),
+      { next: (item) => events.push(item) },
+    );
+    values.emit(1);
+    cancel();
+    settleLate?.(5);
+    expect(events)
+      .toEqual([]);
+  });
+
+  test("a value pushed by a task while it starts supersedes it, and its late cancel still runs", () => {
+    let push: ((value: number) => void) | undefined;
+    const source = Stream.from<number, void, never>((sink) => {
+      push = (value) => sink.next(Right.of<number, never>(value));
+    });
+    const cancelled: number[] = [];
+    const events: string[] = [];
+    run(
+      switchMap(source, (value) =>
+        fromComputation<number, never>(() => {
+          if (value === 1) {
+            push?.(2);
+          }
+          return () => {
+            cancelled.push(value);
+          };
+        })),
+      { next: (item) => events.push(`${item.value}: ${item.outcome.constructor.name}`) },
+    );
+    push?.(1);
+    expect(events)
+      .toEqual(["1: Left"]);
+    expect(cancelled)
+      .toEqual([1]);
+  });
+
+  test("a failure of the source after the stream failed is ignored", () => {
+    const source = Stream.from<number, void, Error>((sink) => {
+      sink.next(Right.of<number, Error>(1));
+      sink.end(Left.of<Error, void>(new Error("late")));
+    });
+    const events: string[] = [];
+    run(
+      switchMap(source, () => {
+        throw new Error("boom");
+      }),
+      { error: (error) => events.push(error.message) },
+    );
+    expect(events)
+      .toEqual(["boom"]);
+  });
 });
