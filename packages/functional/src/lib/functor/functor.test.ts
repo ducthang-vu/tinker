@@ -141,6 +141,23 @@ describe("native arrays", () => {
       .toEqual([2, 4]);
   });
 
+  test("map calls f with each element alone, so parseInt reads each string in base 10", () => {
+    expect(map(["1", "2", "3"], parseInt))
+      .toEqual([1, 2, 3]);
+  });
+
+  test("map and flatMap pass f only the element, not the index or the array", () => {
+    const seen: unknown[][] = [];
+    const record = (...args: unknown[]): unknown[] => {
+      seen.push(args);
+      return [args[0]];
+    };
+    map(["a", "b"], record);
+    flatMap(["c"], record);
+    expect(seen)
+      .toEqual([["a"], ["b"], ["c"]]);
+  });
+
   test("flatMap concatenates the arrays f returns, data-first and data-last", () => {
     expect(flatMap([1, 2], (n: number) => [n, n]))
       .toEqual([1, 1, 2, 2]);
@@ -200,5 +217,13 @@ describe("sequence", () => {
   test("an empty list is a Right of an empty list", () => {
     expect(sequence<number, string>([]))
       .toEqual(Right.of([]));
+  });
+
+  test("a large list is sequenced in one pass, so it does not copy the values for each step", () => {
+    const size = 100_000;
+    const eithers = Array.from({ length: size }, (_, index) => Right.of<number, string>(index));
+    const result = sequence(eithers);
+    expect(result)
+      .toEqual(Right.of(Array.from({ length: size }, (_, index) => index)));
   });
 });
