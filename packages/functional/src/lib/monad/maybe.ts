@@ -3,7 +3,9 @@
 //
 //   match(maybe, { Some: (value) => ..., None: () => ... })
 //
-// A pipeline of steps runs on a Some and skips a None, as it does for Either's Right and Left.
+// A pipeline of steps runs on a Some and skips a None, as it does for Either's Right and Left. A
+// step that throws is not caught: the exception propagates out of `map` or `flatMap`. To turn a
+// throw into a None, catch it in the step and return None.
 // `map` and `flatMap` run their step only when a value is present:
 //
 //   const user = fromNullable(users.get(id));        // Some(user), or None when there is none
