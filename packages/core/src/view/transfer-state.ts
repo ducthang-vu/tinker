@@ -14,7 +14,9 @@
 // one the page's user may see.
 
 import { Injectable } from "../di/index.ts";
-import { fromNullable, map, type Maybe } from "@tinker/functional";
+import { fromNullable, map, match, None, type Maybe, Some } from "@tinker/functional";
+import { isDevBuild } from "../utils/dev-build.ts";
+import { devWarning } from "../utils/dev-warning.ts";
 
 /** The id of the script that carries the transferred values in the page. */
 export const TRANSFER_STATE_ID = "tk-transfer-state";
@@ -59,9 +61,9 @@ export class TransferState {
    * @returns The store, which records nothing.
    */
   static fromPage(page: Document | null): TransferState {
-    const text = page?.getElementById(TRANSFER_STATE_ID)?.textContent ?? "";
-    return new TransferState(new Map(Object.entries(parsedObject(text))
-      .map(([key, value]) => [key, { value }])), false);
+    const script = page?.getElementById(TRANSFER_STATE_ID) ?? null;
+    const entries = script === null ? [] : storedEntries(script.textContent ?? "");
+    return new TransferState(new Map(entries), false);
   }
 
   /**
@@ -116,19 +118,65 @@ export class TransferState {
   }
 }
 
+/** A stored value, by key, as the store holds it. */
+type StoredEntry = readonly [string, { readonly value: unknown }];
+
+/**
+ * The entries of a script's text. A text that is not a JSON object is corrupt: it gives no
+ * entries, and in a development build a warning says so.
+ *
+ * @param text The script's text.
+ * @returns The entries, or none when the text is corrupt.
+ */
+function storedEntries(text: string): StoredEntry[] {
+  return match<Readonly<Record<string, unknown>>, StoredEntry[]>(parsedObject(text), {
+    Some: (object) => Object.entries(object)
+      .map(([key, value]) => [key, { value }] as const),
+    None: () => {
+      if (isDevBuild()) {
+        devWarning(`The transfer state script (#${TRANSFER_STATE_ID}) is corrupt, so the `
+          + "browser ignores the server's transferred values and loads them again.");
+      }
+      return [];
+    },
+  });
+}
+
 /**
  * The JSON object in `text`.
  *
  * @param text The script's text.
- * @returns Its entries, or none when it is not a JSON object.
+ * @returns Some of its value, or None when it is not a JSON object.
  */
-function parsedObject(text: string): Readonly<Record<string, unknown>> {
+function parsedObject(text: string): Maybe<Readonly<Record<string, unknown>>> {
+  return match<unknown, Maybe<Readonly<Record<string, unknown>>>>(parsedJson(text), {
+    Some: (parsed) => isJsonObject(parsed) ? Some.of(parsed) : None.of(),
+    None: () => None.of(),
+  });
+}
+
+/**
+ * The JSON value in `text`.
+ *
+ * @param text The text to parse.
+ * @returns Some of the value, or None when the text is not JSON. This is the one place that
+ *   catches: JSON.parse reports its failure by throwing.
+ */
+function parsedJson(text: string): Maybe<unknown> {
   try {
     const parsed: unknown = JSON.parse(text);
-    return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)
-      ? parsed as Record<string, unknown>
-      : {};
+    return Some.of(parsed);
   } catch {
-    return {};
+    return None.of();
   }
+}
+
+/**
+ * Whether `value` is a JSON object: not an array, and not null.
+ *
+ * @param value The value to check.
+ * @returns True for a JSON object.
+ */
+function isJsonObject(value: unknown): value is Readonly<Record<string, unknown>> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

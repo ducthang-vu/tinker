@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { None, Some } from "@tinker/functional";
 import { TRANSFER_STATE_ID, TransferState } from "./transfer-state.ts";
 
@@ -78,5 +78,53 @@ describe("TransferState", () => {
     expect(TransferState.fromPage(page)
       .empty())
       .toBe(true);
+  });
+});
+
+describe("a corrupt transfer script", () => {
+  const dev = globalThis as { __TINKER_DEV__?: boolean };
+  afterEach(() => {
+    delete dev.__TINKER_DEV__;
+    vi.restoreAllMocks();
+  });
+
+  test.each([
+    ["not JSON", "{"],
+    ["a JSON array", "[1]"],
+    ["JSON null", "null"],
+  ])("in a development build, is read as empty with a warning: %s", (_name, text) => {
+    dev.__TINKER_DEV__ = true;
+    const warn = vi.spyOn(console, "warn")
+      .mockImplementation(() => undefined);
+    expect(TransferState.fromPage(pageWith(text))
+      .empty())
+      .toBe(true);
+    expect(warn)
+      .toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]![0])
+      .toContain(TRANSFER_STATE_ID);
+  });
+
+  test("in a production build, is read as empty without a warning", () => {
+    const warn = vi.spyOn(console, "warn")
+      .mockImplementation(() => undefined);
+    expect(TransferState.fromPage(pageWith("{"))
+      .empty())
+      .toBe(true);
+    expect(warn)
+      .not
+      .toHaveBeenCalled();
+  });
+
+  test("a page with no script is not corrupt, so it does not warn", () => {
+    dev.__TINKER_DEV__ = true;
+    const warn = vi.spyOn(console, "warn")
+      .mockImplementation(() => undefined);
+    expect(TransferState.fromPage(pageWith(undefined))
+      .empty())
+      .toBe(true);
+    expect(warn)
+      .not
+      .toHaveBeenCalled();
   });
 });
