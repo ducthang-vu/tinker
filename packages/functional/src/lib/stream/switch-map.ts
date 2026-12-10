@@ -95,6 +95,18 @@ function startValue<T, U, F, E>(state: State<T>, value: T): Step<T, U, F, E> {
 }
 
 /**
+ * The effect of cancelling the running task, if its cancel is known.
+ *
+ * @param running The running task, if any.
+ * @returns The cancel effect, or none.
+ */
+function cancelRunning<T, U, F, E>(running: Running<T> | undefined): Effect<T, U, F, E>[] {
+  return running?.cancel === undefined
+    ? []
+    : [{ kind: "cancel", cancel: running.cancel }];
+}
+
+/**
  * Ends the result, once the source has ended and no task is running.
  * @param state
  * @returns The end, or no effect.
@@ -112,12 +124,13 @@ function endIfDone<T, U, F, E>(state: State<T>): Effect<T, U, F, E>[] {
  * @returns The next state, and the effects to make.
  */
 function fail<T, U, F, E>(state: State<T>, error: E | Error): Step<T, U, F, E> {
-  const cancel: Effect<T, U, F, E>[] = state.running?.cancel === undefined
-    ? []
-    : [{ kind: "cancel", cancel: state.running.cancel }];
   return [
     { ...state, running: undefined, failed: true },
-    [...cancel, { kind: "end", result: Left.of<E | Error, void>(error) }, { kind: "cancelSource" }],
+    [
+      ...cancelRunning<T, U, F, E>(state.running),
+      { kind: "end", result: Left.of<E | Error, void>(error) },
+      { kind: "cancelSource" },
+    ],
   ];
 }
 
@@ -155,9 +168,10 @@ function reduce<T, U, F, E>(state: State<T>, event: Event<T, U, F, E>): Step<T, 
     case "thrown":
       return fail(state, event.error);
     case "unsubscribed":
-      return [{ ...state, running: undefined }, state.running?.cancel === undefined
-        ? [{ kind: "cancelSource" }]
-        : [{ kind: "cancel", cancel: state.running.cancel }, { kind: "cancelSource" }]];
+      return [{ ...state, running: undefined }, [
+        ...cancelRunning<T, U, F, E>(state.running),
+        { kind: "cancelSource" },
+      ]];
   }
 }
 
