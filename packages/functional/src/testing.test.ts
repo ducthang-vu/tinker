@@ -62,9 +62,24 @@ describe("monadLaws", () => {
   test("returns one named check per law and per match interaction", () => {
     const checks = monadLaws(lawful);
     expect(checks)
-      .toHaveLength(9);
+      .toHaveLength(10);
     expect(checks[0]![0])
       .toContain("Box: map with the identity");
+  });
+
+  test("without an equal, boxes are compared with isEqual, so fresh boxes differ", () => {
+    const withoutEqual: MonadUnderTest<Box, unknown> = { ...lawful, equal: undefined };
+    expect(find(runAll(withoutEqual), "map with the identity")[1])
+      .toThrow("map(box, identity) changed a box");
+  });
+
+  test("the map and flatMap link is checked: a flatMap that disagrees with map fails it", () => {
+    const broken: MonadUnderTest<Box, unknown> = {
+      ...lawful,
+      flatMap: (box, f) => (box.tag === "Some" ? nothing : lawful.flatMap(box, f)),
+    };
+    expect(find(runAll(broken), "map is flatMap with of")[1])
+      .toThrow("map and flatMap disagree");
   });
 
   test("a lawful monad passes every check on every edge value", () => {
@@ -72,6 +87,14 @@ describe("monadLaws", () => {
       expect(check, description)
         .not.toThrow();
     }
+  });
+
+  test("the last two edge values cannot be turned into a string, so the test names use inspect", () => {
+    const [noPrototype, throwingToString] = EDGE_VALUES.slice(-2);
+    expect(() => String(noPrototype))
+      .toThrow(TypeError);
+    expect(() => String(throwingToString))
+      .toThrow("no string");
   });
 
   test("the samples cover every edge value and a nothing", () => {

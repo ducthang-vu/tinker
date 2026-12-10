@@ -22,10 +22,12 @@ import {
   equalCases,
   MATCHABLE,
   match,
+  TYPE,
   type Case,
   type Equatable,
   type Matchable,
 } from "./monad.ts";
+import { CHAIN, MAP } from "../functor/symbols.ts";
 import { Continue, Halt, OUTCOME, type Outcome } from "./outcome.ts";
 
 /**
@@ -44,6 +46,9 @@ export class Right<T> implements Matchable<"Right", readonly [T]>, Equatable, Ou
   /** The case this Right is, for `match`: its name and its value. */
   readonly [MATCHABLE]: Case<"Right", readonly [T]>;
 
+  /** The type brand: every Either carries "Either", so equality tells it from a plain object. */
+  readonly [TYPE] = "Either" as const;
+
   /**
    * Creates the case. Use `Right.of` instead.
    *
@@ -61,6 +66,26 @@ export class Right<T> implements Matchable<"Right", readonly [T]>, Equatable, Ou
    */
   [EQUALS](other: unknown): boolean {
     return equalCases(this, other);
+  }
+
+  /**
+   * Maps the value: `f` is applied to it, and a Right holds the result.
+   *
+   * @param f The function applied to the value.
+   * @returns A Right of `f`'s result.
+   */
+  [MAP]<U>(f: (value: T) => U): Either<U, never> {
+    return Right.of<U>(f(this[MATCHABLE].args[0]));
+  }
+
+  /**
+   * Chains the value: `f` returns the next Either, and that Either is the result.
+   *
+   * @param f The function that takes the value and returns the next Either.
+   * @returns The Either `f` returned.
+   */
+  [CHAIN]<U, F>(f: (value: T) => Either<U, F>): Either<U, F> {
+    return f(this[MATCHABLE].args[0]);
   }
 
   /**
@@ -99,6 +124,9 @@ export class Left<E> implements Matchable<"Left", readonly [E]>, Equatable, Outc
   /** The case this Left is, for `match`: its name and its error. */
   readonly [MATCHABLE]: Case<"Left", readonly [E]>;
 
+  /** The type brand: every Either carries "Either", so equality tells it from a plain object. */
+  readonly [TYPE] = "Either" as const;
+
   /**
    * Creates the case. Use `Left.of` instead.
    *
@@ -116,6 +144,24 @@ export class Left<E> implements Matchable<"Left", readonly [E]>, Equatable, Outc
    */
   [EQUALS](other: unknown): boolean {
     return equalCases(this, other);
+  }
+
+  /**
+   * Maps the error's Left: a Left is returned unchanged, so the step is skipped.
+   *
+   * @returns This Left.
+   */
+  [MAP]<U>(): Either<U, E> {
+    return this;
+  }
+
+  /**
+   * Chains the error's Left: a Left is returned unchanged, so the step is skipped.
+   *
+   * @returns This Left.
+   */
+  [CHAIN]<U, F>(): Either<U, E | F> {
+    return this;
   }
 
   /**
@@ -238,5 +284,5 @@ export function valueOrThrow<T, E>(either: Either<T, E>): T {
  */
 export function createEither<T, E>(outcome: Outcome<T, E>): Either<T, E> {
   const form = outcome[OUTCOME]();
-  return form instanceof Continue ? Right.of<T, E>(form.value) : Left.of<E, T>(form.reason);
+  return form.kind === "continue" ? Right.of<T, E>(form.value) : Left.of<E, T>(form.reason);
 }

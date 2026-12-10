@@ -13,7 +13,8 @@
  * without the library knowing its type. Use `match` when the value is one of the library's own
  * monads.
  */
-export const OUTCOME: unique symbol = Symbol("outcome");
+// Registered globally, so every copy of the module reads the same symbol.
+export const OUTCOME: unique symbol = Symbol.for("@tinker/functional/outcome");
 
 /** A value that says whether its chain continues with a value, or halts with a reason. */
 export interface Outcome<T, E> {
@@ -29,6 +30,9 @@ export class Continue<T> implements Outcome<T, never> {
    * @param value The value the next step receives.
    */
   private constructor(readonly value: T) {}
+
+  /** The tag of a Continue, which converters read: a class check fails across copies. */
+  readonly kind = "continue" as const;
 
   /**
    * The value itself: a Continue is already in the protocol's form.
@@ -58,6 +62,9 @@ export class Halt<E> implements Outcome<never, E> {
    * @param reason Why the chain stopped.
    */
   private constructor(readonly reason: E) {}
+
+  /** The tag of a Halt, which converters read: a class check fails across copies. */
+  readonly kind = "halt" as const;
 
   /**
    * The value itself: a Halt is already in the protocol's form.

@@ -12,16 +12,18 @@
 //
 //   const none = map(None.of<User>(), (u) => u.name); // None: the step was skipped
 
-import { Continue, OUTCOME, type Outcome } from "./outcome.ts";
+import { OUTCOME, type Outcome } from "./outcome.ts";
 import {
   EQUALS,
   equalCases,
   MATCHABLE,
   match,
+  TYPE,
   type Case,
   type Equatable,
   type Matchable,
 } from "./monad.ts";
+import { CHAIN, MAP } from "../functor/symbols.ts";
 
 /**
  * The Some case of {@link Maybe}: the one `map` and `flatMap` continue on, holding a value that
@@ -38,6 +40,9 @@ import {
 export class Some<T> implements Matchable<"Some", readonly [T]>, Equatable {
   /** The case this Some is, for `match`: its name and its value. */
   readonly [MATCHABLE]: Case<"Some", readonly [T]>;
+
+  /** The type brand: every Maybe carries "Maybe", so equality tells it from a plain object. */
+  readonly [TYPE] = "Maybe" as const;
 
   /**
    * Creates the case. Use `Some.of` instead.
@@ -56,6 +61,26 @@ export class Some<T> implements Matchable<"Some", readonly [T]>, Equatable {
    */
   [EQUALS](other: unknown): boolean {
     return equalCases(this, other);
+  }
+
+  /**
+   * Maps the value: `f` is applied to it, and a Some holds the result.
+   *
+   * @param f The function applied to the value.
+   * @returns A Some of `f`'s result.
+   */
+  [MAP]<U>(f: (value: T) => U): Maybe<U> {
+    return Some.of(f(this[MATCHABLE].args[0]));
+  }
+
+  /**
+   * Chains the value: `f` returns the next Maybe, and that Maybe is the result.
+   *
+   * @param f The function that takes the value and returns the next Maybe.
+   * @returns The Maybe `f` returned.
+   */
+  [CHAIN]<U>(f: (value: T) => Maybe<U>): Maybe<U> {
+    return f(this[MATCHABLE].args[0]);
   }
 
   /**
@@ -85,6 +110,9 @@ export class None implements Matchable<"None", readonly []>, Equatable {
   /** The case this None is, for `match`: its name, with no value. */
   readonly [MATCHABLE]: Case<"None", readonly []>;
 
+  /** The type brand: every Maybe carries "Maybe", so equality tells it from a plain object. */
+  readonly [TYPE] = "Maybe" as const;
+
   /** Creates the case. Use `None.of` instead. */
   private constructor() {
     this[MATCHABLE] = { name: "None", args: [] };
@@ -98,6 +126,24 @@ export class None implements Matchable<"None", readonly []>, Equatable {
    */
   [EQUALS](other: unknown): boolean {
     return equalCases(this, other);
+  }
+
+  /**
+   * A None is returned unchanged: there is no value to map, so the step is skipped.
+   *
+   * @returns This None.
+   */
+  [MAP]<U>(): Maybe<U> {
+    return this;
+  }
+
+  /**
+   * A None is returned unchanged: there is no value to chain, so the step is skipped.
+   *
+   * @returns This None.
+   */
+  [CHAIN]<U>(): Maybe<U> {
+    return this;
   }
 
   /**
@@ -217,5 +263,5 @@ export function orElse<T, U>(self: Maybe<T>, other: () => Maybe<U>): Maybe<T | U
  */
 export function createMaybe<T, E>(outcome: Outcome<T, E>): Maybe<T> {
   const form = outcome[OUTCOME]();
-  return form instanceof Continue ? Some.of(form.value) : None.of<T>();
+  return form.kind === "continue" ? Some.of(form.value) : None.of<T>();
 }

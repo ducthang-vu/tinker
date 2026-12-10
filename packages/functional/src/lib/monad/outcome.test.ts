@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { createEither, Left, Right } from "./either.ts";
 import { Continue, Halt, OUTCOME, type Outcome } from "./outcome.ts";
 import { isNone, isSome, createMaybe } from "./maybe.ts";
@@ -63,6 +63,26 @@ describe("Right and Left implement the protocol", () => {
       .toBe("nope");
     expect(readReason(Right.of("ok")))
       .toBeUndefined();
+  });
+});
+
+describe("the from factories across module copies", () => {
+  test("a Continue from a second copy of the module is still a Right", async () => {
+    vi.resetModules();
+    const copy = await import("./outcome.ts");
+    expect(copy.Continue.of(2))
+      .not.toBeInstanceOf(Continue);
+    expect(createEither(copy.Continue.of(2)))
+      .toEqual(Right.of(2));
+    expect(isSome(createMaybe(copy.Continue.of(2))))
+      .toBe(true);
+  });
+
+  test("a Halt from a second copy of the module is still a Left with its reason", async () => {
+    vi.resetModules();
+    const copy = await import("./outcome.ts");
+    expect(createEither(copy.Halt.of("no")))
+      .toEqual(Left.of("no"));
   });
 });
 

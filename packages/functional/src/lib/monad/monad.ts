@@ -7,7 +7,7 @@ import type { Either, EitherCases } from "./either.ts";
 import type { Maybe, MaybeCases } from "./maybe.ts";
 
 /** The case of a box: its case name, and its arguments in order. */
-export const MATCHABLE: unique symbol = Symbol("matchable");
+export const MATCHABLE: unique symbol = Symbol.for("@tinker/functional/matchable");
 
 /** The shape of one case. */
 export interface Case<Name extends string, Args extends readonly unknown[]> {
@@ -55,13 +55,19 @@ export function match(
  * @param self The box to read.
  * @param cases The handler for each case name.
  * @returns What the handler of the box's case returns.
+ * @throws {Error} When no handler of `cases` is an own property named for the box's case.
  */
 function readCase(
   self: Matchable,
   cases: Record<string, (...args: never[]) => unknown>,
 ): unknown {
   const kase = self[MATCHABLE];
-  return cases[kase.name]!(...(kase.args as never[]));
+  // An own property only, so a case named "toString" finds no handler on Object.prototype.
+  const handler = Object.hasOwn(cases, kase.name) ? cases[kase.name] : undefined;
+  if (handler === undefined) {
+    throw new Error(`match: no handler for the case ${kase.name}`);
+  }
+  return handler(...(kase.args as never[]));
 }
 
 /** The effect handlers of an Either, one per case. */
@@ -107,8 +113,15 @@ export function use(self: Matchable, cases: object): void {
   (readCase(self, thunks) as () => void)();
 }
 
+/**
+ * The type brand: a value of a library type carries its type's name under TYPE. The symbol is
+ * registered globally, so every copy of the module reads the same brand. Equality compares it, so
+ * a plain object that copies a case's name and arguments is not equal to that case.
+ */
+export const TYPE: unique symbol = Symbol.for("@tinker/functional/type");
+
 /** The equality protocol: a value that can say whether it equals another value. */
-export const EQUALS: unique symbol = Symbol("equals");
+export const EQUALS: unique symbol = Symbol.for("@tinker/functional/equals");
 
 /** A value with its own equality. Matchable boxes implement it through `equalCases`. */
 export interface Equatable {
@@ -144,6 +157,9 @@ export function equalCases(self: Matchable, other: unknown): boolean {
   if (typeof other !== "object" || other === null || !(MATCHABLE in other)) {
     return false;
   }
+  if (brandOf(self) !== brandOf(other)) {
+    return false;
+  }
   const mine = self[MATCHABLE];
   const theirs = (other as Matchable)[MATCHABLE];
   return mine.name === theirs.name
@@ -159,4 +175,14 @@ export function equalCases(self: Matchable, other: unknown): boolean {
  */
 function hasEquals(value: unknown): value is Equatable {
   return typeof value === "object" && value !== null && EQUALS in value;
+}
+
+/**
+ * The type brand of a value: the name its type put under TYPE, or undefined when it has none.
+ *
+ * @param value The value to read.
+ * @returns The brand of `value`.
+ */
+function brandOf(value: object): unknown {
+  return (value as { readonly [TYPE]?: unknown })[TYPE];
 }

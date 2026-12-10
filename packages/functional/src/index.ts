@@ -27,8 +27,6 @@ export type {
   EitherFlatMapFn,
   MaybeFlatMapFn,
 } from "./lib/functor/functor.ts";
-export { implementMap, implementFlatMap } from "./lib/functor/registry.ts";
-export type { MapImpl, FlatMapImpl } from "./lib/functor/registry.ts";
 export {
   Stream,
   run,
