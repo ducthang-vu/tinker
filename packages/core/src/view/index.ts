@@ -4,6 +4,7 @@
 
 // Starting an app
 export { bootstrap, type AppRef, type BootstrapOptions } from "./bootstrap.ts";
+export { renderToString, type RenderToStringOptions } from "./render-to-string.ts";
 
 // Writing components and directives
 export { Component, type ComponentMetadata, Directive, type DirectiveMetadata } from "./internal/authoring/decorators.ts";
