@@ -25,6 +25,7 @@ import { ElementScope } from "./factories/element-scope.ts";
 import { TemplateBuilderFactory } from "./factories/template-builder.ts";
 import { EmbeddedViewFactory } from "./factories/embedded-view-factory.ts";
 import { DomRenderer } from "./renderer.ts";
+import { PendingTasks } from "../pending-tasks.ts";
 import { TinkerTemplateParser } from "./template/tinker-parser.ts";
 import { BUILD_DEV_MODE, CLASS_REPLACEMENTS, DEV_MODE, DEV_WARNING, DOCUMENT, RENDERER, TEMPLATE_PARSER, TICK_SCHEDULER, WINDOW } from "./tokens.ts";
 import { type ComponentView, ComponentViewFactory } from "./runtime/component-view.ts";
@@ -58,6 +59,7 @@ const DEFAULT_PROVIDERS: readonly Provider[] = [
   provide(DEV_MODE, { useValue: BUILD_DEV_MODE }),
   provide(DEV_WARNING, { useValue: (message: string) => console.warn(message) }),
   ElementContexts,
+  PendingTasks,
   Ticker,
   EffectScheduler,
   ViewScheduler,

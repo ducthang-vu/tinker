@@ -16,9 +16,10 @@ the page is not scrolled.
 
 ## Rendering a request
 
-`renderToString(type, { document, providers })` renders the root component into the element of
-the document that matches its selector, and returns the document as HTML. The styles of the
-components are in its `<head>`, once each.
+`renderToString(type, { document, providers, timeout })` renders the root component into the
+element of the document that matches its selector, waits for the app's pending work, and returns
+the document as HTML, with the status and headers to send it with. The styles of the components
+are in its `<head>`, once each.
 
 ```ts
 import { parseHTML } from "linkedom";
@@ -27,7 +28,7 @@ import { PAGE_COOKIES, cookieInterceptor, HTTP_INTERCEPTORS } from "@tinker/http
 import { PLATFORM_LOCATION, REQUEST_URL, ServerPlatformLocation } from "@tinker/router";
 
 const { document } = parseHTML(indexHtml); // the app's built page
-const html = renderToString(AppComponent, {
+const { html, status, headers } = await renderToString(AppComponent, {
   document,
   providers: [
     provide(REQUEST_URL, { useValue: request.url }),
@@ -44,11 +45,35 @@ const html = renderToString(AppComponent, {
 - `PAGE_COOKIES` gives the request's cookies, for the XSRF token and the session cookie; see
   [docs/http.md](http.md).
 
+## Waiting for pending work
+
+`PendingTasks` counts the work the app is still waiting for. Each HTTP request is a task while it
+runs, and so is each router navigation, lazy routes included. `renderToString` runs change
+detection until no task is pending, so the page holds the loaded data and the route's title, not
+the loading state. Work that ends can start more (a resource that reads loaded data); the check is
+made again after each render.
+
+Past `timeout` (10 seconds by default), the page is read as it is, and development mode warns with
+the timeout. Other work, such as a `resource` whose loader calls `fetch` itself, is not counted:
+it can add a task with `inject(PendingTasks).add()` and call the function it returns when it ends.
+
+## Status and headers
+
+`ServerResponse` is the status and headers of the response. `renderToString` provides one per
+request and returns what the app set. The router sets it on a server:
+
+| What happened | Status | Headers |
+| --- | --- | --- |
+| The route rendered | 200 | |
+| No route takes the URL, or a redirect leads to one | 404 | |
+| A redirect route, or a navigation while rendering, moved the app | 302 | `Location`: the browser's path |
+| The route's lazy children failed to load | 500 | |
+
+A guard that rejects the navigation keeps the status as it is. An app can set its own with
+`inject(ServerResponse, { optional: true })`; in a browser there is none.
+
 ## Not there yet
 
-- `renderToString` renders the first pass only. Work that is still pending, such as a data
-  request or the router's first navigation (and so the route's title), is not waited for:
-  [#429](https://github.com/ducthang-vu/tinker/issues/429).
 - State is not passed to the browser: [#430](https://github.com/ducthang-vu/tinker/issues/430).
 - There is no server build or host entry yet: [#431](https://github.com/ducthang-vu/tinker/issues/431).
 - The browser renders the page again; it does not hydrate the server's HTML:

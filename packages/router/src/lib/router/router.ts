@@ -1,7 +1,7 @@
 // The router: the current URL, the matched route and params, the list of activated routes, and
 // `navigate`. It reads and writes the URL through Location, so it follows back and forward moves.
 
-import { computed, inject, type Injector, type ReadonlySignal, runInInjectionContext, signal } from "@tinker/core";
+import { computed, inject, type Injector, PendingTasks, type ReadonlySignal, runInInjectionContext, ServerResponse, signal } from "@tinker/core";
 import { NoPreloading, PreloadStrategy } from "./preload.ts";
 import { preloadInBackground } from "./preloader.ts";
 import { BrowserIdleScheduler, IDLE_SCHEDULER } from "./idle-scheduler.ts";
@@ -12,6 +12,7 @@ import { type NavigationDone, type NavigationEvent, finalEventOf } from "./navig
 import { type AppPath, makeAppPath } from "../destination/app-path.ts";
 import { ActivatedRoute } from "../state/activated-route.ts";
 import type { Location } from "../location/location.ts";
+import { PLATFORM_LOCATION, type PlatformLocation, ServerPlatformLocation } from "../location/platform-location.ts";
 import { type LevelMatch, matchChain, matchOfChain, type RouteMatch, type RouteParams } from "./match.ts";
 import type { Route } from "./route.ts";
 import { seedChildren } from "./lazy-children.ts";
@@ -57,6 +58,12 @@ interface Committed {
   /** The history state of the entry. */
   readonly state: unknown;
 }
+
+/** The status a server answers with for a navigation that was rejected, by its reason. */
+const REJECTED_STATUS: Readonly<Partial<Record<Rejected["reason"], number>>> = {
+  NO_ROUTE: 404,
+  FAILED: 500,
+};
 
 /** The router: the current URL, the matched route, the activated routes, and navigate. */
 export class Router {
@@ -126,6 +133,14 @@ export class Router {
   /** Counts the starts and the settled navigations: a background run stops when it changes. */
   private runs = 0;
   private readonly injector: Injector;
+  /** The app's pending tasks: a navigation is one while it runs. Absent outside an engine. */
+  private readonly pending: PendingTasks | null;
+  /** The server's response, which the navigation that settles sets. Absent in a browser. */
+  private readonly response: ServerResponse | null;
+  /** The location the router writes, read for where the app moved to on a server. */
+  private readonly platform: PlatformLocation | null;
+  /** Marks the navigation in progress done, while one runs. */
+  private navigationDone: (() => void) | undefined;
 
   /**
    * The router over a route tree, reading and writing the URL through `location`.
@@ -138,6 +153,14 @@ export class Router {
     this.root = root;
     this.location = location;
     this.injector = injector;
+    const server = runInInjectionContext(injector, () => ({
+      pending: inject(PendingTasks, { optional: true }),
+      response: inject(ServerResponse, { optional: true }),
+      platform: inject(PLATFORM_LOCATION, { optional: true }),
+    }));
+    this.pending = server.pending;
+    this.response = server.response;
+    this.platform = server.platform;
     this.scroll = runInInjectionContext(injector, () => inject(ScrollRestoration));
     this.url = this.committedPath;
     this.routes = signal<Route>(root);
@@ -166,6 +189,7 @@ export class Router {
         this.scroll.save();
         const started = this.started(request);
         this.navigatingState.set(true);
+        this.navigationDone ??= this.pending?.add();
         this.eventSource.emit({ type: "STARTED", source: "START", payload: started });
         return follow(this.pipeline, started);
       }),
@@ -360,6 +384,9 @@ export class Router {
         trace: [],
       });
     } catch {
+      // No route takes the URL. On a server, where this is the URL of the request, the answer is
+      // 404; in a browser, it is a back or forward move, which is undone.
+      this.response?.setStatus(404);
       this.restore();
     }
   }
@@ -409,6 +436,35 @@ export class Router {
     }
     if (item.value.id === this.latestId) {
       this.preloadAfterSettle();
+      this.report(outcome);
+      const done = this.navigationDone;
+      this.navigationDone = undefined;
+      done?.();
+    }
+  }
+
+  /**
+   * On a server, sets the response from the navigation that settled: a redirect when the app
+   * moved away from the request's URL, 404 when no route takes it, 500 when its route failed to
+   * load. A guard's rejection keeps the status the app set. In a browser there is no
+   * response, and nothing is set.
+   *
+   * @param outcome How the latest navigation ended.
+   */
+  private report(outcome: NavigationOutcome): void {
+    if (this.response === null) {
+      return;
+    }
+    // Only a navigation that committed moves the app: a rejected one only puts the location back.
+    const moved = outcome.kind === "done" && this.platform instanceof ServerPlatformLocation
+      ? this.platform.redirect()
+      : undefined;
+    const rejected = outcome.kind === "rejected" ? REJECTED_STATUS[outcome.reason] : undefined;
+    if (moved !== undefined) {
+      this.response.setStatus(302);
+      this.response.setHeader("Location", moved);
+    } else if (rejected !== undefined) {
+      this.response.setStatus(rejected);
     }
   }
 
