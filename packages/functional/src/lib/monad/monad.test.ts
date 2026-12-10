@@ -1,7 +1,21 @@
 import { describe, expect, test } from "vitest";
-import { Left, Right } from "./either.ts";
-import { EQUALS, type Equatable, isEqual, match, use } from "./monad.ts";
+import { Left, Right, type Either } from "./either.ts";
+import { EQUALS, type Equatable, isEqual, MATCHABLE, match, use } from "./monad.ts";
 import { None, Some } from "./maybe.ts";
+
+describe("match with a case that has no handler", () => {
+  test("a case name with no handler throws a named error", () => {
+    const impostor = { [MATCHABLE]: { name: "Nope", args: [1] } } as unknown as Either<number, string>;
+    expect(() => match(impostor, { Right: () => 0, Left: () => 0 }))
+      .toThrow("match: no handler for the case Nope");
+  });
+
+  test("a case named like an Object.prototype method has no handler", () => {
+    const impostor = { [MATCHABLE]: { name: "toString", args: [] } } as unknown as Either<number, string>;
+    expect(() => match(impostor, { Right: () => 0, Left: () => 0 }))
+      .toThrow("match: no handler for the case toString");
+  });
+});
 
 describe("match", () => {
   test("an Either is handled by the handler named after its case, with its argument", () => {

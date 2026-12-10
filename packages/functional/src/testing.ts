@@ -196,9 +196,17 @@ export function chainLaws<M, A>(chain: ChainUnderTest<M, A>): LawCheck[] {
 export function monadLaws<M, A>(monad: MonadUnderTest<M, A>): LawCheck[] {
   const { name, samples, values, of, map, flatMap } = monad;
   const { cases, successCase, caseOf, f } = monad;
+  const equal = monad.equal ?? isEqual;
   return [
     ...functorLaws(monad),
     ...chainLaws(monad),
+    [`${name}: map is flatMap with of: map(box, f) is flatMap(box, a => of(f(a)))`, () =>
+      holdsForAll(
+        samples,
+        (box) => equal(map(box, f), flatMap(box, (value) => of(f(value)))),
+        `${name}: map and flatMap disagree`,
+      ),
+    ],
     [`${name}: match: every box is in one of the monad's cases`, () =>
       holdsForAll(
         samples,

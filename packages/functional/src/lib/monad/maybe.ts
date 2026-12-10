@@ -12,7 +12,7 @@
 //
 //   const none = map(None.of<User>(), (u) => u.name); // None: the step was skipped
 
-import { Continue, OUTCOME, type Outcome } from "./outcome.ts";
+import { OUTCOME, type Outcome } from "./outcome.ts";
 import {
   EQUALS,
   equalCases,
@@ -217,5 +217,5 @@ export function orElse<T, U>(self: Maybe<T>, other: () => Maybe<U>): Maybe<T | U
  */
 export function createMaybe<T, E>(outcome: Outcome<T, E>): Maybe<T> {
   const form = outcome[OUTCOME]();
-  return form instanceof Continue ? Some.of(form.value) : None.of<T>();
+  return form.kind === "continue" ? Some.of(form.value) : None.of<T>();
 }

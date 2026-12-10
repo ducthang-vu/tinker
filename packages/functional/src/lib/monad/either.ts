@@ -238,5 +238,5 @@ export function valueOrThrow<T, E>(either: Either<T, E>): T {
  */
 export function createEither<T, E>(outcome: Outcome<T, E>): Either<T, E> {
   const form = outcome[OUTCOME]();
-  return form instanceof Continue ? Right.of<T, E>(form.value) : Left.of<E, T>(form.reason);
+  return form.kind === "continue" ? Right.of<T, E>(form.value) : Left.of<E, T>(form.reason);
 }

@@ -55,13 +55,19 @@ export function match(
  * @param self The box to read.
  * @param cases The handler for each case name.
  * @returns What the handler of the box's case returns.
+ * @throws {Error} When no handler of `cases` is an own property named for the box's case.
  */
 function readCase(
   self: Matchable,
   cases: Record<string, (...args: never[]) => unknown>,
 ): unknown {
   const kase = self[MATCHABLE];
-  return cases[kase.name]!(...(kase.args as never[]));
+  // An own property only, so a case named "toString" finds no handler on Object.prototype.
+  const handler = Object.hasOwn(cases, kase.name) ? cases[kase.name] : undefined;
+  if (handler === undefined) {
+    throw new Error(`match: no handler for the case ${kase.name}`);
+  }
+  return handler(...(kase.args as never[]));
 }
 
 /** The effect handlers of an Either, one per case. */
