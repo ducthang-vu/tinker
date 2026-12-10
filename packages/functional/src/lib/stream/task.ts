@@ -18,6 +18,7 @@
 //
 // Timers are tasks too: `delay(ms)`, and `timeout(task, ms)`.
 
+import { flatMap } from "../functor/functor.ts";
 import { type Either, Left, Right, toError } from "../monad/either.ts";
 import { Continue, OUTCOME, type Outcome } from "../monad/outcome.ts";
 import { type Cancel, run, Stream } from "./stream.ts";
@@ -108,13 +109,29 @@ export function fromPromise<T>(start: (signal: AbortSignal) => PromiseLike<T>): 
   });
 }
 
+/** The longest wait `setTimeout` supports. Browsers and Node run a longer one at once. */
+const MAX_WAIT = 2 ** 31 - 1;
+
 /**
- * A task that succeeds after `milliseconds`. Cancelling clears the timer.
+ * A task that succeeds after `milliseconds`. Cancelling clears the timer. A wait longer than
+ * `setTimeout` supports is split into chunks, each one a timer, so it still takes the full time.
  *
  * @param milliseconds How long to wait, in milliseconds.
  * @returns A task that succeeds once the time has passed.
  */
 export function delay(milliseconds: number): Task<void, Error> {
+  return milliseconds > MAX_WAIT
+    ? flatMap(wait(MAX_WAIT), () => delay(milliseconds - MAX_WAIT))
+    : wait(milliseconds);
+}
+
+/**
+ * A task that succeeds after one timer of `milliseconds`, within the range `setTimeout` supports.
+ *
+ * @param milliseconds How long to wait, in milliseconds.
+ * @returns A task that succeeds once the time has passed.
+ */
+function wait(milliseconds: number): Task<void, never> {
   return fromComputation<void, never>((ok) => {
     const timer = setTimeout(() => ok(undefined), milliseconds);
     return () => clearTimeout(timer);
@@ -130,23 +147,25 @@ export function delay(milliseconds: number): Task<void, Error> {
  */
 export function timeout<T, E>(task: Task<T, E>, milliseconds: number): Task<T, E | Error> {
   return fromComputation<T, E | Error>((ok, error) => {
-    const timer = setTimeout(() => {
-      cancel();
-      error(new TimeoutError(milliseconds));
-    }, milliseconds);
-    const cancel = run(task, {
+    const cancelTimer = run(delay(milliseconds), {
+      ok: () => {
+        cancelTask();
+        error(new TimeoutError(milliseconds));
+      },
+    });
+    const cancelTask = run(task, {
       ok: (value) => {
-        clearTimeout(timer);
+        cancelTimer();
         ok(value);
       },
       error: (reason) => {
-        clearTimeout(timer);
+        cancelTimer();
         error(reason);
       },
     });
     return () => {
-      clearTimeout(timer);
-      cancel();
+      cancelTimer();
+      cancelTask();
     };
   });
 }

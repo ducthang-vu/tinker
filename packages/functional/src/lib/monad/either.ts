@@ -194,7 +194,22 @@ export function mapLeft(...args: readonly unknown[]): unknown {
  * @returns `value` itself when it is an Error, otherwise a new Error whose cause is `value`.
  */
 export function toError(value: unknown): Error {
-  return value instanceof Error ? value : new Error(String(value), { cause: value });
+  return value instanceof Error ? value : new Error(describe(value), { cause: value });
+}
+
+/**
+ * A message for any value: its string form, or a fixed text when it has none (an object with no
+ * prototype, or one whose `toString` throws). Never throws, so a failure is always an Error.
+ *
+ * @param value The value to describe.
+ * @returns The value as a string, or the fixed text when it cannot be converted.
+ */
+function describe(value: unknown): string {
+  try {
+    return String(value);
+  } catch {
+    return "a value that cannot be converted to a string";
+  }
 }
 
 /**

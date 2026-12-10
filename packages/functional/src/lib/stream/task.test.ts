@@ -66,6 +66,15 @@ describe("Task", () => {
       .toEqual({ message: "thrown", cause: "thrown" });
   });
 
+  test("a computation that throws a value with no string form fails, and does not throw", () => {
+    const bare = Object.create(null) as object;
+    const throwing = fromComputation(() => {
+      throw bare;
+    });
+    expect(failure(record(throwing).log).cause)
+      .toBe(bare);
+  });
+
   test("calls one handler, once", () => {
     const task = fromComputation<number>((ok, error) => {
       ok(1);
@@ -328,6 +337,30 @@ describe("Task with time", () => {
       .toEqual([["ok", 1]]);
   });
 
+  test("a wait longer than setTimeout allows still takes its full time", () => {
+    const longer = 2 ** 31 + 100;
+    const { log } = record(map(delay(longer), () => "done"));
+    vi.advanceTimersByTime(longer - 1);
+    expect(log)
+      .toEqual([]);
+    vi.advanceTimersByTime(1);
+    expect(log)
+      .toEqual([["ok", "done"]]);
+  });
+
+  test("timeout: a limit longer than setTimeout allows fires after the full limit", () => {
+    const limit = 2 ** 31 + 5;
+    const { log } = record(timeout(map(delay(limit + 1000), () => "slow"), limit));
+    vi.advanceTimersByTime(limit - 1);
+    expect(log)
+      .toEqual([]);
+    vi.advanceTimersByTime(1);
+    expect(log)
+      .toHaveLength(1);
+    expect(log[0])
+      .toEqual(["error", expect.any(TimeoutError)]);
+  });
+
   test("timeout: fails with a TimeoutError and cancels a slow task", () => {
     let finished = false;
     const slow = map(delay(1000), () => (finished = true));
@@ -373,6 +406,12 @@ describe("Task with time", () => {
 });
 
 describe("fromPromise", () => {
+  test("a rejection with no string form still settles, as an Error", async () => {
+    const bare = Object.create(null) as object;
+    await expect(toPromise(fromPromise(() => Promise.reject(bare))))
+      .rejects.toMatchObject({ cause: bare });
+  });
+
   test("starts the promise only when run, and settles with it", async () => {
     let started = 0;
     const task = fromPromise(async () => (started++, 1));

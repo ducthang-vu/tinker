@@ -1,3 +1,4 @@
+import { inspect } from "node:util";
 import { isDeepStrictEqual } from "node:util";
 import { describe, expect, test } from "vitest";
 import {
@@ -22,7 +23,7 @@ import { flatMap, map } from "../functor/functor.ts";
 import { isEqual, match } from "./monad.ts";
 
 const show = (m: Maybe<unknown>): string =>
-  match(m, { Some: (value) => `some ${String(value)}`, None: () => "none" });
+  match(m, { Some: (value) => `some ${inspect(value)}`, None: () => "none" });
 
 describe("Some and None", () => {
   test("of builds each case, and match reads it", () => {
@@ -70,7 +71,7 @@ describe("isSome and isNone", () => {
 });
 
 describe("Maybe on every edge value", () => {
-  const cases = EDGE_VALUES.map((value) => [String(value), value] as const);
+  const cases = EDGE_VALUES.map((value) => [inspect(value), value] as const);
 
   test.each(cases)("a Some of %s is a Some, and map with the identity keeps it", (_, value) => {
     expect(isSome(Some.of(value)))

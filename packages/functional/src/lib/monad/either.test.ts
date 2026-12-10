@@ -1,4 +1,4 @@
-import { isDeepStrictEqual } from "node:util";
+import { inspect, isDeepStrictEqual } from "node:util";
 import { describe, expect, test } from "vitest";
 import { EDGE_VALUES, monadLaws, type MonadUnderTest } from "../../testing.ts";
 import { Left, mapLeft, Right, toError, type Either, valueOrThrow } from "./either.ts";
@@ -6,7 +6,7 @@ import { flatMap, map } from "../functor/functor.ts";
 import { isEqual, match } from "./monad.ts";
 
 const show = (e: Either<unknown, unknown>): string =>
-  match(e, { Right: (value) => `right ${String(value)}`, Left: (error) => `left ${String(error)}` });
+  match(e, { Right: (value) => `right ${inspect(value)}`, Left: (error) => `left ${String(error)}` });
 
 describe("Right and Left", () => {
   test("of builds each case, and match reads it", () => {
@@ -60,10 +60,32 @@ describe("toError", () => {
     expect(wrapped.cause)
       .toBe("text");
   });
+
+  test("every edge value becomes an Error, without throwing", () => {
+    const errors = EDGE_VALUES.map((value) => toError(value));
+    errors.forEach((error) => expect(error)
+      .toBeInstanceOf(Error));
+  });
+
+  test("a value with no string form is still wrapped, with a fixed message", () => {
+    const bare = Object.create(null) as object;
+    const wrapped = toError(bare);
+    expect(wrapped.message)
+      .toBe("a value that cannot be converted to a string");
+    expect(wrapped.cause)
+      .toBe(bare);
+    const broken = {
+      toString: () => {
+        throw new Error("no");
+      },
+    };
+    expect(toError(broken).cause)
+      .toBe(broken);
+  });
 });
 
 describe("Either on every edge value", () => {
-  const cases = EDGE_VALUES.map((value) => [String(value), value] as const);
+  const cases = EDGE_VALUES.map((value) => [inspect(value), value] as const);
   const unwrapRight = (e: Either<unknown, unknown>) =>
     match(e, { Right: (x) => x, Left: () => NOT_A_VALUE });
   const unwrapLeft = (e: Either<unknown, unknown>) =>
