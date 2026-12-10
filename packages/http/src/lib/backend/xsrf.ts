@@ -9,8 +9,9 @@
 // page's own origin (so the token never goes to another site), and never over a header the
 // request already has. HTTP_XSRF_CONFIG renames the cookie and the header, or turns it off.
 
-import { DOCUMENT, inject, InjectionToken } from "@tinker/core";
+import { DEV_MODE, DEV_WARNING, DOCUMENT, inject, InjectionToken } from "@tinker/core";
 import type { HttpInterceptor } from "./interceptors.ts";
+import { PAGE_COOKIES } from "./page-cookies.ts";
 import type { HttpRequest } from "./request.ts";
 
 /** How the XSRF interceptor works; every field has a default. */
@@ -45,17 +46,28 @@ const SAFE_METHODS: ReadonlySet<string> = new Set(["GET", "HEAD", "OPTIONS", "QU
  */
 export function xsrfInterceptor(): HttpInterceptor {
   const config = inject(HTTP_XSRF_CONFIG, { optional: true }) ?? {};
-  // Without a page there is no cookie to copy, so no token is sent. A document that lacks the
-  // cookie or the URL (a server DOM such as linkedom) is treated as having no page.
-  const page = pageWithCookies(inject(DOCUMENT, { optional: true }));
+  // Without a page there is no origin to check, so no token is sent. A document with no URL (a
+  // server DOM such as linkedom) is treated as having no page. The cookies come from PAGE_COOKIES.
+  const page = pageWithUrl(inject(DOCUMENT, { optional: true }));
+  const cookies = inject(PAGE_COOKIES);
   const { enabled = true, cookieName = "XSRF-TOKEN", headerName = "X-XSRF-TOKEN" } = config;
   if (!enabled) {
     return (request, next) => next(request);
   }
+  // In development, a write that goes out with no token is reported, since the server will reject
+  // it. A write to another origin is not reported, as it never gets a token.
+  const dev = inject(DEV_MODE, { optional: true }) === true;
+  const warn = inject(DEV_WARNING, { optional: true })
+    ?? ((message: string) => console.warn(message));
   return (request, next) => {
     const token = page && needsToken(request, headerName, page)
-      ? cookieOf(page.cookie, cookieName)
+      ? cookieOf(cookies(), cookieName)
       : undefined;
+    if (dev && token === undefined && isWrite(request) && !hasHeader(request, headerName)
+      && (page === undefined || isOwnOrigin(request, page))) {
+      warn(`XSRF: ${request.method} ${request.url} is sent with no ${cookieName} token. `
+        + "Give the server's document the request's cookies, as on a server.");
+    }
     return next(token === undefined
       ? request
       : request.clone({ headers: { ...request.headers, [headerName]: token } }));
@@ -63,15 +75,13 @@ export function xsrfInterceptor(): HttpInterceptor {
 }
 
 /**
- * The document, when it can say what cookies and URL the page has.
+ * The document, when it can say what URL the page has.
  *
  * @param document The document the app provides, if any.
- * @returns The document, or `undefined` when it is absent or has no cookie string or URL.
+ * @returns The document, or `undefined` when it is absent or has no URL string.
  */
-function pageWithCookies(document: Document | null): Document | undefined {
-  return document !== null && typeof document.cookie === "string" && typeof document.URL === "string"
-    ? document
-    : undefined;
+export function pageWithUrl(document: Document | null | undefined): Document | undefined {
+  return document && typeof document.URL === "string" ? document : undefined;
 }
 
 /**
@@ -84,12 +94,41 @@ function pageWithCookies(document: Document | null): Document | undefined {
  * @returns `true` when the token is added.
  */
 function needsToken(request: HttpRequest, headerName: string, page: Document): boolean {
-  const wanted = headerName.toLowerCase();
-  const hasHeader = Object.keys(request.headers)
-    .some((name) => name.toLowerCase() === wanted);
-  return !SAFE_METHODS.has(request.method)
-    && !hasHeader
-    && new URL(request.url, page.baseURI).origin === new URL(page.URL).origin;
+  return isWrite(request) && !hasHeader(request, headerName) && isOwnOrigin(request, page);
+}
+
+/**
+ * Whether a request changes data, so it needs a token.
+ *
+ * @param request The request.
+ * @returns `true` for any verb other than the reading ones.
+ */
+export function isWrite(request: HttpRequest): boolean {
+  return !SAFE_METHODS.has(request.method);
+}
+
+/**
+ * Whether the request already has a header, whatever the case of its name.
+ *
+ * @param request The request.
+ * @param name The header's name.
+ * @returns `true` when the request sets it.
+ */
+export function hasHeader(request: HttpRequest, name: string): boolean {
+  const wanted = name.toLowerCase();
+  return Object.keys(request.headers)
+    .some((key) => key.toLowerCase() === wanted);
+}
+
+/**
+ * Whether a request goes to the page's own origin, so the page's cookies may be sent with it.
+ *
+ * @param request The request.
+ * @param page The document of the page.
+ * @returns `true` when the request's URL, resolved against the page, has the page's origin.
+ */
+export function isOwnOrigin(request: HttpRequest, page: Document): boolean {
+  return new URL(request.url, page.baseURI).origin === new URL(page.URL).origin;
 }
 
 /**

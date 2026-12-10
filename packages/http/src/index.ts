@@ -6,6 +6,9 @@ import { type Provider, provide } from "@tinker/core";
 import { FetchHttpBackend, HTTP_BACKEND, HTTP_TRANSPORT } from "./lib/backend/backend.ts";
 import { HTTP_INTERCEPTORS } from "./lib/backend/interceptors.ts";
 import { xsrfInterceptor } from "./lib/backend/xsrf.ts";
+import { browserPageCookies, PAGE_COOKIES } from "./lib/backend/page-cookies.ts";
+export { cookieInterceptor } from "./lib/backend/session-cookie.ts";
+export { PAGE_COOKIES } from "./lib/backend/page-cookies.ts";
 import { HttpClient } from "./lib/client/client.ts";
 
 export { FetchHttpBackend, HTTP_BACKEND, HTTP_TRANSPORT, HttpError } from "./lib/backend/backend.ts";
@@ -40,5 +43,6 @@ export const HTTP_PROVIDERS: readonly Provider[] = [
   provide(HttpClient, { useClass: HttpClient }),
   provide(HTTP_BACKEND, { useClass: FetchHttpBackend }),
   provide(HTTP_TRANSPORT, { useValue: (url, init) => globalThis.fetch(url, init) }),
+  provide(PAGE_COOKIES, { useFactory: browserPageCookies }),
   provide(HTTP_INTERCEPTORS, { useFactory: xsrfInterceptor }),
 ];

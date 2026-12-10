@@ -1,5 +1,14 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { DOCUMENT, inject, Injector, provide, runInInjectionContext, type Provider } from "@tinker/core";
+import {
+  DEV_MODE,
+  DEV_WARNING,
+  DOCUMENT,
+  inject,
+  Injector,
+  provide,
+  runInInjectionContext,
+  type Provider,
+} from "@tinker/core";
 import { toPromise } from "@tinker/functional";
 import {
   HTTP_INTERCEPTORS,
@@ -7,6 +16,7 @@ import {
   HTTP_TRANSPORT,
   HTTP_XSRF_CONFIG,
   HttpClient,
+  PAGE_COOKIES,
   type HttpInterceptor,
   type HttpTransport,
 } from "../../index.ts";
@@ -34,12 +44,13 @@ function clientOver(transport: HttpTransport, ...extra: Provider[]): HttpClient 
   return runInInjectionContext(injector, () => inject(HttpClient));
 }
 
-/** The client over `transport`, with `page` as the app's document. */
-function clientWithPage(transport: HttpTransport, page: Document): HttpClient {
+/** The client over `transport`, with `page` as the app's document and `cookies` as its cookies. */
+function clientWithPage(transport: HttpTransport, page: Document, cookies = ""): HttpClient {
   const { injector } = Injector.create({
     providers: [
       provide(HTTP_TRANSPORT, { useValue: transport }),
       provide(DOCUMENT, { useValue: page }),
+      provide(PAGE_COOKIES, { useValue: () => cookies }),
       ...HTTP_PROVIDERS,
     ],
   });
@@ -205,14 +216,14 @@ describe("the XSRF interceptor, over a document without cookies or URL", () => {
 });
 
 describe("the XSRF interceptor, over a server document that carries the request", () => {
-  /** A server document holding the cookies and URL of the request it answers. */
-  function requestPage(cookie: string, URL: string): Document {
-    return { baseURI: URL, cookie, URL } as unknown as Document;
+  /** A server document holding the URL of the request it answers. */
+  function requestPage(URL: string): Document {
+    return { baseURI: URL, URL } as unknown as Document;
   }
 
-  test("sends the token from the request's cookie to the page's own origin", async () => {
+  test("sends the token from the request's cookies to the page's own origin", async () => {
     const { headers, transport } = recorder();
-    const http = clientWithPage(transport, requestPage("XSRF-TOKEN=a%20b", "http://localhost/app"));
+    const http = clientWithPage(transport, requestPage("http://localhost/app"), "XSRF-TOKEN=a%20b");
     await toPromise(http.post("/todos", {}));
     expect(headers.map((sent) => sent["x-xsrf-token"]))
       .toEqual(["a b"]);
@@ -220,9 +231,97 @@ describe("the XSRF interceptor, over a server document that carries the request"
 
   test("never sends the token to another origin", async () => {
     const { headers, transport } = recorder();
-    const http = clientWithPage(transport, requestPage("XSRF-TOKEN=a%20b", "http://localhost/app"));
+    const http = clientWithPage(transport, requestPage("http://localhost/app"), "XSRF-TOKEN=a%20b");
     await toPromise(http.post("https://other.test/todos", {}));
     expect(headers.map((sent) => "x-xsrf-token" in sent))
       .toEqual([false]);
+  });
+});
+
+describe("the XSRF interceptor, in development", () => {
+  /** The client over `transport`, in development when `dev`, warning into `warnings`. */
+  function devClient(
+    transport: HttpTransport,
+    dev: boolean,
+    page: Document | undefined,
+    warnings: string[],
+  ): HttpClient {
+    const { injector } = Injector.create({
+      providers: [
+        provide(HTTP_TRANSPORT, { useValue: transport }),
+        provide(DEV_MODE, { useValue: dev }),
+        provide(DEV_WARNING, { useValue: (message: string) => warnings.push(message) }),
+        ...(page === undefined ? [] : [provide(DOCUMENT, { useValue: page })]),
+        ...HTTP_PROVIDERS,
+      ],
+    });
+    return runInInjectionContext(injector, () => inject(HttpClient));
+  }
+
+  test("warns about a write with no token, and no page", async () => {
+    const warnings: string[] = [];
+    await toPromise(devClient(recorder().transport, true, undefined, warnings)
+      .post("/todos", {}));
+    expect(warnings)
+      .toHaveLength(1);
+    expect(warnings[0])
+      .toContain("POST /todos");
+  });
+
+  test("warns about a write to the page's origin with no cookie", async () => {
+    const warnings: string[] = [];
+    const page = {
+      baseURI: "http://localhost/",
+      cookie: "",
+      URL: "http://localhost/app",
+    } as unknown as Document;
+    await toPromise(devClient(recorder().transport, true, page, warnings)
+      .post("/todos", {}));
+    expect(warnings)
+      .toHaveLength(1);
+  });
+
+  test("says nothing when the token is sent, or the write is not due one", async () => {
+    const warnings: string[] = [];
+    const page = {
+      baseURI: "http://localhost/",
+      cookie: "XSRF-TOKEN=t",
+      URL: "http://localhost/app",
+    } as unknown as Document;
+    const http = devClient(recorder().transport, true, page, warnings);
+    await toPromise(http.post("/todos", {}));
+    await toPromise(http.get("/todos"));
+    await toPromise(http.post("https://other.test/todos", {}));
+    expect(warnings)
+      .toEqual([]);
+  });
+
+  test("says nothing over a header the request sets itself, or outside development", async () => {
+    const warnings: string[] = [];
+    const http = devClient(recorder().transport, true, undefined, warnings);
+    await toPromise(http.post("/todos", {}, { headers: { "X-XSRF-TOKEN": "mine" } }));
+    const quiet = devClient(recorder().transport, false, undefined, warnings);
+    await toPromise(quiet.post("/todos", {}));
+    expect(warnings)
+      .toEqual([]);
+  });
+});
+
+describe("the XSRF warning, without a DEV_WARNING", () => {
+  test("goes to console.warn", async () => {
+    const spy = vi.spyOn(console, "warn")
+      .mockImplementation(() => {});
+    const { injector } = Injector.create({
+      providers: [
+        provide(HTTP_TRANSPORT, { useValue: recorder().transport }),
+        provide(DEV_MODE, { useValue: true }),
+        ...HTTP_PROVIDERS,
+      ],
+    });
+    const http = runInInjectionContext(injector, () => inject(HttpClient));
+    await toPromise(http.post("/todos", {}));
+    expect(spy)
+      .toHaveBeenCalledWith(expect.stringContaining("POST /todos"));
+    spy.mockRestore();
   });
 });

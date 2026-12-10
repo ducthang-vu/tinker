@@ -226,10 +226,24 @@ the header. A server that does not set the cookie sees no change.
   token never goes to another site.
 - It adds nothing when the cookie is missing or empty, and never replaces a header the request
   sets itself, in any case.
-- It reads the cookie through `DOCUMENT`, so a test gives it a page of its own. Where the app
-  provides no `DOCUMENT`, as on a server, it sends no token.
+- It reads the cookies through `PAGE_COOKIES`. In a browser that reads the document; a server
+  provides its own, from the request. Where the app gives it no page, it sends no token.
+- In development, a write that goes out with no token to the page's origin, or with no page
+  at all, is reported through `DEV_WARNING`, since the server will reject it.
 - It is an interceptor like the others, so it runs where `HTTP_PROVIDERS` stands in the list of
   providers: an app's interceptor listed after `HTTP_PROVIDERS` sees the request with the header.
+
+### Session cookie on a server
+
+A browser sends the page's cookies with each request to its own origin. On a server, native `fetch`
+sends none, so a request that acts for the user needs them copied. `cookieInterceptor` copies the
+cookies from `PAGE_COOKIES`, which the server provides per request from the incoming request, and it
+sends them only to the page's own origin. It is not a default:
+
+```ts
+provide(PAGE_COOKIES, { useValue: () => request.headers.get("cookie") ?? "" });
+provide(HTTP_INTERCEPTORS, { useFactory: cookieInterceptor });
+```
 
 `HTTP_XSRF_CONFIG`, provided before `HTTP_PROVIDERS` or after it, renames the cookie and the
 header, or turns the interceptor off:
