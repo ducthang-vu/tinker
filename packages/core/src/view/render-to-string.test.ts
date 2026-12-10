@@ -1,9 +1,10 @@
 import { describe, expect, test, vi } from "vitest";
 import { parseHTML } from "linkedom";
 import { inject, InjectionToken, provide } from "../di/index.ts";
-import { signal } from "../signals/index.ts";
+import { computed, signal } from "../signals/index.ts";
 import { Component } from "./internal/authoring/decorators.ts";
 import { DEV_MODE, DEV_WARNING } from "./internal/tokens.ts";
+import { Engine } from "./internal/engine.ts";
 import { PendingTasks } from "./pending-tasks.ts";
 import { renderToString } from "./render-to-string.ts";
 import { ServerResponse } from "./server-response.ts";
@@ -102,6 +103,35 @@ describe("renderToString, over a linkedom document", () => {
     const document = page("<!doctype html><html><body></body></html>");
     await expect(renderToString(App, { document }))
       .rejects.toThrow("No host element matches \"tk-app\"");
+  });
+
+  test("rejects with the app's error, and destroys the app, when a render throws", async () => {
+    @Component({ selector: "tk-app", template: "<p>{{ text() }}</p>" })
+    class Broken {
+      private readonly failed = signal(false);
+      readonly text = computed(() => {
+        if (this.failed()) {
+          throw new Error("The page could not be rendered");
+        }
+        return "ok";
+      });
+
+      constructor() {
+        const done = inject(PendingTasks)
+          .add();
+        setTimeout(() => {
+          this.failed.set(true);
+          done();
+        });
+      }
+    }
+    const destroy = vi.spyOn(Engine.prototype, "destroy");
+
+    await expect(renderToString(Broken, { document: page(appPage) }))
+      .rejects.toThrow("The page could not be rendered");
+    expect(destroy)
+      .toHaveBeenCalledOnce();
+    destroy.mockRestore();
   });
 });
 
