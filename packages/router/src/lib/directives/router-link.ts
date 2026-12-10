@@ -50,6 +50,21 @@ function pathOf(url: string): string {
   return url.replace(/[?#].*$/, "");
 }
 
+/**
+ * The fragment of a link, decoded. A fragment that is not valid percent-encoding is kept raw, so
+ * the link renders and the browser handles it, rather than throwing while the href is computed.
+ *
+ * @param hash The raw fragment, without its `#`.
+ * @returns The decoded fragment, or the raw one when it cannot be decoded.
+ */
+function fragmentOf(hash: string): string {
+  try {
+    return decodeURIComponent(hash);
+  } catch {
+    return hash;
+  }
+}
+
 @Directive({
   selector: "a[routerlink]",
   providers: [AppPathBuilder],
@@ -164,7 +179,7 @@ export class RouterLink {
     const path = this.builder.relativeTo()
       .parse(pathOnly)
       .withQuery({ ...kept, ...(this.queryParams() ?? {}) });
-    const fragment = this.fragment() ?? (hash === undefined ? undefined : decodeURIComponent(hash));
+    const fragment = this.fragment() ?? (hash === undefined ? undefined : fragmentOf(hash));
     return (fragment === undefined ? path : path.withFragment(fragment)).build();
   });
 
