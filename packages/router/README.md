@@ -378,6 +378,7 @@ to the position the entry it lands on was left at, and any other navigation goes
   that starts first cancels the scroll that has not run yet.
 - The page is scrolled through the `VIEWPORT` token. The default is the browser's window. An app
   whose page scrolls inside an element can provide its own `Viewport` before `provideRouter`.
+  Without a `WINDOW`, as on a server, the page stays at the top and is not scrolled.
 - A page whose height changes after its first render, for example after its own data request, is
   not covered: the scroll happens on the first render only.
 
@@ -496,6 +497,25 @@ The router reads and writes the browser through `Location`. The app is served
 under the folder named by the page's `<base>` element, so routes do not contain
 it. `PLATFORM_LOCATION` is the browser's location, and tests provide their own
 to replace it.
+
+## On a server
+
+A server provides `ServerPlatformLocation` and the request's URL, `REQUEST_URL`,
+before `provideRouter`. The router then matches the request's URL, under the
+folder of the page's `<base>`, as it does in the browser. A navigation while the
+page renders, such as a redirect route, moves the URL in memory, and
+`redirect()` gives the browser's path the app moved to, for the server to answer
+with a redirect:
+
+```ts
+const providers = [
+  provide(REQUEST_URL, { useValue: request.url }),
+  provide(PLATFORM_LOCATION, { useClass: ServerPlatformLocation }),
+  ...provideRouter(routes),
+];
+// after rendering
+const moved = (injector.resolve(PLATFORM_LOCATION) as ServerPlatformLocation).redirect();
+```
 
 ## What it does not do
 

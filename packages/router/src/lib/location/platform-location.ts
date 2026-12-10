@@ -1,5 +1,6 @@
 // The one place the router touches the browser's location and history. The router talks to this
-// interface; the browser implementation below is the default, and a test provides a fake.
+// interface; the browser implementation below is the default, a server provides the server one,
+// and a test provides a fake.
 //
 // The browser implementation reads the folder the app is served under from the page's <base>
 // element, which the build writes: "/" when there is none, "/tinker/" for a project site. The app's
@@ -41,7 +42,10 @@ export function appBase(page: Document): string {
   if (base === null) {
     return "/";
   }
-  const { pathname } = new URL(base.href);
+  // A browser gives the resolved href. A server DOM (linkedom) has no href property, only the
+  // attribute, which is resolved here; only the path is kept, so the origin does not matter.
+  const href = typeof base.href === "string" ? base.href : base.getAttribute("href") ?? "/";
+  const { pathname } = new URL(href, "http://localhost/");
   return pathname.endsWith("/") ? pathname : `${pathname}/`;
 }
 
@@ -174,5 +178,109 @@ export class BrowserPlatformLocation implements PlatformLocation {
    */
   private base(): string {
     return appBase(this.page);
+  }
+}
+
+/**
+ * The URL of the request a server answers, for ServerPlatformLocation: its path and query, such as
+ * "/tinker/todos/7?tab=done", or the whole URL. The server provides it per request.
+ */
+export const REQUEST_URL = new InjectionToken<string>("REQUEST_URL");
+
+@Injectable()
+/**
+ * The location on a server: the request's URL, held in memory. There is no history to go back
+ * in, so navigations only move the URL, and `redirect()` tells the server where the app moved to,
+ * for it to answer with a redirect. The folder the app is served under is read from the page's
+ * `<base>`, as in the browser.
+ */
+export class ServerPlatformLocation implements PlatformLocation {
+  private readonly page = inject(DOCUMENT, { optional: true });
+  private readonly requested: string;
+  private current: string;
+  private currentState: unknown = null;
+
+  /** The location at the URL of the request (REQUEST_URL). */
+  constructor() {
+    const { pathname, search } = new URL(inject(REQUEST_URL), "http://localhost/");
+    this.requested = toAppPath(this.base(), `${pathname}${search}`);
+    this.current = this.requested;
+  }
+
+  /**
+   * The current path and query, as the app sees them.
+   *
+   * @returns The app's path, such as "/todos/7?tab=done".
+   */
+  url(): string {
+    return this.current;
+  }
+
+  /**
+   * The state of the current entry.
+   *
+   * @returns The state, or `null` when none is set.
+   */
+  state(): unknown {
+    return this.currentState;
+  }
+
+  /**
+   * Moves to `url`, with `state`. A server keeps no history, so this is the same as `replace`.
+   *
+   * @param url The app's path.
+   * @param state The state of the entry.
+   */
+  push(url: string, state: unknown): void {
+    this.replace(url, state);
+  }
+
+  /**
+   * Moves to `url`, with `state`.
+   *
+   * @param url The app's path.
+   * @param state The state of the entry.
+   */
+  replace(url: string, state: unknown): void {
+    this.current = url;
+    this.currentState = state;
+  }
+
+  /**
+   * Nothing goes back or forward on a server, so the listener is never called.
+   *
+   * @returns The function that stops listening, which has nothing to stop.
+   */
+  onPop(): () => void {
+    return () => undefined;
+  }
+
+  /**
+   * The `href` of a link to the app's `path`, with the folder the app is served under.
+   *
+   * @param path The app's path.
+   * @returns The href in the browser.
+   */
+  href(path: string): string {
+    return toBrowserPath(this.base(), path);
+  }
+
+  /**
+   * Where the app moved to while it rendered, for the server to redirect the browser there.
+   *
+   * @returns The browser's path, such as "/tinker/login", or `undefined` when the app stayed at
+   *   the request's URL.
+   */
+  redirect(): string | undefined {
+    return this.current === this.requested ? undefined : toBrowserPath(this.base(), this.current);
+  }
+
+  /**
+   * The folder the app is served under, read from the page: "/" without one.
+   *
+   * @returns The base path, such as "/" or "/tinker/".
+   */
+  private base(): string {
+    return this.page ? appBase(this.page) : "/";
   }
 }
