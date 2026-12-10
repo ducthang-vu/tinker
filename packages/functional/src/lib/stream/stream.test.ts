@@ -6,6 +6,7 @@ import { flatMap, map } from "../functor/functor.ts";
 import { match } from "../monad/monad.ts";
 import { EDGE_VALUES, type MonadUnderTest, monadLaws } from "../../testing.ts";
 import { run, Stream, subscribe, type StreamObserver } from "./stream.ts";
+import { Emitter } from "./emitter.ts";
 
 /** Everything a subscriber is told, in order, as a readable log. */
 const log = <T, R, E>(stream: Stream<T, R, E>): string[] => {
@@ -243,6 +244,117 @@ describe("run", () => {
   test("items with no next handler are ignored", () => {
     expect(() => run(Stream.fromIterable([1]), {}))
       .not.toThrow();
+  });
+});
+
+describe("map on the end: timing and cancellation", () => {
+  // A map changes only the end: items pass through, in the order the source delivers them.
+  test("each observer of a mapped stream sees the source's items, then its mapped end, in order", () => {
+    const mapped = map(Stream.fromIterable([1, 2]), () => "done");
+    const first: unknown[] = [];
+    const second: unknown[] = [];
+    subscribe(mapped, { next: (item) => first.push(item), end: (end) => first.push(end) });
+    subscribe(mapped, { next: (item) => second.push(item), end: (end) => second.push(end) });
+    const expected = [Right.of(1), Right.of(2), Right.of("done")];
+    expect(first)
+      .toEqual(expected);
+    expect(second)
+      .toEqual(expected);
+  });
+
+  test("a map of a chain keeps the chain's items in order, and maps only its end", () => {
+    const chained = map(
+      flatMap(Stream.end(1), (n: number) => Stream.fromIterable([n, n + 1])),
+      () => "done",
+    );
+    const seen: unknown[] = [];
+    subscribe(chained, { next: (item) => seen.push(item), end: (end) => seen.push(end) });
+    expect(seen)
+      .toEqual([Right.of(1), Right.of(2), Right.of("done")]);
+  });
+
+  test("a subscriber added from inside a handler sees the items after it, and each observer its own end once", () => {
+    const emitter = Emitter.create<number>();
+    const mapped = map(emitter.stream, () => "done");
+    const outer: unknown[] = [];
+    const inner: unknown[] = [];
+    let subscribed = false;
+    subscribe(mapped, {
+      next: (item) => {
+        outer.push(item);
+        if (!subscribed) {
+          subscribed = true;
+          subscribe(mapped, { next: (late) => inner.push(late), end: (end) => inner.push(end) });
+        }
+      },
+      end: (end) => outer.push(end),
+    });
+    emitter.emit(1);
+    emitter.emit(2);
+    emitter.complete(undefined);
+    expect(outer)
+      .toEqual([Right.of(1), Right.of(2), Right.of("done")]);
+    expect(inner)
+      .toEqual([Right.of(2), Right.of("done")]);
+  });
+
+  test("a hot source cancelled before its k-th item delivers exactly the first k items, and no end", () => {
+    fc.assert(
+      fc.property(
+        fc.array(fc.integer(), { maxLength: 8 }),
+        fc.nat({ max: 8 }),
+        (values, cutAt) => {
+          const emitter = Emitter.create<number>();
+          const mapped = map(emitter.stream, () => "done");
+          const seen: unknown[] = [];
+          const cancel = subscribe(mapped, {
+            next: (item) => seen.push(item),
+            end: (end) => seen.push(end),
+          });
+          values.forEach((value, index) => {
+            if (index === cutAt) {
+              cancel();
+            }
+            emitter.emit(value);
+          });
+          emitter.complete(undefined);
+          const delivered = values.slice(0, cutAt)
+            .map((value) => Right.of<number, never>(value));
+          const ended = cutAt < values.length ? [] : [Right.of("done")];
+          expect(seen)
+            .toEqual([...delivered, ...ended]);
+        },
+      ),
+      { seed: 2027, numRuns: 200 },
+    );
+  });
+
+  test("a mapping function that throws ends each subscriber with that failure, under any nesting", () => {
+    const boom = new Error("boom");
+    fc.assert(
+      fc.property(
+        fc.integer({ min: -3, max: 3 }),
+        fc.nat({ max: 5 }),
+        (start, depth) => {
+          let source = Stream.end(start) as Stream<never, number, Error>;
+          for (let level = 0; level < depth; level++) {
+            source = map(source, (n: number) => n + 1);
+          }
+          const failing = map(source, (n: number) => {
+            if (n > 0) {
+              throw boom;
+            }
+            return n;
+          });
+          const seen: unknown[] = [];
+          subscribe(failing, { end: (end) => seen.push(end) });
+          const finalValue = start + depth;
+          expect(seen)
+            .toEqual([finalValue > 0 ? Left.of(boom) : Right.of(finalValue)]);
+        },
+      ),
+      { seed: 2028, numRuns: 100 },
+    );
   });
 });
 
