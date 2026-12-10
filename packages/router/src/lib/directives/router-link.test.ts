@@ -303,3 +303,23 @@ test("a fragment in the link's URL is kept, when the link sets none", () => {
     .toBe("/todos/7#top");
   fixture.destroy();
 });
+
+@Component({
+  selector: "tk-bad-link",
+  template: "<a class=\"bad\" [routerlink]=\"malformed\">bad</a>",
+  imports: [RouterLink],
+})
+class BadLink {
+  readonly malformed = "/todos/7#%";
+}
+
+test("a malformed fragment in the link's URL does not throw, and the href keeps it as the browser gets it", () => {
+  window.history.replaceState(null, "", "/todos");
+  const fixture = TestBed.providers(...provideRouter(ROUTES))
+    .component(BadLink)
+    .build();
+  expect(fixture.root.query("a.bad")
+    .getAttribute("href"))
+    .toBe("/todos/7#%25");
+  fixture.destroy();
+});
