@@ -18,7 +18,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { parseHTML } from "linkedom";
+import { originOf, requestPage } from "./request-page.ts";
 import { match } from "@tinker/functional";
 import { readManifest, type ServerLocale } from "./manifest.ts";
 import { sendFile, staticFile } from "./static-files.ts";
@@ -57,7 +57,7 @@ export function requestHandler(options: RequestHandlerOptions): RequestHandler {
     .map((locale) => loaded(options.root, client, locale));
   return async (request, response) => {
     // Node sets the URL of every request a server receives; only a client's response lacks one.
-    const url = new URL(request.url!, "http://localhost/");
+    const url = new URL(request.url!, originOf(request.headers));
     const path = decodeURIComponent(url.pathname);
     if (!path.startsWith(manifest.base)) {
       response.writeHead(404, { "content-type": "text/plain; charset=utf-8" })
@@ -93,8 +93,7 @@ async function render(
   const locale = locales.find((entry) => ofLocale(inBase, entry.path))!;
   try {
     const entry = await locale.entry();
-    const { document } = parseHTML(locale.page());
-    const result = await entry.render(document as unknown as Document, {
+    const result = await entry.render(requestPage(locale.page(), url), {
       url: `${url.pathname}${url.search}`,
       cookies: request.headers.cookie ?? "",
     });

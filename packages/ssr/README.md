@@ -13,7 +13,8 @@ import { createServer } from "node:http";
 import { requestHandler } from "@tinker/ssr";
 
 const handler = requestHandler({ root: import.meta.dirname });
-createServer(handler).listen(Number(process.env.PORT ?? 3000));
+createServer(handler)
+  .listen(Number(process.env.PORT ?? 3000));
 
 export default handler;
 ```
@@ -47,11 +48,12 @@ import { appProviders } from "./app/app.config.ts";
 export const render: ServerEntry["render"] = (page, request) =>
   renderToString(App, {
     document: page,
+    // The first provider of a token wins, so the server's come before the app's.
     providers: [
-      ...appProviders,
       provide(REQUEST_URL, { useValue: request.url }),
       provide(PLATFORM_LOCATION, { useClass: ServerPlatformLocation }),
       provide(PAGE_COOKIES, { useValue: () => request.cookies }),
+      ...appProviders,
     ],
   });
 ```
