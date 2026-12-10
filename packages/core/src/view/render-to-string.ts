@@ -18,6 +18,7 @@ import { Engine } from "./internal/engine.ts";
 import { PendingTasks } from "./pending-tasks.ts";
 import { ServerResponse } from "./server-response.ts";
 import { TRANSFER_STATE_ID, TransferState } from "./transfer-state.ts";
+import { SERVER_RENDERED } from "./server-swap.ts";
 import { use, valueOrThrow } from "@tinker/functional";
 
 /** How long renderToString waits for pending work by default, in milliseconds. */
@@ -68,7 +69,8 @@ export async function renderToString<T extends object>(
   });
   const started = engine.bootstrap(type);
   use(started, { Left: () => engine.destroy(), Right: () => undefined });
-  valueOrThrow(started);
+  // The browser's bootstrap finds the mark, and swaps this page for the running app.
+  valueOrThrow(started).host.nativeElement.setAttribute(SERVER_RENDERED, "");
   const timeout = options.timeout ?? DEFAULT_TIMEOUT;
   const settled = await settle(engine, engine.get(PendingTasks), Date.now() + timeout);
   if (!settled && engine.get(DEV_MODE)) {

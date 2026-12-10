@@ -1,6 +1,6 @@
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, test } from "vitest";
 import { None, Some } from "@tinker/functional";
-import { clearWhenSettled, TRANSFER_STATE_ID, TransferState } from "./transfer-state.ts";
+import { TRANSFER_STATE_ID, TransferState } from "./transfer-state.ts";
 
 /** A page holding `text` as the transfer script, or no script when it is undefined. */
 function pageWith(text: string | undefined): Document {
@@ -77,56 +77,6 @@ describe("TransferState", () => {
   ])("a page's store is empty with %s", (_name, page) => {
     expect(TransferState.fromPage(page)
       .empty())
-      .toBe(true);
-  });
-});
-
-describe("clearWhenSettled", () => {
-  /** Pending tasks whose idleness the test sets, and a scheduler the test runs. */
-  function setup() {
-    let idle = true;
-    const scheduled: (() => void)[] = [];
-    const pending = { idle: () => idle, whenIdle: () => Promise.resolve() };
-    const scheduler = { schedule: (run: () => void) => scheduled.push(run) };
-    const state = TransferState.recording();
-    state.set("a", 1);
-    return {
-      state,
-      pending,
-      scheduler,
-      scheduled,
-      setIdle: (value: boolean) => {
-        idle = value;
-      },
-    };
-  }
-
-  test("clears the store at the tick after the app is idle", async () => {
-    const { state, pending, scheduler, scheduled } = setup();
-    clearWhenSettled(state, pending, scheduler);
-    await vi.waitFor(() => expect(scheduled)
-      .toHaveLength(1));
-    expect(state.empty())
-      .toBe(false);
-    scheduled[0]?.();
-    expect(state.empty())
-      .toBe(true);
-  });
-
-  test("waits again when the render started more work", async () => {
-    const { state, pending, scheduler, scheduled, setIdle } = setup();
-    clearWhenSettled(state, pending, scheduler);
-    await vi.waitFor(() => expect(scheduled)
-      .toHaveLength(1));
-    setIdle(false);
-    scheduled[0]?.();
-    expect(state.empty())
-      .toBe(false);
-    setIdle(true);
-    await vi.waitFor(() => expect(scheduled)
-      .toHaveLength(2));
-    scheduled[1]?.();
-    expect(state.empty())
       .toBe(true);
   });
 });

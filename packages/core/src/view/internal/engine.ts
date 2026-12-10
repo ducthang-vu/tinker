@@ -145,8 +145,15 @@ export class Engine {
     this.destroyInjector();
   }
 
-  /** `host`, or else the page element that matches the component's selector. */
-  private lookUp<T extends object>(
+  /**
+   * The element root component `type` renders into: `host`, or else the page element that matches
+   * the component's selector.
+   *
+   * @param type The root component.
+   * @param host The element given by the caller, if any.
+   * @returns The element, or an Error when no page element matches the selector.
+   */
+  lookUp<T extends object>(
     type: Class<T>,
     host: Element | undefined,
   ): Either<Element, Error> {

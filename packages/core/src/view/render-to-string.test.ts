@@ -8,6 +8,7 @@ import { PendingTasks } from "./pending-tasks.ts";
 import { renderToString } from "./render-to-string.ts";
 import { ServerResponse } from "./server-response.ts";
 import { TRANSFER_STATE_ID, TransferState } from "./transfer-state.ts";
+import { SERVER_RENDERED } from "./server-swap.ts";
 import { Some } from "@tinker/functional";
 
 /** A server's document for a request, parsed with linkedom from the app's page. */
@@ -178,6 +179,12 @@ describe("renderToString, with values the app hands to the browser", () => {
     expect(TransferState.fromPage(document)
       .get("GET /todos"))
       .toEqual(Some.of([{ title: "</script>" }]));
+  });
+
+  test("marks the root's host as rendered on a server", async () => {
+    const { html } = await renderToString(App, { document: page(appPage) });
+    expect(html)
+      .toContain(`<tk-app ${SERVER_RENDERED}`);
   });
 
   test("writes no script when the app hands over nothing", async () => {

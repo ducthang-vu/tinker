@@ -5,6 +5,8 @@ import { Component } from "./internal/authoring/decorators.ts";
 import { bootstrap } from "./bootstrap.ts";
 import { DEV_MODE, DOCUMENT } from "./internal/tokens.ts";
 import { TRANSFER_STATE_ID, TransferState } from "./transfer-state.ts";
+import { SERVER_RENDERED, SWAP_TIMEOUT } from "./server-swap.ts";
+import { PendingTasks } from "./pending-tasks.ts";
 import { getOrElse } from "@tinker/functional";
 import { signal } from "../signals/index.ts";
 
@@ -204,5 +206,61 @@ describe("bootstrap, with values a server render handed over", () => {
     await vi.waitFor(() => expect(state?.empty())
       .toBe(true));
     app.destroy();
+  });
+});
+
+describe("bootstrap, over a page rendered on a server", () => {
+  @Component({ selector: "tk-app", template: "<p>app</p>" })
+  class Swapped {}
+
+  /** A page whose host holds the server's HTML, marked as rendered on a server. */
+  function serverPage(): Document {
+    const page = document.implementation.createHTMLDocument("");
+    page.body.innerHTML = `<tk-app ${SERVER_RENDERED}><p>server</p></tk-app>`;
+    return page;
+  }
+
+  test("keeps the server's page on screen, and swaps it for the app once the app has settled", async () => {
+    const page = serverPage();
+    const app = bootstrap(Swapped, { providers: [provide(DOCUMENT, { useValue: page })] });
+    expect(page.body.innerHTML)
+      .toBe("<tk-app><p>server</p></tk-app><tk-app hidden=\"\"><p>app</p></tk-app>");
+    await vi.waitFor(() => expect(page.body.innerHTML)
+      .toBe("<tk-app><p>app</p></tk-app>"));
+    app.destroy();
+  });
+
+  test("swaps past the timeout when the app does not settle", async () => {
+    vi.useFakeTimers();
+    try {
+      const page = serverPage();
+      // A task that never ends, as a stream that stays open.
+      const pending = new PendingTasks();
+      pending.add();
+      const app = bootstrap(Swapped, {
+        providers: [
+          provide(DOCUMENT, { useValue: page }),
+          provide(PendingTasks, { useValue: pending }),
+        ],
+      });
+      vi.advanceTimersByTime(SWAP_TIMEOUT);
+      expect(page.body.innerHTML)
+        .toBe("<tk-app><p>app</p></tk-app>");
+      app.destroy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("leaves the server's page when the root cannot start", () => {
+    @Component({ selector: "tk-app", template: "<p>{{ missing }}</p>" })
+    class Broken {
+      readonly missing = inject(TITLE);
+    }
+    const page = serverPage();
+    expect(() => bootstrap(Broken, { providers: [provide(DOCUMENT, { useValue: page })] }))
+      .toThrow();
+    expect(page.body.querySelector("tk-app:not([hidden]) p")?.textContent)
+      .toBe("server");
   });
 });

@@ -132,33 +132,3 @@ function parsedObject(text: string): Readonly<Record<string, unknown>> {
     return {};
   }
 }
-
-/** The part of the pending tasks `clearWhenSettled` reads. */
-interface Pending {
-  idle(): boolean;
-  whenIdle(): Promise<void>;
-}
-
-/** What `clearWhenSettled` schedules its check with: the app's tick scheduler. */
-interface Scheduler {
-  schedule(run: () => void): void;
-}
-
-/**
- * Clears `state` once the app's first render has settled: no work is pending, and the render
- * that work scheduled has run, so every resource of that render has read its value. Work that a
- * render starts (a lazy route, a child's request) delays it again.
- *
- * @param state The store to clear.
- * @param pending The app's pending tasks.
- * @param scheduler The app's tick scheduler, whose next tick runs after the render.
- */
-export function clearWhenSettled(
-  state: TransferState,
-  pending: Pending,
-  scheduler: Scheduler,
-): void {
-  void pending.whenIdle()
-    .then(() => scheduler.schedule(() =>
-      pending.idle() ? state.clear() : clearWhenSettled(state, pending, scheduler)));
-}
