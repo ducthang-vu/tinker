@@ -1,7 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { Left, Right } from "../monad/either.ts";
 import { match } from "../monad/monad.ts";
-import { Stream, subscribe } from "./stream.ts";
+import { Emitter } from "./emitter.ts";
+import { run, Stream, subscribe } from "./stream.ts";
 import { fail, fromComputation, succeed, type Task } from "./task.ts";
 import { Superseded, type Switched, switchMap } from "./switch-map.ts";
 
@@ -148,5 +149,51 @@ describe("switchMap", () => {
       .toEqual([{ ok: undefined }]);
     expect(() => cancel())
       .not.toThrow();
+  });
+
+  test("a throwing step ends the stream with its Error, and cancels the source and the running task", () => {
+    const values = Emitter.create<number>();
+    const cancelled: number[] = [];
+    const events: string[] = [];
+    run(
+      switchMap(values.stream, (value) => {
+        if (value === 2) {
+          throw new Error("boom");
+        }
+        return fromComputation<number, never>(() => () => {
+          cancelled.push(value);
+        });
+      }),
+      {
+        next: (item) => events.push(`item ${item.value}`),
+        error: (error) => events.push(error.message),
+      },
+    );
+    values.emit(1);
+    values.emit(2);
+    values.emit(3);
+    // Value 2 supersedes task 1 (an item), then its step throws.
+    expect(events)
+      .toEqual(["item 1", "boom"]);
+    expect(cancelled)
+      .toEqual([1]);
+  });
+
+  test("a throwing step of a cold source ends the stream with its Error", () => {
+    const events: string[] = [];
+    run(
+      switchMap(Stream.fromIterable([1, 2]), (value) => {
+        if (value === 1) {
+          throw new Error("boom");
+        }
+        return succeed(value);
+      }),
+      {
+        next: (item) => events.push(`item ${item.value}`),
+        error: (error) => events.push(error.message),
+      },
+    );
+    expect(events)
+      .toEqual(["boom"]);
   });
 });

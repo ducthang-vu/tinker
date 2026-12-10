@@ -316,6 +316,41 @@ describe("flatMap on the end", () => {
   });
 });
 
+describe("flatMap on synchronous streams runs at a constant depth", () => {
+  const countDown = (n: number): Stream<never, number, never> =>
+    n === 0
+      ? Stream.end(0)
+      : flatMap(Stream.end(n), () => countDown(n - 1));
+
+  test("a chain 5000 levels deep ends with its result instead of overflowing the stack", () => {
+    const ended: unknown[] = [];
+    subscribe(countDown(5000), { end: (result) => ended.push(result) });
+    expect(ended)
+      .toEqual([Right.of(0)]);
+  });
+
+  test("a chained stream cancelled before its turn never starts", () => {
+    const started: string[] = [];
+    const second = Stream.from<number, number, never>((sink) => {
+      started.push("second");
+      sink.end(Right.of(2));
+    });
+    let cancelChained: () => void = () => {};
+    const chained = flatMap(Stream.end(1), () => second);
+    const outer = flatMap(Stream.end(0), () =>
+      Stream.from<never, number, never>((sink) => {
+        // Running inside a queued step, this subscription's start waits in the queue; cancelling
+        // before it runs stops it.
+        cancelChained = subscribe(chained, {});
+        cancelChained();
+        sink.end(Right.of(3));
+      }));
+    subscribe(outer, {});
+    expect(started)
+      .toEqual([]);
+  });
+});
+
 describe("monad laws on the end", () => {
   /**
    * What a subscriber is told, as plain data: each item, then the end. A stream in a success is

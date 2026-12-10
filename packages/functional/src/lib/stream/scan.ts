@@ -1,10 +1,11 @@
 // scan: accumulates a stream. Each value of the source, with the accumulated value so far, gives
 // the next accumulated value, and the result emits it. An error and the end of the source pass
 // through unchanged. Nothing is emitted until the source emits, so the initial value is no item.
+// If `step` throws, the stream ends with that Error, and the source is cancelled.
 
-import { type Either, Left, Right } from "../monad/either.ts";
+import { Left, Right } from "../monad/either.ts";
 import { match } from "../monad/monad.ts";
-import { run, Stream, subscribe } from "./stream.ts";
+import { attemptAsError, type Cancel, Stream, subscribe } from "./stream.ts";
 
 /**
  * The accumulated stream of `source`: each value gives the next accumulated value, emitted here.
@@ -25,17 +26,32 @@ export function scan<T, A, R, E>(
   step: (accumulated: A, value: T) => A,
   initial: A,
 ): Stream<A, R, E | Error> {
-  return Stream.from<A, R, E>((sink) => {
+  return Stream.from<A, R, E | Error>((sink) => {
     let accumulated = initial;
-    return subscribe(source, {
+    let failed = false;
+    let cancelSource: Cancel | undefined;
+    const fail = (error: Error): void => {
+      failed = true;
+      sink.end(Left.of<E | Error, R>(error));
+      cancelSource?.();
+    };
+    cancelSource = subscribe(source, {
       next: (item) => {
+        if (failed) {
+          return;
+        }
         match<T, E, void>(item, {
           Right: (value) => {
-            accumulated = step(accumulated, value);
-            sink.next(Right.of<A, E>(accumulated));
+            match<A, Error, void>(attemptAsError(() => step(accumulated, value)), {
+              Right: (next) => {
+                accumulated = next;
+                sink.next(Right.of<A, E | Error>(accumulated));
+              },
+              Left: fail,
+            });
           },
           Left: (error) => {
-            sink.next(Left.of<E, A>(error));
+            sink.next(Left.of<E | Error, A>(error));
           },
         });
       },
@@ -43,5 +59,9 @@ export function scan<T, A, R, E>(
         sink.end(result);
       },
     });
+    if (failed) {
+      cancelSource();
+    }
+    return cancelSource;
   });
 }
