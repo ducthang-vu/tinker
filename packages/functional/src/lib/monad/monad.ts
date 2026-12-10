@@ -202,6 +202,10 @@ const valueComparers: readonly Comparer[] = [
  * @throws {TypeError} When a value has an EQUALS that is not a function.
  */
 export function isEqual(a: unknown, b: unknown): boolean {
+  // Validate both before the identity check, so a malformed EQUALS throws even for `isEqual(x, x)`.
+  if (hasMalformedEquals(a) || hasMalformedEquals(b)) {
+    throw new TypeError("EQUALS must be a function");
+  }
   if (a === b || (typeof a === "number" && typeof b === "number" && Number.isNaN(a) && Number.isNaN(b))) {
     return true;
   }
@@ -243,13 +247,19 @@ export function equalCases(self: Matchable, other: unknown): boolean {
  * @throws {TypeError} When `value` has an EQUALS that is not a function.
  */
 function hasEquals(value: unknown): value is Equatable {
-  if (typeof value !== "object" || value === null || !(EQUALS in value)) {
-    return false;
-  }
-  if (typeof (value as Record<symbol, unknown>)[EQUALS] !== "function") {
-    throw new TypeError("EQUALS must be a function");
-  }
-  return true;
+  return typeof value === "object" && value !== null && EQUALS in value && !hasMalformedEquals(value);
+}
+
+/**
+ * Whether the value has an EQUALS that is not a function: a malformed implementation of the
+ * protocol, which `isEqual` rejects.
+ *
+ * @param value The value to check.
+ * @returns `true` when `value` has an EQUALS key whose value is not a function.
+ */
+function hasMalformedEquals(value: unknown): boolean {
+  return typeof value === "object" && value !== null && EQUALS in value
+    && typeof (value as Record<symbol, unknown>)[EQUALS] !== "function";
 }
 
 /**
