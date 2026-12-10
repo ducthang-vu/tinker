@@ -10,6 +10,7 @@
   },
   "peerDependencies": {
     "@tinker/core": "*",
+    "@tinker/functional": "*",
     "@tinker/testing": "*"
   }
 }
