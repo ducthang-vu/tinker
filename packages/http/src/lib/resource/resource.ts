@@ -1,8 +1,10 @@
-// httpResource: a resource whose loader is a read. The read is a URL (a GET), or a request with
-// any verb: a POST that reads, as GraphQL sends, is a read too. Which verb reads is the app's
-// call; the tool for a write is a mutation (mutation.ts). A function is read by the loader, so a
-// signal it reads sends the request again, and the request in progress is cancelled, which aborts
-// it. The value is the response body; a failure is in `error`.
+// httpResource: a resource whose loader is a read. A resource is only for reading data, and its
+// request must be idempotent, since it is sent again when a signal changes. The read is a URL (a
+// GET), or a request: GET and QUERY are the usual verbs, and another verb is the app developer's
+// call for a request that only reads, as a GraphQL POST. A request that changes data is a mutation
+// (mutation.ts), never a resource. A function is read by the loader, so a signal it reads sends
+// the request again, and the request in progress is cancelled, which aborts it. The value is the
+// response body; a failure is in `error`.
 
 import { inject, type Resource, resource, type Task } from "@tinker/core";
 import { map, type Either, type Stream } from "@tinker/functional";
@@ -20,8 +22,9 @@ import { parsedBody, streamedBody } from "../backend/body.ts";
 type HeaderMap = Readonly<Record<string, string>>;
 
 /**
- * A read a resource sends, with any verb. The body is sent as JSON like any other; a GET or a HEAD
- * with a body is refused by fetch, and the resource fails.
+ * A read a resource sends. It must only read data and be idempotent: GET and QUERY are the usual
+ * verbs, and another verb is the app developer's call for a request that only reads, as a GraphQL
+ * POST. A request that changes data is a mutation. The body is sent as JSON like any other.
  */
 export interface HttpResourceRequest {
   readonly method: string;
