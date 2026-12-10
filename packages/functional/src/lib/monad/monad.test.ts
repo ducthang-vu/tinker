@@ -318,6 +318,12 @@ describe("isEqual with custom equality", () => {
       .toThrow(TypeError);
   });
 
+  test("a malformed EQUALS throws even when the value is compared with itself", () => {
+    const broken = { [EQUALS]: "yes" };
+    expect(() => isEqual(broken, broken))
+      .toThrow(TypeError);
+  });
+
   test("equality is reflexive, symmetric and transitive over boxes, edge values and custom values", () => {
     const samples: unknown[] = [
       ...EDGE_VALUES,
