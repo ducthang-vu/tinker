@@ -19,7 +19,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { originOf, requestPage } from "./request-page.ts";
-import { match } from "@tinker/functional";
+import { Left, match, Right, type Either } from "@tinker/functional";
 import { readManifest, type ServerLocale } from "./manifest.ts";
 import { sendFile, staticFile } from "./static-files.ts";
 import type { ServerEntry } from "./server-entry.ts";
@@ -58,18 +58,69 @@ export function requestHandler(options: RequestHandlerOptions): RequestHandler {
   return async (request, response) => {
     // Node sets the URL of every request a server receives; only a client's response lacks one.
     const url = new URL(request.url!, originOf(request.headers));
-    const path = decodeURIComponent(url.pathname);
-    if (!path.startsWith(manifest.base)) {
-      response.writeHead(404, { "content-type": "text/plain; charset=utf-8" })
-        .end("Not found");
-      return;
-    }
-    const inBase = path.slice(manifest.base.length);
-    await match(staticFile(client, inBase), {
-      Some: async (file) => sendFile(file, response),
-      None: () => render(locales, inBase, url, request, response),
+    await match(decodePath(url.pathname), {
+      Left: async () => badRequest(response),
+      Right: (path) => route(path, manifest.base, client, locales, url, request, response),
     });
   };
+}
+
+/**
+ * Routes a decoded path: a path outside the base gets 404, a file of the client build gets that
+ * file, and any other path is rendered.
+ *
+ * @param path The request's decoded path.
+ * @param base The base the app is served under, such as `/app/`.
+ * @param client The client build's folder.
+ * @param locales The locales, the longest path first.
+ * @param url The request's URL.
+ * @param request The request.
+ * @param response The response to write.
+ */
+async function route(
+  path: string,
+  base: string,
+  client: string,
+  locales: readonly LoadedLocale[],
+  url: URL,
+  request: IncomingMessage,
+  response: ServerResponse,
+): Promise<void> {
+  if (!path.startsWith(base)) {
+    response.writeHead(404, { "content-type": "text/plain; charset=utf-8" })
+      .end("Not found");
+    return;
+  }
+  const inBase = path.slice(base.length);
+  await match(staticFile(client, inBase), {
+    Some: async (file) => sendFile(file, response),
+    None: () => render(locales, inBase, url, request, response),
+  });
+}
+
+/**
+ * Decodes the percent-encoding of a request's path. A path that is not valid percent-encoded
+ * text (such as `%E0%A4%A`) is a Left, so the handler can answer it.
+ *
+ * @param pathname The request's path, as the URL gives it.
+ * @returns The decoded path, or a Left holding the error of the decoding.
+ */
+function decodePath(pathname: string): Either<string, unknown> {
+  try {
+    return Right.of<string, unknown>(decodeURIComponent(pathname));
+  } catch (error) {
+    return Left.of<unknown, string>(error);
+  }
+}
+
+/**
+ * Answers a request whose path cannot be decoded: 400, with the reason in plain text.
+ *
+ * @param response The response to write.
+ */
+function badRequest(response: ServerResponse): void {
+  response.writeHead(400, { "content-type": "text/plain; charset=utf-8" })
+    .end("Bad request");
 }
 
 /**

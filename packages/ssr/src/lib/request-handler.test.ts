@@ -155,6 +155,16 @@ describe("requestHandler", () => {
     }
   });
 
+  test("answers 400 to a path that is not valid percent-encoded text", async () => {
+    await serve();
+    const truncated = await fetch(`${origin}/app/%E0%A4%A`);
+    expect(truncated.status)
+      .toBe(400);
+    const invalidUtf8 = await fetch(`${origin}/app/%E0%A4%41`);
+    expect(invalidUtf8.status)
+      .toBe(400);
+  });
+
   test("throws at creation when the build has no manifest", () => {
     rmSync(join(root, "dist-server", MANIFEST_FILE));
     expect(() => requestHandler({ root: join(root, "dist-server") }))
