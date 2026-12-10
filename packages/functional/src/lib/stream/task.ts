@@ -20,7 +20,7 @@
 
 import { flatMap } from "../functor/functor.ts";
 import { type Either, Left, Right, toError } from "../monad/either.ts";
-import { Continue, OUTCOME, type Outcome } from "../monad/outcome.ts";
+import { OUTCOME, type Outcome } from "../monad/outcome.ts";
 import { type Cancel, run, Stream } from "./stream.ts";
 
 /** A task: a stream with no items, ending with its outcome. */
@@ -220,5 +220,5 @@ export function toPromise<T, E>(
  */
 export function createTask<T, E>(outcome: Outcome<T, E>): Task<T, E> {
   const form = outcome[OUTCOME]();
-  return form instanceof Continue ? succeed(form.value) : fail(form.reason);
+  return form.kind === "continue" ? succeed(form.value) : fail(form.reason);
 }

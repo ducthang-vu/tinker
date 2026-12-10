@@ -112,6 +112,20 @@ describe("the from factories", () => {
       .resolves.toBe(5);
   });
 
+  test("Task.from reads the kind of an outcome from another copy of the module", async () => {
+    // A Continue from another copy of the module: same protocol, not an instance of this class.
+    class ForeignContinue<T> {
+      readonly kind = "continue" as const;
+      constructor(readonly value: T) {}
+      [OUTCOME]() {
+        return this;
+      }
+    }
+    const foreign: Outcome<number, Error> = new ForeignContinue(5);
+    await expect(toPromise(createTask(foreign)))
+      .resolves.toBe(5);
+  });
+
   test("Task.from a Halt fails with the reason", async () => {
     await expect(toPromise(createTask(Halt.of(new Error("halted")))))
       .rejects.toThrow("halted");

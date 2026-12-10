@@ -107,6 +107,7 @@ export function memoise<A extends unknown[], R>(fn: (...args: A) => R): (...args
     if (last !== undefined && sameArguments(last.args, args)) {
       return last.result;
     }
+    last = undefined;
     const result = fn(...args);
     last = { args, result };
     return result;

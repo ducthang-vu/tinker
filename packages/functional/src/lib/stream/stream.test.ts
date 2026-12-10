@@ -73,6 +73,39 @@ describe("the grammar: items, then one end", () => {
       .toEqual(["item fail", "item ok", "end ok"]);
   });
 
+  test("a hot source cannot deliver after its end, or end twice", () => {
+    const hot = Stream.hot<number, void, never>((observer) => {
+      observer.end?.(Right.of(undefined));
+      observer.next?.(Right.of(5));
+      observer.end?.(Right.of(undefined));
+      return () => {};
+    });
+    const seen: unknown[] = [];
+    subscribe(hot, { next: (item) => seen.push(item), end: (result) => seen.push(result) });
+    expect(seen)
+      .toEqual([Right.of(undefined)]);
+  });
+
+  test("a hot source's items stop after the cancel, and its cancel still runs", () => {
+    let removed = false;
+    let emit: ((item: Either<number, never>) => void) | undefined;
+    const hot = Stream.hot<number, void, never>((observer) => {
+      emit = (item) => observer.next?.(item);
+      return () => {
+        removed = true;
+      };
+    });
+    const seen: unknown[] = [];
+    const cancel = subscribe(hot, { next: (item) => seen.push(item) });
+    emit?.(Right.of(1));
+    cancel();
+    emit?.(Right.of(2));
+    expect(seen)
+      .toEqual([Right.of(1)]);
+    expect(removed)
+      .toBe(true);
+  });
+
   test("a hot stream subscribes its source, and cancelling removes the observer", () => {
     const observers: StreamObserver<number, void, never>[] = [];
     const hot = Stream.hot<number, void, never>((observer) => {
@@ -213,6 +246,17 @@ describe("run", () => {
 });
 
 describe("map on the end", () => {
+  test("a chain of a thousand maps runs without overflowing the stack", () => {
+    let stream = Stream.end(0) as Stream<never, number, Error>;
+    for (let level = 0; level < 1000; level++) {
+      stream = map(stream, (n: number) => n + 1);
+    }
+    const seen: unknown[] = [];
+    subscribe(stream, { end: (result) => seen.push(result) });
+    expect(seen)
+      .toEqual([Right.of(1000)]);
+  });
+
   test("it transforms what the stream ends with", () => {
     const seen: unknown[] = [];
     subscribe(map(Stream.end(2), (n: number) => n * 10), { end: (result) => seen.push(result) });
