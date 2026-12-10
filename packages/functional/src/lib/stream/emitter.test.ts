@@ -1,6 +1,8 @@
+import { isDeepStrictEqual } from "node:util";
 import { describe, expect, test } from "vitest";
 import { Left, Right, type Either } from "../monad/either.ts";
 import { match } from "../monad/monad.ts";
+import { EDGE_VALUES } from "../../testing.ts";
 import { Emitter } from "./emitter.ts";
 import { subscribe, run } from "./stream.ts";
 import { withUnhandledReporter } from "./unhandled.ts";
@@ -242,5 +244,55 @@ describe("run on the stream", () => {
       .toEqual([1]);
     expect(failures)
       .toEqual(["bad"]);
+  });
+});
+
+describe("delivery laws over the edge values", () => {
+  // An emitter has no map or flatMap, so its laws are about delivery: each value comes out as it
+  // went in, to every subscriber, and the end is the one the owner gave.
+
+  test("every emitted edge value reaches each subscriber unchanged, in emission order", () => {
+    const emitter = Emitter.create<unknown, unknown, unknown>();
+    const first: unknown[] = [];
+    const second: unknown[] = [];
+    subscribe(emitter.stream, { next: (item) => first.push(item) });
+    subscribe(emitter.stream, { next: (item) => second.push(item) });
+    for (const value of EDGE_VALUES) {
+      emitter.emit(value);
+    }
+    const expected = EDGE_VALUES.map((value) => Right.of(value));
+    expect(isDeepStrictEqual(first, expected))
+      .toBe(true);
+    expect(isDeepStrictEqual(second, expected))
+      .toBe(true);
+  });
+
+  test("every edge value given as the end reaches a late subscriber unchanged", () => {
+    for (const value of EDGE_VALUES) {
+      const emitter = Emitter.create<number, unknown, unknown>();
+      emitter.complete(value);
+      const ends: unknown[] = [];
+      subscribe(emitter.stream, { end: (result) => ends.push(result) });
+      expect(isDeepStrictEqual(ends, [Right.of(value)]))
+        .toBe(true);
+    }
+  });
+
+  test("every edge value given as a failure reaches the subscribers unchanged, and the end is a Left", () => {
+    for (const value of EDGE_VALUES) {
+      const emitter = Emitter.create<number, unknown, unknown>();
+      const items: unknown[] = [];
+      const ends: unknown[] = [];
+      subscribe(emitter.stream, {
+        next: (item) => items.push(item),
+        end: (result) => ends.push(result),
+      });
+      emitter.emitError(value);
+      emitter.fail(value);
+      expect(isDeepStrictEqual(items, [Left.of(value)]))
+        .toBe(true);
+      expect(isDeepStrictEqual(ends, [Left.of(value)]))
+        .toBe(true);
+    }
   });
 });
