@@ -130,9 +130,66 @@ export interface Equatable {
 }
 
 /**
- * Whether `a` and `b` are equal. A value with the EQUALS protocol decides for itself. Any other
- * value is equal to another when they are the same value, with NaN equal to NaN and 0 to -0
- * (SameValueZero, the rule `Set` and `Map` use). Objects are equal only to themselves.
+ * A comparison for two values of one built-in type: it answers for a pair of that type, and
+ * `undefined` for any other pair.
+ */
+type Comparer = (a: unknown, b: unknown) => boolean | undefined;
+
+/**
+ * The comparer for one built-in type: `equal` decides for a pair of `kind`, and is not asked about
+ * any other pair.
+ *
+ * @param kind The built-in type, e.g. `Date`.
+ * @param equal Whether two values of that type are equal.
+ * @returns A comparer that answers for pairs of `kind` only.
+ */
+const comparerFor = <K extends object>(
+  kind: abstract new (...args: never[]) => K,
+  equal: (a: K, b: K) => boolean,
+): Comparer => (a, b) => (a instanceof kind && b instanceof kind ? equal(a, b) : undefined);
+
+/**
+ * Whether two Dates hold the same time (an invalid date equals another invalid date).
+ *
+ * @param a The first Date.
+ * @param b The second Date.
+ * @returns `true` when the two dates hold the same time.
+ */
+const dateEqual = (a: Date, b: Date): boolean => isEqual(a.getTime(), b.getTime());
+
+/**
+ * Whether two Maps have the same keys (by SameValueZero), each with an equal value.
+ *
+ * @param a The first Map.
+ * @param b The second Map.
+ * @returns `true` when the two Maps are equal.
+ */
+const mapEqual = (a: Map<unknown, unknown>, b: Map<unknown, unknown>): boolean =>
+  a.size === b.size && [...a].every(([key, value]) => b.has(key) && isEqual(value, b.get(key)));
+
+/**
+ * Whether two Sets have the same members, by SameValueZero.
+ *
+ * @param a The first Set.
+ * @param b The second Set.
+ * @returns `true` when the two Sets are equal.
+ */
+const setEqual = (a: Set<unknown>, b: Set<unknown>): boolean =>
+  a.size === b.size && [...a].every((member) => b.has(member));
+
+/** The built-in types that compare by value, rather than by identity. */
+const valueComparers: readonly Comparer[] = [
+  comparerFor(Date, dateEqual),
+  comparerFor(Map, mapEqual),
+  comparerFor(Set, setEqual),
+];
+
+/**
+ * Whether `a` and `b` are equal. A value with the EQUALS protocol decides for itself. A Date is
+ * equal to another with the same time; a Map to one with the same keys (SameValueZero) and equal
+ * values; a Set to one with the same members (SameValueZero). Any other value is equal to another
+ * when they are the same value, with NaN equal to NaN and 0 to -0 (SameValueZero, the rule `Set`
+ * and `Map` use). Other objects, records included, are equal only to themselves.
  *
  * @param a The first value.
  * @param b The second value.
@@ -142,7 +199,12 @@ export function isEqual(a: unknown, b: unknown): boolean {
   if (hasEquals(a)) {
     return a[EQUALS](b);
   }
-  return a === b || (typeof a === "number" && typeof b === "number" && Number.isNaN(a) && Number.isNaN(b));
+  if (a === b || (typeof a === "number" && typeof b === "number" && Number.isNaN(a) && Number.isNaN(b))) {
+    return true;
+  }
+  return valueComparers.map((compare) => compare(a, b))
+    .find((verdict) => verdict !== undefined)
+    ?? false;
 }
 
 /**
