@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 import { describe, expect, test } from "vitest";
-import { EDGE_VALUES } from "../../testing.ts";
+import { EDGE_VALUES, monadLaws, type MonadUnderTest } from "../../testing.ts";
 import { Left, mapLeft, Right, toError, type Either, valueOrThrow } from "./either.ts";
 import { flatMap, map } from "../functor/functor.ts";
 import { isEqual, match } from "./monad.ts";
@@ -127,5 +127,41 @@ describe("valueOrThrow", () => {
   test("throws the error of a Left", () => {
     expect(() => valueOrThrow(Left.of(new Error("boom"))))
       .toThrow("boom");
+  });
+});
+
+describe("the monad laws on Either, with structural equality", () => {
+  type AnyEither = Either<unknown, unknown>;
+
+  // Right and Left holding each edge value, and nested boxes of both cases.
+  const samples: AnyEither[] = [
+    ...EDGE_VALUES.map((value) => Right.of<unknown, unknown>(value)),
+    ...EDGE_VALUES.map((value) => Left.of<unknown, unknown>(value)),
+    Right.of(Right.of(0)),
+    Left.of(Right.of(0)),
+  ];
+
+  const either: MonadUnderTest<AnyEither, unknown> = {
+    name: "Either",
+    samples,
+    values: EDGE_VALUES,
+    of: (value) => Right.of(value),
+    map: (box, f) => map(box, f),
+    flatMap: (box, f) => flatMap(box, f),
+    equal: (a, b) => isDeepStrictEqual(a, b),
+    cases: ["Right", "Left"],
+    successCase: "Right",
+    caseOf: (box) => match(box, { Right: () => "Right", Left: () => "Left" }),
+    // Non-trivial: f and g change the value, so a wrong map shows up.
+    f: (value) => [value],
+    g: (value) => ({ wrapped: value }),
+    // The steps: a null is a Left, so both cases reach the associativity check.
+    step: (value) => (value === null || value === undefined ? Left.of("missing") : Right.of([value])),
+    nextStep: (value) => (value === undefined ? Left.of("undefined") : Right.of({ next: value })),
+  };
+
+  test.each(monadLaws(either))("%s", (_, check) => {
+    expect(check)
+      .not.toThrow();
   });
 });
