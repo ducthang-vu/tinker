@@ -1,4 +1,4 @@
-import { isDeepStrictEqual } from "node:util";
+import { inspect, isDeepStrictEqual } from "node:util";
 import { describe, expect, test } from "vitest";
 import { at, prop } from "./lib/optics/accessors.ts";
 import { Iso, Lens, Optional } from "./lib/optics/optics.ts";
@@ -86,7 +86,7 @@ describe("monadLaws", () => {
   const brokenFor = (value: unknown) => (box: Box) =>
     box.tag === "Some" && isDeepStrictEqual(box.value, value);
 
-  test.each(EDGE_VALUES.map((value) => [String(value), value] as const))(
+  test.each(EDGE_VALUES.map((value) => [inspect(value), value] as const))(
     "map is checked on the value %s",
     (_, value) => {
       const broken: MonadUnderTest<Box, unknown> = {
@@ -98,7 +98,7 @@ describe("monadLaws", () => {
     },
   );
 
-  test.each(EDGE_VALUES.map((value) => [String(value), value] as const))(
+  test.each(EDGE_VALUES.map((value) => [inspect(value), value] as const))(
     "flatMap left identity is checked on the value %s",
     (_, value) => {
       const broken: MonadUnderTest<Box, unknown> = {
@@ -110,7 +110,7 @@ describe("monadLaws", () => {
     },
   );
 
-  test.each(EDGE_VALUES.map((value) => [String(value), value] as const))(
+  test.each(EDGE_VALUES.map((value) => [inspect(value), value] as const))(
     "match is checked on the value %s",
     (_, value) => {
       const broken: MonadUnderTest<Box, unknown> = {

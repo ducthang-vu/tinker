@@ -17,6 +17,7 @@ export const EDGE_VALUES: readonly unknown[] = [
   {}, { a: undefined }, { a: null }, { a: 1 }, { "": 0 },
   new Set(), new Set([0]), new Map(), new Map([["k", 1]]),
   new Date(0), 0n, Symbol("s"), Math.max,
+  Object.create(null), { toString: () => { throw new Error("no string"); } },
 ];
 
 /** A functor to check: its boxes, and its map. Map must obey the functor laws. */
