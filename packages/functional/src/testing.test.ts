@@ -153,8 +153,8 @@ describe("functorLaws", () => {
     samples: EDGE_VALUES.map(tagged),
     map: (box, f) => ({ ...box, value: f(box.value) }),
     equal: sameTag,
-    f: (value) => value,
-    g: (value) => value,
+    f: (value) => [value],
+    g: (value) => ({ wrapped: value }),
   };
 
   test("returns the two functor laws", () => {
