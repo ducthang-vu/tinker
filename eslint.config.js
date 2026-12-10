@@ -18,6 +18,7 @@ const DOCUMENTED_PACKAGES = [
   "packages/router/src",
   "packages/forms/src",
   "packages/i18n/src",
+  "packages/ssr/src",
 ];
 
 export default [
