@@ -3,6 +3,9 @@
 //
 // - Two texts next to each other are parsed back as one: a `<!--tk-sep-->` goes between them.
 // - An empty text is not in the HTML at all: a `<!--tk-empty-->` goes where it was.
+// - What a block or a view container renders sits before its anchor, an empty comment, and the
+//   template around it does not know how many nodes that is: a `<!--[-->` opens it (written by
+//   the server's renderer, ServerMarksRenderer).
 // - The content a component's `<slot>` shows is built before the component, so the browser cannot
 //   adopt it where it is: `<!--tk-slot-->` and `<!--/tk-slot-->` go around it (written by the
 //   template builder, when HYDRATION_MARKERS is on).
@@ -26,6 +29,14 @@ export const SLOT_START = "tk-slot";
 
 /** The mark after the content a `<slot>` shows. */
 export const SLOT_END = "/tk-slot";
+
+/**
+ * The mark that opens a dynamic region on a server: what a block (`@if`, `@for`, a row of a
+ * `@for`) or a view container (a router outlet) renders, before its anchor. Every empty comment
+ * a server render places is an anchor, and closes the region its mark opened:
+ * `<!--[-->…<!---->`.
+ */
+export const REGION_START = "[";
 
 /** Whether the template builder marks the content of slots: on for a render on a server, off when
  * not provided. */

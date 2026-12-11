@@ -3,7 +3,8 @@ import { messageOf, tick } from "./internal/test-support.ts";
 import { inject, InjectionToken, provide } from "../di/index.ts";
 import { Component } from "./internal/authoring/decorators.ts";
 import { bootstrap } from "./bootstrap.ts";
-import { DEV_MODE, DOCUMENT } from "./internal/tokens.ts";
+import { DEV_MODE, DOCUMENT, RENDERER } from "./internal/tokens.ts";
+import { DomRenderer } from "./internal/renderer.ts";
 import { TRANSFER_STATE_ID, TransferState } from "./transfer-state.ts";
 import { SERVER_RENDERED, SWAP_TIMEOUT } from "./server-swap.ts";
 import { PendingTasks } from "./pending-tasks.ts";
@@ -220,9 +221,17 @@ describe("bootstrap, over a page rendered on a server", () => {
     return page;
   }
 
+  /** The providers of an app with its own renderer: its page is swapped, not hydrated. */
+  function swapping(page: Document) {
+    return [
+      provide(DOCUMENT, { useValue: page }),
+      provide(RENDERER, { useFactory: () => new DomRenderer(page) }),
+    ];
+  }
+
   test("keeps the server's page on screen, and swaps it for the app once the app has settled", async () => {
     const page = serverPage();
-    const app = bootstrap(Swapped, { providers: [provide(DOCUMENT, { useValue: page })] });
+    const app = bootstrap(Swapped, { providers: swapping(page) });
     expect(page.body.innerHTML)
       .toBe("<tk-app><p>server</p></tk-app><tk-app hidden=\"\"><p>app</p></tk-app>");
     await vi.waitFor(() => expect(page.body.innerHTML)
@@ -238,10 +247,7 @@ describe("bootstrap, over a page rendered on a server", () => {
       const pending = new PendingTasks();
       pending.add();
       const app = bootstrap(Swapped, {
-        providers: [
-          provide(DOCUMENT, { useValue: page }),
-          provide(PendingTasks, { useValue: pending }),
-        ],
+        providers: [...swapping(page), provide(PendingTasks, { useValue: pending })],
       });
       vi.advanceTimersByTime(SWAP_TIMEOUT);
       expect(page.body.innerHTML)

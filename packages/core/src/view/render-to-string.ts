@@ -11,8 +11,10 @@
 // headers are what the app set on ServerResponse while it rendered. The values the app handed over
 // (TransferState) are written into the page as one JSON script, for the browser's first render.
 
-import { provide, type Provider } from "../di/index.ts";
-import { DEV_MODE, DEV_WARNING, DOCUMENT, TICK_SCHEDULER } from "./internal/tokens.ts";
+import { inject, provide, type Provider } from "../di/index.ts";
+import { DEV_MODE, DEV_WARNING, DOCUMENT, RENDERER, TICK_SCHEDULER } from "./internal/tokens.ts";
+import { DomRenderer } from "./internal/renderer.ts";
+import { ServerMarksRenderer } from "./internal/server-marks-renderer.ts";
 import type { TickScheduler } from "./internal/runtime/tick-scheduler.ts";
 import type { Class } from "../utils/types.ts";
 import { Engine } from "./internal/engine.ts";
@@ -90,6 +92,10 @@ export async function renderToString<T extends object>(
       provide(TransferState, { useValue: transfer }),
       provide(HYDRATION_MARKERS, { useValue: true }),
       ...(options.providers ?? []),
+      // After the app's own: an app's renderer wins, and its page is swapped, not hydrated.
+      provide(RENDERER, {
+        useFactory: () => new ServerMarksRenderer(new DomRenderer(inject(DOCUMENT))),
+      }),
     ],
   });
   // The app is destroyed however the render ends: a render that throws leaves no tick or timer
@@ -108,7 +114,12 @@ export async function renderToString<T extends object>(
       engine.get(DEV_WARNING)(`renderToString: work was still pending after ${timeout} ms, so the `
         + "page is rendered as it was. Raise the timeout, or find the request that does not end.");
     }
-    // What the HTML would lose and hydration needs: adjacent and empty texts (#432).
+    // What the HTML would lose and hydration needs: where each region starts, adjacent and empty
+    // texts (#432).
+    const renderer = engine.get(RENDERER);
+    if (renderer instanceof ServerMarksRenderer) {
+      renderer.markRegions(host);
+    }
     markTexts(host);
     writeTransferState(options.document, transfer);
     const html = htmlOf(options.document);
