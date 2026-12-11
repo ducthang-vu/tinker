@@ -64,6 +64,10 @@ export interface MonadUnderTest<M, A> extends FunctorUnderTest<M, A>, ChainUnder
   readonly successCase: string;
   /** The case a box is in, read through the monad's match, e.g. `match(box, { Some, None })`. */
   readonly caseOf: (box: M) => string;
+  /** Boxes holding a function from a value to a value, for the ap law. */
+  readonly functions: readonly M[];
+  /** The monad's ap, data-first: applies the function in `ff` to the value in `fa`. */
+  readonly ap: (ff: M, fa: M) => M;
 }
 
 /** A check: its description, and a function that throws when the law fails. */
@@ -175,12 +179,13 @@ export function chainLaws<M, A>(chain: ChainUnderTest<M, A>): LawCheck[] {
 }
 
 /**
- * The monad laws, as checks: the functor laws, the chain laws, and the interaction with `map`,
- * `flatMap` and `match`. Use it to test a monad defined outside this package, with the monad's
- * own samples (include edge values, as in `EDGE_VALUES`). Each check is a `[description, check]`
- * pair: `check` throws when its law fails, so any test framework can run it.
+ * The monad laws, as checks: the functor laws, the chain laws, the interaction with `map`,
+ * `flatMap` and `match`, and `ap` agreeing with `flatMap`. Use it to test a monad defined outside
+ * this package, with the monad's own samples (include edge values, as in `EDGE_VALUES`). Each
+ * check is a `[description, check]` pair: `check` throws when its law fails, so any test framework
+ * can run it.
  *
- * @param monad The monad to check: its boxes, `of`, `map`, `flatMap`, and its case names.
+ * @param monad The monad to check: its boxes, `of`, `map`, `flatMap`, `ap`, and its case names.
  * @returns The functor and chain checks, and the checks of `match`, as `[description, check]`
  * pairs.
  * @example
@@ -194,7 +199,7 @@ export function chainLaws<M, A>(chain: ChainUnderTest<M, A>): LawCheck[] {
  * ```
  */
 export function monadLaws<M, A>(monad: MonadUnderTest<M, A>): LawCheck[] {
-  const { name, samples, values, of, map, flatMap } = monad;
+  const { name, samples, values, of, map, flatMap, ap, functions } = monad;
   const { cases, successCase, caseOf, f } = monad;
   const equal = monad.equal ?? isEqual;
   return [
@@ -205,6 +210,17 @@ export function monadLaws<M, A>(monad: MonadUnderTest<M, A>): LawCheck[] {
         samples,
         (box) => equal(map(box, f), flatMap(box, (value) => of(f(value)))),
         `${name}: map and flatMap disagree`,
+      ),
+    ],
+    [`${name}: ap agrees with flatMap: ap(mf, mx) is flatMap(mf, g => map(mx, g))`, () =>
+      holdsForAll(
+        functions.flatMap((mf) => samples.map((mx) => [mf, mx] as const)),
+        ([mf, mx]) => equal(
+          ap(mf, mx),
+          // The function in mf is the value flatMap passes on, so it is read as a function here.
+          flatMap(mf, (g) => map(mx, g as unknown as (value: A) => A)),
+        ),
+        `${name}: ap and flatMap disagree`,
       ),
     ],
     [`${name}: match: every box is in one of the monad's cases`, () =>

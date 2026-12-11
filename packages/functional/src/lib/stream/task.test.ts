@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import fc from "fast-check";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { flatMap, map } from "../functor/functor.ts";
+import { ap, flatMap, map } from "../functor/functor.ts";
 import { Left, Right } from "../monad/either.ts";
 import { match } from "../monad/monad.ts";
 import { EDGE_VALUES, type MonadUnderTest, monadLaws } from "../../testing.ts";
@@ -248,6 +248,11 @@ describe("Task", () => {
       map: (task, f) => map(task, f),
       flatMap: (task, f) => flatMap(task, f),
       equal: (a, b) => isDeepStrictEqual(settle(a), settle(b)),
+      functions: [
+        succeed((value: unknown) => [value]),
+        succeed((value: unknown) => ({ wrapped: value })),
+      ],
+      ap: (ff, fa) => ap(ff as Task<(value: unknown) => unknown, unknown>, fa),
       cases: ["ok", "error"],
       successCase: "ok",
       caseOf: (task) => settle(task)[0],

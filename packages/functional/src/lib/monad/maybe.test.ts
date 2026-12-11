@@ -20,7 +20,7 @@ import {
   Some,
   type Maybe,
 } from "./maybe.ts";
-import { flatMap, map } from "../functor/functor.ts";
+import { ap, flatMap, map } from "../functor/functor.ts";
 import { isEqual, match } from "./monad.ts";
 
 const show = (m: Maybe<unknown>): string =>
@@ -172,6 +172,11 @@ describe("monadLaws on the library's Maybe", () => {
     map: (self, f) => map(self, f),
     flatMap: (self, f) => flatMap(self, f),
     equal: (a, b) => isDeepStrictEqual(a, b),
+    functions: [
+      Some.of((value: unknown) => [value]),
+      Some.of((value: unknown) => ({ wrapped: value })),
+    ],
+    ap: (ff, fa) => ap(ff as Maybe<(value: unknown) => unknown>, fa),
     cases: ["Some", "None"],
     successCase: "Some",
     caseOf: (self) => match(self, { Some: () => "Some", None: () => "None" }),

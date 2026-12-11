@@ -181,3 +181,15 @@ describe("applicativeLaws with the default equality", () => {
     runAll(applicativeLaws(numbers));
   });
 });
+
+describe("the data-last ap", () => {
+  test("ap(fa) is a function of the box holding the function, as data-last map is", () => {
+    const addOne = ap(Some.of(2));
+    expect(addOne(Some.of((n: number) => n + 1)))
+      .toEqual(Some.of(3));
+    expect(ap(Right.of<number, string>(2))(Right.of<(n: number) => number, string>((n) => n * 5)))
+      .toEqual(Right.of<number, string>(10));
+    expect(ap([1, 2])([(n: number) => n * 10]))
+      .toEqual([10, 20]);
+  });
+});

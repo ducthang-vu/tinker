@@ -3,7 +3,7 @@ import fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { EDGE_VALUES, monadLaws, type MonadUnderTest } from "../../testing.ts";
 import { Left, mapLeft, Right, toError, type Either, valueOrThrow } from "./either.ts";
-import { flatMap, map } from "../functor/functor.ts";
+import { ap, flatMap, map } from "../functor/functor.ts";
 import { isEqual, match } from "./monad.ts";
 
 const show = (e: Either<unknown, unknown>): string =>
@@ -172,6 +172,11 @@ describe("the monad laws on Either, with structural equality", () => {
     map: (box, f) => map(box, f),
     flatMap: (box, f) => flatMap(box, f),
     equal: (a, b) => isDeepStrictEqual(a, b),
+    functions: [
+      Right.of((value: unknown) => [value]),
+      Right.of((value: unknown) => ({ wrapped: value })),
+    ],
+    ap: (ff, fa) => ap(ff as AnyEither & Either<(value: unknown) => unknown, unknown>, fa),
     cases: ["Right", "Left"],
     successCase: "Right",
     caseOf: (box) => match(box, { Right: () => "Right", Left: () => "Left" }),

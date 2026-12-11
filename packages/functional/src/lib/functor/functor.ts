@@ -84,9 +84,13 @@ export interface Chain<T> {
  * order. A Stream runs the function's stream, then the value's, and ends with the value's result.
  * A value that implements the AP protocol applies itself; a value without it cannot be applied.
  *
+ * Data-first `ap(ff, fa)`, or data-last `ap(fa)`, which returns a function of the box holding the
+ * function, the same way data-last `map` and `flatMap` take the box last.
+ *
  * @param ff The box holding the function to apply.
  * @param fa The box holding the value to apply it to.
- * @returns The box of the function's result, for a box; for arrays, every result in order.
+ * @returns The box of the function's result, for a box; for arrays, every result in order. For the
+ * data-last form, a function of the box holding the function.
  * @throws {Error} When `ff` is not an array and has no AP method.
  * @example
  * ```ts
@@ -95,6 +99,15 @@ export interface Chain<T> {
  * ap(Some.of((n: number) => n + 1), Some.of(2)); // Some(3)
  * ```
  */
+export function ap<A, F>(
+  fa: Either<A, F>,
+): <B, E>(ff: Either<(value: A) => B, E>) => Either<B, E | F>;
+export function ap<A>(fa: Maybe<A>): <B>(ff: Maybe<(value: A) => B>) => Maybe<B>;
+export function ap<A>(fa: readonly A[]): <B>(ff: readonly ((value: A) => B)[]) => B[];
+export function ap<A, Y, F>(
+  fa: Stream<Y, A, F>,
+): <B, X, E>(ff: Stream<X, (value: A) => B, E>) => Stream<X | Y, B, E | F | Error>;
+export function ap<A>(fa: Apply<A>): <B>(ff: Apply<(value: A) => B>) => Apply<B>;
 export function ap<A, B, E, F>(
   ff: Either<(value: A) => B, E>,
   fa: Either<A, F>,
@@ -109,7 +122,23 @@ export function ap<A, B, X, Y, E, F>(
   fa: Stream<Y, A, F>,
 ): Stream<X | Y, B, E | F | Error>;
 export function ap<A, B>(ff: Apply<(value: A) => B>, fa: Apply<A>): Apply<B>;
-export function ap(ff: unknown, fa: unknown): unknown {
+export function ap(...args: readonly unknown[]): unknown {
+  if (args.length === 1) {
+    const [fa] = args;
+    return (ff: unknown) => applyPair(ff, fa);
+  }
+  return applyPair(args[0], args[1]);
+}
+
+/**
+ * Applies the function in `ff` to the value in `fa`, for the data-first and data-last `ap`.
+ *
+ * @param ff The box holding the function, or an array of functions.
+ * @param fa The box holding the value, or an array of values.
+ * @returns The box of the result, or the array of results.
+ * @throws {Error} When `ff` is not an array and has no AP method.
+ */
+function applyPair(ff: unknown, fa: unknown): unknown {
   if (Array.isArray(ff)) {
     const values = fa as readonly unknown[];
     return ff.flatMap((f: (value: unknown) => unknown) => values.map((value) => f(value)));
