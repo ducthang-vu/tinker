@@ -1,6 +1,8 @@
 // Queue<T>: first in, first out, for the events a stream or an emitter has yet to deliver. Taking
 // from the front moves a head index instead of shifting the array, and the slots already taken are
-// dropped once they make up half of it, so each item costs constant time however many are waiting.
+// dropped once they make up half of it. Each take costs amortized O(1): a drop copies only the
+// items still waiting, and there are never more of them than takes since the last drop. A single
+// take can copy many items, but the copies average out to a constant per take, however many wait.
 
 /**
  * A first-in, first-out queue of items, drained in order by `drain`.
@@ -48,7 +50,8 @@ export class Queue<T> {
 
   /**
    * Drops the taken slots once they make up half the array. Each drop copies only the items still
-   * waiting, and at most as many as were taken since the last drop, so a take costs constant time.
+   * waiting, and at most as many as were taken since the last drop, so a take costs amortized O(1),
+   * though a single drop can cost O(n) in the items waiting.
    */
   private dropTaken(): void {
     if (this.head * 2 >= this.items.length) {
