@@ -238,6 +238,27 @@ the header. A server that does not set the cookie sees no change.
 Each request is pending work (`PendingTasks`) while it runs, so a server's `renderToString` waits
 for it, and the page it renders holds the response, not the loading state.
 
+### Relative URLs on a server
+
+A browser's `fetch` resolves a relative URL against the page's base; on a server, `fetch` has no
+page, and takes only an absolute URL. So the default transport resolves the URL against the base of
+`DOCUMENT` first: on a server rendered by `@tinker/ssr`, `data/books.json` on `/it/` is sent to
+`https://<the request's host>/it/data/books.json`. In the browser nothing changes.
+
+It resolves the URL the interceptors give, so an app that wants a request to go elsewhere rewrites
+it in an interceptor, and an absolute URL is sent as it is. For example, a server that reaches its
+API on an internal host:
+
+```ts
+const internalApi: HttpInterceptor = (request, next) =>
+  request.url.startsWith("/api/")
+    ? next(request.clone({ url: `http://api.internal${request.url}` }))
+    : next(request);
+```
+
+In development, a proxy of the dev server does the same for the browser. With no `DOCUMENT`, or
+with a base that is not absolute, the URL is sent as it is.
+
 ### Session cookie on a server
 
 A browser sends the page's cookies with each request to its own origin. On a server, native `fetch`
