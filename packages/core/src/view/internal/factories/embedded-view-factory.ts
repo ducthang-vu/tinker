@@ -10,6 +10,7 @@ import { inject, Injectable, type Injector } from "../../../di/index.ts";
 import { watch } from "../../../signals/index.ts";
 import { ChangeDetection } from "../runtime/change-detection.ts";
 import { EmbeddedView } from "../runtime/embedded-view.ts";
+import { guard } from "../runtime/view-boundary.ts";
 import { RunFirstNow } from "../runtime/run-first-now.ts";
 import { RENDERER } from "../tokens.ts";
 import { HYDRATION, NO_HYDRATION } from "../hydration.ts";
@@ -47,7 +48,7 @@ export class EmbeddedViewFactory {
     const view = new EmbeddedView(parent, nodes, this.renderer, builder.node);
     builder.createDirectivesAndComponents(view, injector);
     const firstRun = new RunFirstNow(this.changeDetection.views.forNode(builder.node));
-    const viewWatch = watch(() => builder.update(), firstRun);
+    const viewWatch = watch(() => guard(builder.node, () => builder.update()), firstRun);
     view.addDestroyCallback(() => viewWatch.destroy());
     use(firstRun.failure, { Some: (error) => {
       view.destroy();

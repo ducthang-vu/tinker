@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { tick } from "../test-support.ts";
 import { inject, Injectable, InjectionToken, provide } from "../../../di/index.ts";
 import { signal } from "../../../signals/index.ts";
@@ -100,7 +100,7 @@ describe("each component has its own injector", () => {
       .toEqual(["resource"]);
   });
 
-  test("a failed first render is thrown by the flush, and destroying the engine destroys the injector", () => {
+  test("a failed first render is reported, and destroying the engine destroys the injector", () => {
     const destroyed: string[] = [];
     @Injectable()
     class Resource {
@@ -117,8 +117,12 @@ describe("each component has its own injector", () => {
     }
     const engine = Engine.create();
     renderComponent(engine, A);
-    expect(() => engine.flush())
-      .toThrow("render failed");
+    const errors = vi.spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    engine.flush();
+    expect(errors)
+      .toHaveBeenCalledWith("A failed to update, so it keeps what it last rendered: render failed");
+    errors.mockRestore();
     expect(destroyed)
       .toEqual([]);
     engine.destroy();

@@ -1,9 +1,20 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { Engine } from "../engine.ts";
 import { tick } from "../test-support.ts";
 import { signal } from "../../../signals/index.ts";
 import { bootstrap } from "../../bootstrap.ts";
 import { Component } from "../authoring/decorators.ts";
+
+/** Run `act`, and return what it reported with console.error, joined. */
+function reported(act: () => void): string {
+  const errors = vi.spyOn(console, "error")
+    .mockImplementation(() => undefined);
+  act();
+  const messages = errors.mock.calls.map((call) => String(call[0]))
+    .join("\n");
+  errors.mockRestore();
+  return messages;
+}
 
 /** The text of each row's element, in the page's order. */
 function rows(el: HTMLElement): string[] {
@@ -179,8 +190,8 @@ describe("@map", () => {
     }
     const engine = Engine.create();
     engine.bootstrap(Dup, document.createElement("section"));
-    expect(() => engine.flush())
-      .toThrow("two items the same key");
+    expect(reported(() => engine.flush()))
+      .toContain("two items the same key");
   });
 
   test("a list that is not an array is an error", () => {
@@ -193,8 +204,8 @@ describe("@map", () => {
     }
     const engine = Engine.create();
     engine.bootstrap(NotList, document.createElement("section"));
-    expect(() => engine.flush())
-      .toThrow("@map needs a list, got string");
+    expect(reported(() => engine.flush()))
+      .toContain("@map needs a list, got string");
   });
 
   test("a null list is an error that says null", () => {
@@ -207,8 +218,8 @@ describe("@map", () => {
     }
     const engine = Engine.create();
     engine.bootstrap(NullList, document.createElement("section"));
-    expect(() => engine.flush())
-      .toThrow("@map needs a list, got null");
+    expect(reported(() => engine.flush()))
+      .toContain("@map needs a list, got null");
   });
 
   test("destroying the app removes the rows", async () => {
@@ -318,8 +329,8 @@ describe("@map errors", () => {
     }
     const engine = Engine.create();
     engine.bootstrap(Uncalled, document.createElement("section"));
-    expect(() => engine.flush())
-      .toThrow("a signal is read with ()");
+    expect(reported(() => engine.flush()))
+      .toContain("a signal is read with ()");
   });
 });
 
@@ -396,8 +407,8 @@ describe("@map with track { fields }", () => {
     }
     const engine = Engine.create();
     engine.bootstrap(FieldsDup, document.createElement("section"));
-    expect(() => engine.flush())
-      .toThrow("two items the same key");
+    expect(reported(() => engine.flush()))
+      .toContain("two items the same key");
   });
 
   test("an item without one of the fields is an error that names it", () => {
@@ -410,8 +421,8 @@ describe("@map with track { fields }", () => {
     }
     const engine = Engine.create();
     engine.bootstrap(FieldsMissing, document.createElement("section"));
-    expect(() => engine.flush())
-      .toThrow(`needs the field "kind" on each item`);
+    expect(reported(() => engine.flush()))
+      .toContain(`needs the field "kind" on each item`);
   });
 
   test("an item that is not an object has no fields", () => {
@@ -424,8 +435,8 @@ describe("@map with track { fields }", () => {
     }
     const engine = Engine.create();
     engine.bootstrap(FieldsPrimitive, document.createElement("section"));
-    expect(() => engine.flush())
-      .toThrow(`needs the field "id" on each item`);
+    expect(reported(() => engine.flush()))
+      .toContain(`needs the field "id" on each item`);
   });
 });
 
@@ -516,8 +527,8 @@ describe("@map with a let pattern", () => {
     }
     const engine = Engine.create();
     engine.bootstrap(DestructureMiss, document.createElement("section"));
-    expect(() => engine.flush())
-      .toThrow("does not match its let pattern");
+    expect(reported(() => engine.flush()))
+      .toContain("does not match its let pattern");
   });
 });
 

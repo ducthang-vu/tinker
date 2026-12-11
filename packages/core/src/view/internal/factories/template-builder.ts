@@ -683,7 +683,7 @@ export class TemplateBuilder {
       this.queries,
       scope,
       false,
-      { owner: this.node },
+      { owner: this.node, boundary: this.node.boundary },
       contents,
     );
     return this.embedded.create(builder, body, anchor, injector);

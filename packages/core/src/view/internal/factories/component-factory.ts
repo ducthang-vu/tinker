@@ -49,6 +49,7 @@ import {
   runInInjectionContext,
 } from "../../../di/index.ts";
 import type { ViewNode } from "../runtime/schedulers/view-scheduler.ts";
+import { guard, ViewBoundary } from "../runtime/view-boundary.ts";
 import { flatMap, type Either, Left, map, mapLeft, match, Right, sequence, valueOrThrow, Some, None, isSome, use, run, partial, toError } from "@tinker/functional";
 import { watch } from "../../../signals/index.ts";
 import { resolveForwardRef } from "../../../utils/forward-ref.ts";
@@ -399,7 +400,11 @@ export class ComponentFactory {
     /** Cleanups of what a root component's element holds: run when its view is destroyed. */
     const rootCleanups: (() => void)[] = [];
     // Owned by the parent view of the element, or by the view a container was attached to.
-    const node: ViewNode = { owner: child?.node ?? owner };
+    // Its boundary: an update of its template that throws is reported for it alone.
+    const node: ViewNode = {
+      owner: child?.node ?? owner,
+      boundary: new ViewBoundary((error) => this.updateFailed(type, error)),
+    };
     const typeProvided = child?.typeProvided === true;
     const ownInjector = Injector.create({
       providers: [
@@ -525,8 +530,20 @@ export class ComponentFactory {
     parts.bindHost(template, hostBindings);
     // The first render waits for the next tick, after the caller has bound the inputs (see
     // `create`). Effects of that tick run before the views, so an effect sees them too.
-    const viewWatch = watch(() => template.update(), this.changeDetection.views.forNode(node));
+    const viewWatch = watch(
+      () => guard(node, () => template.update()),
+      this.changeDetection.views.forNode(node),
+    );
     scope.addDestroyCallback(() => viewWatch.destroy());
+  }
+
+  /**
+   * An update of `type`'s template threw: the error is reported, not thrown, as when a component
+   * fails to create, and the rest of the page goes on. The component keeps what it last
+   * rendered, and renders again when a signal it read changes.
+   */
+  private updateFailed(type: Class<object>, error: Error): void {
+    console.error(`${type.name} failed to update, so it keeps what it last rendered: ${error.message}`);
   }
 
   /**

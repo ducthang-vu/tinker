@@ -3,6 +3,7 @@ import { parseHTML } from "linkedom";
 import { inject, InjectionToken, provide } from "../di/index.ts";
 import { computed, signal } from "../signals/index.ts";
 import { Component } from "./internal/authoring/decorators.ts";
+import { Effects } from "./internal/authoring/effects.ts";
 import { DEV_MODE, DEV_WARNING, RENDERER } from "./internal/tokens.ts";
 import { DomRenderer } from "./internal/renderer.ts";
 import { Engine } from "./internal/engine.ts";
@@ -108,15 +109,15 @@ describe("renderToString, over a linkedom document", () => {
       .rejects.toThrow("No host element matches \"tk-app\"");
   });
 
-  test("rejects with the app's error, and destroys the app, when a render throws", async () => {
-    @Component({ selector: "tk-app", template: "<p>{{ text() }}</p>" })
-    class Broken {
+  test("a view that throws keeps what it last rendered, and the page renders", async () => {
+    @Component({ selector: "tk-card", template: "<p>{{ text() }}</p>" })
+    class Card {
       private readonly failed = signal(false);
       readonly text = computed(() => {
         if (this.failed()) {
-          throw new Error("The page could not be rendered");
+          throw new Error("The card could not be rendered");
         }
-        return "ok";
+        return "card";
       });
 
       constructor() {
@@ -126,6 +127,32 @@ describe("renderToString, over a linkedom document", () => {
           this.failed.set(true);
           done();
         });
+      }
+    }
+    @Component({ selector: "tk-app", template: "<h1>Page</h1><tk-card></tk-card>", imports: [Card] })
+    class App {}
+    const errors = vi.spyOn(console, "error")
+      .mockImplementation(() => undefined);
+
+    const { html } = await renderToString(App, { document: page(appPage) });
+
+    expect(html)
+      .toContain("<h1>Page</h1>");
+    expect(html)
+      .toContain("<p>card</p>");
+    expect(errors)
+      .toHaveBeenCalledWith("Card failed to update, so it keeps what it last rendered: The card could not be rendered");
+    errors.mockRestore();
+  });
+
+  test("rejects with the app's error, and destroys the app, when an effect throws", async () => {
+    @Component({ selector: "tk-app", template: "<p>ok</p>" })
+    class Broken {
+      constructor() {
+        inject(Effects)
+          .create(() => {
+            throw new Error("The page could not be rendered");
+          });
       }
     }
     const destroy = vi.spyOn(Engine.prototype, "destroy");

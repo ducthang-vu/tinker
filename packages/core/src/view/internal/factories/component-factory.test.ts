@@ -1,7 +1,7 @@
 import { DEV_MODE } from "../tokens.ts";
 import { ElementScope } from "../factories/element-scope.ts";
 import { messageOf, tick } from "../test-support.ts";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { inject, Injector, provide, type Provider, runInInjectionContext } from "../../../di/index.ts";
 import { signal } from "../../../signals/index.ts";
 import { Component, Directive } from "../authoring/decorators.ts";
@@ -306,7 +306,7 @@ describe("ComponentFactory view watch", () => {
       .toBe("Hello");
   });
 
-  test("an error in the first render is thrown by the flush", () => {
+  test("an error in the first render is reported, not thrown by the flush", () => {
     @Component({ selector: "tk-card", template: "<h1>{{ title() }}</h1><p>{{ count() }}</p>" })
     class Card {
       readonly title = input<string>();
@@ -315,12 +315,18 @@ describe("ComponentFactory view watch", () => {
     const { factory, scheduler } = makeFactory();
     const host = document.createElement("div");
     factory.create(Card, host);
+    const errors = vi.spyOn(console, "error")
+      .mockImplementation(() => undefined);
 
-    expect(() => scheduler.flush())
-      .toThrow(`Input "title" of Card was read before it was bound`);
+    scheduler.flush();
+    expect(errors)
+      .toHaveBeenCalledWith(
+        `Card failed to update, so it keeps what it last rendered: Input "title" of Card was read before it was bound`,
+      );
+    errors.mockRestore();
   });
 
-  test("a later error is thrown by the flush, and the view keeps working", () => {
+  test("a later error is reported, and the view keeps working", () => {
     @Component({ selector: "tk-a", template: "<p>{{ value() }}</p>" })
     class A {
       fail = signal(false);
@@ -335,8 +341,14 @@ describe("ComponentFactory view watch", () => {
     const view = valueOrThrow(factory.create(A));
     scheduler.flush();
     view.component.fail.set(true);
-    expect(() => scheduler.flush())
-      .toThrow("boom");
+    const errors = vi.spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    scheduler.flush();
+    expect(errors)
+      .toHaveBeenCalledWith("A failed to update, so it keeps what it last rendered: boom");
+    expect(view.host.textContent)
+      .toBe("ok");
+    errors.mockRestore();
     view.component.fail.set(false);
     scheduler.flush();
     expect(view.host.textContent)

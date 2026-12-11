@@ -247,6 +247,9 @@ modifiers therefore work, as in `(keys.enter)` for an output `enter` of a `[keys
   `providers`.
 - **One reactive watch per view.** A view's watch updates its template's
   bindings, and the host bindings of its child components on their elements.
+  It runs within its component's boundary (`ViewBoundary`), as the views of its
+  blocks do: an update that throws is reported for that component and not
+  thrown, so it keeps what it last rendered and the other components update.
 - **Elements with nothing on them are plain.** An element gets an
   `ElementContext` only when a directive, a component or an event binding is on
   it.

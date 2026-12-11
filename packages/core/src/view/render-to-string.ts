@@ -31,7 +31,8 @@ const DEFAULT_TIMEOUT = 10_000;
 /**
  * The ticks of a render on a server: queued, and run by `settle`, which renders the page anyway.
  * A tick that ran on its own timer would throw an app's error outside the render, where nothing
- * catches it and the server stops; run here, the error rejects the render.
+ * catches it and the server stops; run here, the error rejects the render. An error in a view
+ * never gets here: its component's boundary reports it (see ViewBoundary).
  */
 class QueuedTicks implements TickScheduler {
   private readonly queue: (() => void)[] = [];
