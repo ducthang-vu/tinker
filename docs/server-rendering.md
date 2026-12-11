@@ -236,6 +236,21 @@ export class MapView {}
 
 Its element can be given a size in CSS, so the page does not move when the component appears.
 
+Where the parent decides, for one place in its template, a `@browser` block does the same, with
+an optional placeholder that the server renders in its place
+([control flow](control-flow.md#browser-and-placeholder)):
+
+```html
+@browser {
+  <tk-map [places]="places()" />
+} @placeholder {
+  <p>Loading the map…</p>
+}
+```
+
+As the page hydrates, the browser renders the block's content in place of the placeholder,
+without a warning.
+
 ## Not there yet
 
 - Hydration is not measured to be faster than render-and-swap yet. To measure how soon the

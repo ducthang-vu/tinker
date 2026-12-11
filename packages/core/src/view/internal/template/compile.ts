@@ -77,6 +77,11 @@ export type CompiledTrack
  */
 export interface CompiledMatch {
   readonly kind: "match";
+  /**
+   * A `@browser` block: its case shows in a browser, its default (the `@placeholder`) on a
+   * server. Its subject is `true`, which the template builder makes `false` on a server.
+   */
+  readonly browser?: true;
   /** The value the cases test. Absent for a match of guards (`@match { @case _ when … }`). */
   readonly subject?: Expression;
   readonly cases: readonly CompiledCase[];
@@ -366,6 +371,10 @@ function compileBlock(
       return Left.of(new Error("@default must be inside @match"));
     case "else":
       return Left.of(new Error("@else must follow an @if"));
+    case "browser":
+      return browserMatch(block, candidates);
+    case "placeholder":
+      return Left.of(new Error("@placeholder must follow a @browser"));
   }
 }
 
@@ -1017,6 +1026,24 @@ function elseOf(
     cases: [{ pattern: { kind: "truthy" }, body }],
     default: otherwise,
   }));
+}
+
+/** A `@browser`, with its `@placeholder`: a match of `true`, shown when the subject is. */
+function browserMatch(
+  block: BlockItem,
+  candidates: readonly DirectiveCandidate[],
+): Parsed<CompiledMatch> {
+  if (block.header !== "") {
+    return Left.of(new Error("@browser takes no condition: write @browser { … }"));
+  }
+  return flatMap(compileItems(block.body, candidates), (body) =>
+    map(optionalItems(block.otherwise, candidates), (otherwise): CompiledMatch => ({
+      kind: "match",
+      browser: true,
+      subject: { kind: "literal", value: true },
+      cases: [{ pattern: { kind: "truthy" }, body }],
+      default: otherwise,
+    })));
 }
 
 /** A `@match`, from its arms and its subject. */

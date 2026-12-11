@@ -413,3 +413,36 @@ describe("an unclosed bracket in a case pattern", () => {
       .toThrow("Missing \")\" in the pattern");
   });
 });
+
+describe("@browser and @placeholder", () => {
+  test("@browser is a match of true, its body the case and its @placeholder the default", () => {
+    const block = onlyMatch("@browser {<canvas></canvas>} @placeholder {<p>Loading</p>}");
+    expect([block.browser, block.subject])
+      .toEqual([true, { kind: "literal", value: true }]);
+    expect(block.cases[0]!.body.map((node) => node.kind))
+      .toEqual(["element"]);
+    expect(block.default?.map((node) => node.kind))
+      .toEqual(["element"]);
+  });
+
+  test("a @browser without a @placeholder has no default", () => {
+    expect(onlyMatch("@browser { <canvas></canvas> } after").default)
+      .toBeUndefined();
+  });
+
+  test("a @browser followed by another block keeps it", () => {
+    expect(compile("@browser { a } @if (x()) { b }")
+      .filter((node) => node.kind === "match"))
+      .toHaveLength(2);
+  });
+
+  test("@browser takes no condition", () => {
+    expect(() => compile("@browser (x()) { a }"))
+      .toThrow("@browser takes no condition");
+  });
+
+  test("a @placeholder without a @browser is an error", () => {
+    expect(() => compile("@placeholder { a }"))
+      .toThrow("@placeholder must follow a @browser");
+  });
+});

@@ -164,6 +164,21 @@ exists.
 | `@if (c) { A } @else { B }` | `@match c { @case truthy { A } @default { B } }` | done |
 | `@if (a) { A } @else if (b) { B } @else { C }` | `@match { @case _ when a { A } @case _ when b { B } @default { C } }` | done |
 
+## `@browser` and `@placeholder`
+
+`@browser` is `@match` on where the template renders: its content in a browser, its
+`@placeholder` on a server (see [Server rendering](server-rendering.md)). It takes no condition.
+**Done.**
+
+| Form | On a server | In a browser |
+|---|---|---|
+| `@browser { A } @placeholder { B }` | `B` | `A` |
+| `@browser { A }` | nothing | `A` |
+
+On a server, `A` is not built: its components are not created and its requests are not sent. As
+the page hydrates, the browser renders `A` in place of the server's `B`, and the rest of the page
+keeps the server's nodes. Without a server, `A` renders as any branch does.
+
 ## `@map` (the list block)
 
 `@map` renders one row per item. It is named `@map` rather than `@for`.
