@@ -349,3 +349,83 @@ describe("isEqual with custom equality", () => {
     }
   });
 });
+
+describe("isEqual on cyclic values", () => {
+  test("two Maps that contain themselves are equal, and terminate", () => {
+    const first = new Map<unknown, unknown>();
+    first.set("self", first);
+    const second = new Map<unknown, unknown>();
+    second.set("self", second);
+    expect(isEqual(first, second))
+      .toBe(true);
+    expect(isEqual(second, first))
+      .toBe(true);
+  });
+
+  test("cyclic Maps that differ below the cycle are unequal, in both orders", () => {
+    const first = new Map<unknown, unknown>([["self", undefined], ["b", 1]]);
+    first.set("self", first);
+    const second = new Map<unknown, unknown>([["self", undefined], ["b", 2]]);
+    second.set("self", second);
+    expect(isEqual(first, second))
+      .toBe(false);
+    expect(isEqual(second, first))
+      .toBe(false);
+  });
+
+  test("a cycle through a box terminates, and equal unfoldings are equal", () => {
+    const first = Right.of<unknown, unknown>(null);
+    const second = Right.of<unknown, unknown>(null);
+    // The arguments are readonly in the type: write through a mutable view to close the cycle.
+    (first[MATCHABLE].args as unknown as unknown[])[0] = new Map([["k", first]]);
+    (second[MATCHABLE].args as unknown as unknown[])[0] = new Map([["k", second]]);
+    expect(isEqual(first, second))
+      .toBe(true);
+  });
+
+  test("a cycle through a custom EQUALS terminates, and a difference on the cycle is seen", () => {
+    class Loop implements Equatable {
+      next: Loop | undefined;
+
+      constructor(readonly tag: string) {}
+
+      [EQUALS](other: unknown): boolean {
+        return other instanceof Loop && this.tag === other.tag && isEqual(this.next, other.next);
+      }
+    }
+    const first = new Loop("a");
+    first.next = first;
+    const same = new Loop("a");
+    same.next = same;
+    const other = new Loop("b");
+    other.next = other;
+    expect(isEqual(first, same))
+      .toBe(true);
+    expect(isEqual(first, other))
+      .toBe(false);
+  });
+
+  test("equality stays an equivalence over cyclic values", () => {
+    const loop = new Map<unknown, unknown>();
+    loop.set("self", loop);
+    const twin = new Map<unknown, unknown>();
+    twin.set("self", twin);
+    const other = new Map<unknown, unknown>([["self", undefined]]);
+    other.set("self", other);
+    const samples: unknown[] = [loop, twin, other, Right.of(1), Some.of(loop)];
+    for (const a of samples) {
+      expect(isEqual(a, a))
+        .toBe(true);
+      for (const b of samples) {
+        expect(isEqual(a, b))
+          .toBe(isEqual(b, a));
+        for (const c of samples) {
+          if (isEqual(a, b) && isEqual(b, c)) {
+            expect(isEqual(a, c))
+              .toBe(true);
+          }
+        }
+      }
+    }
+  });
+});
