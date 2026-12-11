@@ -151,4 +151,7 @@ stored by a shared cache: send it with `Cache-Control: private`.
 ## Not there yet
 
 - The browser renders the page again; it does not hydrate the server's HTML:
-  [#432](https://github.com/ducthang-vu/tinker/issues/432).
+  [#432](https://github.com/ducthang-vu/tinker/issues/432). To measure what that costs on the
+  example app, start its server (`npm run build:ssr && npm run preview:ssr` in
+  `examples/basics`), then run `npm run measure:ssr -- --runs 10 --cpu 4` there: it prints, for
+  each page, when the server's HTML shows and when the browser's own render replaces it.
