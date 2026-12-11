@@ -71,6 +71,12 @@ describe("monadLaws", () => {
       .toContain("Box: map with the identity");
   });
 
+  test("a failure names the counterexample that broke the law", () => {
+    const broken: MonadUnderTest<Box, unknown> = { ...lawful, map: () => nothing };
+    expect(find(runAll(broken), "map with the identity")[1])
+      .toThrow(/Counterexample: /);
+  });
+
   test("without an equal, boxes are compared with isEqual, so fresh boxes differ", () => {
     const withoutEqual: MonadUnderTest<Box, unknown> = { ...lawful, equal: undefined };
     expect(find(runAll(withoutEqual), "map with the identity")[1])

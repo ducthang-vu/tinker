@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { Right } from "../monad/either.ts";
 import { flatMap, map } from "../functor/functor.ts";
 import { filter } from "./filter.ts";
@@ -24,9 +24,15 @@ function delivery(stream: Stream<unknown, unknown, unknown>): string[] {
   return log;
 }
 
-function pause(): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, 20));
-}
+// Timers are fake: an asynchronous step fires when the test runs the timers, not when the clock
+// happens to pass, so the checks do not depend on machine load.
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe("synchronous sources deliver before subscribe returns", () => {
   test("fromIterable", () => {
@@ -89,7 +95,7 @@ describe("asynchronous sources deliver after subscribe returns", () => {
       .toEqual([]);
     expect(promise)
       .toEqual([]);
-    await pause();
+    await vi.runAllTimersAsync();
     expect(timer)
       .toEqual(["end after subscribe"]);
     expect(promise)
@@ -104,7 +110,7 @@ describe("asynchronous sources deliver after subscribe returns", () => {
     const log = delivery(stream);
     expect(log)
       .toEqual([]);
-    await pause();
+    await vi.runAllTimersAsync();
     expect(log)
       .toEqual(["end after subscribe"]);
   });
@@ -113,7 +119,7 @@ describe("asynchronous sources deliver after subscribe returns", () => {
     const log = delivery(flatMap(Stream.fromIterable([1]), () => delay(0)));
     expect(log)
       .toEqual(["item before subscribe"]);
-    await pause();
+    await vi.runAllTimersAsync();
     expect(log)
       .toEqual(["item before subscribe", "end after subscribe"]);
   });
@@ -122,7 +128,7 @@ describe("asynchronous sources deliver after subscribe returns", () => {
     const log = delivery(flatMap(delay(0), () => Stream.fromIterable([2])));
     expect(log)
       .toEqual([]);
-    await pause();
+    await vi.runAllTimersAsync();
     expect(log)
       .toEqual(["item after subscribe", "end after subscribe"]);
   });
