@@ -134,13 +134,9 @@ export function httpResource<T = unknown>(
           unknown,
         HttpError | Error
         >)
-      : parsedBody<T>(
-          store === undefined
-            ? backend.handle(request)
-            : viaTransfer(store, request, () => backend.handle(request)),
-          request,
-          parse,
-        );
+      : store === undefined
+        ? parsedBody<T>(backend.handle(request), request, parse)
+        : viaTransfer<T>(store, request, () => backend.handle(request), parse);
   return resource<T, HttpError | Error>(
     () => {
       const current = read();

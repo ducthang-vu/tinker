@@ -147,7 +147,7 @@ function hasHeader(headers: Readonly<Record<string, string>>, name: string): boo
  * @param contentType The content type of a response, or `""` when it has none.
  * @returns `true` when the body is JSON.
  */
-function isJson(contentType: string): boolean {
+export function isJson(contentType: string): boolean {
   const mime = contentType
     .replace(/;.*$/su, "")
     .trim()

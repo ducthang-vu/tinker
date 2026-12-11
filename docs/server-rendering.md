@@ -191,6 +191,9 @@ Pages, with no server, the browser reads it itself.
   network.
 - Only a response type of `"auto"` or `"text"` can be handed over; with another, development mode
   throws.
+- Only a response the resource accepted is kept: one its `parse` took, and, with `"auto"`, one
+  that is JSON. A body it refuses, such as a login page answered with 200 in place of the data, is
+  not written into the page, and the browser sends the request itself.
 
 The values are readable in the page's source. A page whose data is the user's own must not be
 stored by a shared cache: send it with `Cache-Control: private`.

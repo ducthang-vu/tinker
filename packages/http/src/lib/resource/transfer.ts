@@ -9,10 +9,15 @@
 //
 // The value is the body as the backend read it, before the resource's `parse`: the JSON value or
 // the text. The browser runs `parse` on it as on a response from the network.
+//
+// Only a response the resource accepted is set: one its `parse` took, and, with the response type
+// `"auto"`, one that is JSON. A body the resource refuses (a login page answered with 200 instead
+// of the data, say) is not written into the page, and the browser sends the request itself.
 
 import { DEV_MODE, inject, TransferState, type Task } from "@tinker/core";
-import { getOrElse, map, succeed } from "@tinker/functional";
-import type { HttpError } from "../backend/backend.ts";
+import { flatMap, getOrElse, map, succeed } from "@tinker/functional";
+import { type HttpError, isJson } from "../backend/backend.ts";
+import { type BodyParser, parsedBody } from "../backend/body.ts";
 import { HttpRequest, type HttpResponse, type HttpResponseType } from "../backend/request.ts";
 
 /** The response types whose body is JSON data, and so can be written into the page. */
@@ -41,32 +46,60 @@ export function transferStore(
 }
 
 /**
- * The response to `request` through `store`: the one a server render set under its key, or the
- * one `send` gives, which a recording store keeps under the key.
+ * The value of the response to `request` through `store`, checked by `parse`: from the body a
+ * server render set under the request's key, or from the response `send` gives. A recording store
+ * keeps that response's body under the key once the resource has accepted it (see `accepted`).
  *
  * @param store The app's TransferState.
  * @param request The request.
  * @param send Sends the request.
- * @returns The response.
+ * @param parse Checks the body, as the resource's `parse`.
+ * @returns The value, or the failure of the request or of `parse`.
  */
-export function viaTransfer(
+export function viaTransfer<T>(
   store: TransferState,
   request: HttpRequest,
   send: () => Task<HttpResponse, HttpError | Error>,
-): Task<HttpResponse, HttpError | Error> {
+  parse?: BodyParser<T>,
+): Task<T, HttpError | Error> {
   const key = transferKey(request);
-  const sent = (): Task<HttpResponse, HttpError | Error> =>
-    store.recording
-      ? map(send(), (response) => {
+  const sent = (): Task<T, HttpError | Error> =>
+    flatMap(send(), (response) =>
+      map(parsedBody(succeed(response), request, parse), (value) => {
+        if (store.recording && accepted(request, response)) {
           store.set(key, response.body);
-          return response;
-        })
-      : send();
+        }
+        return value;
+      }));
   return getOrElse(
-    map(store.get(key), (body): Task<HttpResponse, HttpError | Error> =>
-      succeed({ status: 200, headers: {}, body })),
+    map(store.get(key), (body): Task<T, HttpError | Error> =>
+      parsedBody(succeed({ status: 200, headers: {}, body }), request, parse)),
     undefined,
   ) ?? sent();
+}
+
+/**
+ * Whether the body of `response` is one to hand to the browser, once `parse` took it: any text
+ * when the resource asked for text, and only JSON when it asked for `"auto"`, which reads any
+ * other content type as text the resource did not ask for.
+ *
+ * @param request The request, whose response type is checked.
+ * @param response The response.
+ * @returns `true` when the body is set in the store.
+ */
+function accepted(request: HttpRequest, response: HttpResponse): boolean {
+  return request.responseType === "text" || isJson(contentType(response));
+}
+
+/**
+ * The content type of `response`, whatever the case of the header's name; `""` without one.
+ *
+ * @param response The response.
+ * @returns The content type.
+ */
+function contentType(response: HttpResponse): string {
+  return Object.entries(response.headers)
+    .find(([name]) => name.toLowerCase() === "content-type")?.[1] ?? "";
 }
 
 /**

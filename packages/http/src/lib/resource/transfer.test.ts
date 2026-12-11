@@ -9,7 +9,7 @@ import {
   TransferState,
   type Provider,
 } from "@tinker/core";
-import { Right, Some } from "@tinker/functional";
+import { Left, Right, Some } from "@tinker/functional";
 import { tick } from "../../../../core/src/view/internal/test-support.ts";
 import {
   FetchHttpBackend,
@@ -86,6 +86,59 @@ describe("httpResource with transfer", () => {
     await tick();
     expect(store.get("GET /todos"))
       .toEqual(Some.of([{ id: 1 }]));
+  });
+
+  test("on the server, does not set a body that is not JSON, such as a login page with 200", async () => {
+    const page = "<!DOCTYPE html><title>Log in</title>";
+    const transport: HttpTransport = async () =>
+      new Response(page, { headers: { "content-type": "text/html; charset=utf-8" } });
+    const store = TransferState.recording();
+    const books = inApp(transport, () =>
+      httpResource<unknown>("/books", { default: [], transfer: true }), [provide(TransferState, { useValue: store })]);
+    await tick();
+    expect(books.value())
+      .toBe(page);
+    expect(store.empty())
+      .toBe(true);
+  });
+
+  test("on the server, does not set an empty body, which has no content type", async () => {
+    const transport: HttpTransport = async () => new Response(null);
+    const store = TransferState.recording();
+    inApp(transport, () =>
+      httpResource<unknown>("/nothing", { default: null, transfer: true }), [provide(TransferState, { useValue: store })]);
+    await tick();
+    expect(store.empty())
+      .toBe(true);
+  });
+
+  test("on the server, does not set a body that parse refuses", async () => {
+    const { transport } = jsonTransport({ not: "a list" });
+    const store = TransferState.recording();
+    const todos = inApp(transport, () =>
+      httpResource<readonly unknown[]>("/todos", {
+        default: [],
+        transfer: true,
+        parse: (body) => Array.isArray(body) ? Right.of(body) : Left.of(new Error("not a list")),
+      }), [provide(TransferState, { useValue: store })]);
+    await tick();
+    expect(todos.state())
+      .toBe("failed");
+    expect(store.empty())
+      .toBe(true);
+  });
+
+  test("on the server, sets the text of a resource that asked for text, whatever its type", async () => {
+    const transport: HttpTransport = async () =>
+      new Response("<p>hi</p>", { headers: { "content-type": "text/html" } });
+    const store = TransferState.recording();
+    inApp(transport, () =>
+      httpResource("/snippet", { default: "", transfer: true, responseType: "text" }), [
+      provide(TransferState, { useValue: store }),
+    ]);
+    await tick();
+    expect(store.get("GET /snippet"))
+      .toEqual(Some.of("<p>hi</p>"));
   });
 
   test("in the browser, starts with the value the server set, and sends nothing", () => {
