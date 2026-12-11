@@ -38,8 +38,11 @@ export const SLOT_END = "/tk-slot";
  */
 export const REGION_START = "[";
 
-/** Whether the template builder marks the content of slots: on for a render on a server, off when
- * not provided. */
+/** The attribute on the element of a browser-only component, left empty by a server render. */
+export const BROWSER_ONLY = "tk-browser-only";
+
+/** Whether the template builder renders for a server: it marks the content of slots, and leaves the
+ * elements of browser-only components empty. On for a render on a server, off when not provided. */
 export const HYDRATION_MARKERS = new InjectionToken<boolean>("HYDRATION_MARKERS");
 
 /** The DOM's node types: numbers fixed by the DOM standard, not read from a global `Node`. */
