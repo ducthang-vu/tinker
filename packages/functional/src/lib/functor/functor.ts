@@ -6,15 +6,41 @@ import { Right, type Either } from "../monad/either.ts";
 import type { Stream } from "../stream/stream.ts";
 import type { Maybe } from "../monad/maybe.ts";
 import { match, type Matchable } from "../monad/monad.ts";
-import { CHAIN, MAP } from "./symbols.ts";
+import { AP, CHAIN, MAP } from "./symbols.ts";
 
-export { CHAIN, MAP };
+export { AP, CHAIN, MAP };
 
 /** A functor: a value with a `map` of its own, under the MAP symbol. */
 export interface Functor<T> {
   /** The value mapped with `f`: the map of a functor, under the MAP symbol. */
   [MAP]<U>(f: (value: T) => U): Functor<U>;
 }
+
+/**
+ * An apply: a functor whose box can apply the function it holds to the value in another box, under
+ * the AP symbol. The box holding the function is the receiver; its argument is the other box.
+ */
+export interface Apply<T> extends Functor<T> {
+  /**
+   * Applies the function this box holds to the value in `fa`: the ap of an apply, under the AP
+   * symbol. The result is the box of the function's result.
+   */
+  [AP]<A, B>(this: Apply<(value: A) => B>, fa: Apply<A>): Apply<B>;
+}
+
+/**
+ * An applicative: an apply with an `of` on its type, which puts a value in a box. `of` is not an
+ * instance method, since an instance cannot build a box for an empty input. Its laws are checked
+ * by `applicativeLaws` in `@tinker/functional/testing`.
+ */
+export type Applicative<T> = Apply<T>;
+
+/**
+ * A monad: an applicative and a chain, whose `ap` agrees with its `flatMap`: `ap(mf, mx)` is
+ * `flatMap(mf, f => map(mx, f))`. The monad laws are checked by `monadLaws` in
+ * `@tinker/functional/testing`.
+ */
+export type Monad<T> = Applicative<T> & Chain<T>;
 
 /**
  * The box `B` mapped from values of type `T` to values of type `U`: the same kind of box, holding
@@ -50,6 +76,80 @@ export interface Chain<T> {
   /** The chain of `f`: the flatMap of a chain, under the CHAIN symbol. */
   [CHAIN]<U>(f: (value: T) => Chain<U>): Chain<U>;
 }
+
+/**
+ * Apply the function a box holds to the value in another box: the ap of the box holding the
+ * function. The Eithers and Maybes apply in order and stop at the first failure, a None or a Left,
+ * so `ap` is the chain of `flatMap` and `map`. An array applies each function to each value, in
+ * order. A Stream runs the function's stream, then the value's, and ends with the value's result.
+ * A value that implements the AP protocol applies itself; a value without it cannot be applied.
+ *
+ * Data-first `ap(ff, fa)`, or data-last `ap(fa)`, which returns a function of the box holding the
+ * function, the same way data-last `map` and `flatMap` take the box last.
+ *
+ * @param ff The box holding the function to apply.
+ * @param fa The box holding the value to apply it to.
+ * @returns The box of the function's result, for a box; for arrays, every result in order. For the
+ * data-last form, a function of the box holding the function.
+ * @throws {Error} When `ff` is not an array and has no AP method.
+ * @example
+ * ```ts
+ * import { ap, Some } from "@tinker/functional";
+ *
+ * ap(Some.of((n: number) => n + 1), Some.of(2)); // Some(3)
+ * ```
+ */
+export function ap<A, F>(
+  fa: Either<A, F>,
+): <B, E>(ff: Either<(value: A) => B, E>) => Either<B, E | F>;
+export function ap<A>(fa: Maybe<A>): <B>(ff: Maybe<(value: A) => B>) => Maybe<B>;
+export function ap<A>(fa: readonly A[]): <B>(ff: readonly ((value: A) => B)[]) => B[];
+export function ap<A, Y, F>(
+  fa: Stream<Y, A, F>,
+): <B, X, E>(ff: Stream<X, (value: A) => B, E>) => Stream<X | Y, B, E | F | Error>;
+export function ap<A>(fa: Apply<A>): <B>(ff: Apply<(value: A) => B>) => Apply<B>;
+export function ap<A, B, E, F>(
+  ff: Either<(value: A) => B, E>,
+  fa: Either<A, F>,
+): Either<B, E | F>;
+export function ap<A, B>(ff: Maybe<(value: A) => B>, fa: Maybe<A>): Maybe<B>;
+export function ap<A, B>(
+  ff: readonly ((value: A) => B)[],
+  fa: readonly A[],
+): B[];
+export function ap<A, B, X, Y, E, F>(
+  ff: Stream<X, (value: A) => B, E>,
+  fa: Stream<Y, A, F>,
+): Stream<X | Y, B, E | F | Error>;
+export function ap<A, B>(ff: Apply<(value: A) => B>, fa: Apply<A>): Apply<B>;
+export function ap(...args: readonly unknown[]): unknown {
+  if (args.length === 1) {
+    const [fa] = args;
+    return (ff: unknown) => applyPair(ff, fa);
+  }
+  return applyPair(args[0], args[1]);
+}
+
+/**
+ * Applies the function in `ff` to the value in `fa`, for the data-first and data-last `ap`.
+ *
+ * @param ff The box holding the function, or an array of functions.
+ * @param fa The box holding the value, or an array of values.
+ * @returns The box of the result, or the array of results.
+ * @throws {Error} When `ff` is not an array and has no AP method.
+ */
+function applyPair(ff: unknown, fa: unknown): unknown {
+  if (Array.isArray(ff)) {
+    const values = fa as readonly unknown[];
+    return ff.flatMap((f: (value: unknown) => unknown) => values.map((value) => f(value)));
+  }
+  if (hasMethod(ff, AP)) {
+    return (ff as Apply<(value: unknown) => unknown>)[AP](fa as Apply<unknown>);
+  }
+  throw new Error(AP_NEEDS);
+}
+
+const AP_NEEDS = "ap needs an apply: a value with the AP method, or an array";
 
 /**
  * A data-last `flatMap` returning an Either.

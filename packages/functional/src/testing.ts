@@ -64,6 +64,10 @@ export interface MonadUnderTest<M, A> extends FunctorUnderTest<M, A>, ChainUnder
   readonly successCase: string;
   /** The case a box is in, read through the monad's match, e.g. `match(box, { Some, None })`. */
   readonly caseOf: (box: M) => string;
+  /** Boxes holding a function from a value to a value, for the ap law. */
+  readonly functions: readonly M[];
+  /** The monad's ap, data-first: applies the function in `ff` to the value in `fa`. */
+  readonly ap: (ff: M, fa: M) => M;
 }
 
 /** A check: its description, and a function that throws when the law fails. */
@@ -175,12 +179,13 @@ export function chainLaws<M, A>(chain: ChainUnderTest<M, A>): LawCheck[] {
 }
 
 /**
- * The monad laws, as checks: the functor laws, the chain laws, and the interaction with `map`,
- * `flatMap` and `match`. Use it to test a monad defined outside this package, with the monad's
- * own samples (include edge values, as in `EDGE_VALUES`). Each check is a `[description, check]`
- * pair: `check` throws when its law fails, so any test framework can run it.
+ * The monad laws, as checks: the functor laws, the chain laws, the interaction with `map`,
+ * `flatMap` and `match`, and `ap` agreeing with `flatMap`. Use it to test a monad defined outside
+ * this package, with the monad's own samples (include edge values, as in `EDGE_VALUES`). Each
+ * check is a `[description, check]` pair: `check` throws when its law fails, so any test framework
+ * can run it.
  *
- * @param monad The monad to check: its boxes, `of`, `map`, `flatMap`, and its case names.
+ * @param monad The monad to check: its boxes, `of`, `map`, `flatMap`, `ap`, and its case names.
  * @returns The functor and chain checks, and the checks of `match`, as `[description, check]`
  * pairs.
  * @example
@@ -194,7 +199,7 @@ export function chainLaws<M, A>(chain: ChainUnderTest<M, A>): LawCheck[] {
  * ```
  */
 export function monadLaws<M, A>(monad: MonadUnderTest<M, A>): LawCheck[] {
-  const { name, samples, values, of, map, flatMap } = monad;
+  const { name, samples, values, of, map, flatMap, ap, functions } = monad;
   const { cases, successCase, caseOf, f } = monad;
   const equal = monad.equal ?? isEqual;
   return [
@@ -205,6 +210,17 @@ export function monadLaws<M, A>(monad: MonadUnderTest<M, A>): LawCheck[] {
         samples,
         (box) => equal(map(box, f), flatMap(box, (value) => of(f(value)))),
         `${name}: map and flatMap disagree`,
+      ),
+    ],
+    [`${name}: ap agrees with flatMap: ap(mf, mx) is flatMap(mf, g => map(mx, g))`, () =>
+      holdsForAll(
+        functions.flatMap((mf) => samples.map((mx) => [mf, mx] as const)),
+        ([mf, mx]) => equal(
+          ap(mf, mx),
+          // The function in mf is the value flatMap passes on, so it is read as a function here.
+          flatMap(mf, (g) => map(mx, g as unknown as (value: A) => A)),
+        ),
+        `${name}: ap and flatMap disagree`,
       ),
     ],
     [`${name}: match: every box is in one of the monad's cases`, () =>
@@ -233,6 +249,103 @@ export function monadLaws<M, A>(monad: MonadUnderTest<M, A>): LawCheck[] {
         samples,
         (box) => caseOf(flatMap(box, of)) === caseOf(box),
         `${name}: flatMap(box, of) changed the case of a box`,
+      ),
+    ],
+  ];
+}
+
+/**
+ * An applicative to check: its boxes, `of`, `map`, and `ap`. Its boxes hold any value, since the
+ * composition law applies boxes of functions to boxes of values, which a single box type cannot
+ * express: the checks are typed over `unknown`, and each box's value is what the law reads.
+ */
+export interface ApplicativeUnderTest<M> {
+  /** The name shown in each description, e.g. "Maybe". */
+  readonly name: string;
+  /** Boxes of values to test the laws on. Include a success, a failure or none. */
+  readonly samples: readonly M[];
+  /** Boxes holding functions from a value to a value, to test the laws on. */
+  readonly functions: readonly M[];
+  /** Values for `of`, to test the homomorphism and interchange laws on. */
+  readonly values: readonly unknown[];
+  /** Builds a box holding a value: the applicative's `of`, e.g. `Some.of`. */
+  readonly of: (value: unknown) => M;
+  /** The functor's map, data-first. */
+  readonly map: (box: M, f: (value: unknown) => unknown) => M;
+  /** The apply: applies the function in `ff` to the value in `fa`, data-first. */
+  readonly ap: (ff: M, fa: M) => M;
+  /** A function from a value to a value, for the map and homomorphism laws. */
+  readonly f: (value: unknown) => unknown;
+  /** Whether two boxes are equal. Defaults to `isEqual`, which uses the EQUALS protocol. */
+  readonly equal?: (a: M, b: M) => boolean;
+}
+
+/**
+ * The applicative laws, as checks: `ap` with `of`'s identity, homomorphism, interchange, and
+ * composition, and the law that `map` is `ap` with `of`. Use it for a type with `of`, `map` and
+ * `ap`. Each check is a `[description, check]` pair: `check` throws when its law fails.
+ *
+ * @param applicative The applicative to check: its boxes, `of`, `map` and `ap`.
+ * @returns One `[description, check]` pair per law, for each box of the applicative.
+ * @example
+ * ```ts
+ * import { test } from "vitest";
+ * import { applicativeLaws } from "@tinker/functional/testing";
+ *
+ * for (const [description, check] of applicativeLaws(myApplicative)) {
+ *   test(description, check);
+ * }
+ * ```
+ */
+export function applicativeLaws<M>(applicative: ApplicativeUnderTest<M>): LawCheck[] {
+  const { name, samples, functions, values, of, map, ap, f } = applicative;
+  const equal = applicative.equal ?? isEqual;
+  const identity = (value: unknown): unknown => value;
+  const compose = (outer: (value: unknown) => unknown) =>
+    (inner: (value: unknown) => unknown) =>
+      (value: unknown): unknown => outer(inner(value));
+  const pairs = functions.flatMap((u) => functions.map((v) => [u, v] as const));
+  const triples = pairs.flatMap(([u, v]) => samples.map((w) => [u, v, w] as const));
+  return [
+    [`${name}: ap identity: ap(of(id), v) is v`, () =>
+      holdsForAll(
+        samples,
+        (box) => equal(ap(of(identity), box), box),
+        `${name}: ap with of(identity) changed a box`,
+      ),
+    ],
+    [`${name}: ap homomorphism: ap(of(f), of(x)) is of(f(x))`, () =>
+      holdsForAll(
+        values,
+        (value) => equal(ap(of(f), of(value)), of(f(value))),
+        `${name}: ap homomorphism fails`,
+      ),
+    ],
+    [`${name}: ap interchange: ap(u, of(y)) is ap(of(f => f(y)), u)`, () =>
+      holdsForAll(
+        functions.flatMap((u) => values.map((y) => [u, y] as const)),
+        ([u, y]) => equal(
+          ap(u, of(y)),
+          ap(of((fn: (value: unknown) => unknown) => fn(y)), u),
+        ),
+        `${name}: ap interchange fails`,
+      ),
+    ],
+    [`${name}: ap composition: ap(ap(ap(of(compose), u), v), w) is ap(u, ap(v, w))`, () =>
+      holdsForAll(
+        triples,
+        ([u, v, w]) => equal(
+          ap(ap(ap(of(compose), u), v), w),
+          ap(u, ap(v, w)),
+        ),
+        `${name}: ap does not compose`,
+      ),
+    ],
+    [`${name}: map is ap with of: map(box, f) is ap(of(f), box)`, () =>
+      holdsForAll(
+        samples,
+        (box) => equal(map(box, f), ap(of(f), box)),
+        `${name}: map and ap disagree`,
       ),
     ],
   ];

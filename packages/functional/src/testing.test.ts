@@ -35,6 +35,10 @@ const lawful: MonadUnderTest<Box, unknown> = {
   map: (box, f) => (box.tag === "Some" ? some(f(box.value)) : box),
   flatMap: (box, f) => (box.tag === "Some" ? f(box.value) : box),
   equal: (a, b) => isDeepStrictEqual(a, b),
+  functions: [some((value: unknown) => [value])],
+  ap: (ff, fa) => (ff.tag === "Some" && fa.tag === "Some"
+    ? some((ff.value as (value: unknown) => unknown)(fa.value))
+    : nothing),
   cases: ["Some", "None"],
   successCase: "Some",
   caseOf: (box) => box.tag,
@@ -62,7 +66,7 @@ describe("monadLaws", () => {
   test("returns one named check per law and per match interaction", () => {
     const checks = monadLaws(lawful);
     expect(checks)
-      .toHaveLength(10);
+      .toHaveLength(11);
     expect(checks[0]![0])
       .toContain("Box: map with the identity");
   });
@@ -71,6 +75,12 @@ describe("monadLaws", () => {
     const withoutEqual: MonadUnderTest<Box, unknown> = { ...lawful, equal: undefined };
     expect(find(runAll(withoutEqual), "map with the identity")[1])
       .toThrow("map(box, identity) changed a box");
+  });
+
+  test("the ap and flatMap link is checked: an ap that disagrees with flatMap fails it", () => {
+    const broken: MonadUnderTest<Box, unknown> = { ...lawful, ap: (ff, fa) => fa };
+    expect(find(runAll(broken), "ap agrees with flatMap")[1])
+      .toThrow("ap and flatMap disagree");
   });
 
   test("the map and flatMap link is checked: a flatMap that disagrees with map fails it", () => {

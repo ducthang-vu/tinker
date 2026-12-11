@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 import fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { Left, Right, type Either } from "../monad/either.ts";
-import { flatMap, map } from "../functor/functor.ts";
+import { ap, flatMap, map } from "../functor/functor.ts";
 import { match } from "../monad/monad.ts";
 import { EDGE_VALUES, type MonadUnderTest, monadLaws } from "../../testing.ts";
 import { run, Stream, type StreamObserver, type StreamSink, subscribe } from "./stream.ts";
@@ -621,6 +621,11 @@ describe("monad laws on the end", () => {
     map: (stream, f) => map(stream, f),
     flatMap: (stream, f) => flatMap(stream, f),
     equal: (a, b) => isDeepStrictEqual(logOf(a), logOf(b)),
+    functions: [
+      Stream.end((value: unknown) => [value]),
+      Stream.end((value: unknown) => [value, value]),
+    ],
+    ap: (ff, fa) => ap(ff as Stream<unknown, (value: unknown) => unknown, unknown>, fa),
     cases: ["Right", "Left"],
     successCase: "Right",
     caseOf: endCase,

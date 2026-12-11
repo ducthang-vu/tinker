@@ -46,7 +46,7 @@
 //   run(upload, { next: showProgress, ok: showResult, error: showError });
 
 import { Left, Right, toError, type Either } from "../monad/either.ts";
-import { type Chain, CHAIN, flatMap, type Functor, MAP } from "../functor/functor.ts";
+import { type Chain, CHAIN, flatMap, type Functor, MAP, AP } from "../functor/functor.ts";
 import { match, use } from "../monad/monad.ts";
 import { Queue } from "./queue.ts";
 import { reportUnhandled } from "./unhandled.ts";
@@ -336,6 +336,21 @@ export class Stream<T, R = void, E = Error> implements Functor<R>, Chain<R> {
       Left: (error) => Left.of(error),
     });
     return new Stream<T, U, E | Error>(start as Start<T, U, E | Error>, { step, before: steps });
+  }
+
+  /**
+   * Applies the function this stream ends with to the stream `fa`: this stream runs first, then
+   * `fa`, and the stream ends with the function applied to `fa`'s result. A failure in either ends
+   * the stream there, as with `flatMap`.
+   *
+   * @param fa The stream whose result the function is applied to.
+   * @returns A stream of both streams' items, ending with the applied result.
+   */
+  [AP]<A, B, T2, F>(
+    this: Stream<T, (value: A) => B, E>,
+    fa: Stream<T2, A, F>,
+  ): Stream<T | T2, B, E | F | Error> {
+    return this[CHAIN]((f) => fa[MAP](f));
   }
 
   /**
