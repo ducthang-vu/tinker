@@ -86,8 +86,24 @@ const holdsForAll = <X>(
   holds: (item: X) => boolean,
   message: string,
 ): void => {
-  if (!items.every(holds)) {
-    throw new Error(message);
+  const index = items.findIndex((item) => !holds(item));
+  if (index !== -1) {
+    throw new Error(`${message}. Counterexample: ${describeValue(items[index])}`);
+  }
+};
+
+/**
+ * A short text for a value in a failure message, so the failing input shows. A value that cannot
+ * be printed (a throwing `toString`, or no prototype) is named as such, not rethrown.
+ *
+ * @param value The value to describe.
+ * @returns The value as JSON, or as a string, or a note that it cannot be printed.
+ */
+const describeValue = (value: unknown): string => {
+  try {
+    return JSON.stringify(value) ?? String(value);
+  } catch {
+    return "a value that cannot be printed";
   }
 };
 
