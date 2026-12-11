@@ -478,3 +478,36 @@ describe("fromPromise", () => {
       .toEqual([]);
   });
 });
+
+describe("execution contract", () => {
+  test("fromPromise calls its start once per run, not at creation", async () => {
+    let starts = 0;
+    const task = fromPromise(async () => ++starts);
+    expect(starts)
+      .toBe(0);
+    await toPromise(task);
+    await toPromise(task);
+    expect(starts)
+      .toBe(2);
+  });
+
+  test("map and flatMap functions run once per run, even with no ok handler", () => {
+    let mapped = 0;
+    const task = map(succeed(1), (n: number) => {
+      mapped++;
+      return n + 1;
+    });
+    run(task);
+    run(task, { ok: () => undefined });
+    expect(mapped)
+      .toBe(2);
+  });
+
+  test("toPromise starts the task when it is called", () => {
+    let started = 0;
+    const task = fromComputation<number>((ok) => (started++, ok(1)));
+    void toPromise(task);
+    expect(started)
+      .toBe(1);
+  });
+});

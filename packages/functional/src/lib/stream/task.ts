@@ -4,7 +4,9 @@
 // is a stream, run with `run`, and `map` and `flatMap` are the stream's: they transform what it
 // ends with, and a failure short-circuits (see stream.ts for the grammar).
 //
-// - Lazy: nothing happens until `run`. The same task can be run again (e.g. retried).
+// - Lazy and repeatable: nothing happens until `run`, and each run calls the computation again, so
+//   the same task can be run again (e.g. retried). `toPromise` is the exception: it starts the task
+//   when it is called, because a Promise cannot wait.
 // - Cancellable: `run` returns a cancel function, which stops the step that is running (clears a
 //   timer, aborts a fetch through its AbortSignal). After cancelling, no callback is called.
 // - A failure is a value, an `E`, `Error` by default. Anything a task's computation throws

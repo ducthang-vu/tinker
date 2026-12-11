@@ -630,3 +630,33 @@ describe("monad laws on the end", () => {
     // 200 runs of every law: slower than the default 5 s on a loaded runner.
   }, 30_000);
 });
+
+describe("fromIterable and re-running", () => {
+  test("an array is replayed by each run", () => {
+    const stream = Stream.fromIterable([1, 2]);
+    const first: unknown[] = [];
+    const second: unknown[] = [];
+    run(stream, { next: (n) => first.push(n) });
+    run(stream, { next: (n) => second.push(n) });
+    expect(first)
+      .toEqual([1, 2]);
+    expect(second)
+      .toEqual([1, 2]);
+  });
+
+  test("a generator is used up by the first run", () => {
+    function* numbers() {
+      yield 1;
+      yield 2;
+    }
+    const stream = Stream.fromIterable(numbers());
+    const first: unknown[] = [];
+    const second: unknown[] = [];
+    run(stream, { next: (n) => first.push(n) });
+    run(stream, { next: (n) => second.push(n) });
+    expect(first)
+      .toEqual([1, 2]);
+    expect(second)
+      .toEqual([]);
+  });
+});

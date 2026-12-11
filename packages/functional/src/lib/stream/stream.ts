@@ -192,6 +192,9 @@ export class Stream<T, R = void, E = Error> implements Functor<R>, Chain<R> {
   /**
    * The successful items, in order, then the end.
    *
+   * Each run iterates `items` again: pass a re-iterable, such as an array. A one-shot iterable,
+   * such as a generator, delivers its items to the first run only.
+
    * The items are all delivered before `subscribe` returns, so the cancel function is not available
    * to them: a cancel from inside `next` has no effect until the iteration has finished. An
    * infinite iterable therefore never ends. For a stream that can be stopped early, use an
