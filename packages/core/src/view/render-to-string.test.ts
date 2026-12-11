@@ -10,6 +10,8 @@ import { renderToString } from "./render-to-string.ts";
 import { ServerResponse } from "./server-response.ts";
 import { TRANSFER_STATE_ID, TransferState } from "./transfer-state.ts";
 import { SERVER_RENDERED } from "./server-swap.ts";
+import { EMPTY_TEXT, SLOT_END, SLOT_START, TEXT_SEPARATOR } from "./hydration-markers.ts";
+import { bootstrap } from "./bootstrap.ts";
 import { Some } from "@tinker/functional";
 
 /** A server's document for a request, parsed with linkedom from the app's page. */
@@ -221,5 +223,47 @@ describe("renderToString, with values the app hands to the browser", () => {
     const { html } = await renderToString(App, { document: page(appPage) });
     expect(html)
       .not.toContain(TRANSFER_STATE_ID);
+  });
+});
+
+describe("renderToString, with the marks hydration needs (#432)", () => {
+  @Component({ selector: "tk-card", template: "<div><slot></slot></div>" })
+  class Card {}
+
+  @Component({
+    selector: "tk-app",
+    template: "<p>{{ name }}@if (late) { again }{{ empty }}</p><tk-card><b>hi</b></tk-card>",
+    imports: [Card],
+  })
+  class Marked {
+    name = "Ada";
+    late = true;
+    empty = "";
+  }
+
+  test("puts a separator between adjacent texts, and a mark where a text is empty", async () => {
+    const { html } = await renderToString(Marked, { document: page(appPage) });
+    expect(html)
+      .toContain(`<p>Ada<!--${TEXT_SEPARATOR}--> again <!---->`);
+    // The empty text follows the block's anchor, not a text: it gets its mark, no separator.
+    expect(html)
+      .toContain(`<!----><!--${EMPTY_TEXT}--></p>`);
+  });
+
+  test("marks the content each <slot> shows", async () => {
+    const { html } = await renderToString(Marked, { document: page(appPage) });
+    expect(html)
+      .toContain(`<div><!--${SLOT_START}--><b>hi</b><!--${SLOT_END}--></div>`);
+  });
+
+  test("a render in the browser marks nothing", async () => {
+    document.body.innerHTML = "<tk-app></tk-app>";
+    const app = bootstrap(Marked);
+    const host = document.querySelector("tk-app")!;
+    expect(host.innerHTML)
+      .not.toContain("<!--tk");
+    expect(host.querySelector("div")!.innerHTML)
+      .toBe("<b>hi</b>");
+    app.destroy();
   });
 });
