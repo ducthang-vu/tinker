@@ -187,6 +187,31 @@ export class Hydration {
   }
 
   /**
+   * Gives `anchor`, made before the nodes in front of it were built, the server's region at the
+   * cursor: it takes the place of the region's own anchor, and the views in the region are
+   * adopted as usual. A `<tk-container>`'s anchor is made first, for its directives, and its
+   * region follows its content.
+   *
+   * @param anchor The anchor, not in the page yet.
+   */
+  adoptAnchor(anchor: Node): void {
+    const cursor = this.top();
+    if (cursor === undefined) {
+      return;
+    }
+    const mark = this.at(cursor);
+    const closer = isComment(mark, REGION_START) ? closerOf(mark!) : undefined;
+    if (closer === undefined) {
+      this.fail(`expected the start of a region in <${cursor.parent.localName}>, `
+        + `found ${describe(mark)}`);
+      return;
+    }
+    cursor.parent.replaceChild(anchor, closer);
+    this.claim(mark!, anchor);
+    cursor.next = anchor.nextSibling;
+  }
+
+  /**
    * The anchor of the view container after `element`, adopted with its region, or the one
    * `create` makes. A view container is made after its element is built, so its region is not at
    * a cursor: it is right after the element.

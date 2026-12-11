@@ -774,6 +774,8 @@ export class TemplateBuilder {
       {},
     );
     const children = this.buildAll(node.children);
+    // Hydrating, the server's region for its views follows its content: the anchor takes it.
+    this.factory.hydration.adoptAnchor(anchor);
     use(index, { Some: () => this.enclosing.pop(), None: () => undefined });
     return [...children, anchor];
   }

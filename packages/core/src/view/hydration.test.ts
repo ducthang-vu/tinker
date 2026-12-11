@@ -179,6 +179,43 @@ describe("bootstrap, hydrating a page rendered on a server", () => {
     app.destroy();
   });
 
+  test("adopts a <tk-container>: its own content, and the views its directives render", async () => {
+    @Component({ selector: "tk-item", template: "<em>item</em>" })
+    class Item {}
+    @Directive({ selector: "[list]" })
+    class List {
+      static container: ViewContainerRef | undefined;
+      constructor() {
+        List.container = inject(ViewContainerRef);
+        List.container.createComponent(Item);
+      }
+    }
+    @Component({
+      selector: "tk-app",
+      template: "<tk-container list><span>own</span></tk-container><p>after</p>",
+      imports: [List],
+    })
+    class Contained {}
+    const page = await serverPage(Contained);
+    const own = page.querySelector("span")!;
+    const item = page.querySelector("tk-item")!;
+    const after = page.querySelector("p")!;
+    const { app, warnings } = start(Contained, page);
+    await vi.waitFor(() => expect(hydrating(page))
+      .toBe(false));
+    expect(warnings)
+      .toEqual([]);
+    expect([page.querySelector("span"), page.querySelector("tk-item"), page.querySelector("p")])
+      .toEqual([own, item, after]);
+    expect(page.querySelectorAll("tk-item"))
+      .toHaveLength(1);
+    // Once hydrated, the container places a new view after the one it adopted.
+    List.container!.createComponent(Item);
+    expect([...page.querySelector("tk-app")!.children].map((child) => child.localName))
+      .toEqual(["span", "tk-item", "tk-item", "p"]);
+    app.destroy();
+  });
+
   test("ends past the timeout when the app does not settle", async () => {
     const page = await serverPage(Todos);
     vi.useFakeTimers();

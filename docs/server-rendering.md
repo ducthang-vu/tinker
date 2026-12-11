@@ -41,8 +41,8 @@ once it has hydrated:
 - `<!--tk-sep-->` between two texts next to each other, which the HTML would merge;
 - `<!--tk-empty-->` where a text is empty, which the HTML would drop;
 - `<!--tk-slot-->` … `<!--/tk-slot-->` around the content a `<slot>` shows;
-- `<!--[-->` where the views of a block (`@if`, `@map`…) or a view container (a router outlet)
-  start: they end at the block's anchor, an empty comment.
+- `<!--[-->` where the views of a block (`@if`, `@map`…) or a view container (a router outlet, a
+  `<tk-container>`) start: they end at the block's anchor, an empty comment.
 
 The content a component shows in its `<slot>` is built before the component, so the browser builds
 it again and puts it in place of the server's; the rest is adopted.
@@ -200,8 +200,8 @@ stored by a shared cache: send it with `Cache-Control: private`.
 
 ## Not there yet
 
-- Hydration falls back to render-and-swap for a `<tk-container>`, whose anchor is made before its
-  children, and for views added or moved while the page hydrates. To measure how soon the
+- Hydration falls back to render-and-swap for views added or moved while the page hydrates, and
+  for a block whose views differ from the server's (#523). To measure how soon the
   example app responds, and whether a page falls back, start its server
   (`npm run build:ssr && npm run preview:ssr` in `examples/basics`), then run
   `npm run measure:ssr -- --runs 10 --cpu 4` there.
