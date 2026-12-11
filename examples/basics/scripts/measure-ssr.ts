@@ -1,6 +1,10 @@
-// Measures render-and-swap on the example app served with server rendering: how long a page takes
-// to show the server's HTML, and how long until the browser's own render has replaced it, which is
-// when the page responds to the user. It is the baseline hydration is measured against (#432).
+// Measures how fast the example app, served with server rendering, responds: how long a page takes
+// to show the server's HTML, and how long until the browser has taken it over, which is when the
+// page responds to the user (#432).
+//
+// The browser hydrates the server's page: it adopts the server's nodes, and removes the region
+// marks (<!--[-->) once its first render has settled. Where the two renders differ, it renders
+// the page again off screen and swaps it in; such a load is counted as a fallback.
 //
 // Each page is loaded `--runs` times, each in a new browser context (nothing cached), and the
 // median of each measurement is printed. `--cpu` slows the browser's CPU down by that factor, as a
@@ -10,10 +14,10 @@
 //   node scripts/measure-ssr.ts --runs 10 --cpu 4
 //
 // Measured, in milliseconds from the start of the navigation:
-// - shown:   the first contentful paint, the server's HTML on screen;
-// - swapped: the browser's render is on screen and the server's copy is gone;
-// - hidden:  how long the browser's render was built off screen (from bootstrap to the swap);
-// - script:  the time the browser spent running scripts, up to the swap.
+// - shown:  the first contentful paint, the server's HTML on screen;
+// - ready:  the browser has taken the page over (hydrated, or swapped after a fallback);
+// - script: the time the browser spent running scripts, up to `ready`.
+// And `fallbacks`: how many loads fell back to render-and-swap.
 
 import { parseArgs } from "node:util";
 import { chromium, type Browser } from "@playwright/test";
@@ -24,13 +28,22 @@ const PAGES = ["/", "/guides", "/api", "/it/guides"];
 /** One load of one page. */
 export interface Sample {
   readonly shown: number;
-  readonly swapped: number;
-  readonly hidden: number;
+  readonly ready: number;
   readonly script: number;
+  /** Whether the hydration failed, and the page was swapped. */
+  readonly fellBack: boolean;
 }
 
-/** The measurements of a sample, by name, in the order they are printed. */
-const MEASUREMENTS: readonly (keyof Sample)[] = ["shown", "swapped", "hidden", "script"];
+/** The loads of one page: the median of each measurement, and the fallbacks counted. */
+export interface Summary {
+  readonly shown: number;
+  readonly ready: number;
+  readonly script: number;
+  readonly fallbacks: number;
+}
+
+/** The measurements in milliseconds, by name, in the order they are printed. */
+const MEASUREMENTS = ["shown", "ready", "script"] as const;
 
 /**
  * The median of `values`: the middle value, or the mean of the two middle ones.
@@ -47,52 +60,93 @@ export function median(values: readonly number[]): number {
 }
 
 /**
- * The median of each measurement over `samples`, rounded to the millisecond.
+ * The median of each measurement over `samples`, rounded to the millisecond, and the number of
+ * loads that fell back.
  *
  * @param samples The loads of one page; at least one.
- * @returns The median of each measurement.
+ * @returns The page's summary.
  */
-export function summarize(samples: readonly Sample[]): Sample {
-  const of = (name: keyof Sample) => Math.round(median(samples.map((sample) => sample[name])));
-  return { shown: of("shown"), swapped: of("swapped"), hidden: of("hidden"), script: of("script") };
+export function summarize(samples: readonly Sample[]): Summary {
+  const of = (name: (typeof MEASUREMENTS)[number]) =>
+    Math.round(median(samples.map((sample) => sample[name])));
+  return {
+    shown: of("shown"),
+    ready: of("ready"),
+    script: of("script"),
+    fallbacks: samples.filter((sample) => sample.fellBack).length,
+  };
+}
+
+/** One row of the table: a page's path and its summary. */
+export interface Row {
+  readonly page: string;
+  readonly summary: Summary;
 }
 
 /**
- * A Markdown table of the medians of each page, one row per page.
+ * A Markdown table of each page's summary, one row per page.
  *
- * @param rows Each page's path and its medians.
+ * @param rows Each page's path and its summary.
  * @returns The table.
  */
-export function table(rows: readonly { readonly page: string; readonly sample: Sample }[]): string {
-  const header = `| page | ${MEASUREMENTS.join(" | ")} |`;
-  const rule = `|${" --- |".repeat(MEASUREMENTS.length + 1)}`;
-  const lines = rows.map(({ page, sample }) =>
-    `| \`${page}\` | ${MEASUREMENTS.map((name) => `${sample[name]} ms`)
-      .join(" | ")} |`);
+export function table(rows: readonly Row[]): string {
+  const header = `| page | ${MEASUREMENTS.join(" | ")} | fallbacks |`;
+  const rule = `|${" --- |".repeat(MEASUREMENTS.length + 2)}`;
+  const lines = rows.map(({ page, summary }) =>
+    `| \`${page}\` | ${MEASUREMENTS.map((name) => `${summary[name]} ms`)
+      .join(" | ")} | ${summary.fallbacks} |`);
   return [header, rule, ...lines].join("\n");
 }
 
 /**
- * Runs in the page before its scripts: records when the root's host is hidden (bootstrap starts
- * the browser's render off screen) and when it is shown again (the swap), in `window.__swap`.
+ * Runs in the page before its scripts, and records in `window.__takeover`:
+ * - `ready`: when the browser has taken the page over: the last region mark removed (the
+ *   hydration has ended), or, after a fallback, the swap (the root's host shown again);
+ * - `fellBack`: whether the root's host was hidden, as render-and-swap hides it.
  */
-function watchSwap(): void {
-  const times: { start?: number; end?: number } = {};
-  Object.assign(window, { __swap: times });
+function watchTakeover(): void {
+  const state: { ready?: number; fellBack: boolean } = { fellBack: false };
+  Object.assign(window, { __takeover: state });
+  /** The region marks in the server's page, counted once the HTML is parsed. */
+  let marks = Number.NaN;
+  let removed = 0;
+  document.addEventListener("readystatechange", () => {
+    if (document.readyState !== "interactive") {
+      return;
+    }
+    const host = document.querySelector("tk-app");
+    const walker = document.createTreeWalker(host ?? document, NodeFilter.SHOW_COMMENT);
+    marks = 0;
+    for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+      marks += (node as Comment).data === "[" ? 1 : 0;
+    }
+  });
   new MutationObserver((records) => {
+    const now = performance.now();
     for (const record of records) {
-      const host = record.target as Element;
-      if (host.tagName === "TK-APP" && record.attributeName === "hidden") {
-        const now = performance.now();
+      if (record.type === "attributes") {
+        const host = record.target as Element;
         if (host.hasAttribute("hidden")) {
-          times.start ??= now;
-        } else {
-          times.end ??= now;
+          state.fellBack = true;
+        } else if (state.fellBack) {
+          state.ready ??= now;
         }
+        continue;
       }
+      record.removedNodes.forEach((node) => {
+        removed += node.nodeType === Node.COMMENT_NODE && (node as Comment).data === "[" ? 1 : 0;
+      });
+    }
+    if (!state.fellBack && removed === marks) {
+      state.ready ??= now;
     }
   })
-    .observe(document, { attributes: true, attributeFilter: ["hidden"], subtree: true });
+    .observe(document, {
+      attributes: true,
+      attributeFilter: ["hidden"],
+      childList: true,
+      subtree: true,
+    });
 }
 
 /**
@@ -110,23 +164,23 @@ async function measure(browser: Browser, url: string, cpu: number): Promise<Samp
     const cdp = await context.newCDPSession(page);
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: cpu });
     await cdp.send("Performance.enable");
-    await page.addInitScript(watchSwap);
+    await page.addInitScript(watchTakeover);
     await page.goto(url);
     await page.waitForFunction(() =>
-      (window as unknown as { __swap: { end?: number } }).__swap.end !== undefined, undefined, {
-      timeout: 30_000,
-    });
+      (window as unknown as { __takeover: { ready?: number } }).__takeover.ready !== undefined,
+    undefined, { timeout: 30_000 });
     const times = await page.evaluate(() => ({
-      swap: (window as unknown as { __swap: { start: number; end: number } }).__swap,
+      takeover: (window as unknown as { __takeover: { ready: number; fellBack: boolean } })
+        .__takeover,
       shown: performance.getEntriesByName("first-contentful-paint")[0]?.startTime ?? Number.NaN,
     }));
     const { metrics } = await cdp.send("Performance.getMetrics");
     const script = metrics.find((metric) => metric.name === "ScriptDuration")?.value ?? Number.NaN;
     return {
       shown: times.shown,
-      swapped: times.swap.end,
-      hidden: times.swap.end - times.swap.start,
+      ready: times.takeover.ready,
       script: script * 1000,
+      fellBack: times.takeover.fellBack,
     };
   } finally {
     await context.close();
@@ -149,7 +203,7 @@ async function main(base: string, runs: number, cpu: number): Promise<void> {
       for (let run = 0; run < runs; run += 1) {
         samples.push(await measure(browser, new URL(path, base).href, cpu));
       }
-      rows.push({ page: path, sample: summarize(samples) });
+      rows.push({ page: path, summary: summarize(samples) });
     }
     console.log(`Medians of ${runs} loads per page, CPU slowed down ${cpu}x:\n`);
     console.log(table(rows));

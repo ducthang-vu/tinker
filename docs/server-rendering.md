@@ -184,6 +184,7 @@ stored by a shared cache: send it with `Cache-Control: private`.
 ## Not there yet
 
 - Hydration falls back to render-and-swap for a `<tk-container>`, whose anchor is made before its
-  children, and for views added or moved while the page hydrates. To measure what hydration
-  saves on the example app, start its server (`npm run build:ssr && npm run preview:ssr` in
-  `examples/basics`), then run `npm run measure:ssr -- --runs 10 --cpu 4` there.
+  children, and for views added or moved while the page hydrates. To measure how soon the
+  example app responds, and whether a page falls back, start its server
+  (`npm run build:ssr && npm run preview:ssr` in `examples/basics`), then run
+  `npm run measure:ssr -- --runs 10 --cpu 4` there.
