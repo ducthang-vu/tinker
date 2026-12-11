@@ -68,3 +68,44 @@ test("the browser takes the page over: one app, running, without errors", async 
   expect(errors)
     .toEqual([]);
 });
+
+for (const path of ["/", "/guides", "/it/guides"]) {
+  test(`the browser hydrates ${path}: it keeps every node the server sent`, async ({ page }) => {
+    // The server's elements, recorded once the HTML is parsed, before the app starts.
+    await page.addInitScript(() => {
+      document.addEventListener("readystatechange", () => {
+        if (document.readyState === "interactive") {
+          Object.assign(window, { __server: [...document.querySelectorAll("tk-app *")] });
+        }
+      });
+    });
+    await page.goto(path);
+    // The hydration has ended once the browser has removed the region marks.
+    await page.waitForFunction(() => !document.querySelector("tk-app")!.innerHTML.includes("<!--[-->"));
+    const { recorded, kept } = await page.evaluate(() => {
+      const server = (window as unknown as { __server: Element[] }).__server;
+      return { recorded: server.length, kept: server.filter((node) => node.isConnected).length };
+    });
+    expect(recorded)
+      .toBeGreaterThan(0);
+    expect(kept)
+      .toBe(recorded);
+  });
+}
+
+test("the hydrated page responds, each row of a list on its own nodes", async ({ page }) => {
+  await page.goto("/");
+  await page.waitForFunction(() => !document.querySelector("tk-app")!.innerHTML.includes("<!--[-->"));
+  const rows = page.locator("tk-todos ul")
+    .first()
+    .locator("li");
+  await expect(rows.nth(1))
+    .not.toHaveClass(/done/);
+  await rows.nth(1)
+    .locator("button")
+    .click();
+  await expect(rows.nth(1))
+    .toHaveClass(/done/);
+  await expect(rows.nth(2))
+    .not.toHaveClass(/done/);
+});
