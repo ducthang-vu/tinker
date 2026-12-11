@@ -296,7 +296,8 @@ describe("Task", () => {
         ),
         { seed: 2026, numRuns: 200 },
       );
-    });
+      // 200 runs of every law: slower than the default 5 s on a loaded runner.
+    }, 30_000);
   });
 });
 

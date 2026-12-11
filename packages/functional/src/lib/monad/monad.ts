@@ -101,16 +101,9 @@ export interface MaybeEffects<T> {
 export function use<T, E>(self: Either<T, E>, cases: EitherEffects<T, E>): void;
 export function use<T>(self: Maybe<T>, cases: MaybeEffects<T>): void;
 export function use(self: Matchable, cases: object): void {
-  // Each handler becomes a thunk, so the read is pure and the effect runs once, here.
-  const handlers = cases as Record<string, (...args: never[]) => void>;
-  const thunks = Object.fromEntries(
-    Object.entries(handlers)
-      .map(([name, handler]) => [
-        name,
-        (...args: never[]) => () => handler(...args),
-      ]),
-  );
-  (readCase(self, thunks) as () => void)();
+  // The same read as `match`: the handler of the case runs once, and what it returns is dropped.
+  // No per-call copy of `cases` is made, since `use` runs for every item and end of a stream.
+  readCase(self, cases as Record<string, (...args: never[]) => unknown>);
 }
 
 /**

@@ -120,7 +120,13 @@ interface Plan {
   readonly steps: Steps | undefined;
 }
 
-const plans = new WeakMap<object, Plan>();
+/**
+ * The plan of a stream, for `subscribe` and `map`. Set by the class's static block, so it reads the
+ * private field without making it public. A private field, not a WeakMap keyed by the stream: a
+ * stream is often made and dropped within one run, and a WeakMap entry per stream is slow to make
+ * and to collect.
+ */
+let planOf: (stream: Stream<unknown, unknown, unknown>) => Plan;
 
 /**
  * A cold stream, of items and an end. Build one with `from`, `hot`, `end`, `fail`, `fromEither` or
@@ -137,6 +143,13 @@ export class Stream<T, R = void, E = Error> implements Functor<R>, Chain<R> {
   /** The witness of this box, for the types only: a declaration with no runtime value. */
   declare readonly [KIND]: StreamK<T, E>;
 
+  static {
+    planOf = (stream) => stream.#plan;
+  }
+
+  /** How the stream starts a run, and the end steps recorded on it. */
+  readonly #plan: Plan;
+
   /**
    * Keeps how the stream starts a run, and the end steps recorded on it, for `subscribe` to read.
    *
@@ -144,7 +157,7 @@ export class Stream<T, R = void, E = Error> implements Functor<R>, Chain<R> {
    * @param steps The steps `map` recorded on the end of the source, the newest first.
    */
   private constructor(start: Start<T, R, E>, steps: Steps | undefined = undefined) {
-    plans.set(this, { start: start as Start<unknown, unknown, unknown>, steps });
+    this.#plan = { start: start as Start<unknown, unknown, unknown>, steps };
   }
 
   /**
@@ -335,7 +348,7 @@ export class Stream<T, R = void, E = Error> implements Functor<R>, Chain<R> {
    * @returns A stream with the same items, that ends with `f`'s result, or with the failure.
    */
   [MAP]<U>(f: (result: R) => U): Stream<T, U, E | Error> {
-    const { start, steps } = plans.get(this) as Plan;
+    const { start, steps } = this.#plan;
     const step: EndStep = (result) => match<unknown, unknown, Either<unknown, unknown>>(result, {
       Right: (value) => attemptAsError(() => f(value as R)),
       Left: (error) => Left.of(error),
@@ -452,7 +465,7 @@ export function subscribe<T, R, E>(
   stream: Stream<T, R, E>,
   observer: StreamObserver<T, R, E> = {},
 ): Cancel {
-  const { start, steps } = plans.get(stream) as Plan;
+  const { start, steps } = planOf(stream as Stream<unknown, unknown, unknown>);
   const erased = observer as StreamObserver<unknown, unknown, unknown>;
   // The recorded steps run on the end first, so a map's function runs once per subscriber, even
   // when the observer has no end handler.
