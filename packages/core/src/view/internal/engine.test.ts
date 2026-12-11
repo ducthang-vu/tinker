@@ -510,8 +510,12 @@ describe("a failed first render", () => {
     }
     const engine = Engine.create();
     const app = valueOrThrow(engine.bootstrap(App));
-    expect(() => engine.flush())
-      .toThrow("not yet");
+    const errors = vi.spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    engine.flush();
+    expect(errors)
+      .toHaveBeenCalledWith("App failed to update, so it keeps what it last rendered: not yet");
+    errors.mockRestore();
     expect(document.querySelector("tk-app p"))
       .not.toBeNull();
     app.instance.fail.set(false);

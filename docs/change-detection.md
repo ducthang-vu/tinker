@@ -40,6 +40,14 @@ one place when we know more about its costs.
    Such a read never makes the view re-run, whether or not the function is
    memoised (`memoise: false` does not change it). Pass the signal's value in as
    an argument instead.
+8. **An error breaks only its component.** When an update of a component's
+   template, or of a block in it (an `@if` branch, a `@map` row), throws, the
+   error is reported with `console.error`, naming the component, and is not
+   thrown out of the tick. That component keeps what it last rendered, and the
+   rest of the page keeps updating. It renders again when a signal it read before
+   the error changes. This is the same rule as for a component that fails to be
+   created: it is left out, and its parent goes on. An error in an effect is not
+   a view's: it is still thrown by the tick.
 
 ## When the DOM is ready
 

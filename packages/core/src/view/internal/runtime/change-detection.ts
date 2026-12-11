@@ -21,7 +21,8 @@
 // A tick that does not settle within 100 rounds is an endless loop: it
 // throws ChangeDetectionLoopError and drops the queued work. Every queued
 // task runs even if some throw; the first error is re-thrown once the tick
-// is over.
+// is over. A view's update does not throw: its component's boundary reports
+// the error (see ViewBoundary), so one broken component leaves the others.
 //
 // A caller that needs the ticks to be over flushes them (`flush`), or waits for
 // the microtasks that request them and then flushes (the test bed does this).

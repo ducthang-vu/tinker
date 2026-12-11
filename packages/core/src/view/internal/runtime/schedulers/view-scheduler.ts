@@ -12,6 +12,7 @@ import { inject, Injectable } from "../../../../di/index.ts";
 import type { Runnable, WatchScheduler } from "../../../../signals/index.ts";
 import { runAll } from "../../../../utils/run-all.ts";
 import { Ticker } from "../ticker.ts";
+import type { ViewBoundary } from "../view-boundary.ts";
 
 /**
  * A view's place in the view tree: a direct link to the node of the view that
@@ -20,6 +21,8 @@ import { Ticker } from "../ticker.ts";
  */
 export interface ViewNode {
   readonly owner?: ViewNode;
+  /** The boundary of the component whose template the view renders (see ViewBoundary). */
+  readonly boundary?: ViewBoundary;
 }
 
 /** How many owners a view has, found by following its direct links. */

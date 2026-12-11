@@ -80,9 +80,12 @@ const { html, status, headers } = await renderToString(AppComponent, {
 - The first provider of a token wins, so the request's providers come before the app's, which
   provide the browser's location.
 
-On a server, `renderToString` runs the app's change detection itself, while it waits. An error the
-app throws while it renders rejects the render, and the app is destroyed either way, so nothing of
-it runs after the response.
+On a server, `renderToString` runs the app's change detection itself, while it waits. An error in
+a component's template breaks only that component, as in the browser (see
+[docs/change-detection.md](change-detection.md)): it is reported, the component keeps what it last
+rendered, and the rest of the page is rendered. Any other error the app throws while it renders,
+such as one from an effect, rejects the render. The app is destroyed either way, so nothing of it
+runs after the response.
 
 ## Build and run
 
