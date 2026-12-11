@@ -5,7 +5,8 @@ import { Left, Right, type Either } from "../monad/either.ts";
 import { flatMap, map } from "../functor/functor.ts";
 import { match } from "../monad/monad.ts";
 import { EDGE_VALUES, type MonadUnderTest, monadLaws } from "../../testing.ts";
-import { run, Stream, subscribe, type StreamObserver } from "./stream.ts";
+import { run, Stream, type StreamObserver, type StreamSink, subscribe } from "./stream.ts";
+import { withUnhandledReporter } from "./unhandled.ts";
 import { Emitter } from "./emitter.ts";
 
 /** Everything a subscriber is told, in order, as a readable log. */
@@ -185,24 +186,59 @@ describe("cancelling and failing inside a computation", () => {
       .toEqual(Left.of(new Error("plain")));
   });
 
-  test("an observer that throws is not swallowed by the source", () => {
-    const stream = Stream.fromIterable([1]);
-    expect(() => subscribe(stream, {
-      next: () => {
-        throw new Error("observer bug");
-      },
-    }))
-      .toThrow("observer bug");
+  test("an observer that throws is reported as unhandled, and its run stops", () => {
+    const reported: unknown[] = [];
+    let calls = 0;
+    withUnhandledReporter((error) => reported.push(error), () => {
+      subscribe(Stream.fromIterable([1, 2, 3]), {
+        next: () => {
+          calls++;
+          throw new Error("observer bug");
+        },
+      });
+    });
+    expect(calls)
+      .toBe(1);
+    expect(reported.map((error) => (error as Error).message))
+      .toEqual(["observer bug"]);
   });
 
-  test("an observer that throws during the source's end is rethrown too", () => {
-    const stream = Stream.end(1);
-    expect(() => subscribe(stream, {
-      end: () => {
-        throw new Error("end bug");
-      },
-    }))
-      .toThrow("end bug");
+  test("an observer that throws cancels its run, so the source's cleanup runs once", () => {
+    let sink!: StreamSink<number, void, never>;
+    let cleaned = 0;
+    const stream = Stream.from<number, void, never>((created) => {
+      sink = created;
+      return () => {
+        cleaned++;
+      };
+    });
+    const reported: unknown[] = [];
+    withUnhandledReporter((error) => reported.push(error), () => {
+      subscribe(stream, {
+        next: () => {
+          throw new Error("observer bug");
+        },
+      });
+      sink.next(Right.of(1));
+      sink.next(Right.of(2));
+    });
+    expect(cleaned)
+      .toBe(1);
+    expect(reported)
+      .toHaveLength(1);
+  });
+
+  test("an observer that throws during the source's end is reported too", () => {
+    const reported: unknown[] = [];
+    withUnhandledReporter((error) => reported.push(error), () => {
+      subscribe(Stream.end(1), {
+        end: () => {
+          throw new Error("end bug");
+        },
+      });
+    });
+    expect(reported.map((error) => (error as Error).message))
+      .toEqual(["end bug"]);
   });
 
   test("a finished stream's computation that throws is rethrown, not turned into a failure", () => {
@@ -236,9 +272,11 @@ describe("run", () => {
       .toEqual(["boom"]);
   });
 
-  test("a failure with no error handler is rethrown where it happens", () => {
-    expect(() => run(Stream.fail("boom")))
-      .toThrow("boom");
+  test("a failure with no error handler is reported as unhandled", () => {
+    const reported: unknown[] = [];
+    withUnhandledReporter((error) => reported.push(error), () => run(Stream.fail("boom")));
+    expect(reported)
+      .toEqual(["boom"]);
   });
 
   test("items with no next handler are ignored", () => {

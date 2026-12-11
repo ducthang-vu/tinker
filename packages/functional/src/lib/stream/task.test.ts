@@ -6,6 +6,7 @@ import { Left, Right } from "../monad/either.ts";
 import { match } from "../monad/monad.ts";
 import { EDGE_VALUES, type MonadUnderTest, monadLaws } from "../../testing.ts";
 import { type Cancel, run, Stream, subscribe } from "./stream.ts";
+import { withUnhandledReporter } from "./unhandled.ts";
 import {
   delay,
   fail,
@@ -86,20 +87,24 @@ describe("Task", () => {
       .toEqual([["ok", 1]]);
   });
 
-  test("an error thrown by an ok handler is not swallowed either", () => {
-    expect(() => run(succeed(1), { ok: () => {
+  test("an error thrown by an ok handler is reported as unhandled, not swallowed", () => {
+    const reported: unknown[] = [];
+    withUnhandledReporter((error) => reported.push(error), () => run(succeed(1), { ok: () => {
       throw new Error("in handler");
-    } }))
-      .toThrow("in handler");
+    } }));
+    expect(reported.map((error) => (error as Error).message))
+      .toEqual(["in handler"]);
   });
 
-  test("without an error handler, an error is re-thrown", () => {
-    expect(() => run(fail("bad")))
-      .toThrow();
-    expect(() => run(fail(new Error("bad")), { ok: () => {} }))
-      .toThrow("bad");
-    expect(() => run(succeed(1)))
-      .not.toThrow();
+  test("without an error handler, an error is reported as unhandled", () => {
+    const reported: unknown[] = [];
+    withUnhandledReporter((error) => reported.push(error), () => {
+      run(fail("bad"));
+      run(fail(new Error("bad")), { ok: () => {} });
+      run(succeed(1));
+    });
+    expect(reported)
+      .toEqual(["bad", new Error("bad")]);
   });
 
   test("map transforms the result; an error in f fails the task", () => {
