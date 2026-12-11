@@ -28,11 +28,11 @@ const eitherMonad = <E>(): Monad<EitherK<E>> => ({
 });
 
 /** The monad of Streams with items X and error type E. */
-const streamMonad = <X, E>(): Monad<StreamK<X, E>> => ({
-  of: (value) => Stream.end(value) as Stream<X, typeof value, E>,
-  map: (stream, f) => map(stream, f) as never,
-  ap: (ff, fa) => ap(ff, fa) as never,
-  flatMap: (stream, f) => flatMap(stream, f) as never,
+const streamMonad = <X, E>(): Monad<StreamK<X, E | Error>> => ({
+  of: (value) => Stream.end(value),
+  map: (stream, f) => map(stream, f),
+  ap: (ff, fa) => ap(ff, fa),
+  flatMap: (stream, f) => flatMap(stream, f),
 });
 
 /** The applicative of arrays: `of` is a singleton, and `ap` is the cartesian product. */
