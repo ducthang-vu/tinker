@@ -10,6 +10,7 @@
     "build:ssr": "tinker build --ssr",
     "preview:ssr": "tinker preview --ssr --port 4174",
     "build:vercel": "npm run build:ssr && node scripts/vercel-output.ts",
+    "measure:ssr": "node scripts/measure-ssr.ts",
     "test:e2e": "playwright test -c src/e2e/playwright.config.ts",
     "test:e2e:ssr": "playwright test -c src/e2e/playwright.ssr.config.ts",
     "predev": "npm run build -w @tinker/compiler",
