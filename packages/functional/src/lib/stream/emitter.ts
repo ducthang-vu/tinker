@@ -23,6 +23,7 @@ import { None, Some, type Maybe } from "../monad/maybe.ts";
 import { match } from "../monad/monad.ts";
 import { reportUnhandled } from "./unhandled.ts";
 import { type Cancel, Stream, type StreamObserver } from "./stream.ts";
+import { Queue } from "./queue.ts";
 
 /** One subscriber, and whether it is still listening. */
 interface Subscription<T, R, E> {
@@ -34,46 +35,6 @@ interface Subscription<T, R, E> {
 type Event<T, R, E>
   = | { readonly kind: "item"; readonly item: Either<T, E> }
     | { readonly kind: "end"; readonly result: Either<R, E> };
-
-/** The events waiting to be delivered, whether a delivery is running, and whether the end is in. */
-interface Line<T, R, E> {
-  readonly waiting: readonly Event<T, R, E>[];
-  readonly delivering: boolean;
-  /** Set when the end is emitted: anything emitted after it is ignored. */
-  readonly ended: boolean;
-}
-
-/**
- * Adds an event to the line. Anything after the end is ignored.
- *
- * @param line The line before the event.
- * @param event The item or the end to add.
- * @returns The new line, and whether the event must start a delivery (it is the only one).
- */
-function join<T, R, E>(line: Line<T, R, E>, event: Event<T, R, E>): [Line<T, R, E>, boolean] {
-  if (line.ended) {
-    return [line, false];
-  }
-  return [{
-    waiting: [...line.waiting, event],
-    delivering: true,
-    ended: line.ended || event.kind === "end",
-  }, !line.delivering];
-}
-
-/**
- * Takes the next waiting event off the line. When none is left, the line goes idle.
- *
- * @param line The line before taking.
- * @returns The new line, and the event taken, if any.
- */
-function takeNext<T, R, E>(line: Line<T, R, E>): [Line<T, R, E>, Event<T, R, E> | undefined] {
-  const [next, ...waiting] = line.waiting;
-  if (next === undefined) {
-    return [{ ...line, delivering: false }, undefined];
-  }
-  return [{ ...line, waiting }, next];
-}
 
 /**
  * A hot source for a stream. Create one with `Emitter.create`, hand out `stream`, and emit into it.
@@ -92,8 +53,12 @@ export class Emitter<T, R = void, E = never> {
   readonly stream: Stream<T, R, E>;
 
   private readonly subscriptions = new Set<Subscription<T, R, E>>();
-  /** What waits to be delivered, and whether a delivery is running. */
-  private line: Line<T, R, E> = { waiting: [], delivering: false, ended: false };
+  /** What waits to be delivered, in order. */
+  private readonly waiting = new Queue<Event<T, R, E>>();
+  /** Whether a delivery is running: an event emitted now only waits its turn. */
+  private delivering = false;
+  /** Set when the end is emitted: anything emitted after it is ignored. */
+  private ended = false;
   /** Set when the end reached the subscribers: later subscribers get it at once. */
   private final: Maybe<Either<R, E>> = None.of();
 
@@ -176,38 +141,29 @@ export class Emitter<T, R = void, E = never> {
    * @param event The item or the end to emit.
    */
   private enqueue(event: Event<T, R, E>): void {
-    const [line, start] = join(this.line, event);
-    this.line = line;
-    if (start) {
-      this.drain();
+    if (!this.ended) {
+      this.ended = event.kind === "end";
+      this.waiting.push(event);
+      if (!this.delivering) {
+        this.drain();
+      }
     }
   }
 
   /**
-   * Delivers the waiting events, in order, until none is left. A delivery that is already running
-   * takes the event next, so this runs only when nothing else is.
+   * Delivers the waiting events, in order, until none is left. An event emitted by a listener
+   * during this runs after the ones already waiting, in this same loop, so it lands before the
+   * outer emit returns.
    */
   private drain(): void {
+    this.delivering = true;
     try {
-      let next = this.take();
-      while (next !== undefined) {
-        this.deliver(next);
-        next = this.take();
+      for (const event of this.waiting.drain()) {
+        this.deliver(event);
       }
     } finally {
-      this.line = { ...this.line, delivering: false };
+      this.delivering = false;
     }
-  }
-
-  /**
-   * The next waiting event, if any: none means the line is idle.
-   *
-   * @returns The event to deliver next, or undefined.
-   */
-  private take(): Event<T, R, E> | undefined {
-    const [line, next] = takeNext(this.line);
-    this.line = line;
-    return next;
   }
 
   /**

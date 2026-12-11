@@ -48,6 +48,7 @@
 import { Left, Right, toError, type Either } from "../monad/either.ts";
 import { type Chain, CHAIN, flatMap, type Functor, MAP } from "../functor/functor.ts";
 import { match, use } from "../monad/monad.ts";
+import { Queue } from "./queue.ts";
 import { reportUnhandled } from "./unhandled.ts";
 
 /** Stops a running stream or task. Calling it after the end does nothing. */
@@ -379,7 +380,7 @@ export class Stream<T, R = void, E = Error> implements Functor<R>, Chain<R> {
 }
 
 /** Work waiting for the synchronous run in progress to finish. */
-const waiting: (() => void)[] = [];
+const waiting = new Queue<() => void>();
 let running = false;
 
 /**
@@ -391,18 +392,17 @@ let running = false;
  */
 function later(work: () => void): void {
   waiting.push(work);
-  if (running) {
-    return;
-  }
-  running = true;
-  try {
-    for (let next = waiting.shift(); next; next = waiting.shift()) {
-      next();
+  if (!running) {
+    running = true;
+    try {
+      for (const next of waiting.drain()) {
+        next();
+      }
+    } finally {
+      running = false;
+      // A throw (an observer's bug) abandons the work still waiting, as it would unwind the stack.
+      waiting.clear();
     }
-  } finally {
-    running = false;
-    // A throw (an observer's bug) abandons the work still waiting, as it would unwind the stack.
-    waiting.length = 0;
   }
 }
 
