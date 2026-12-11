@@ -1,12 +1,13 @@
-// Blocks in templates: `@if`, `@else`, `@else if`, `@match`, `@case`, `@default`
-// and `@map`, written in text that the browser's parser keeps as text.
+// Blocks in templates: `@if`, `@else`, `@else if`, `@match`, `@case`, `@default`, `@map`,
+// `@browser` and `@placeholder`, written in text that the browser's parser keeps as text.
 //
 //   @if (user()) { <p>Hi</p> } @else if (guest()) { <p>Guest</p> } @else { ... }
 //   @match state { @case "loading" { ... } @default { ... } }
 //
 // This module only finds the blocks: it splits the text into tokens (text,
 // elements, a block opening with its keyword and header, a closing brace),
-// nests the blocks by their braces, and attaches each `@else` to its `@if`.
+// nests the blocks by their braces, and attaches each `@else` to its `@if` and each `@placeholder`
+// to its `@browser`.
 // Compiling the blocks into matches is done by compile.ts.
 //
 // `{{ }}` is skipped when looking for braces, since interpolations contain them.
@@ -16,7 +17,8 @@ import { compileError, located, type Parsed } from "./compile-error.ts";
 import { blankRegexes, QuoteTracker } from "./pattern.ts";
 import { flatMap, Left, map, match, mapLeft, Right, sequence } from "@tinker/functional";
 
-export type BlockKeyword = "if" | "elseif" | "else" | "match" | "case" | "default" | "map";
+export type BlockKeyword
+  = "if" | "elseif" | "else" | "match" | "case" | "default" | "map" | "browser" | "placeholder";
 
 /** Anything in a template: a node, or a block with its body. */
 export type Item = TemplateNode | BlockItem;
@@ -29,7 +31,10 @@ export interface BlockItem {
   /** From the keyword to the closing brace. Set by the parser; absent in a tree built by hand. */
   readonly span?: Span;
   readonly body: readonly Item[];
-  /** For an `@if`: what its `@else` or `@else if` gives, when there is one. */
+  /**
+   * For an `@if`: what its `@else` or `@else if` gives, when there is one. For a `@browser`: its
+   * `@placeholder`.
+   */
   readonly otherwise?: readonly Item[];
 }
 
@@ -38,7 +43,7 @@ type Token
     | { readonly kind: "open"; readonly keyword: BlockKeyword; readonly header: string; readonly span: Span | undefined }
     | { readonly kind: "close"; readonly span: Span | undefined };
 
-const BLOCK_START = /@(else\s+if|if|else|match|case|default|map)(?![\w$])/y;
+const BLOCK_START = /@(else\s+if|if|else|match|case|default|map|browser|placeholder)(?![\w$])/y;
 
 /**
  * Where the body of the block whose header starts at `at` in `source` opens: the `{` after
@@ -344,6 +349,10 @@ function attachElses(items: readonly Item[]): Item[] {
       const chain = ifChain(items, i);
       result.push(chain.item);
       i = chain.end;
+    } else if (isBlock(item) && item.keyword === "browser") {
+      const chain = browserChain(items, i);
+      result.push(chain.item);
+      i = chain.end;
     } else {
       result.push(item);
       i++;
@@ -371,6 +380,17 @@ function ifChain(items: readonly Item[], index: number): { item: BlockItem; end:
     const asIf = items.map((candidate, at) => (at === next ? { ...following, keyword: "if" as const } : candidate));
     const chain = ifChain(asIf, next!);
     return { item: { ...item, otherwise: [chain.item] }, end: chain.end };
+  }
+  return { item, end: index + 1 };
+}
+
+/** The `@browser` at `index`, with the `@placeholder` after it attached. */
+function browserChain(items: readonly Item[], index: number): { item: BlockItem; end: number } {
+  const item = items[index] as BlockItem;
+  const next = nextSignificant(items, index + 1);
+  const following = next === undefined ? undefined : items[next];
+  if (following !== undefined && isBlock(following) && following.keyword === "placeholder") {
+    return { item: { ...item, otherwise: attachElses(following.body) }, end: next! + 1 };
   }
   return { item, end: index + 1 };
 }

@@ -511,3 +511,67 @@ describe("a browser-only component", () => {
     app.destroy();
   });
 });
+
+describe("a @browser block", () => {
+  /** What the block's content created, per side. */
+  const created: string[] = [];
+
+  @Component({ selector: "tk-chart", template: "<canvas></canvas>" })
+  class Chart {
+    constructor() {
+      created.push("chart");
+    }
+  }
+
+  @Component({
+    selector: "tk-app",
+    template: "<h1>Sales</h1>@browser {<tk-chart></tk-chart>} @placeholder {<p>Loading the chart</p>}"
+      + "<span>end</span>",
+    imports: [Chart],
+  })
+  class Sales {}
+
+  test("renders its placeholder on a server, without creating its content", async () => {
+    created.length = 0;
+    const { html } = await renderToString(Sales, {
+      document: parseHTML(appPage).document as unknown as Document,
+    });
+    expect(html)
+      .toContain("<p>Loading the chart</p>");
+    expect(html)
+      .not.toContain("tk-chart");
+    expect(created)
+      .toEqual([]);
+  });
+
+  test("replaces the placeholder in the browser, without a warning", async () => {
+    const page = await serverPage(Sales);
+    const [title, end] = [page.querySelector("h1"), page.querySelector("span")];
+    created.length = 0;
+    const { app, warnings } = start(Sales, page);
+    await vi.waitFor(() => expect(hydrating(page))
+      .toBe(false));
+    expect(page.querySelector("p"))
+      .toBeNull();
+    expect(page.querySelector("tk-chart canvas"))
+      .not.toBeNull();
+    expect(created)
+      .toEqual(["chart"]);
+    expect([page.querySelector("h1"), page.querySelector("span")])
+      .toEqual([title, end]);
+    expect(warnings)
+      .toEqual([]);
+    app.destroy();
+  });
+
+  test("renders its content without a server", async () => {
+    const page = document.implementation.createHTMLDocument("");
+    page.body.innerHTML = "<tk-app></tk-app>";
+    const { app } = start(Sales, page);
+    await vi.waitFor(() => expect(page.querySelector("tk-chart"))
+      .not.toBeNull());
+    expect(page.querySelector("p"))
+      .toBeNull();
+    app.destroy();
+  });
+});

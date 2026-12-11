@@ -224,6 +224,20 @@ export class Hydration {
   }
 
   /**
+   * Renders the region of `anchor` fresh, without a warning: what is built in it is created, and
+   * the server's nodes in it are removed once the page has hydrated. For a `@browser` block, whose
+   * server render is its placeholder. Nothing happens for an anchor that has no region.
+   *
+   * @param anchor The block's anchor, adopted with its region or created.
+   */
+  replaceRegion(anchor: Node): void {
+    const region = this.regions.get(anchor);
+    if (region !== undefined) {
+      this.lose(region, "", false);
+    }
+  }
+
+  /**
    * Gives `anchor`, made before the nodes in front of it were built, the server's region at the
    * cursor: it takes the place of the region's own anchor, and the views in the region are
    * adopted as usual. A `<tk-container>`'s anchor is made first, for its directives, and its

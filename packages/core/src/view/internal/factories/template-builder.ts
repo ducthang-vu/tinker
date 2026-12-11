@@ -622,9 +622,17 @@ export class TemplateBuilder {
    */
   private buildMatch(node: CompiledMatch): Node {
     const anchor = this.factory.hydration.anchor(() => this.renderer.createComment(""));
+    if (node.browser === true) {
+      // A `@browser` block shows its placeholder on a server; in the browser, its region is
+      // rendered fresh, in place of the server's placeholder.
+      this.factory.hydration.replaceRegion(anchor);
+    }
+    const shown = node.browser === true && this.factory.markSlots
+      ? { ...node, subject: { kind: "literal" as const, value: false } }
+      : node;
     const contents = this.contentsHere();
     const binding = new MatchBinding(
-      node,
+      shown,
       this.scope,
       new Map(this.scope.lets),
       (body, scope, injector) => this.renderBranch(body, scope, anchor, injector, contents),
