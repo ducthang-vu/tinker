@@ -21,15 +21,31 @@ instead of creating its own, and adds its listeners and bindings to them. Nothin
 and what the user typed or focused before the app started stays
 ([#432](https://github.com/ducthang-vu/tinker/issues/432)).
 
-The server and the browser must render the same page. Where they do not (a node of another kind,
-a node one has and the other has not), the app stops hydrating, renders the page again off screen,
-and swaps it in once that render has settled: the page always ends up right, and a mismatch costs
-only time. Development mode warns, and names the node:
+The server and the browser should render the same page. Where they do not, what is redone depends
+on where the difference is:
 
-```text
-Hydration failed: expected <p> in <tk-app>, found nothing. The page is rendered again in the
-browser, and swapped in: make the server and the browser render the same page.
-```
+- **Inside a block or a view container** (`@if`, `@map`, a router outlet, a `<tk-container>`):
+  only that region is rendered again. What the browser builds there from the difference on is
+  created, the server's nodes it did not adopt are removed once the page has hydrated, and the
+  rest of the page keeps the server's nodes. This covers a list that grows or shrinks while the
+  page hydrates, and a block that shows another branch in the browser
+  ([#523](https://github.com/ducthang-vu/tinker/issues/523)). Development mode warns:
+
+  ```text
+  Hydration rendered a block again: expected <b> in <tk-app>, found <p>. The rest of the page
+  keeps the server's nodes: make the server and the browser render the same page.
+  ```
+
+- **Anywhere else** (a node of another kind, a node one has and the other has not, outside any
+  block): the app stops hydrating, renders the page again off screen, and swaps it in once that
+  render has settled. Development mode warns, and names the node:
+
+  ```text
+  Hydration failed: expected <p> in <tk-app>, found nothing. The page is rendered again in the
+  browser, and swapped in: make the server and the browser render the same page.
+  ```
+
+Either way the page always ends up right: a difference costs only time.
 
 What makes a mismatch: a value the two sides compute differently (the time, a random number, the
 window's size), or data the server had and the browser has not yet. Hand the data over with
@@ -200,8 +216,7 @@ stored by a shared cache: send it with `Cache-Control: private`.
 
 ## Not there yet
 
-- Hydration falls back to render-and-swap for views added or moved while the page hydrates, and
-  for a block whose views differ from the server's (#523). To measure how soon the
+- Hydration is not measured to be faster than render-and-swap yet. To measure how soon the
   example app responds, and whether a page falls back, start its server
   (`npm run build:ssr && npm run preview:ssr` in `examples/basics`), then run
   `npm run measure:ssr -- --runs 10 --cpu 4` there.

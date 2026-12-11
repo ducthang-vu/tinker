@@ -1,6 +1,6 @@
 // The browser's renderer while an app hydrates (#432): the view layer places every node it builds,
-// and a node adopted from the server is already in its place, so placing it again is skipped.
-// Once the hydration has ended, every call goes through as it is.
+// and a node adopted from the server is already in its place, so its first placement is skipped.
+// A later one moves it as usual, and once the hydration has ended, every call goes through.
 
 import { DelegatingRenderer } from "./delegating-renderer.ts";
 import type { Hydration } from "./hydration.ts";
@@ -27,8 +27,11 @@ export class HydratingRenderer extends DelegatingRenderer {
     }
   }
 
-  /** Whether `child` is a node adopted in its place, while the app hydrates. */
+  /**
+   * Whether `child` is a node adopted in its place, placed for the first time while the app
+   * hydrates: a later placement (a row moved while the page hydrates) goes through.
+   */
   private placed(parent: Node, child: Node): boolean {
-    return this.hydration.started && child.parentNode === parent;
+    return child.parentNode === parent && this.hydration.firstPlacement(child);
   }
 }
