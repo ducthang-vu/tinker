@@ -12,5 +12,8 @@
     "@tinker/core": "*",
     "@tinker/functional": "*",
     "@tinker/testing": "*"
+  },
+  "devDependencies": {
+    "linkedom": "^0.18.15"
   }
 }

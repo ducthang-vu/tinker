@@ -128,6 +128,13 @@ The workflow names the Vercel team and project (`VERCEL_ORG_ID`, `VERCEL_PROJECT
 the token from the `VERCEL_TOKEN` secret. The project's own builds are off (its Ignored Build Step
 is `exit 0`), so a push does not start a Vercel build that would fail.
 
+## Requests during the render
+
+A request with a relative URL, such as `httpResource("data/books.json")`, is sent against the
+page's base, on the server as in the browser: the server's page has the request's absolute URL and
+base. To send it elsewhere on the server (an internal host, for example), rewrite the URL in an
+interceptor: see [Relative URLs on a server](http.md#relative-urls-on-a-server).
+
 ## Waiting for pending work
 
 `PendingTasks` counts the work the app is still waiting for. Each HTTP request is a task while it
