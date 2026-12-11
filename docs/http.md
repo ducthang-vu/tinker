@@ -460,7 +460,9 @@ const user = httpResource<User>(() => (id() === undefined ? undefined : `/users/
 
 With `transfer: true`, what a server render loads is handed to the browser, whose first load of
 the same request takes it instead of sending the request (see
-[Server rendering](server-rendering.md#handing-data-to-the-browser)).
+[Server rendering](server-rendering.md#handing-data-to-the-browser)). Only a response the resource
+accepted is handed over: one its `parse` took, and, with the response type `"auto"`, one that is
+JSON.
 
 ## Mutations
 
