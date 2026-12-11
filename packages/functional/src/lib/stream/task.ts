@@ -32,7 +32,7 @@ export type Task<T, E = Error> = Stream<never, T, E>;
 export interface TaskHandlers<T, E = Error> {
   /** Called with the value when the task succeeds. */
   readonly ok?: (value: T) => void;
-  /** Without it, a failure is re-thrown where it happens, so it is never silently lost. */
+  /** Without it, a failure is reported as unhandled, so it is never silently lost. */
   readonly error?: (error: E) => void;
 }
 

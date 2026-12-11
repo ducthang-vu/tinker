@@ -18,6 +18,15 @@
 // Streams are cold: nothing happens until `subscribe` (or `run`), and each subscriber starts its
 // own run. A hot source (values happen whether or not anyone listens) is `Stream.hot`.
 //
+// Errors. An exception thrown by a computation, or by the function of map, flatMap, filter, scan
+// or switchMap, ends the stream with a Left holding an Error, and the run's cleanup runs once. A
+// Left item fails that item only: the stream goes on. Nothing is delivered after an end or a
+// cancel. An exception thrown by an observer is not a stream error. Its run is cancelled, so the
+// source stops and is cleaned up, and the exception is reported as unhandled (see unhandled.ts).
+// It reaches neither the source nor the caller of `subscribe`. Other subscribers are unaffected. A
+// cold stream's failure reaches only its own subscriber; a hot stream's failure reaches every
+// subscriber. An asynchronous source must end with `sink.end(Left(...))` for its own failures: an
+// exception in its timer or event callback, outside its computation, is not caught.
 // Timing. A stream delivers synchronously exactly when its source does. The library adds no delay.
 //
 //   source                                            delivery
@@ -39,6 +48,7 @@
 import { Left, Right, toError, type Either } from "../monad/either.ts";
 import { type Chain, CHAIN, flatMap, type Functor, MAP } from "../functor/functor.ts";
 import { match, use } from "../monad/monad.ts";
+import { reportUnhandled } from "./unhandled.ts";
 
 /** Stops a running stream or task. Calling it after the end does nothing. */
 export type Cancel = () => void;
@@ -73,8 +83,8 @@ export interface StreamHandlers<T, R, E> {
   /** The end, if it succeeded. */
   readonly ok?: (result: R) => void;
   /**
-   * Any failure, of an item or of the end. Without it, a failure is re-thrown where it happens, so
-   * it is never silently lost.
+   * Any failure, of an item or of the end. Without it, the failure is reported as unhandled, so it
+   * is never silently lost, and its run is cancelled.
    */
   readonly error?: (error: E) => void;
 }
@@ -242,27 +252,29 @@ export class Stream<T, R = void, E = Error> implements Functor<R>, Chain<R> {
   private static make<T, R, E>(computation: StreamComputation<T, R, E>): Stream<T, R, E> {
     return new Stream((observer) => {
       let finished = false;
-      // What an observer threw: it is the observer's bug, not the stream's failure.
-      let observerFailure: { readonly error: unknown } | undefined;
-      const callObserver = (call: () => void) => {
+      // An observer that throws is the observer's bug, not the stream's failure: its run ends (the
+      // source is cleaned up), and the exception is reported as unhandled. It reaches neither the
+      // source nor the caller of `subscribe`.
+      const observe = (call: () => void) => {
         try {
           call();
         } catch (error) {
-          observerFailure = { error };
-          throw error;
+          finished = true;
+          release();
+          reportUnhandled(error);
         }
       };
       const sink: StreamSink<T, R, E> = {
         next: (item) => {
           if (!finished) {
-            callObserver(() => observer.next?.(item));
+            observe(() => observer.next?.(item));
           }
         },
         end: (result) => {
           if (!finished) {
             finished = true;
             release();
-            callObserver(() => observer.end?.(result));
+            observe(() => observer.end?.(result));
           }
         },
       };
@@ -280,8 +292,8 @@ export class Stream<T, R = void, E = Error> implements Functor<R>, Chain<R> {
       try {
         cleanup = computation(sink);
       } catch (reason) {
-        if (finished || observerFailure?.error === reason) {
-          // Not the source's failure: an observer threw, and it comes back up through the source.
+        if (finished) {
+          // The source's own failure after its run ended: a bug, rethrown rather than delivered.
           throw reason;
         }
         sink.end(Left.of(toError(reason)) as Either<R, E>);
@@ -443,7 +455,7 @@ function applySteps(
 
 /**
  * Subscribe with the values unwrapped: successful items to `next`, a successful end to `ok`, any
- * failure to `error`, which, when absent, is re-thrown where it happens.
+ * failure to `error`, which, when absent, is reported as unhandled.
  *
  * @param stream The stream to run.
  * @param handlers The handlers for the unwrapped values and for failures.
@@ -453,7 +465,8 @@ export function run<T, R, E>(
   stream: Stream<T, R, E>,
   handlers: StreamHandlers<T, R, E> = {},
 ): Cancel {
-  // Without an error handler a failure is re-thrown where it happens (see StreamHandlers).
+  // Without an error handler the failure is thrown from the observer, so `make` reports it as
+  // unhandled and cancels the run (see StreamHandlers).
   const fail = (error: E) => {
     if (!handlers.error) {
       throw error;
