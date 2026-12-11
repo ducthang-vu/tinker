@@ -193,6 +193,9 @@ const valueComparers: readonly Comparer[] = [
  * (SameValueZero). Any other value is equal only to itself, and 0 is equal to -0. Other objects,
  * records included, are equal only to themselves.
  *
+ * Cyclic values terminate: a pair of values already being compared is assumed equal (bisimulation),
+ * so two Maps that contain themselves are equal when their structure unfolds the same way.
+ *
  * An EQUALS implementation must be reflexive, symmetric and transitive, as an equivalence relation
  * is: this function makes the symmetry hold for mixed pairs, but it cannot check transitivity.
  *
@@ -206,9 +209,59 @@ export function isEqual(a: unknown, b: unknown): boolean {
   if (hasMalformedEquals(a) || hasMalformedEquals(b)) {
     throw new TypeError("EQUALS must be a function");
   }
-  if (a === b || (typeof a === "number" && typeof b === "number" && Number.isNaN(a) && Number.isNaN(b))) {
+  if (a === b || bothNaN(a, b)) {
     return true;
   }
+  // A pair already being compared further up is assumed equal: this makes cyclic values terminate,
+  // and gives bisimulation. Every comparison is a conjunction, so a difference found anywhere below
+  // a pair still makes the outer answer false.
+  if (inProgress.some(([x, y]) => x === a && y === b)) {
+    return true;
+  }
+  return assumingInProgress(a, b, () => compareValues(a, b));
+}
+
+/**
+ * Whether both values are NaN (SameValueZero makes NaN equal to NaN).
+ *
+ * @param a The first value.
+ * @param b The second value.
+ * @returns `true` when both are the number NaN.
+ */
+function bothNaN(a: unknown, b: unknown): boolean {
+  return typeof a === "number" && typeof b === "number" && Number.isNaN(a) && Number.isNaN(b);
+}
+
+/** The pairs being compared right now, innermost last: shared by the nested `isEqual` calls. */
+const inProgress: [unknown, unknown][] = [];
+
+/**
+ * Run `compare` with the pair `(a, b)` on the list of pairs in progress, and take it off after,
+ * even when `compare` throws.
+ *
+ * @param a The first value of the pair.
+ * @param b The second value of the pair.
+ * @param compare The comparison of the pair.
+ * @returns What `compare` returns.
+ */
+function assumingInProgress(a: unknown, b: unknown, compare: () => boolean): boolean {
+  inProgress.push([a, b]);
+  try {
+    return compare();
+  } finally {
+    inProgress.pop();
+  }
+}
+
+/**
+ * The comparison of two values, not yet known to be the same identity: EQUALS first, then the
+ * built-in value comparers, then identity.
+ *
+ * @param a The first value.
+ * @param b The second value.
+ * @returns `true` when the two values are equal.
+ */
+function compareValues(a: unknown, b: unknown): boolean {
   if (hasEquals(a) || hasEquals(b)) {
     return (!hasEquals(a) || a[EQUALS](b)) && (!hasEquals(b) || b[EQUALS](a));
   }
