@@ -29,18 +29,36 @@ export interface Apply<T> extends Functor<T> {
 }
 
 /**
- * An applicative: an apply with an `of` on its type, which puts a value in a box. `of` is not an
- * instance method, since an instance cannot build a box for an empty input. Its laws are checked
- * by `applicativeLaws` in `@tinker/functional/testing`.
+ * An applicative: the operations of one box type, as a dictionary. It holds `of`, which puts a
+ * value in a box, and `map` and `ap`, which must agree with the box's own protocol methods:
+ * `map(box, f)` is the box's MAP, and `ap(ff, fa)` is its AP. A dictionary is built once per box
+ * type and passed to generic code and to the laws, so a type needs no base class and no symbol
+ * for `of`. The laws are in `applicativeLaws` in `@tinker/functional/testing`:
+ *
+ * - identity: `ap(of(id), v)` is `v`;
+ * - homomorphism: `ap(of(f), of(x))` is `of(f(x))`;
+ * - interchange: `ap(u, of(y))` is `ap(of(f => f(y)), u)`;
+ * - composition: `ap(ap(ap(of(compose), u), v), w)` is `ap(u, ap(v, w))`;
+ * - `map` is `ap` with `of`: `map(x, f)` is `ap(of(f), x)`.
  */
-export type Applicative<T> = Apply<T>;
+export interface Applicative {
+  /** Puts a value in a box of this type. */
+  readonly of: <T>(value: T) => Apply<T>;
+  /** Maps the value in a box: the box's MAP. */
+  readonly map: <T, U>(box: Apply<T>, f: (value: T) => U) => Apply<U>;
+  /** Applies the function in `ff` to the value in `fa`: the box's AP. */
+  readonly ap: <A, B>(ff: Apply<(value: A) => B>, fa: Apply<A>) => Apply<B>;
+}
 
 /**
- * A monad: an applicative and a chain, whose `ap` agrees with its `flatMap`: `ap(mf, mx)` is
- * `flatMap(mf, f => map(mx, f))`. The monad laws are checked by `monadLaws` in
- * `@tinker/functional/testing`.
+ * A monad: an applicative, with a `flatMap` in the dictionary too, which must agree with `ap`:
+ * `ap(mf, mx)` is `flatMap(mf, f => map(mx, f))`, and `of` is its left identity. The monad laws are
+ * checked by `monadLaws` in `@tinker/functional/testing`.
  */
-export type Monad<T> = Applicative<T> & Chain<T>;
+export interface Monad extends Applicative {
+  /** Chains a box through `f`: the box's CHAIN. */
+  readonly flatMap: <T, U>(box: Chain<T>, f: (value: T) => Chain<U>) => Chain<U>;
+}
 
 /**
  * The box `B` mapped from values of type `T` to values of type `U`: the same kind of box, holding
