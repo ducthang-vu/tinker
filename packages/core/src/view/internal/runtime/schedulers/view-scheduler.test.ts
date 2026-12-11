@@ -164,15 +164,61 @@ describe("ViewScheduler: parents first", () => {
       .toEqual(["root", "deep"]);
   });
 
-  test("work queued by an update runs in the next batch, after the others", () => {
+  test("a shallower view queued by an update stops the batch: the rest waits, and runs after it", () => {
     const { scheduler, log } = setup();
     scheduler.schedule(task(log, "parent", () => scheduler.schedule(task(log, "late"), nodeAt(0))), nodeAt(0));
     scheduler.schedule(task(log, "child"), nodeAt(1));
     scheduler.flush();
     expect(log)
-      .toEqual(["parent", "child"]);
+      .toEqual(["parent"]);
+    expect(scheduler.pending)
+      .toBe(2);
     scheduler.flush();
     expect(log)
-      .toEqual(["parent", "child", "late"]);
+      .toEqual(["parent", "late", "child"]);
+  });
+
+  test("a parent that queues its child: the grandchild queued before waits for the child", () => {
+    const { scheduler, log } = setup();
+    const parent: ViewNode = {};
+    const child: ViewNode = { owner: parent };
+    const grandchild: ViewNode = { owner: child };
+    scheduler.schedule(task(log, "grandchild"), grandchild);
+    scheduler.schedule(task(log, "parent", () => scheduler.schedule(task(log, "child"), child)), parent);
+    scheduler.flush();
+    scheduler.flush();
+    expect(log)
+      .toEqual(["parent", "child", "grandchild"]);
+  });
+
+  test("a view queued at the depth of the views still waiting, or deeper, waits for the next batch", () => {
+    const { scheduler, log } = setup();
+    scheduler.schedule(task(log, "a", () => {
+      scheduler.schedule(task(log, "sibling"), nodeAt(1));
+      scheduler.schedule(task(log, "deep"), nodeAt(3));
+    }), nodeAt(1));
+    scheduler.schedule(task(log, "b"), nodeAt(1));
+    scheduler.flush();
+    expect(log)
+      .toEqual(["a", "b"]);
+    scheduler.flush();
+    expect(log)
+      .toEqual(["a", "b", "sibling", "deep"]);
+  });
+
+  test("a view of the batch queued again while it waits keeps one place", () => {
+    const { scheduler, log } = setup();
+    const child = task(log, "child");
+    scheduler.schedule(task(log, "parent", () => {
+      scheduler.schedule(task(log, "late"), nodeAt(0));
+      scheduler.schedule(child, nodeAt(1));
+    }), nodeAt(0));
+    scheduler.schedule(child, nodeAt(1));
+    scheduler.flush();
+    expect(scheduler.pending)
+      .toBe(2);
+    scheduler.flush();
+    expect(log)
+      .toEqual(["parent", "late", "child"]);
   });
 });

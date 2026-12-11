@@ -3,20 +3,28 @@
 //
 // It drains one queue per phase, in phase order:
 //   - `effects` (EffectScheduler): effects to re-run, first, so state settles;
-//   - `views` (ViewScheduler): views to re-render.
+//   - `views` (ViewScheduler): views to re-render, parents first.
 // Watches are given the queue of their phase (a view's watch gets `views`).
 // Queuing work asks the Ticker for a tick; the Ticker decides WHEN (one per
 // microtask) and calls `tick()`, registered here. A tick drains the queues
-// in phase order, round after round, until both are empty:
+// round after round, until both are empty. A round flushes one phase: the
+// effects while any is queued, else the views:
 //
 //   tick:
-//     round 1: flush effects (if any), then views (if any)
-//     ...      once both are empty, if views rendered: a round running the
-//              render hooks (see RenderHookRegistry); what they change is flushed
-//              in the next rounds
-//     round 2: again, if a round created new work (an effect writing a
-//              signal a view reads, a view update writing a signal, ...)
-//     ...      until no queue has work: settled
+//     effects: one round per batch, until no effect is queued (an effect
+//              writing a signal another effect reads queues it again), so
+//              the views render the state the effects end with
+//     views:   one round, parents first (see ViewScheduler); what it queues
+//              (an effect, a view whose input it set) runs in the next rounds,
+//              effects first again
+//     ...      until no queue has work; then, if views rendered: a round running
+//              the render hooks (see RenderHookRegistry); what they change is
+//              flushed in the next rounds
+//
+// Together with the view scheduler, this keeps a view from rendering while an
+// effect or a view above it is still queued. A view runs before a parent only
+// when its own update (or an effect it set off) schedules the parent: data
+// flowing up, which runs the parent and then the view again.
 //
 // A tick that does not settle within 100 rounds is an endless loop: it
 // throws ChangeDetectionLoopError and drops the queued work. Every queued
@@ -50,12 +58,12 @@ export class ChangeDetectionLoopError extends Error {
 
 @Injectable()
 export class ChangeDetection {
-  /** The effects to re-run. Runs first in each round. */
+  /** The effects to re-run. They run before any view, until none is queued. */
   readonly effects = inject(EffectScheduler);
-  /** The views to re-render. Runs after the effects in each round. */
+  /** The views to re-render, once no effect is queued. */
   readonly views = inject(ViewScheduler);
 
-  /** The phases, in the order a round flushes them. */
+  /** The phases, in order: a round flushes the first one with work. */
   private readonly phases = [this.effects, this.views];
   /** Run once effects and views settled, if views rendered since they last ran. */
   private readonly renderHooks = inject(RenderHookRegistry);
@@ -76,17 +84,17 @@ export class ChangeDetection {
   }
 
   /**
-   * Run a tick now: every queued task, phase by phase, round after round, until
-   * settled. One loop guard covers the whole tick.
+   * Run a tick now: every queued task, one phase per round, round after round,
+   * until settled. One loop guard covers the whole tick.
    */
   tick(): void {
     this.settle({ count: 0 });
   }
 
   /**
-   * Flush the phases, round after round, until none has work. Once they
-   * settled, if views rendered, run the render hooks, as a round of their
-   * own: work they create (a signal write) is flushed in the next rounds.
+   * Flush the phases, a round each, until none has work. Once they settled,
+   * if views rendered, run the render hooks, as a round of their own: work
+   * they create (a signal write) is flushed in the next rounds.
    */
   private settle(rounds: { count: number }): void {
     runBatches(() => {
@@ -103,14 +111,14 @@ export class ChangeDetection {
   }
 
   /**
-   * The next round: the phases with work, else the render hooks if views
+   * The next round: the first phase with work, else the render hooks if views
    * rendered, else nothing.
    */
   private nextBatch(): (() => void)[] {
-    const due = this.phases.filter((phase) => phase.pending > 0);
-    if (due.length > 0) {
-      this.viewsRendered ||= due.includes(this.views);
-      return due.map((phase) => () => phase.flush());
+    const due = this.phases.find((phase) => phase.pending > 0);
+    if (due !== undefined) {
+      this.viewsRendered ||= due === this.views;
+      return [() => due.flush()];
     }
     if (this.viewsRendered && this.renderHooks.hasHooks) {
       this.viewsRendered = false;

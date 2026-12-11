@@ -323,3 +323,111 @@ describe("a parent updates before the child it contains", () => {
     app.destroy();
   });
 });
+
+describe("a view waits for a parent its own parent updated in the same tick", () => {
+  @Injectable()
+  class Level {
+    readonly level = signal(1);
+  }
+
+  let grandchildRenders = 0;
+
+  @Component({
+    selector: "tk-grandchild",
+    template: `<p>{{ shown() }}</p>`,
+  })
+  class Grandchild {
+    readonly value = input.optional(0);
+    private readonly levelStore = inject(Level);
+    /** Reads the shared signal and the input, so it renders when either changes. */
+    shown(): string {
+      grandchildRenders += 1;
+      return `${this.value()} at ${this.levelStore.level()}`;
+    }
+  }
+
+  /** Reads only its input, which it passes on: it is not scheduled by `level`. */
+  @Component({
+    selector: "tk-middle",
+    imports: [Grandchild],
+    template: `<tk-grandchild [value]="value()"></tk-grandchild>`,
+  })
+  class Middle {
+    readonly value = input.optional(0);
+  }
+
+  @Component({
+    selector: "tk-top",
+    providers: [Level],
+    imports: [Middle],
+    template: `<tk-middle [value]="level.level() * 10"></tk-middle>`,
+  })
+  class Top {
+    readonly level = inject(Level);
+  }
+
+  test("the grandchild renders once, after the middle view has passed it the new input", async () => {
+    grandchildRenders = 0;
+    const { app, el } = await mount(Top);
+    app.root.instance.level.level.set(2);
+    await tick();
+    expect(el.querySelector("p")!.textContent)
+      .toBe("20 at 2");
+    expect(grandchildRenders)
+      .toBe(2);
+    app.destroy();
+  });
+});
+
+describe("the effects settle before a view renders", () => {
+  @Injectable()
+  class Store {
+    readonly source = signal(1);
+    readonly middle = signal(1);
+    readonly level = signal(10);
+  }
+
+  let childRenders = 0;
+
+  @Component({
+    selector: "tk-reader",
+    template: `<p>{{ shown() }}</p>`,
+  })
+  class Reader {
+    readonly value = input.optional(0);
+    private readonly store = inject(Store);
+    shown(): string {
+      childRenders += 1;
+      return `${this.value()} from ${this.store.source()}`;
+    }
+  }
+
+  /** Two effects in a chain: the second one sets what the parent passes to the child. */
+  @Component({
+    selector: "tk-chain",
+    providers: [Store],
+    imports: [Reader],
+    template: `<tk-reader [value]="store.level()"></tk-reader>`,
+  })
+  class Chain {
+    readonly store = inject(Store);
+    private readonly effects = inject(Effects);
+    constructor() {
+      this.effects.create(() => this.store.middle.set(this.store.source()));
+      this.effects.create(() => this.store.level.set(this.store.middle() * 10));
+    }
+  }
+
+  test("the child renders once, with the value the chain of effects ends with", async () => {
+    childRenders = 0;
+    const { app, el } = await mount(Chain);
+    const renders = childRenders;
+    app.root.instance.store.source.set(2);
+    await tick();
+    expect(el.querySelector("p")!.textContent)
+      .toBe("20 from 2");
+    expect(childRenders)
+      .toBe(renders + 1);
+    app.destroy();
+  });
+});

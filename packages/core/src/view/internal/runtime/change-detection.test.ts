@@ -6,7 +6,7 @@ import { ChangeDetection, ChangeDetectionLoopError } from "./change-detection.ts
 import { RenderHookRegistry } from "./render-hook-registry.ts";
 import { EffectScheduler } from "./schedulers/effect-scheduler.ts";
 import { Ticker } from "./ticker.ts";
-import { ViewScheduler } from "./schedulers/view-scheduler.ts";
+import { type ViewNode, ViewScheduler } from "./schedulers/view-scheduler.ts";
 import { TICK_SCHEDULER } from "../tokens.ts";
 import { FrameTickScheduler } from "./tick-scheduler.ts";
 
@@ -50,6 +50,41 @@ describe("ChangeDetection", () => {
     changeDetection.tick();
     expect(log)
       .toEqual(["effects:effect", "views:render"]);
+  });
+
+  test("the effects settle before any view renders", () => {
+    const { changeDetection, log, effect, view } = setup();
+    view("render");
+    effect("1", () => effect("2", () => effect("3")));
+    changeDetection.tick();
+    expect(log)
+      .toEqual(["effects:1", "effects:2", "effects:3", "views:render"]);
+  });
+
+  test("a view never renders while a view above it is queued, in any round", () => {
+    const { changeDetection } = setup();
+    const log: string[] = [];
+    const parent: ViewNode = {};
+    const child: ViewNode = { owner: parent };
+    const grandchild: ViewNode = { owner: child };
+    const named = (name: string, work: () => void = () => {}) => ({
+      run() {
+        log.push(name);
+        work();
+      },
+    });
+    // An effect chain ends by queuing the parent, which queues its child: the
+    // grandchild, queued first, waits for both.
+    changeDetection.views.schedule(named("grandchild"), grandchild);
+    changeDetection.effects.schedule(named("effect 1", () => changeDetection.effects.schedule(
+      named("effect 2", () => changeDetection.views.schedule(
+        named("parent", () => changeDetection.views.schedule(named("child"), child)),
+        parent,
+      )),
+    )));
+    changeDetection.tick();
+    expect(log)
+      .toEqual(["effect 1", "effect 2", "parent", "child", "grandchild"]);
   });
 
   test("repeats rounds until no phase has work, effects first each round", () => {
