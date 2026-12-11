@@ -33,7 +33,10 @@ function record<T, E>(task: Task<T, E>) {
 class Mailbox {
   private readonly steps: (() => void)[] = [];
 
-  /** How many steps are still waiting to fire. */
+  /** How many steps were started. */
+  started = 0;
+
+  /** How many times a step's cleanup ran. Each started step is cleaned up exactly once. */
   cancelled = 0;
 
   /** The number of steps waiting to fire. */
@@ -49,6 +52,7 @@ class Mailbox {
    */
   readonly lift = <T, E>(outcome: Either<T, E>): Task<T, E | Error> =>
     fromComputation<T, E>((ok, error) => {
+      this.started++;
       const step = () =>
         use(outcome, {
           Right: (value) => ok(value),
@@ -174,14 +178,15 @@ describe("cancelling asynchronous tasks", () => {
         const expected = settleNow(build);
         const { log, box } = settleLater(build, order, at);
         if (log.length === 0) {
-          // Cancelled before the end: the one running step is cancelled, and it never delivers.
+          // Cancelled before the end: the running step is cancelled, and it never delivers.
           expect(box.cancelled)
-            .toBe(1);
+            .toBe(box.started);
         } else {
           expect(log)
             .toEqual(expected);
+          // Every step that ran was cleaned up once, when it ended.
           expect(box.cancelled)
-            .toBe(0);
+            .toBe(box.started);
         }
         expect(box.size)
           .toBe(0);
@@ -238,8 +243,8 @@ describe("the stream grammar under cancellation", () => {
           }
         }
 
-        // The model: the first end or cancel closes the stream; the source is cancelled only if
-        // the cancel came before its end.
+        // The model: the first end or cancel closes the stream, and the source's cleanup runs once,
+        // at that close.
         const expected: unknown[] = [];
         let finished = false;
         let expectedCancels = 0;
@@ -254,6 +259,7 @@ describe("the stream grammar under cancellation", () => {
               expected.push(["item", step.outcome]);
             } else {
               finished = true;
+              expectedCancels++;
               expected.push(["end", mapped ? mapEnd(step.outcome) : step.outcome]);
             }
           }

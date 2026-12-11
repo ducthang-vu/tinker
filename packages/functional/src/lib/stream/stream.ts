@@ -7,8 +7,10 @@
 // - The end is an `Either<R, E>` too: `R` is what the stream ends with, or a `Left` when it ended
 //   because it failed. After it, nothing more is delivered.
 // - Cancelling is silent: after it, no item and no end arrives. A synchronous source (such as
-//   `fromIterable`) runs to its end before `subscribe` returns, so cancelling it from inside `next`
-//   has no effect; only an asynchronous or hot source can be stopped early.
+//   `fromIterable`) delivers everything before `subscribe` returns, and the cancel function is not
+//   returned until then. So a cancel made inside `next` fails in the caller's own code (a
+//   ReferenceError or TypeError), and a synchronous source cannot be stopped early at all. Only an
+//   asynchronous or hot source can be stopped while it is delivering.
 //
 // The monad is on the END, not on the items: `map` and `flatMap` transform what the stream ends
 // with. Failures short-circuit, as in Either: if the stream ends with a Left, the step never runs.
@@ -51,7 +53,8 @@ export interface StreamSink<T, R, E> {
 
 /**
  * How a stream does its work: deliver items and end through `sink` (now, or later), and return how
- * to cancel, if it can be cancelled.
+ * to clean up, if there is anything to clean up. The cleanup runs once, when the run ends or is
+ * cancelled, whichever comes first.
  */
 export type StreamComputation<T, R, E> = (sink: StreamSink<T, R, E>) => Cancel | void;
 
@@ -168,8 +171,10 @@ export class Stream<T, R = void, E = Error> implements Functor<R>, Chain<R> {
         },
       });
       return () => {
-        stopped = true;
-        remove();
+        if (!stopped) {
+          stopped = true;
+          remove();
+        }
       };
     });
   }
@@ -210,10 +215,9 @@ export class Stream<T, R = void, E = Error> implements Functor<R>, Chain<R> {
    * Each run iterates `items` again: pass a re-iterable, such as an array. A one-shot iterable,
    * such as a generator, delivers its items to the first run only.
 
-   * The items are all delivered before `subscribe` returns, so the cancel function is not available
-   * to them: a cancel from inside `next` has no effect until the iteration has finished. An
-   * infinite iterable therefore never ends. For a stream that can be stopped early, use an
-   * asynchronous or hot source.
+   * The items are all delivered before `subscribe` returns, and the cancel function is not returned
+   * until then, so `next` cannot cancel the run. An infinite iterable therefore never ends. A
+   * stream that must stop early needs an asynchronous or hot source.
    *
    * @param items The items to deliver, in iteration order.
    * @returns A stream of the items that ends successfully once they are all delivered.
@@ -257,13 +261,24 @@ export class Stream<T, R = void, E = Error> implements Functor<R>, Chain<R> {
         end: (result) => {
           if (!finished) {
             finished = true;
+            release();
             callObserver(() => observer.end?.(result));
           }
         },
       };
-      let cancel: Cancel | void;
+      // The source's cleanup runs once, when the run is over: by its own end, or by a cancel. A
+      // source that ends before its computation returns is cleaned up as soon as it returns.
+      let cleanup: Cancel | void;
+      let returned = false;
+      let released = false;
+      const release = () => {
+        if (finished && returned && !released) {
+          released = true;
+          cleanup?.();
+        }
+      };
       try {
-        cancel = computation(sink);
+        cleanup = computation(sink);
       } catch (reason) {
         if (finished || observerFailure?.error === reason) {
           // Not the source's failure: an observer threw, and it comes back up through the source.
@@ -271,11 +286,11 @@ export class Stream<T, R = void, E = Error> implements Functor<R>, Chain<R> {
         }
         sink.end(Left.of(toError(reason)) as Either<R, E>);
       }
+      returned = true;
+      release();
       return () => {
-        if (!finished) {
-          finished = true;
-          cancel?.();
-        }
+        finished = true;
+        release();
       };
     });
   }
