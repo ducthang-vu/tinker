@@ -4,6 +4,7 @@
 // ViewContainerRef, Effects and RenderHooks. One list, used by both factories, so a
 // component cannot lack what a directive has.
 
+import { HYDRATION, NO_HYDRATION } from "../hydration.ts";
 import { inject, Injectable, Injector, provide, type Provider } from "../../../di/index.ts";
 import { Effects } from "../authoring/effects.ts";
 import { RenderHooks } from "../authoring/render-hooks.ts";
@@ -67,7 +68,8 @@ export class ElementScope {
     injector: Injector,
     owner?: ContainerOwner,
   ): ViewContainerRef {
-    const anchor = this.renderer.createComment("");
+    const anchor = (inject(HYDRATION, { optional: true }) ?? NO_HYDRATION)
+      .anchorAfter(element, () => this.renderer.createComment(""));
     const parent = element.parentNode;
     if (parent) {
       this.renderer.insertBefore(parent, anchor, element.nextSibling);

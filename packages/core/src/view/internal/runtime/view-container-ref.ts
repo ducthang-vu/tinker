@@ -13,6 +13,7 @@ import { ComponentFactory } from "../factories/component-factory.ts";
 import { ComponentRef, refOf } from "../component-ref.ts";
 import type { Renderer } from "../renderer.ts";
 import { RENDERER } from "../tokens.ts";
+import { type Hydration, HYDRATION, NO_HYDRATION } from "../hydration.ts";
 import type { View } from "./view.ts";
 import type { EmbeddedView } from "./embedded-view.ts";
 import { type Context, contextOf } from "./context.ts";
@@ -31,6 +32,7 @@ export type ContainerOwner = Pick<View, "addDestroyCallback" | "node">;
 export class ViewContainerRefFactory {
   private readonly components = inject(ComponentFactory);
   private readonly renderer = inject(RENDERER);
+  private readonly hydration = inject(HYDRATION, { optional: true }) ?? NO_HYDRATION;
 
   /**
    * A container inserting its views just before `anchor`. Its components are
@@ -50,6 +52,7 @@ export class ViewContainerRefFactory {
       parentInjector,
       owner,
       ownsAnchor,
+      this.hydration,
     );
   }
 }
@@ -74,6 +77,8 @@ export class ViewContainerRef {
     private readonly parentInjector: Injector,
     private readonly owner?: ContainerOwner,
     private readonly ownsAnchor = true,
+    /** The app's hydration: the first views adopt the server's region (#432). */
+    private readonly hydration: Hydration = NO_HYDRATION,
   ) {
     owner?.addDestroyCallback(() => this.dispose());
   }
@@ -113,13 +118,13 @@ export class ViewContainerRef {
     providers: readonly Provider[],
   ): Either<ComponentRef<T>, Error> {
     const scope = Injector.create({ providers, parent: this.parentInjector });
-    const created = this.components.create(
+    const created = this.hydration.inRegion(this.anchor, () => this.components.create(
       type,
       undefined,
       undefined,
       scope.injector,
       this.owner?.node,
-    );
+    ));
     // A component that cannot be created leaves nothing behind: its scope goes too.
     use(created, { Left: () => scope.destroy(), Right: () => undefined });
     return map(created, (view) => this.insert(view, index, parent, scope));

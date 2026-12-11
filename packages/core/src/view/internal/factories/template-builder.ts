@@ -36,6 +36,7 @@ import { computed, isSignal, type Signal, signal } from "../../../signals/index.
 import type { Class } from "../../../utils/types.ts";
 import { DEV_MODE, DEV_WARNING, RENDERER } from "../tokens.ts";
 import { HYDRATION_MARKERS, SLOT_END, SLOT_START } from "../../hydration-markers.ts";
+import { HYDRATION, NO_HYDRATION } from "../hydration.ts";
 import { listenWithModifiers } from "../runtime/event-listener.ts";
 import type { ComponentFactory } from "./component-factory.ts";
 import { DirectiveFactory, type ElementComponent } from "./directive-factory.ts";
@@ -62,6 +63,8 @@ export class TemplateBuilderFactory {
   private readonly devMode = inject(DEV_MODE);
   /** Whether a `<slot>` marks the content it shows, for hydration: on a server only (#432). */
   readonly markSlots = inject(HYDRATION_MARKERS, { optional: true }) ?? false;
+  /** The app's hydration: adopts the server's nodes in the first render (#432). */
+  readonly hydration = inject(HYDRATION, { optional: true }) ?? NO_HYDRATION;
   /** The dev-mode checks, in development mode only. */
   private readonly checks = this.devMode ? devChecks(inject(DEV_WARNING)) : undefined;
 
@@ -583,7 +586,7 @@ export class TemplateBuilder {
             ...nodes,
             this.renderer.createComment(SLOT_END),
           ]
-        : nodes;
+        : this.factory.hydration.slot(nodes);
     }
     if (node.kind === "match") {
       return [this.buildMatch(node)];
@@ -617,7 +620,7 @@ export class TemplateBuilder {
    * is attached once the element it is in has its injector.
    */
   private buildMatch(node: CompiledMatch): Node {
-    const anchor = this.renderer.createComment("");
+    const anchor = this.factory.hydration.anchor(() => this.renderer.createComment(""));
     const contents = this.contentsHere();
     const binding = new MatchBinding(
       node,
@@ -647,7 +650,7 @@ export class TemplateBuilder {
    * is attached like a match's, once its element has its injector.
    */
   private buildMap(node: CompiledMap): Node {
-    const anchor = this.renderer.createComment("");
+    const anchor = this.factory.hydration.anchor(() => this.renderer.createComment(""));
     const contents = this.contentsHere();
     const registries = [this.queries, ...contents];
     const binding = new MapBinding(
@@ -659,6 +662,7 @@ export class TemplateBuilder {
       (body, scope, rowAnchor, injector) =>
         this.renderBranch(body, scope, rowAnchor, injector, contents),
       { reordered: () => registries.forEach((registry) => registry.reordered()) },
+      this.factory.hydration,
     );
     this.bindings.push(binding);
     this.matches.push({ binding, parent: this.enclosing.at(-1) });
@@ -706,14 +710,16 @@ export class TemplateBuilder {
   private buildTextOrElement(node: CompiledText | CompiledElement, sink?: ContentQueries): Node {
     if (node.kind === "text") {
       const { strings, expressions } = node.interpolation;
+      const hydration = this.factory.hydration;
       if (expressions.length === 0) {
-        return this.renderer.createText(strings[0]!);
+        return hydration.text(strings[0]!, () => this.renderer.createText(strings[0]!));
       }
-      const text = this.renderer.createText("");
+      const text = hydration.text(undefined, () => this.renderer.createText(""));
       this.bindings.push(this.bindingFactory.text(text, node.interpolation, this.scope));
       return text;
     }
-    const element = this.renderer.createElement(node.name);
+    const element = this.factory.hydration
+      .element(node.name, () => this.renderer.createElement(node.name));
     if (this.styleScope !== undefined) {
       this.renderer.setAttribute(element, this.styleScope.attribute, "");
     }
@@ -741,9 +747,11 @@ export class TemplateBuilder {
       content,
     });
     if (content !== undefined) {
-      this.projectChildren(node.children, projected, content);
+      // A component's content is built before the component: it is not adopted (see `slot`).
+      this.factory.hydration.fresh(() => this.projectChildren(node.children, projected, content));
     } else {
-      for (const child of this.buildAll(node.children)) {
+      const children = this.factory.hydration.within(element, () => this.buildAll(node.children));
+      for (const child of children) {
         this.renderer.appendChild(element, child);
       }
     }

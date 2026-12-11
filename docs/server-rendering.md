@@ -14,10 +14,38 @@ Nothing in the framework reads the browser's globals. The page comes from `DOCUM
 window from `WINDOW`; where there is no window, the tick and the idle preloads run on timers and
 the page is not scrolled.
 
-The server's HTML also holds a few comments for hydration ([#432](https://github.com/ducthang-vu/tinker/issues/432)),
-which the browser does not use yet: `<!--tk-sep-->` between two texts next to each other (the
-HTML would merge them), `<!--tk-empty-->` where a text is empty (the HTML would drop it), and
-`<!--tk-slot-->` … `<!--/tk-slot-->` around the content a `<slot>` shows.
+## Hydration
+
+The browser hydrates the server's page: its first render adopts the server's elements and texts,
+instead of creating its own, and adds its listeners and bindings to them. Nothing is rendered twice,
+and what the user typed or focused before the app started stays
+([#432](https://github.com/ducthang-vu/tinker/issues/432)).
+
+The server and the browser must render the same page. Where they do not (a node of another kind,
+a node one has and the other has not), the app stops hydrating, renders the page again off screen,
+and swaps it in once that render has settled: the page always ends up right, and a mismatch costs
+only time. Development mode warns, and names the node:
+
+```text
+Hydration failed: expected <p> in <tk-app>, found nothing. The page is rendered again in the
+browser, and swapped in: make the server and the browser render the same page.
+```
+
+What makes a mismatch: a value the two sides compute differently (the time, a random number, the
+window's size), or data the server had and the browser has not yet. Hand the data over with
+`httpResource(..., { transfer: true })` (below), and keep the rest out of the first render.
+
+The server writes a few comments that the HTML would otherwise lose, and the browser removes them
+once it has hydrated:
+
+- `<!--tk-sep-->` between two texts next to each other, which the HTML would merge;
+- `<!--tk-empty-->` where a text is empty, which the HTML would drop;
+- `<!--tk-slot-->` … `<!--/tk-slot-->` around the content a `<slot>` shows;
+- `<!--[-->` where the views of a block (`@if`, `@map`…) or a view container (a router outlet)
+  start: they end at the block's anchor, an empty comment.
+
+The content a component shows in its `<slot>` is built before the component, so the browser builds
+it again and puts it in place of the server's; the rest is adopted.
 
 ## Rendering a request
 
@@ -155,8 +183,7 @@ stored by a shared cache: send it with `Cache-Control: private`.
 
 ## Not there yet
 
-- The browser renders the page again; it does not hydrate the server's HTML:
-  [#432](https://github.com/ducthang-vu/tinker/issues/432). To measure what that costs on the
-  example app, start its server (`npm run build:ssr && npm run preview:ssr` in
-  `examples/basics`), then run `npm run measure:ssr -- --runs 10 --cpu 4` there: it prints, for
-  each page, when the server's HTML shows and when the browser's own render replaces it.
+- Hydration falls back to render-and-swap for a `<tk-container>`, whose anchor is made before its
+  children, and for views added or moved while the page hydrates. To measure what hydration
+  saves on the example app, start its server (`npm run build:ssr && npm run preview:ssr` in
+  `examples/basics`), then run `npm run measure:ssr -- --runs 10 --cpu 4` there.

@@ -3,14 +3,15 @@ import { parseHTML } from "linkedom";
 import { inject, InjectionToken, provide } from "../di/index.ts";
 import { computed, signal } from "../signals/index.ts";
 import { Component } from "./internal/authoring/decorators.ts";
-import { DEV_MODE, DEV_WARNING } from "./internal/tokens.ts";
+import { DEV_MODE, DEV_WARNING, RENDERER } from "./internal/tokens.ts";
+import { DomRenderer } from "./internal/renderer.ts";
 import { Engine } from "./internal/engine.ts";
 import { PendingTasks } from "./pending-tasks.ts";
 import { renderToString } from "./render-to-string.ts";
 import { ServerResponse } from "./server-response.ts";
 import { TRANSFER_STATE_ID, TransferState } from "./transfer-state.ts";
 import { SERVER_RENDERED } from "./server-swap.ts";
-import { EMPTY_TEXT, SLOT_END, SLOT_START, TEXT_SEPARATOR } from "./hydration-markers.ts";
+import { EMPTY_TEXT, REGION_START, SLOT_END, SLOT_START, TEXT_SEPARATOR } from "./hydration-markers.ts";
 import { bootstrap } from "./bootstrap.ts";
 import { Some } from "@tinker/functional";
 
@@ -232,7 +233,8 @@ describe("renderToString, with the marks hydration needs (#432)", () => {
 
   @Component({
     selector: "tk-app",
-    template: "<p>{{ name }}@if (late) { again }{{ empty }}</p><tk-card><b>hi</b></tk-card>",
+    template: "<p>{{ name }}@if (late) { again }{{ empty }}</p><i>{{ name }}@let n = 1;{{ n }}</i>"
+      + "<tk-card><b>hi</b></tk-card>",
     imports: [Card],
   })
   class Marked {
@@ -241,10 +243,17 @@ describe("renderToString, with the marks hydration needs (#432)", () => {
     empty = "";
   }
 
-  test("puts a separator between adjacent texts, and a mark where a text is empty", async () => {
+  test("opens each block's region with a mark: what it shows sits before its anchor", async () => {
     const { html } = await renderToString(Marked, { document: page(appPage) });
     expect(html)
-      .toContain(`<p>Ada<!--${TEXT_SEPARATOR}--> again <!---->`);
+      .toContain(`<p>Ada<!--${REGION_START}--> again <!---->`);
+  });
+
+  test("puts a separator between adjacent texts, and a mark where a text is empty", async () => {
+    const { html } = await renderToString(Marked, { document: page(appPage) });
+    // A @let renders nothing: the texts on both sides of it are next to each other.
+    expect(html)
+      .toContain(`<i>Ada<!--${TEXT_SEPARATOR}-->1</i>`);
     // The empty text follows the block's anchor, not a text: it gets its mark, no separator.
     expect(html)
       .toContain(`<!----><!--${EMPTY_TEXT}--></p>`);
@@ -254,6 +263,16 @@ describe("renderToString, with the marks hydration needs (#432)", () => {
     const { html } = await renderToString(Marked, { document: page(appPage) });
     expect(html)
       .toContain(`<div><!--${SLOT_START}--><b>hi</b><!--${SLOT_END}--></div>`);
+  });
+
+  test("an app's own renderer gets no region marks: its page is swapped, not hydrated", async () => {
+    const document = page(appPage);
+    const { html } = await renderToString(Marked, {
+      document,
+      providers: [provide(RENDERER, { useValue: new DomRenderer(document) })],
+    });
+    expect(html)
+      .not.toContain(`<!--${REGION_START}-->`);
   });
 
   test("a render in the browser marks nothing", async () => {

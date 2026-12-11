@@ -8,6 +8,7 @@
 // anchors sit in order before the map's anchor. A row is created before it is
 // put in its place, and the rows are moved only when their order changes.
 
+import { type Hydration, NO_HYDRATION } from "../hydration.ts";
 import { patternNames } from "../template/template-shadows.ts";
 import type { Injector } from "../../../di/index.ts";
 import { computed, type ReadonlySignal, signal, type Signal } from "../../../signals/index.ts";
@@ -66,6 +67,8 @@ export class MapBinding implements Binding {
     private readonly renderer: Renderer,
     private readonly render: RowRenderer,
     private readonly queries: { reordered(): void },
+    /** The app's hydration: the first rows adopt the server's (#432). */
+    private readonly hydration: Hydration = NO_HYDRATION,
   ) {
     // The item's names are declared here, so they may not hide what is around the map.
     warnShadows(this.scope.component, this.scope.checks, this.above, patternNames(node.item));
@@ -82,6 +85,11 @@ export class MapBinding implements Binding {
 
   /** Evaluate the list, and bring the rows to match it. */
   update(): void {
+    this.hydration.inRegion(this.anchor, () => this.sync());
+  }
+
+  /** Brings the rows to match the list. */
+  private sync(): void {
     const list = evaluate(this.node.list, this.scope);
     if (!Array.isArray(list)) {
       throw new Error(`@map needs a list, got ${describe(list)}`);
@@ -125,6 +133,13 @@ export class MapBinding implements Binding {
       this.rows = list.map((value, index) =>
         existing[index] ?? this.create(keys[index]!, value, index, list.length, this.anchor));
       this.placeRows();
+      return;
+    }
+    if (this.rows.length === 0) {
+      // The first rows: made in order, each before the anchor, as a hydration adopts the server's
+      // rows in order (#432).
+      this.rows = list.map((value, index) =>
+        this.create(keys[index]!, value, index, list.length, this.anchor));
       return;
     }
     // Only rows came or went: each new row is put just before the row after it,
@@ -200,9 +215,9 @@ export class MapBinding implements Binding {
     count: number,
     before: Node,
   ): Row {
-    const start = this.renderer.createComment("");
+    const start = this.hydration.anchor(() => this.renderer.createComment(""));
     this.renderer.insertBefore(this.parent(), start, before);
-    const anchor = this.renderer.createComment("");
+    const anchor = this.hydration.anchor(() => this.renderer.createComment(""));
     this.renderer.insertBefore(this.parent(), anchor, before);
     const names = new Map(
       [...this.bindingsOf(value)].map(([name, bound]) => [name, signal(bound)]),

@@ -1,0 +1,272 @@
+// Hydration end to end (#432): a page rendered on a server (renderToString, over linkedom), then
+// bootstrapped in the browser (jsdom), which adopts the server's nodes, or renders again and swaps
+// when they do not match.
+
+import { describe, expect, test, vi } from "vitest";
+import { parseHTML } from "linkedom";
+import { inject, provide } from "../di/index.ts";
+import { signal } from "../signals/index.ts";
+import { Component, Directive } from "./internal/authoring/decorators.ts";
+import { ViewContainerRef } from "./internal/runtime/view-container-ref.ts";
+import { DEV_MODE, DOCUMENT } from "./internal/tokens.ts";
+import { bootstrap } from "./bootstrap.ts";
+import { PendingTasks } from "./pending-tasks.ts";
+import { renderToString } from "./render-to-string.ts";
+import { SWAP_TIMEOUT } from "./server-swap.ts";
+import { REGION_START } from "./hydration-markers.ts";
+
+const appPage = "<!doctype html><html><head></head><body><tk-app></tk-app></body></html>";
+
+/**
+ * The page a browser gets for `type`: rendered on a server, then parsed by the browser.
+ *
+ * @param type The root component the server renders.
+ * @returns The browser's document, holding the server's HTML.
+ */
+async function serverPage(type: new () => object): Promise<Document> {
+  const { html } = await renderToString(type, {
+    document: parseHTML(appPage).document as unknown as Document,
+  });
+  const page = document.implementation.createHTMLDocument("");
+  page.body.innerHTML = html.match(/<tk-app[\s\S]*<\/tk-app>/)![0];
+  return page;
+}
+
+/**
+ * Starts `type` in `page`, in development mode, with its warnings collected.
+ *
+ * @param type The root component.
+ * @param page The browser's document.
+ * @returns The app, and the warnings it gave.
+ */
+function start<T extends object>(type: new () => T, page: Document) {
+  const warnings: string[] = [];
+  const app = bootstrap(type, {
+    providers: [provide(DOCUMENT, { useValue: page }), provide(DEV_MODE, { useValue: true })],
+    onWarning: (message) => warnings.push(message),
+  });
+  return { app, warnings };
+}
+
+/** Whether the host still holds a region mark: the hydration has not ended. */
+function hydrating(page: Document): boolean {
+  const host = page.querySelector("tk-app")!;
+  const walker = page.createTreeWalker(host, 128 /* NodeFilter.SHOW_COMMENT */);
+  for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+    if ((node as Comment).data === REGION_START) {
+      return true;
+    }
+  }
+  return false;
+}
+
+@Component({ selector: "tk-card", template: "<div class=\"card\"><slot></slot></div>" })
+class Card {}
+
+@Component({
+  selector: "tk-app",
+  template: "<h1>{{ title() }}</h1><button (click)=\"add()\">add</button>"
+    + "<ul>@map items(); let item { <li>{{ item }}</li> }</ul>"
+    + "@if (open()) {<p>open</p>}<tk-card><b>hi</b></tk-card>",
+  imports: [Card],
+})
+class Todos {
+  readonly title = signal("Todos");
+  readonly items = signal(["a", "b"]);
+  readonly open = signal(true);
+
+  add(): void {
+    this.items.update((items) => [...items, "c"]);
+  }
+}
+
+describe("bootstrap, hydrating a page rendered on a server", () => {
+  test("adopts the server's nodes: the same elements and texts, now bound", async () => {
+    const page = await serverPage(Todos);
+    const host = page.querySelector("tk-app")!;
+    const h1 = host.querySelector("h1")!;
+    const button = host.querySelector("button")!;
+    const ul = host.querySelector("ul")!;
+    const items = [...host.querySelectorAll("li")];
+    const paragraph = host.querySelector("p")!;
+    const title = h1.firstChild!;
+    const { app, warnings } = start(Todos, page);
+    await vi.waitFor(() => expect(hydrating(page))
+      .toBe(false));
+    expect([host.querySelector("h1"), host.querySelector("button"), host.querySelector("ul")])
+      .toEqual([h1, button, ul]);
+    expect(host.querySelector("h1")!.firstChild)
+      .toBe(title);
+    expect([...host.querySelectorAll("li")])
+      .toEqual(items);
+    expect(host.querySelector("p"))
+      .toBe(paragraph);
+    expect(warnings)
+      .toEqual([]);
+    // Bound: an event and a signal change reach the adopted nodes.
+    button.dispatchEvent(new Event("click"));
+    app.root.instance.title.set("Done");
+    await vi.waitFor(() => expect(host.querySelectorAll("li"))
+      .toHaveLength(3));
+    expect(h1.textContent)
+      .toBe("Done");
+    expect([...host.querySelectorAll("li")].slice(0, 2))
+      .toEqual(items);
+    app.destroy();
+  });
+
+  test("binds each row of a @map to the server's row at its place", async () => {
+    @Component({
+      selector: "tk-app",
+      template: "<ul>@map items(); let item; track item.id "
+        + "{ <li>{{ item.name }}@if ($last) { <b>last</b> }</li> }</ul>",
+    })
+    class Rows {
+      readonly items = signal([{ id: 1, name: "a" }, { id: 2, name: "b" }, { id: 3, name: "c" }]);
+    }
+    const page = await serverPage(Rows);
+    const items = [...page.querySelectorAll("li")];
+    const { app, warnings } = start(Rows, page);
+    await vi.waitFor(() => expect(hydrating(page))
+      .toBe(false));
+    expect(warnings)
+      .toEqual([]);
+    app.root.instance.items.update(([first, ...rest]) => [{ ...first!, name: "A" }, ...rest]);
+    await vi.waitFor(() => expect(items[0]!.textContent)
+      .toBe("A"));
+    expect([...page.querySelectorAll("li")])
+      .toEqual(items);
+    app.destroy();
+  });
+
+  test("puts a component's content in its slot: built again, at the server's place", async () => {
+    const page = await serverPage(Todos);
+    const host = page.querySelector("tk-app")!;
+    const card = host.querySelector("div.card")!;
+    const { app } = start(Todos, page);
+    await vi.waitFor(() => expect(hydrating(page))
+      .toBe(false));
+    expect(host.querySelector("div.card"))
+      .toBe(card);
+    expect(card.innerHTML)
+      .toBe("<b>hi</b>");
+    app.destroy();
+  });
+
+  test("adopts the views of a view container, made after its element", async () => {
+    @Component({ selector: "tk-item", template: "<em>item</em>" })
+    class Item {}
+    @Directive({ selector: "[list]" })
+    class List {
+      constructor() {
+        inject(ViewContainerRef)
+          .createComponent(Item);
+      }
+    }
+    @Component({ selector: "tk-app", template: "<div list></div><span>after</span>", imports: [List] })
+    class Listed {}
+    const page = await serverPage(Listed);
+    const item = page.querySelector("tk-item")!;
+    const { app, warnings } = start(Listed, page);
+    await vi.waitFor(() => expect(hydrating(page))
+      .toBe(false));
+    expect(page.querySelector("tk-item"))
+      .toBe(item);
+    expect(page.querySelectorAll("tk-item"))
+      .toHaveLength(1);
+    expect(warnings)
+      .toEqual([]);
+    app.destroy();
+  });
+
+  test("ends past the timeout when the app does not settle", async () => {
+    const page = await serverPage(Todos);
+    vi.useFakeTimers();
+    try {
+      // A task that never ends, as a stream that stays open.
+      const pending = new PendingTasks();
+      const done = pending.add();
+      const app = bootstrap(Todos, {
+        providers: [
+          provide(DOCUMENT, { useValue: page }),
+          provide(PendingTasks, { useValue: pending }),
+        ],
+      });
+      expect(hydrating(page))
+        .toBe(true);
+      vi.advanceTimersByTime(SWAP_TIMEOUT);
+      expect(hydrating(page))
+        .toBe(false);
+      // Settling later ends nothing more: the app keeps the nodes it adopted.
+      const title = page.querySelector("h1");
+      done();
+      await vi.runAllTimersAsync();
+      expect(page.querySelector("h1"))
+        .toBe(title);
+      app.destroy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe("bootstrap, when the browser's render does not match the server's", () => {
+  /** Two roots for the same host: what the server renders, and what the browser does. */
+  function roots(server: string, browser: string) {
+    @Component({ selector: "tk-app", template: server })
+    class OnServer {}
+    @Component({ selector: "tk-app", template: browser })
+    class InBrowser {}
+    return { OnServer, InBrowser };
+  }
+
+  test.each([
+    ["another static text", "<p>server</p>", "<p>browser</p>", "expected the text \"browser\""],
+    ["another element", "<p>x</p>", "<div>x</div>", "expected <div> in <tk-app>, found <p>"],
+    ["a node the browser does not render", "<p>a</p><p>b</p>", "<p>a</p>",
+      "the server rendered <p> in <tk-app>, which the browser did not render"],
+    ["a block the browser does not show", "@if (true) {<p>a</p>}", "<p>a</p>",
+      "expected <p> in <tk-app>, found nothing"],
+    ["a node where the browser shows a block", "<p>a</p>", "@if (true) {<p>a</p>}",
+      "expected the start of a region in <tk-app>, found <p>"],
+  ])("%s: renders the page again, swaps it in, and warns", async (_, server, browser, reason) => {
+    const { OnServer, InBrowser } = roots(server, browser);
+    const page = await serverPage(OnServer);
+    const { app, warnings } = start(InBrowser, page);
+    await vi.waitFor(() => expect(warnings.find((warning) => warning.startsWith("Hydration failed")))
+      .toContain(reason));
+    await vi.waitFor(() => expect(page.body.innerHTML)
+      .toBe(`<tk-app>${browser.replace("@if (true) {<p>a</p>}", "<p>a</p><!---->")}</tk-app>`));
+    expect(app.root.instance)
+      .toBeInstanceOf(InBrowser);
+    app.destroy();
+  });
+
+  test("a mismatch outside development mode starts again without a warning", async () => {
+    const { OnServer, InBrowser } = roots("<p>server</p>", "<p>browser</p>");
+    const page = await serverPage(OnServer);
+    const warn = vi.spyOn(console, "warn")
+      .mockImplementation(() => undefined);
+    const app = bootstrap(InBrowser, {
+      providers: [provide(DOCUMENT, { useValue: page }), provide(DEV_MODE, { useValue: false })],
+    });
+    await vi.waitFor(() => expect(page.body.innerHTML)
+      .toBe("<tk-app><p>browser</p></tk-app>"));
+    expect(warn)
+      .not.toHaveBeenCalled();
+    warn.mockRestore();
+    app.destroy();
+  });
+
+  test("an app destroyed before it starts again stays destroyed", async () => {
+    const { OnServer, InBrowser } = roots("<p>server</p>", "<p>browser</p>");
+    const page = await serverPage(OnServer);
+    const { app, warnings } = start(InBrowser, page);
+    app.destroy();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(warnings)
+      .toEqual([]);
+    expect(page.querySelector("tk-app")!.childNodes)
+      .toHaveLength(0);
+  });
+});

@@ -38,6 +38,7 @@
 // `<slot>`s (see TemplateBuilder.build). A component may not contain itself,
 // directly or through others.
 
+import { HYDRATION, NO_HYDRATION } from "../hydration.ts";
 import {
   inject,
   Injectable,
@@ -190,6 +191,8 @@ export class ComponentFactory {
   private readonly parser = inject(TEMPLATE_PARSER);
   private readonly replacements = inject(CLASS_REPLACEMENTS);
   private readonly renderer = inject(RENDERER);
+  /** The app's hydration: a component's first render adopts the server's nodes (#432). */
+  private readonly hydration = inject(HYDRATION, { optional: true }) ?? NO_HYDRATION;
   private readonly devMode = inject(DEV_MODE);
   private readonly checks = this.devMode ? devChecks(inject(DEV_WARNING)) : undefined;
   private readonly contexts = inject(ElementContexts);
@@ -427,15 +430,17 @@ export class ComponentFactory {
     });
     staged.injector = ownInjector;
     const projected = child?.projected ?? new Map<string, Node[]>();
-    const { instance, hostInstances, rendered, template, queries } = this.createAndBuild(
-      type,
-      metadata,
-      hostDirectives,
-      ownInjector,
-      projected,
-      node,
-      typeProvided,
-    );
+    // An adopted host holds the server's render of the template: the build adopts it (#432).
+    const { instance, hostInstances, rendered, template, queries } = this.hydration
+      .within(host, () => this.createAndBuild(
+        type,
+        metadata,
+        hostDirectives,
+        ownInjector,
+        projected,
+        node,
+        typeProvided,
+      ));
     for (const node of rendered) {
       this.renderer.appendChild(host, node);
     }
@@ -584,7 +589,7 @@ export class ComponentFactory {
 
   /** Create the host element `plan` describes. */
   private createHost({ tag, attribute }: HostPlan): Element {
-    const host = this.renderer.createElement(tag);
+    const host = this.hydration.element(tag, () => this.renderer.createElement(tag));
     if (attribute) {
       this.renderer.setAttribute(host, attribute, "");
     }

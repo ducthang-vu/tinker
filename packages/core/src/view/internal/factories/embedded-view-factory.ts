@@ -12,6 +12,7 @@ import { ChangeDetection } from "../runtime/change-detection.ts";
 import { EmbeddedView } from "../runtime/embedded-view.ts";
 import { RunFirstNow } from "../runtime/run-first-now.ts";
 import { RENDERER } from "../tokens.ts";
+import { HYDRATION, NO_HYDRATION } from "../hydration.ts";
 import type { CompiledNode } from "../template/compile.ts";
 import type { TemplateBuilder } from "./template-builder.ts";
 import { Some, None, use } from "@tinker/functional";
@@ -20,6 +21,8 @@ import { Some, None, use } from "@tinker/functional";
 export class EmbeddedViewFactory {
   private readonly renderer = inject(RENDERER);
   private readonly changeDetection = inject(ChangeDetection);
+  /** The app's hydration: a block's first view adopts the server's region (#432). */
+  private readonly hydration = inject(HYDRATION, { optional: true }) ?? NO_HYDRATION;
 
   /**
    * Render `children` with `builder` (which has the view's scope), placed just
@@ -37,7 +40,7 @@ export class EmbeddedViewFactory {
     if (!parent) {
       throw new Error("The anchor of an embedded view is not in the DOM");
     }
-    const nodes = builder.build(children);
+    const nodes = this.hydration.inRegion(anchor, () => builder.build(children));
     for (const node of nodes) {
       this.renderer.insertBefore(parent, node, anchor);
     }
