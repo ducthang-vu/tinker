@@ -296,3 +296,59 @@ describe("delivery laws over the edge values", () => {
     }
   });
 });
+
+describe("large re-entrant bursts", () => {
+  const COUNT = 50_000;
+
+  test("a listener emitting tens of thousands of events: all arrive, in order, before the outer emit returns", () => {
+    const emitter = Emitter.create<number, string>();
+    const first: number[] = [];
+    const second: number[] = [];
+    const ends: string[] = [];
+    run(emitter.stream, {
+      next: (value) => {
+        first.push(value);
+        if (value === 0) {
+          for (let next = 1; next < COUNT; next += 1) {
+            emitter.emit(next);
+          }
+        }
+      },
+      ok: (value) => {
+        ends.push(`ok ${value}`);
+      },
+    });
+    run(emitter.stream, {
+      next: (value) => {
+        second.push(value);
+      },
+    });
+
+    emitter.emit(0);
+    expect(first)
+      .toEqual(Array.from({ length: COUNT }, (_, index) => index));
+    expect(second)
+      .toEqual(Array.from({ length: COUNT }, (_, index) => index));
+
+    emitter.complete("done");
+    expect(ends)
+      .toEqual(["ok done"]);
+  });
+
+  test("a listener emitting the next value from each delivery: a long chain still delivers in order", () => {
+    const emitter = Emitter.create<number>();
+    const seen: number[] = [];
+    run(emitter.stream, {
+      next: (value) => {
+        seen.push(value);
+        if (value + 1 < COUNT) {
+          emitter.emit(value + 1);
+        }
+      },
+    });
+
+    emitter.emit(0);
+    expect(seen)
+      .toEqual(Array.from({ length: COUNT }, (_, index) => index));
+  });
+});
