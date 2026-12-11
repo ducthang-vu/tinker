@@ -195,8 +195,15 @@ function hydrate<T extends object>(
   const failed = (reason: string): void => {
     setTimeout(() => startAgain(reason, restart), 0);
   };
+  // A block that differs is rendered again on its own; development mode says which.
+  const rebuilt = (reason: string): void => {
+    if (engine.get(DEV_MODE)) {
+      engine.get(DEV_WARNING)(`Hydration rendered a block again: ${reason}. The rest of the page `
+        + "keeps the server's nodes: make the server and the browser render the same page.");
+    }
+  };
   restart.host.removeAttribute(SERVER_RENDERED);
-  hydration.start(restart.host, failed);
+  hydration.start(restart.host, failed, rebuilt);
   return map(engine.bootstrap(restart.type, restart.host), (ref) => {
     const transfer = engine.get(TransferState);
     let ended = false;

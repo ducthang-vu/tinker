@@ -307,3 +307,139 @@ describe("bootstrap, when the browser's render does not match the server's", () 
       .toHaveLength(0);
   });
 });
+
+describe("bootstrap, when a block differs from the server's", () => {
+  /** Where the next app runs: its components read it when they are built. */
+  let side: "server" | "browser" = "server";
+
+  /** The server's page for `type`, then the app started on it in the browser. */
+  async function hydrated<T extends object>(type: new () => T) {
+    side = "server";
+    const page = await serverPage(type);
+    side = "browser";
+    const nodes = [...page.querySelectorAll("h1, li, p, span")];
+    return { page, nodes, ...start(type, page) };
+  }
+
+  /** The texts of the list's items, in the page's order. */
+  const items = (page: Document): string[] =>
+    [...page.querySelectorAll("li")].map((item) => item.textContent!);
+
+  test("a list that grows while the page hydrates keeps its rows, and adds the new one", async () => {
+    @Component({ selector: "tk-app", template: "<h1>List</h1><ul>@map items(); let item { <li>{{ item }}</li> }</ul>" })
+    class Growing {
+      readonly items = signal(["a", "b"]);
+      constructor() {
+        if (side === "browser") {
+          const done = inject(PendingTasks)
+            .add();
+          setTimeout(() => {
+            this.items.update((list) => [...list, "c"]);
+            done();
+          });
+        }
+      }
+    }
+    const { page, nodes, app, warnings } = await hydrated(Growing);
+    await vi.waitFor(() => expect(hydrating(page))
+      .toBe(false));
+    expect(items(page))
+      .toEqual(["a", "b", "c"]);
+    expect(nodes.every((node) => node.isConnected))
+      .toBe(true);
+    expect(warnings)
+      .toEqual([]);
+    app.destroy();
+  });
+
+  test("rows moved while the page hydrates keep the server's nodes", async () => {
+    @Component({ selector: "tk-app", template: "<ul>@map items(); let item; track item { <li>{{ item }}</li> }</ul>" })
+    class Reordered {
+      readonly items = signal(["a", "b", "c"]);
+      constructor() {
+        if (side === "browser") {
+          const done = inject(PendingTasks)
+            .add();
+          setTimeout(() => {
+            this.items.set(["c", "a", "b"]);
+            done();
+          });
+        }
+      }
+    }
+    const { page, nodes, app, warnings } = await hydrated(Reordered);
+    await vi.waitFor(() => expect(hydrating(page))
+      .toBe(false));
+    expect(items(page))
+      .toEqual(["c", "a", "b"]);
+    const rows = [...page.querySelectorAll("li")];
+    expect(rows.every((row) => nodes.includes(row)))
+      .toBe(true);
+    expect(warnings)
+      .toEqual([]);
+    app.destroy();
+  });
+
+  test("a block the browser renders otherwise is rendered again alone", async () => {
+    @Component({
+      selector: "tk-app",
+      template: "<h1>Title</h1>@if (true) { @if (server) {<p>server</p>} @else {<b>browser</b>} }<span>end</span>",
+    })
+    class Differs {
+      readonly server = side === "server";
+    }
+    const { page, nodes, app, warnings } = await hydrated(Differs);
+    await vi.waitFor(() => expect(hydrating(page))
+      .toBe(false));
+    expect(page.querySelector("b")?.textContent)
+      .toBe("browser");
+    expect(page.querySelector("p"))
+      .toBeNull();
+    // The title and the end are the server's nodes.
+    expect([page.querySelector("h1"), page.querySelector("span")])
+      .toEqual([nodes[0], nodes[2]]);
+    expect(warnings)
+      .toEqual([expect.stringContaining("Hydration rendered a block again: expected <b>")]);
+    app.destroy();
+  });
+
+  test("a block rendered again outside development mode gives no warning", async () => {
+    @Component({ selector: "tk-app", template: "@if (true) { @if (server) {<p>server</p>} @else {<b>browser</b>} }" })
+    class Quiet {
+      readonly server = side === "server";
+    }
+    side = "server";
+    const page = await serverPage(Quiet);
+    side = "browser";
+    const warn = vi.spyOn(console, "warn")
+      .mockImplementation(() => undefined);
+    const app = bootstrap(Quiet, {
+      providers: [provide(DOCUMENT, { useValue: page }), provide(DEV_MODE, { useValue: false })],
+    });
+    await vi.waitFor(() => expect(hydrating(page))
+      .toBe(false));
+    expect(page.querySelector("b")?.textContent)
+      .toBe("browser");
+    expect(warn)
+      .not.toHaveBeenCalled();
+    warn.mockRestore();
+    app.destroy();
+  });
+
+  test("a list the browser renders shorter loses the server's extra row only", async () => {
+    @Component({ selector: "tk-app", template: "<ul>@map items(); let item { <li>{{ item }}</li> }</ul>" })
+    class Shorter {
+      readonly items = signal(side === "server" ? ["a", "b", "c"] : ["a", "b"]);
+    }
+    const { page, nodes, app, warnings } = await hydrated(Shorter);
+    await vi.waitFor(() => expect(hydrating(page))
+      .toBe(false));
+    expect(items(page))
+      .toEqual(["a", "b"]);
+    expect([...page.querySelectorAll("li")])
+      .toEqual([nodes[0], nodes[1]]);
+    expect(warnings)
+      .toEqual([expect.stringContaining("Hydration rendered a block again: the server rendered")]);
+    app.destroy();
+  });
+});

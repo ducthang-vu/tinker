@@ -7,15 +7,16 @@ import { Hydration } from "./hydration.ts";
  * A host holding `html`, as the server's page holds it, and a hydration started on it.
  *
  * @param html The server's children of the host.
- * @returns The host, the hydration, and the failure callback.
+ * @returns The host, the hydration, and the failure and rebuild callbacks.
  */
 function started(html: string) {
   const host = document.createElement("tk-app");
   host.innerHTML = html;
   const hydration = new Hydration();
   const failed = vi.fn<(reason: string) => void>();
-  hydration.start(host, failed);
-  return { host, hydration, failed };
+  const rebuilt = vi.fn<(reason: string) => void>();
+  hydration.start(host, failed, rebuilt);
+  return { host, hydration, failed, rebuilt };
 }
 
 const element = (name: string) => () => document.createElement(name);
@@ -193,5 +194,22 @@ describe("Hydration, failing", () => {
       .toHaveBeenCalledOnce();
     expect(hydration.finish())
       .toBe("expected <b> in <tk-app>, found <p>");
+  });
+});
+
+describe("Hydration, with regions", () => {
+  test("passes a view container's region adopted inside a block", () => {
+    const { host, hydration, rebuilt } = started("<!--[--><div></div><!--[--><!----><!---->");
+    hydration.within(host, () => {
+      const anchor = hydration.anchor(comment);
+      hydration.inRegion(anchor, () => {
+        const div = hydration.element("div", element("div"));
+        hydration.anchorAfter(div, comment);
+      });
+    });
+    expect(hydration.finish())
+      .toBeUndefined();
+    expect(rebuilt)
+      .not.toHaveBeenCalled();
   });
 });

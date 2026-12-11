@@ -18,6 +18,13 @@
 //
 // `finish` ends the hydration once the first render has settled: every server node must have been
 // adopted, or the hydration fails there too.
+//
+// A difference inside a region (the views of a block or a view container) is that region's alone:
+// from there on, what is built in it is created, not adopted, and once the hydration ends the
+// server's nodes in it that were not adopted are removed. Only that region is rendered again; the
+// rest of the page keeps its nodes. This covers views added while the page hydrates (a list that
+// grows), and a block the browser renders differently. A difference outside any region still fails
+// the hydration, and the app is rendered again.
 
 import { InjectionToken } from "../../di/index.ts";
 import { EMPTY_TEXT, REGION_START, SLOT_END, SLOT_START, TEXT_SEPARATOR } from "../hydration-markers.ts";
@@ -32,6 +39,8 @@ interface Cursor {
   readonly parent: Element;
   next: Node | null;
   readonly end: Node | null;
+  /** For the cursor over a region: the mark that opens it and the anchor that ends it. */
+  readonly region?: { readonly mark: Node; readonly anchor: Node };
 }
 
 /** The hydration of an app's first render; one per app. */
@@ -40,6 +49,16 @@ export class Hydration {
   private failure: string | undefined;
   /** Set by `start`: a hydration that has not started cannot fail. */
   private onFailure!: (reason: string) => void;
+  /** Set by `start`: told when a region is rendered again on its own. */
+  private onRebuilt!: (reason: string) => void;
+  /** Every node the server rendered: what `finish` may remove from a region rendered again. */
+  private readonly server = new WeakSet<Node>();
+  /** The nodes adopted and not placed yet: their first placement is skipped (`firstPlacement`). */
+  private readonly unplaced = new WeakSet<Node>();
+  /** The regions rendered again: nothing more is adopted in them. */
+  private readonly lost = new Set<Cursor>();
+  /** The cursors inside a region rendered again, when it was: nothing more is adopted at them. */
+  private readonly abandoned = new WeakSet<Cursor>();
   /** The cursors open, the innermost last; `undefined` where nodes are created, not adopted. */
   private readonly stack: (Cursor | undefined)[] = [];
   /** Every cursor opened, each checked by `finish`. */
@@ -60,21 +79,38 @@ export class Hydration {
     return this.active && this.failure === undefined;
   }
 
-  /** Whether the hydration has started and not finished, failed or not. */
-  get started(): boolean {
-    return this.active;
-  }
-
   /**
    * Starts the hydration of the app rendered into `host`, whose children are the server's.
    *
    * @param host The root's host element.
    * @param onFailure Called once, with the reason, when the hydration fails.
+   * @param onRebuilt Called with the reason when a region is rendered again on its own.
    */
-  start(host: Element, onFailure: (reason: string) => void): void {
+  start(
+    host: Element,
+    onFailure: (reason: string) => void,
+    onRebuilt: (reason: string) => void,
+  ): void {
     this.active = true;
     this.onFailure = onFailure;
+    this.onRebuilt = onRebuilt;
     this.adopted.add(host);
+    serverNodesOf(host, this.server);
+  }
+
+  /**
+   * Whether this placement of `child` is its first since it was adopted: the node is already in
+   * its place, so this one is skipped. A later one (a row moved while the page hydrates) is not.
+   *
+   * @param child The node placed.
+   * @returns `true` once for an adopted node, while the app hydrates.
+   */
+  firstPlacement(child: Node): boolean {
+    if (!this.active || !this.unplaced.has(child)) {
+      return false;
+    }
+    this.unplaced.delete(child);
+    return true;
   }
 
   /**
@@ -157,6 +193,7 @@ export class Hydration {
       cursor.parent.insertBefore(text, node);
       this.dropMark(cursor);
       this.adopted.add(text);
+      this.unplaced.add(text);
       return text;
     }
     if (node?.nodeType === TEXT_NODE && (value === undefined || (node as Text).data === value)) {
@@ -202,11 +239,12 @@ export class Hydration {
     const mark = this.at(cursor);
     const closer = isComment(mark, REGION_START) ? closerOf(mark!) : undefined;
     if (closer === undefined) {
-      this.fail(`expected the start of a region in <${cursor.parent.localName}>, `
+      this.differs(`expected the start of a region in <${cursor.parent.localName}>, `
         + `found ${describe(mark)}`);
       return;
     }
     cursor.parent.replaceChild(anchor, closer);
+    this.server.add(anchor);
     this.claim(mark!, anchor);
     cursor.next = anchor.nextSibling;
   }
@@ -229,7 +267,7 @@ export class Hydration {
       ? closerOf(mark!)
       : undefined;
     if (anchor === undefined) {
-      this.fail(`expected the view container after <${element.localName}>, found ${describe(mark)}`);
+      this.differs(`expected the view container after <${element.localName}>, found ${describe(mark)}`);
       return create();
     }
     this.claim(mark!, anchor);
@@ -269,16 +307,30 @@ export class Hydration {
    */
   finish(): string | undefined {
     if (this.hydrating) {
+      // A region whose views the browser did not all render is rendered again on its own.
+      this.cursors
+        .filter((cursor) => cursor.region !== undefined && !this.lost.has(cursor))
+        .forEach((cursor) => {
+          this.skipClaimed(cursor);
+          if (cursor.next !== cursor.end) {
+            this.lose(cursor, `the server rendered ${describe(cursor.next)} in a block, which the `
+            + "browser did not render");
+          }
+        });
+      this.lost.forEach((region) => this.removeServerNodes(region.region!));
       for (const cursor of this.cursors) {
+        if (cursor.region !== undefined || this.abandoned.has(cursor)) {
+          continue;
+        }
         this.skipRegions(cursor);
-        if (cursor.next !== cursor.end) {
+        if (cursor.next !== cursor.end && cursor.next?.parentNode === cursor.parent) {
           this.fail(`the server rendered ${describe(cursor.next)} in <${cursor.parent.localName}>, `
             + "which the browser did not render");
           break;
         }
       }
     }
-    if (this.hydrating && this.pending.size > 0) {
+    if (this.hydrating && [...this.pending].some((mark) => mark.parentNode !== null)) {
       this.fail("the server rendered the views of a block or a view container that the browser "
         + "did not render");
     }
@@ -303,11 +355,20 @@ export class Hydration {
 
   /** The innermost cursor, while nodes are adopted. */
   private top(): Cursor | undefined {
-    return this.hydrating ? this.stack.at(-1) : undefined;
+    const lost = this.stack.some((cursor) => cursor !== undefined && this.lost.has(cursor));
+    if (!this.hydrating || lost) {
+      return undefined;
+    }
+    return this.stack.at(-1);
   }
 
-  private open(parent: Element, next: Node | null, end: Node | null): Cursor {
-    const cursor = { parent, next, end };
+  private open(
+    parent: Element,
+    next: Node | null,
+    end: Node | null,
+    region?: { readonly mark: Node; readonly anchor: Node },
+  ): Cursor {
+    const cursor = { parent, next, end, region };
     this.cursors.push(cursor);
     return cursor;
   }
@@ -320,6 +381,7 @@ export class Hydration {
   private adopt(cursor: Cursor, node: Node): Node {
     cursor.next = node.nextSibling;
     this.adopted.add(node);
+    this.unplaced.add(node);
     return node;
   }
 
@@ -336,7 +398,18 @@ export class Hydration {
     this.pending.delete(mark);
     this.marks.push(mark);
     this.adopted.add(anchor);
-    this.regions.set(anchor, this.open(anchor.parentElement!, mark.nextSibling, anchor));
+    this.unplaced.add(anchor);
+    const region = { mark, anchor };
+    this.regions.set(anchor, this.open(anchor.parentElement!, mark.nextSibling, anchor, region));
+  }
+
+  /** Moves the cursor past the regions at it that were adopted. */
+  private skipClaimed(cursor: Cursor): void {
+    let mark = this.at(cursor);
+    while (isComment(mark, REGION_START) && this.claimed.has(mark!)) {
+      cursor.next = closerOf(mark!)!.nextSibling;
+      mark = this.at(cursor);
+    }
   }
 
   /** Moves the cursor past the regions at it, which no template position reaches. */
@@ -358,8 +431,54 @@ export class Hydration {
 
   /** Records that the server's node at the cursor is not `expected`, and creates the node. */
   private mismatch<T>(cursor: Cursor, expected: string, create: () => T): T {
-    this.fail(`expected ${expected} in <${cursor.parent.localName}>, found ${describe(this.at(cursor))}`);
+    // Past the end of a block's views: the browser shows more of them (a list that grew), which
+    // is no difference to report.
+    const added = cursor.region !== undefined && this.at(cursor) === null;
+    this.differs(`expected ${expected} in <${cursor.parent.localName}>, `
+      + `found ${describe(this.at(cursor))}`, !added);
     return create();
+  }
+
+  /**
+   * Records a difference: the region being built is rendered again on its own, or, outside any
+   * region, the hydration fails.
+   */
+  private differs(reason: string, report = true): void {
+    const index = this.stack.map((cursor) => cursor?.region !== undefined)
+      .lastIndexOf(true);
+    if (index === -1) {
+      this.fail(reason);
+      return;
+    }
+    this.stack.slice(index)
+      .forEach((cursor) => cursor !== undefined && this.abandoned.add(cursor));
+    this.lose(this.stack[index]!, reason, report);
+  }
+
+  /** Renders the region of `cursor` again on its own: nothing more is adopted in it. */
+  private lose(cursor: Cursor, reason: string, report = true): void {
+    this.lost.add(cursor);
+    this.abandoned.add(cursor);
+    if (report) {
+      this.onRebuilt(reason);
+    }
+  }
+
+  /** Removes the server's nodes in `region` that were not adopted, at any depth. */
+  private removeServerNodes(region: { readonly mark: Node; readonly anchor: Node }): void {
+    const removeIn = (first: Node | null, end: Node | null): void => {
+      let node = first;
+      while (node !== null && node !== end) {
+        const next: Node | null = node.nextSibling;
+        if (this.server.has(node) && !this.adopted.has(node)) {
+          node.parentNode!.removeChild(node);
+        } else if (node.nodeType === ELEMENT_NODE && this.adopted.has(node)) {
+          removeIn(node.firstChild, null);
+        }
+        node = next;
+      }
+    };
+    removeIn(region.mark.nextSibling, region.anchor);
   }
 
   /** Records the failure: called only while hydrating, so once. */
@@ -463,4 +582,17 @@ function describe(node: Node | null | undefined): string {
       .slice(0, 30)}"`;
   }
   return `the comment "${(node as Comment).data}"`;
+}
+
+/**
+ * Adds `node`'s descendants to `server`: the nodes the server rendered.
+ *
+ * @param node The node whose descendants are added.
+ * @param server The set they are added to.
+ */
+function serverNodesOf(node: Node, server: WeakSet<Node>): void {
+  for (let child = node.firstChild; child !== null; child = child.nextSibling) {
+    server.add(child);
+    serverNodesOf(child, server);
+  }
 }
