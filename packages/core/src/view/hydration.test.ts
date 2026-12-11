@@ -443,3 +443,71 @@ describe("bootstrap, when a block differs from the server's", () => {
     app.destroy();
   });
 });
+
+describe("a browser-only component", () => {
+  /** Where the next app runs: the browser-only component counts its creations there. */
+  const created: string[] = [];
+
+  @Component({
+    selector: "tk-map",
+    template: "<canvas></canvas><slot></slot>",
+    browserOnly: true,
+  })
+  class MapView {
+    constructor() {
+      created.push("map");
+    }
+  }
+
+  @Component({
+    selector: "tk-app",
+    template: "<h1>Places</h1><tk-map class=\"wide\"><p>{{ caption }}</p></tk-map><span>end</span>",
+    imports: [MapView],
+  })
+  class Places {
+    readonly caption = "Rome";
+  }
+
+  test("is not created on a server: its element is empty and marked", async () => {
+    created.length = 0;
+    const { html } = await renderToString(Places, {
+      document: parseHTML(appPage).document as unknown as Document,
+    });
+    expect(html)
+      .toMatch(/<tk-map (tk-browser-only="" class="wide"|class="wide" tk-browser-only="")><\/tk-map>/);
+    expect(created)
+      .toEqual([]);
+  });
+
+  test("is created in the browser as the page hydrates, keeping the server's other nodes", async () => {
+    const page = await serverPage(Places);
+    const [title, end] = [page.querySelector("h1"), page.querySelector("span")];
+    const map = page.querySelector("tk-map");
+    created.length = 0;
+    const { app, warnings } = start(Places, page);
+    await vi.waitFor(() => expect(map!.querySelector("p")?.textContent)
+      .toBe("Rome"));
+    expect(created)
+      .toEqual(["map"]);
+    expect([page.querySelector("h1"), page.querySelector("tk-map"), page.querySelector("span")])
+      .toEqual([title, map, end]);
+    expect(map!.hasAttribute("tk-browser-only"))
+      .toBe(false);
+    expect(map!.querySelector("canvas"))
+      .not.toBeNull();
+    expect(warnings)
+      .toEqual([]);
+    app.destroy();
+  });
+
+  test("renders as usual without a server", () => {
+    const page = document.implementation.createHTMLDocument("");
+    page.body.innerHTML = "<tk-app></tk-app>";
+    const { app } = start(Places, page);
+    expect(page.querySelector("tk-map canvas"))
+      .not.toBeNull();
+    expect(page.querySelector("tk-map")!.hasAttribute("tk-browser-only"))
+      .toBe(false);
+    app.destroy();
+  });
+});

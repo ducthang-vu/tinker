@@ -54,6 +54,7 @@ import { flatMap, type Either, Left, map, mapLeft, match, Right, sequence, value
 import { watch } from "../../../signals/index.ts";
 import { resolveForwardRef } from "../../../utils/forward-ref.ts";
 import type { Class } from "../../../utils/types.ts";
+import { BROWSER_ONLY } from "../../hydration-markers.ts";
 import { type ComponentMetadata, getComponentMetadata } from "../authoring/decorators.ts";
 import { Effects } from "../authoring/effects.ts";
 import { inputsOf } from "../authoring/input.ts";
@@ -435,17 +436,24 @@ export class ComponentFactory {
     });
     staged.injector = ownInjector;
     const projected = child?.projected ?? new Map<string, Node[]>();
-    // An adopted host holds the server's render of the template: the build adopts it (#432).
-    const { instance, hostInstances, rendered, template, queries } = this.hydration
-      .within(host, () => this.createAndBuild(
-        type,
-        metadata,
-        hostDirectives,
-        ownInjector,
-        projected,
-        node,
-        typeProvided,
-      ));
+    // An adopted host holds the server's render of the template: the build adopts it (#432). A
+    // browser-only component's host is empty: its template is built fresh.
+    const build = () => this.createAndBuild(
+      type,
+      metadata,
+      hostDirectives,
+      ownInjector,
+      projected,
+      node,
+      typeProvided,
+    );
+    const browserOnly = host.hasAttribute(BROWSER_ONLY);
+    const { instance, hostInstances, rendered, template, queries } = browserOnly
+      ? this.hydration.fresh(build)
+      : this.hydration.within(host, build);
+    if (browserOnly) {
+      this.renderer.removeAttribute(host, BROWSER_ONLY);
+    }
     for (const node of rendered) {
       this.renderer.appendChild(host, node);
     }

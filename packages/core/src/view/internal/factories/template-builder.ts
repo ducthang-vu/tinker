@@ -35,7 +35,8 @@ import { requireMethod, runHandler } from "../template/handler.ts";
 import { computed, isSignal, type Signal, signal } from "../../../signals/index.ts";
 import type { Class } from "../../../utils/types.ts";
 import { DEV_MODE, DEV_WARNING, RENDERER } from "../tokens.ts";
-import { HYDRATION_MARKERS, SLOT_END, SLOT_START } from "../../hydration-markers.ts";
+import { BROWSER_ONLY, HYDRATION_MARKERS, SLOT_END, SLOT_START } from "../../hydration-markers.ts";
+import { getComponentMetadata } from "../authoring/decorators.ts";
 import { HYDRATION, NO_HYDRATION } from "../hydration.ts";
 import { listenWithModifiers } from "../runtime/event-listener.ts";
 import type { ComponentFactory } from "./component-factory.ts";
@@ -50,7 +51,7 @@ import { EmbeddedViewFactory } from "./embedded-view-factory.ts";
 import { TemplateRef } from "../runtime/template-ref.ts";
 import { ContentQueries, type ViewQueries } from "../runtime/view-queries.ts";
 import { type StyleScope, scopeOfComponent } from "../runtime/component-styles.ts";
-import { match, map, valueOrThrow, Some, None, fromNullable, isSome, isNone, use, type Either, type Maybe, partial, run } from "@tinker/functional";
+import { match, map, flatMap, getOrElse, valueOrThrow, Some, None, fromNullable, isSome, isNone, use, type Either, type Maybe, partial, run } from "@tinker/functional";
 
 /** Creates the TemplateBuilder of each view, with the app's services. */
 @Injectable()
@@ -697,6 +698,12 @@ export class TemplateBuilder {
     return [...this.contents, ...this.contentStack];
   }
 
+  /** Whether `node` is the element of a component that renders only in a browser. */
+  private browserOnly(node: CompiledElement): boolean {
+    const metadata = flatMap(node.component, getComponentMetadata);
+    return getOrElse(map(metadata, (component) => component.browserOnly === true), false);
+  }
+
   /** Attach the matches in `parent` (undefined: the template's root), with `injector`. */
   private attachMatches(parent: number | undefined, view: View, injector: Injector): void {
     for (const match of this.matches) {
@@ -725,6 +732,11 @@ export class TemplateBuilder {
     }
     for (const attribute of node.attributes) {
       this.renderer.setAttribute(element, attribute.name, attribute.value);
+    }
+    if (this.factory.markSlots && this.browserOnly(node)) {
+      // On a server, a browser-only component's element is left empty: the browser creates it.
+      this.renderer.setAttribute(element, BROWSER_ONLY, "");
+      return element;
     }
     const pending = this.declareReferences(node, element);
     for (const { name, expression } of node.classBindings) {

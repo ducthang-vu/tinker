@@ -216,6 +216,26 @@ Pages, with no server, the browser reads it itself.
 The values are readable in the page's source. A page whose data is the user's own must not be
 stored by a shared cache: send it with `Cache-Control: private`.
 
+## Components that render only in a browser
+
+A component that cannot run on a server (it reads the window, draws on a canvas, or shows the
+user's own data) says so with `browserOnly`:
+
+```ts
+@Component({ selector: "tk-map", template: "<canvas></canvas>", browserOnly: true })
+export class MapView {}
+```
+
+- On a server, its element is rendered empty and marked `tk-browser-only`. The component is not
+  created: its constructor, its template, its content and the other directives on its element
+  do not run, and the render does not wait for anything it would load.
+- In the browser, the page hydrates around it and the component is created in its element, as
+  if it were new. The rest of the page keeps the server's nodes.
+- Without a server, it renders as any component does.
+- A root component is always rendered.
+
+Its element can be given a size in CSS, so the page does not move when the component appears.
+
 ## Not there yet
 
 - Hydration is not measured to be faster than render-and-swap yet. To measure how soon the

@@ -77,6 +77,14 @@ export interface ComponentMetadata extends DirectiveMetadata {
    * component can inject them (composition, instead of inheritance).
    */
   readonly hostDirectives?: readonly Class<object>[];
+  /**
+   * Whether the component renders only in a browser. A server render leaves its element empty,
+   * marked with `tk-browser-only`, and does not create it, its content or the other directives on
+   * its element; the browser creates it there as the page hydrates. For a component that cannot
+   * run on a server (one that reads the window, draws on a canvas, or loads the user's own
+   * data). A root component is always rendered.
+   */
+  readonly browserOnly?: boolean;
 }
 
 /** Keys of the static metadata properties (module-private). */
@@ -166,6 +174,7 @@ export function defineComponent<C extends AbstractClass>(
     ...(options.providers && { providers: Object.freeze([...options.providers]) }),
     ...(options.imports && { imports: Object.freeze([...options.imports]) }),
     ...(options.hostDirectives && { hostDirectives: Object.freeze([...options.hostDirectives]) }),
+    ...(options.browserOnly === true && { browserOnly: true }),
   });
   defineMetadata(target, COMPONENT_METADATA, recorded);
 }
