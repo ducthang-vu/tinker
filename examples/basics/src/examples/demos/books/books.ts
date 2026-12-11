@@ -1,8 +1,8 @@
 // Data from a server, handed to the browser: the books are a static file, read with
-// httpResource and `transfer: true`. Served with server rendering, the server reads the file,
-// renders the list, and puts the response in the page; the browser's first load takes it from
-// there and sends no request. Served as static files (GitHub Pages), the browser reads the file
-// itself. The URL is relative: it is resolved against the page's base, on the server too.
+// httpResource, which hands it over by default. Served with server rendering, the server reads
+// the file, renders the list, and puts the response in the page; the browser's first load takes
+// it from there and sends no request. Served as static files (GitHub Pages), the browser reads
+// the file itself. The URL is relative: it is resolved against the page's base, on the server too.
 //
 // `parse` checks the body: anything but a list of books (a login page answered with 200, say)
 // fails the resource, so the card says the books could not be loaded, and the server does not
@@ -39,7 +39,6 @@ export interface Book {
 export class Books {
   readonly books = httpResource("data/books.json", {
     default: [],
-    transfer: true,
     parse: bookList,
   });
 }

@@ -458,11 +458,15 @@ const user = httpResource<User>(() => (id() === undefined ? undefined : `/users/
 });
 ```
 
-With `transfer: true`, what a server render loads is handed to the browser, whose first load of
-the same request takes it instead of sending the request (see
-[Server rendering](server-rendering.md#handing-data-to-the-browser)). Only a response the resource
-accepted is handed over: one its `parse` took, and, with the response type `"auto"`, one that is
-JSON.
+On a server, a resource's `ssr` option says what the render does with its request (see
+[Server rendering](server-rendering.md#handing-data-to-the-browser)):
+
+- `"transfer"`, the default: the server loads it and hands the response to the browser, whose
+  first load of the same request takes it instead of sending the request. Only a response the
+  resource accepted is handed over: one its `parse` took, and, with the response type `"auto"`,
+  one that is JSON.
+- `"skip"`: the server does not send it; the resource stays `"loading"` there, and the browser
+  sends it. For data the server cannot or should not load: the user's own, slow or live data.
 
 ## Mutations
 

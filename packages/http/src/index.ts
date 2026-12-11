@@ -19,7 +19,12 @@ export { HTTP_INTERCEPTORS } from "./lib/backend/interceptors.ts";
 export { HttpClient } from "./lib/client/client.ts";
 export type { HttpClientOptions, HttpClientRequestOptions } from "./lib/client/client.ts";
 export { httpResource } from "./lib/resource/resource.ts";
-export type { HttpResourceOptions, HttpResourceRequest, HttpResourceSource } from "./lib/resource/resource.ts";
+export type {
+  HttpResourceOptions,
+  HttpResourceRequest,
+  HttpResourceSource,
+  HttpResourceSsr,
+} from "./lib/resource/resource.ts";
 export { httpDelete, httpPatch, httpPost, httpPut } from "./lib/resource/mutation.ts";
 export type { HttpMutationOptions, HttpMutationParams, HttpUrl } from "./lib/resource/mutation.ts";
 export type { HttpInterceptor, HttpOutcome } from "./lib/backend/interceptors.ts";

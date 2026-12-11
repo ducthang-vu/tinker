@@ -48,8 +48,8 @@ on where the difference is:
 Either way the page always ends up right: a difference costs only time.
 
 What makes a mismatch: a value the two sides compute differently (the time, a random number, the
-window's size), or data the server had and the browser has not yet. Hand the data over with
-`httpResource(..., { transfer: true })` (below), and keep the rest out of the first render.
+window's size), or data the server had and the browser has not yet. An `httpResource` hands its
+data over by default (below); keep the rest out of the first render.
 
 The server writes a few comments that the HTML would otherwise lose, and the browser removes them
 once it has hydrated:
@@ -183,14 +183,16 @@ A guard that rejects the navigation keeps the status as it is. An app can set it
 
 ## Handing data to the browser
 
-A resource with `transfer: true` hands what the server loaded to the browser, so the browser's
-first render starts with it and sends no request:
+An `httpResource` hands what the server loaded to the browser, so the browser's first render
+starts with it and sends no request. That is its `ssr` option's default, `"transfer"`; with
+`"skip"`, the server does not send the request at all, and the browser does:
 
 ```ts
-readonly todos = httpResource<Todo[]>(() => `/api/todos?page=${this.page()}`, {
-  default: [],
-  transfer: true,
-});
+// Loaded on the server and handed over (the default).
+readonly todos = httpResource<Todo[]>(() => `/api/todos?page=${this.page()}`, { default: [] });
+
+// Left to the browser: the server renders it loading, and does not wait for it.
+readonly inbox = httpResource<Message[]>("/api/inbox", { default: [], ssr: "skip" });
 ```
 
 The example app's Books card (`examples/basics/src/examples/demos/books`) does this with a static
@@ -205,8 +207,8 @@ Pages, with no server, the browser reads it itself.
 - A request that differs in the browser, because one of its inputs differs, is sent as usual.
 - Once the first render has settled, the page's values are dropped, so later loads go to the
   network.
-- Only a response type of `"auto"` or `"text"` can be handed over; with another, development mode
-  throws.
+- Only a response type of `"auto"` or `"text"` can be handed over. Another is skipped on the
+  server; with `ssr: "transfer"` written out, development mode throws.
 - Only a response the resource accepted is kept: one its `parse` took, and, with `"auto"`, one
   that is JSON. A body it refuses, such as a login page answered with 200 in place of the data, is
   not written into the page, and the browser sends the request itself.
