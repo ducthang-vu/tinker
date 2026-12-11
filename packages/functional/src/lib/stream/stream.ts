@@ -16,6 +16,21 @@
 // Streams are cold: nothing happens until `subscribe` (or `run`), and each subscriber starts its
 // own run. A hot source (values happen whether or not anyone listens) is `Stream.hot`.
 //
+// Timing. A stream delivers synchronously exactly when its source does. The library adds no delay.
+//
+//   source                                            delivery
+//   fromIterable, end, fail, fromEither, succeed      synchronous: all before `subscribe` returns
+//   Stream.from, computation that sends at once       synchronous
+//   Stream.from, computation that uses a timer        asynchronous: after `subscribe` returns
+//   delay, fromPromise                                asynchronous
+//   Stream.hot, Emitter                               during the call that emits
+//
+// Operators inherit the timing of their source: map, filter, scan, flatMap and switchMap over a
+// synchronous source deliver before `subscribe` returns. In a mixed chain, each step delivers as
+// its own source does: a synchronous first step's items come at once, and the end comes when the
+// later step ends. An emit made inside a handler of a hot source is queued until the current item
+// is delivered, and still happens before the outer emit returns.
+//
 //   const upload = Stream.from<number, Response>((sink) => { ... });
 //   run(upload, { next: showProgress, ok: showResult, error: showError });
 
