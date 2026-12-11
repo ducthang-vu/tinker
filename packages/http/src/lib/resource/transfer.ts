@@ -1,4 +1,4 @@
-// Transfer of a resource's response from a server render to the browser (`transfer: true`). On
+// Transfer of a resource's response from a server render to the browser (`ssr: "transfer"`). On
 // the server, a response the resource loads is set in the app's TransferState under the request's
 // key; in the browser, the first load of the same request takes it from there and sends nothing.
 //
@@ -15,7 +15,7 @@
 // of the data, say) is not written into the page, and the browser sends the request itself.
 
 import { DEV_MODE, inject, TransferState, type Task } from "@tinker/core";
-import { flatMap, getOrElse, map, succeed } from "@tinker/functional";
+import { flatMap, fromPromise, getOrElse, map, succeed } from "@tinker/functional";
 import { type HttpError, isJson } from "../backend/backend.ts";
 import { type BodyParser, parsedBody } from "../backend/body.ts";
 import { HttpRequest, type HttpResponse, type HttpResponseType } from "../backend/request.ts";
@@ -23,26 +23,48 @@ import { HttpRequest, type HttpResponse, type HttpResponseType } from "../backen
 /** The response types whose body is JSON data, and so can be written into the page. */
 const TRANSFERABLE: ReadonlySet<HttpResponseType> = new Set(["auto", "text"]);
 
+/** What a resource does about server rendering: the store it transfers through, and whether it
+ * skips its requests (on a server only). */
+export interface ServerRender {
+  /** The app's TransferState, when the resource transfers; `undefined` when it does not. */
+  readonly store: TransferState | undefined;
+  /** Whether the resource sends nothing: true on a server, for `ssr: "skip"`. */
+  readonly skip: boolean;
+}
+
 /**
- * The store a resource with `transfer: true` uses, taken from the injector: none when the response
- * type is not transferable, which development mode refuses.
+ * What a resource with `ssr` does, taken from the injector. With no TransferState (no engine) it
+ * neither transfers nor skips. A response type that cannot be written into the page is skipped on
+ * a server; asked to transfer explicitly, development mode refuses it.
  *
+ * @param ssr The resource's option; `"transfer"` when it is not given.
  * @param responseType The resource's response type; `"auto"` when it is not given.
- * @returns The app's TransferState, or `undefined` when the resource transfers nothing.
- * @throws An Error in development mode, when the response type is a `Blob`, an `ArrayBuffer` or a
- *   stream, which cannot be written into the page.
+ * @returns The store and whether to skip.
+ * @throws An Error in development mode, for `ssr: "transfer"` with a response type of `Blob`,
+ *   `ArrayBuffer` or stream, which cannot be written into the page.
  */
-export function transferStore(
+export function serverRender(
+  ssr: "transfer" | "skip" | undefined,
   responseType: HttpResponseType = "auto",
-): TransferState | undefined {
-  if (TRANSFERABLE.has(responseType)) {
-    return inject(TransferState, { optional: true }) ?? undefined;
-  }
-  if (inject(DEV_MODE, { optional: true }) === true) {
-    throw new Error(`httpResource: transfer takes a response type of "auto" or "text", not `
+): ServerRender {
+  const transferable = TRANSFERABLE.has(responseType);
+  if (ssr === "transfer" && !transferable && inject(DEV_MODE, { optional: true }) === true) {
+    throw new Error(`httpResource: ssr "transfer" takes a response type of "auto" or "text", not `
       + `"${responseType}", whose body cannot be written into the page.`);
   }
-  return undefined;
+  const store = inject(TransferState, { optional: true }) ?? undefined;
+  const skip = store?.recording === true && (ssr === "skip" || !transferable);
+  return { store: transferable && ssr !== "skip" ? store : undefined, skip };
+}
+
+/**
+ * A task that never settles: the value of a request a server render skips, which leaves the
+ * resource loading.
+ *
+ * @returns The task.
+ */
+export function unsettled<T>(): Task<T, HttpError | Error> {
+  return fromPromise(() => new Promise<T>(() => undefined));
 }
 
 /**

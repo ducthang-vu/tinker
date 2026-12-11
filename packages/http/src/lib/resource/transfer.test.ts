@@ -82,7 +82,7 @@ describe("httpResource with transfer", () => {
     const { transport } = jsonTransport([{ id: 1 }]);
     const store = TransferState.recording();
     inApp(transport, () =>
-      httpResource("/todos", { default: [], transfer: true }), [provide(TransferState, { useValue: store })]);
+      httpResource("/todos", { default: [] }), [provide(TransferState, { useValue: store })]);
     await tick();
     expect(store.get("GET /todos"))
       .toEqual(Some.of([{ id: 1 }]));
@@ -94,7 +94,7 @@ describe("httpResource with transfer", () => {
       new Response(page, { headers: { "content-type": "text/html; charset=utf-8" } });
     const store = TransferState.recording();
     const books = inApp(transport, () =>
-      httpResource<unknown>("/books", { default: [], transfer: true }), [provide(TransferState, { useValue: store })]);
+      httpResource<unknown>("/books", { default: [] }), [provide(TransferState, { useValue: store })]);
     await tick();
     expect(books.value())
       .toBe(page);
@@ -106,7 +106,7 @@ describe("httpResource with transfer", () => {
     const transport: HttpTransport = async () => new Response(null);
     const store = TransferState.recording();
     inApp(transport, () =>
-      httpResource<unknown>("/nothing", { default: null, transfer: true }), [provide(TransferState, { useValue: store })]);
+      httpResource<unknown>("/nothing", { default: null }), [provide(TransferState, { useValue: store })]);
     await tick();
     expect(store.empty())
       .toBe(true);
@@ -118,7 +118,7 @@ describe("httpResource with transfer", () => {
     const todos = inApp(transport, () =>
       httpResource<readonly unknown[]>("/todos", {
         default: [],
-        transfer: true,
+        ssr: "transfer",
         parse: (body) => Array.isArray(body) ? Right.of(body) : Left.of(new Error("not a list")),
       }), [provide(TransferState, { useValue: store })]);
     await tick();
@@ -133,7 +133,7 @@ describe("httpResource with transfer", () => {
       new Response("<p>hi</p>", { headers: { "content-type": "text/html" } });
     const store = TransferState.recording();
     inApp(transport, () =>
-      httpResource("/snippet", { default: "", transfer: true, responseType: "text" }), [
+      httpResource("/snippet", { default: "", ssr: "transfer", responseType: "text" }), [
       provide(TransferState, { useValue: store }),
     ]);
     await tick();
@@ -145,7 +145,7 @@ describe("httpResource with transfer", () => {
     const { urls, transport } = jsonTransport([]);
     const store = browserStore({ "GET /todos": [{ id: 1 }] });
     const todos = inApp(transport, () =>
-      httpResource("/todos", { default: [], transfer: true }), [provide(TransferState, { useValue: store })]);
+      httpResource("/todos", { default: [] }), [provide(TransferState, { useValue: store })]);
     expect(todos.state())
       .toBe("fetched");
     expect(todos.value())
@@ -159,7 +159,7 @@ describe("httpResource with transfer", () => {
     const day = inApp(jsonTransport(null).transport, () =>
       httpResource<Date>("/day", {
         default: new Date(0),
-        transfer: true,
+        ssr: "transfer",
         parse: (body) => Right.of(new Date(String(body))),
       }), [provide(TransferState, { useValue: store })]);
     expect(day.value()
@@ -171,7 +171,7 @@ describe("httpResource with transfer", () => {
     const { urls, transport } = jsonTransport([]);
     const store = browserStore({ "GET /todos?page=1": [] });
     inApp(transport, () =>
-      httpResource("/todos?page=2", { default: [], transfer: true }), [provide(TransferState, { useValue: store })]);
+      httpResource("/todos?page=2", { default: [] }), [provide(TransferState, { useValue: store })]);
     await tick();
     expect(urls)
       .toEqual(["/todos?page=2"]);
@@ -179,7 +179,7 @@ describe("httpResource with transfer", () => {
 
   test("without a TransferState in the injector, loads as usual", async () => {
     const { urls, transport } = jsonTransport([]);
-    inApp(transport, () => httpResource("/todos", { default: [], transfer: true }));
+    inApp(transport, () => httpResource("/todos", { default: [] }));
     await tick();
     expect(urls)
       .toEqual(["/todos"]);
@@ -187,33 +187,85 @@ describe("httpResource with transfer", () => {
 
   test("with a response type that is not JSON data, throws in development", () => {
     expect(() => inApp(jsonTransport(null).transport, () =>
-      httpResource("/file", { default: undefined, transfer: true, responseType: "blob" }), [
+      httpResource("/file", { default: undefined, ssr: "transfer", responseType: "blob" }), [
       provide(DEV_MODE, { useValue: true }),
       provide(TransferState, { useValue: TransferState.recording() }),
     ]))
-      .toThrow("transfer takes a response type of \"auto\" or \"text\", not \"blob\"");
+      .toThrow("ssr \"transfer\" takes a response type of \"auto\" or \"text\", not \"blob\"");
   });
 
-  test("with a response type that is not JSON data, transfers nothing outside development", async () => {
+  test("with a response type that is not JSON data, skips it on a server outside development", async () => {
     const { urls, transport } = jsonTransport(null);
     const store = TransferState.recording();
     inApp(transport, () =>
-      httpResource("/file", { default: "", transfer: true, responseType: "arrayBuffer" }), [
+      httpResource("/file", { default: "", ssr: "transfer", responseType: "arrayBuffer" }), [
       provide(DEV_MODE, { useValue: false }),
       provide(TransferState, { useValue: store }),
     ]);
     await tick();
     expect(urls)
-      .toEqual(["/file"]);
+      .toEqual([]);
     expect(store.empty())
       .toBe(true);
+  });
+
+  test("by default, skips a response type that is not JSON data on a server, without an error", async () => {
+    const { urls, transport } = jsonTransport(null);
+    const file = inApp(transport, () => httpResource("/file", { default: undefined, responseType: "blob" }), [
+      provide(DEV_MODE, { useValue: true }),
+      provide(TransferState, { useValue: TransferState.recording() }),
+    ]);
+    await tick();
+    expect([urls, file.state()])
+      .toEqual([[], "loading"]);
+  });
+});
+
+describe("httpResource, with ssr \"skip\"", () => {
+  test("sends nothing on a server, and stays loading with its default", async () => {
+    const { urls, transport } = jsonTransport([1]);
+    const store = TransferState.recording();
+    const todos = inApp(transport, () => httpResource("/todos", { default: [], ssr: "skip" }), [
+      provide(TransferState, { useValue: store }),
+    ]);
+    await tick();
+    expect([urls, todos.state(), todos.value(), store.empty()])
+      .toEqual([[], "loading", [], true]);
+  });
+
+  test("loads in the browser, and takes nothing a server render wrote", async () => {
+    const { urls, transport } = jsonTransport([2]);
+    const todos = inApp(transport, () => httpResource("/todos", { default: [], ssr: "skip" }), [
+      provide(TransferState, { useValue: browserStore({ "GET /todos": [1] }) }),
+    ]);
+    await tick();
+    expect([urls, todos.value()])
+      .toEqual([["/todos"], [2]]);
+  });
+
+  test("does not hold up a server render", async () => {
+    @Component({ selector: "tk-app", template: "<p>{{ todos.state() }}</p>" })
+    class Todos {
+      readonly todos = httpResource("/todos", { default: [], ssr: "skip" });
+    }
+    const page = window.document.implementation.createHTMLDocument("");
+    page.body.innerHTML = "<tk-app></tk-app>";
+    const { html } = await renderToString(Todos, {
+      document: page,
+      providers: [
+        provide(HTTP_TRANSPORT, { useValue: jsonTransport([]).transport }),
+        ...HTTP_PROVIDERS,
+      ],
+    });
+    expect(html)
+      .toContain("<p>loading</p>");
   });
 });
 
 test("a page rendered on the server starts the browser's resource with its value", async () => {
   @Component({ selector: "tk-app", template: "<p>{{ user.value().name }}</p>" })
   class Profile {
-    readonly user = httpResource<{ name: string }>("/user", { default: { name: "loading" }, transfer: true });
+    readonly user = httpResource<{ name: string }>("/user", { default: { name: "loading" } });
   }
   const page = window.document.implementation.createHTMLDocument("");
   page.body.innerHTML = "<tk-app></tk-app>";
@@ -223,7 +275,7 @@ test("a page rendered on the server starts the browser's resource with its value
   });
   const { urls, transport } = jsonTransport({ name: "Bob" });
   const user = inApp(transport, () =>
-    httpResource<{ name: string }>("/user", { default: { name: "loading" }, transfer: true }), [
+    httpResource<{ name: string }>("/user", { default: { name: "loading" } }), [
     provide(TransferState, { useValue: TransferState.fromPage(page) }),
   ]);
   expect(user.value())

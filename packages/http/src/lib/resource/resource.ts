@@ -17,7 +17,7 @@ import {
   type HttpResponseType,
 } from "../backend/request.ts";
 import { parsedBody, streamedBody } from "../backend/body.ts";
-import { transferStore, viaTransfer } from "./transfer.ts";
+import { serverRender, unsettled, viaTransfer } from "./transfer.ts";
 
 /** The headers of a request, by name. */
 type HeaderMap = Readonly<Record<string, string>>;
@@ -66,13 +66,23 @@ export interface HttpResourceOptions<T> {
    */
   readonly parse?: (body: unknown) => Either<T, Error>;
   /**
-   * Whether the response a server render loads is handed to the browser, whose first load of the
-   * same request takes it instead of sending the request. The key is the request: its verb, URL,
-   * params and body. Only for a response type of `"auto"` or `"text"`. The response is readable
-   * in the page's source.
+   * What a server render does with the request (nothing changes without a server):
+   *
+   * - `"transfer"`, the default: the server loads it and hands the response it accepted to the
+   *   browser, whose first load of the same request takes it instead of sending the request. The
+   *   key is the request: its verb, URL, params and body. The response is readable in the page's
+   *   source.
+   * - `"skip"`: the server does not send it, and the resource stays `"loading"` there, with its
+   *   default, without holding up the render. The browser sends it.
+   *
+   * Only a response type of `"auto"` or `"text"` can be handed over: with another, the default
+   * is `"skip"`, and `"transfer"` is an error in development mode.
    */
-  readonly transfer?: boolean;
+  readonly ssr?: HttpResourceSsr;
 }
+
+/** What a server render does with a resource's request: hand its response over, or skip it. */
+export type HttpResourceSsr = "transfer" | "skip";
 
 /**
  * A resource of the body of a read. Call it where the injector is available (a field of a
@@ -111,10 +121,10 @@ export function httpResource<T = unknown>(
     fetchOptions,
     timeout,
     parse,
-    transfer,
+    ssr,
     ...resourceOptions
   } = options;
-  const store = transfer === true ? transferStore(responseType) : undefined;
+  const { store, skip } = serverRender(ssr, responseType);
   const defaults: RequestDefaults = {
     params,
     headers,
@@ -134,9 +144,11 @@ export function httpResource<T = unknown>(
           unknown,
         HttpError | Error
         >)
-      : store === undefined
-        ? parsedBody<T>(backend.handle(request), request, parse)
-        : viaTransfer<T>(store, request, () => backend.handle(request), parse);
+      : skip
+        ? unsettled<T>()
+        : store === undefined
+          ? parsedBody<T>(backend.handle(request), request, parse)
+          : viaTransfer<T>(store, request, () => backend.handle(request), parse);
   return resource<T, HttpError | Error>(
     () => {
       const current = read();
