@@ -25,7 +25,7 @@ import {
   type Equatable,
   type Matchable,
 } from "./monad.ts";
-import { CHAIN, MAP } from "../functor/symbols.ts";
+import { AP, CHAIN, MAP } from "../functor/symbols.ts";
 
 /**
  * The Some case of {@link Maybe}: the one `map` and `flatMap` continue on, holding a value that
@@ -83,6 +83,18 @@ export class Some<T> implements Matchable<"Some", readonly [T]>, Equatable {
    */
   [CHAIN]<U>(f: (value: T) => Maybe<U>): Maybe<U> {
     return f(this[MATCHABLE].args[0]);
+  }
+
+  /**
+   * Applies the function this Some holds to the value in `fa`: a None in `fa` is returned, and a
+   * Some holds the function's result.
+   *
+   * @param fa The Maybe holding the value to apply the function to.
+   * @returns `fa` mapped with the function this Some holds.
+   */
+  [AP]<A, B>(this: Some<(value: A) => B>, fa: Maybe<A>): Maybe<B> {
+    const f = this[MATCHABLE].args[0];
+    return fa[CHAIN]((value) => Some.of(f(value)));
   }
 
   /**
@@ -145,6 +157,15 @@ export class None implements Matchable<"None", readonly []>, Equatable {
    * @returns This None.
    */
   [CHAIN]<U>(): Maybe<U> {
+    return this;
+  }
+
+  /**
+   * A None has no function to apply, so it is returned unchanged: the step is skipped.
+   *
+   * @returns This None.
+   */
+  [AP]<B>(): Maybe<B> {
     return this;
   }
 

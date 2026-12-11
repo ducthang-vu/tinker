@@ -238,6 +238,103 @@ export function monadLaws<M, A>(monad: MonadUnderTest<M, A>): LawCheck[] {
   ];
 }
 
+/**
+ * An applicative to check: its boxes, `of`, `map`, and `ap`. Its boxes hold any value, since the
+ * composition law applies boxes of functions to boxes of values, which a single box type cannot
+ * express: the checks are typed over `unknown`, and each box's value is what the law reads.
+ */
+export interface ApplicativeUnderTest<M> {
+  /** The name shown in each description, e.g. "Maybe". */
+  readonly name: string;
+  /** Boxes of values to test the laws on. Include a success, a failure or none. */
+  readonly samples: readonly M[];
+  /** Boxes holding functions from a value to a value, to test the laws on. */
+  readonly functions: readonly M[];
+  /** Values for `of`, to test the homomorphism and interchange laws on. */
+  readonly values: readonly unknown[];
+  /** Builds a box holding a value: the applicative's `of`, e.g. `Some.of`. */
+  readonly of: (value: unknown) => M;
+  /** The functor's map, data-first. */
+  readonly map: (box: M, f: (value: unknown) => unknown) => M;
+  /** The apply: applies the function in `ff` to the value in `fa`, data-first. */
+  readonly ap: (ff: M, fa: M) => M;
+  /** A function from a value to a value, for the map and homomorphism laws. */
+  readonly f: (value: unknown) => unknown;
+  /** Whether two boxes are equal. Defaults to `isEqual`, which uses the EQUALS protocol. */
+  readonly equal?: (a: M, b: M) => boolean;
+}
+
+/**
+ * The applicative laws, as checks: `ap` with `of`'s identity, homomorphism, interchange, and
+ * composition, and the law that `map` is `ap` with `of`. Use it for a type with `of`, `map` and
+ * `ap`. Each check is a `[description, check]` pair: `check` throws when its law fails.
+ *
+ * @param applicative The applicative to check: its boxes, `of`, `map` and `ap`.
+ * @returns One `[description, check]` pair per law, for each box of the applicative.
+ * @example
+ * ```ts
+ * import { test } from "vitest";
+ * import { applicativeLaws } from "@tinker/functional/testing";
+ *
+ * for (const [description, check] of applicativeLaws(myApplicative)) {
+ *   test(description, check);
+ * }
+ * ```
+ */
+export function applicativeLaws<M>(applicative: ApplicativeUnderTest<M>): LawCheck[] {
+  const { name, samples, functions, values, of, map, ap, f } = applicative;
+  const equal = applicative.equal ?? isEqual;
+  const identity = (value: unknown): unknown => value;
+  const compose = (outer: (value: unknown) => unknown) =>
+    (inner: (value: unknown) => unknown) =>
+      (value: unknown): unknown => outer(inner(value));
+  const pairs = functions.flatMap((u) => functions.map((v) => [u, v] as const));
+  const triples = pairs.flatMap(([u, v]) => samples.map((w) => [u, v, w] as const));
+  return [
+    [`${name}: ap identity: ap(of(id), v) is v`, () =>
+      holdsForAll(
+        samples,
+        (box) => equal(ap(of(identity), box), box),
+        `${name}: ap with of(identity) changed a box`,
+      ),
+    ],
+    [`${name}: ap homomorphism: ap(of(f), of(x)) is of(f(x))`, () =>
+      holdsForAll(
+        values,
+        (value) => equal(ap(of(f), of(value)), of(f(value))),
+        `${name}: ap homomorphism fails`,
+      ),
+    ],
+    [`${name}: ap interchange: ap(u, of(y)) is ap(of(f => f(y)), u)`, () =>
+      holdsForAll(
+        functions.flatMap((u) => values.map((y) => [u, y] as const)),
+        ([u, y]) => equal(
+          ap(u, of(y)),
+          ap(of((fn: (value: unknown) => unknown) => fn(y)), u),
+        ),
+        `${name}: ap interchange fails`,
+      ),
+    ],
+    [`${name}: ap composition: ap(ap(ap(of(compose), u), v), w) is ap(u, ap(v, w))`, () =>
+      holdsForAll(
+        triples,
+        ([u, v, w]) => equal(
+          ap(ap(ap(of(compose), u), v), w),
+          ap(u, ap(v, w)),
+        ),
+        `${name}: ap does not compose`,
+      ),
+    ],
+    [`${name}: map is ap with of: map(box, f) is ap(of(f), box)`, () =>
+      holdsForAll(
+        samples,
+        (box) => equal(map(box, f), ap(of(f), box)),
+        `${name}: map and ap disagree`,
+      ),
+    ],
+  ];
+}
+
 /** An optic to check: the optic, the wholes it reads, and the parts it writes. */
 interface OpticUnderTest<S, A, O> {
   /** The name shown in each description, e.g. "prop(name)". */

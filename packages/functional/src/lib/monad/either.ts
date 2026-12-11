@@ -29,7 +29,7 @@ import {
   type Equatable,
   type Matchable,
 } from "./monad.ts";
-import { CHAIN, MAP } from "../functor/symbols.ts";
+import { AP, CHAIN, MAP } from "../functor/symbols.ts";
 import { Continue, Halt, OUTCOME, type Outcome } from "./outcome.ts";
 
 /**
@@ -78,6 +78,18 @@ export class Right<T> implements Matchable<"Right", readonly [T]>, Equatable, Ou
    */
   [MAP]<U>(f: (value: T) => U): Either<U, never> {
     return Right.of<U>(f(this[MATCHABLE].args[0]));
+  }
+
+  /**
+   * Applies the function this Right holds to the value in `fa`: a Left in `fa` is returned, and a
+   * Right holds the function's result.
+   *
+   * @param fa The Either holding the value to apply the function to.
+   * @returns `fa` mapped with the function this Right holds.
+   */
+  [AP]<A, B, F>(this: Right<(value: A) => B>, fa: Either<A, F>): Either<B, F> {
+    const f = this[MATCHABLE].args[0];
+    return fa[CHAIN]((value) => Right.of<B, F>(f(value)));
   }
 
   /**
@@ -163,6 +175,16 @@ export class Left<E> implements Matchable<"Left", readonly [E]>, Equatable, Outc
    * @returns This Left.
    */
   [CHAIN]<U, F>(): Either<U, E | F> {
+    return this;
+  }
+
+  /**
+   * Applies the function of a Right: a Left has no function, so it is returned unchanged, and the
+   * step is skipped.
+   *
+   * @returns This Left.
+   */
+  [AP]<B, F>(): Either<B, E | F> {
     return this;
   }
 
