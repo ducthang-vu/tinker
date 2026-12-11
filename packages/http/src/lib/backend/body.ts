@@ -110,7 +110,10 @@ export function streamedBody(outcome: Task<HttpResponse, Failure>): StreamedBody
     return () => {
       cancelled = true;
       cancelOutcome();
-      void reader?.cancel();
+      // A body that already failed rejects its cancel. Its failure was delivered as the end.
+      void reader
+        ?.cancel()
+        .catch(() => undefined);
     };
   });
 }

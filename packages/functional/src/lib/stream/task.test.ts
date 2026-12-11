@@ -183,8 +183,9 @@ describe("Task", () => {
         .resolves
         .toBe(1);
       controller.abort("late");
+      // The task's cleanup ran once, when it settled. Aborting afterwards does not run it again.
       expect(cancelled)
-        .toBe(0);
+        .toBe(1);
     });
 
     test("a task that settles as it starts leaves no listener on the signal", async () => {

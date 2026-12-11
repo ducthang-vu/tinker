@@ -150,7 +150,7 @@ describe("cancelling and failing inside a computation", () => {
       .toBe(1);
   });
 
-  test("cancelling after the end does not run the cancel function", () => {
+  test("the cleanup runs once, at the end; cancelling after the end does not run it again", () => {
     let cancelled = 0;
     const stream = Stream.from<number, void, never>((sink) => {
       sink.end(Right.of(undefined));
@@ -160,7 +160,7 @@ describe("cancelling and failing inside a computation", () => {
     });
     subscribe(stream, {})();
     expect(cancelled)
-      .toBe(0);
+      .toBe(1);
   });
 
   test("a computation that throws ends the stream with an Error", () => {
