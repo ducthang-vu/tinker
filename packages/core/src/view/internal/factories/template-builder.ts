@@ -35,6 +35,7 @@ import { requireMethod, runHandler } from "../template/handler.ts";
 import { computed, isSignal, type Signal, signal } from "../../../signals/index.ts";
 import type { Class } from "../../../utils/types.ts";
 import { DEV_MODE, DEV_WARNING, RENDERER } from "../tokens.ts";
+import { HYDRATION_MARKERS, SLOT_END, SLOT_START } from "../../hydration-markers.ts";
 import { listenWithModifiers } from "../runtime/event-listener.ts";
 import type { ComponentFactory } from "./component-factory.ts";
 import { DirectiveFactory, type ElementComponent } from "./directive-factory.ts";
@@ -59,6 +60,8 @@ export class TemplateBuilderFactory {
   private readonly embedded = inject(EmbeddedViewFactory);
   /** Whether the app is in development mode: its checks, and its placeholders for failures. */
   private readonly devMode = inject(DEV_MODE);
+  /** Whether a `<slot>` marks the content it shows, for hydration: on a server only (#432). */
+  readonly markSlots = inject(HYDRATION_MARKERS, { optional: true }) ?? false;
   /** The dev-mode checks, in development mode only. */
   private readonly checks = this.devMode ? devChecks(inject(DEV_WARNING)) : undefined;
 
@@ -574,7 +577,13 @@ export class TemplateBuilder {
     if (node.kind === "slot") {
       const nodes = this.projected.get(node.name) ?? [];
       this.projected.delete(node.name);
-      return nodes;
+      return this.factory.markSlots
+        ? [
+            this.renderer.createComment(SLOT_START),
+            ...nodes,
+            this.renderer.createComment(SLOT_END),
+          ]
+        : nodes;
     }
     if (node.kind === "match") {
       return [this.buildMatch(node)];

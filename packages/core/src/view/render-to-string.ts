@@ -20,6 +20,7 @@ import { PendingTasks } from "./pending-tasks.ts";
 import { ServerResponse } from "./server-response.ts";
 import { TRANSFER_STATE_ID, TransferState } from "./transfer-state.ts";
 import { SERVER_RENDERED } from "./server-swap.ts";
+import { HYDRATION_MARKERS, markTexts } from "./hydration-markers.ts";
 import { valueOrThrow } from "@tinker/functional";
 
 /** How long renderToString waits for pending work by default, in milliseconds. */
@@ -87,6 +88,7 @@ export async function renderToString<T extends object>(
       provide(DOCUMENT, { useValue: options.document }),
       provide(ServerResponse, { useValue: response }),
       provide(TransferState, { useValue: transfer }),
+      provide(HYDRATION_MARKERS, { useValue: true }),
       ...(options.providers ?? []),
     ],
   });
@@ -94,7 +96,8 @@ export async function renderToString<T extends object>(
   // running, which would throw later, outside any request, and stop the server.
   try {
     // The browser's bootstrap finds the mark, and swaps this page for the running app.
-    valueOrThrow(engine.bootstrap(type)).host.nativeElement.setAttribute(SERVER_RENDERED, "");
+    const host = valueOrThrow(engine.bootstrap(type)).host.nativeElement;
+    host.setAttribute(SERVER_RENDERED, "");
     const timeout = options.timeout ?? DEFAULT_TIMEOUT;
     const render = (): void => {
       ticks.run();
@@ -105,6 +108,8 @@ export async function renderToString<T extends object>(
       engine.get(DEV_WARNING)(`renderToString: work was still pending after ${timeout} ms, so the `
         + "page is rendered as it was. Raise the timeout, or find the request that does not end.");
     }
+    // What the HTML would lose and hydration needs: adjacent and empty texts (#432).
+    markTexts(host);
     writeTransferState(options.document, transfer);
     const html = htmlOf(options.document);
     return { html, status: response.status(), headers: response.headers() };

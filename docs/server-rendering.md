@@ -14,6 +14,11 @@ Nothing in the framework reads the browser's globals. The page comes from `DOCUM
 window from `WINDOW`; where there is no window, the tick and the idle preloads run on timers and
 the page is not scrolled.
 
+The server's HTML also holds a few comments for hydration ([#432](https://github.com/ducthang-vu/tinker/issues/432)),
+which the browser does not use yet: `<!--tk-sep-->` between two texts next to each other (the
+HTML would merge them), `<!--tk-empty-->` where a text is empty (the HTML would drop it), and
+`<!--tk-slot-->` … `<!--/tk-slot-->` around the content a `<slot>` shows.
+
 ## Rendering a request
 
 `renderToString(type, { document, providers, timeout })` renders the root component into the
