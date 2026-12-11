@@ -9,3 +9,9 @@ export const CHAIN: unique symbol = Symbol.for("@tinker/functional/chain");
 
 /** The apply protocol symbol: a value that applies the function it holds has an `[AP]` method. */
 export const AP: unique symbol = Symbol.for("@tinker/functional/ap");
+
+/**
+ * The kind protocol symbol: a box declares its type-level witness under it, with `declare` and no
+ * runtime value. A box without it still maps, chains and applies; only its types are looser.
+ */
+export const KIND: unique symbol = Symbol.for("@tinker/functional/kind");

@@ -26,6 +26,8 @@ import {
   type Matchable,
 } from "./monad.ts";
 import { AP, CHAIN, MAP } from "../functor/symbols.ts";
+import type { MaybeK } from "../functor/kind.ts";
+import { KIND } from "../functor/symbols.ts";
 
 /**
  * The Some case of {@link Maybe}: the one `map` and `flatMap` continue on, holding a value that
@@ -40,6 +42,9 @@ import { AP, CHAIN, MAP } from "../functor/symbols.ts";
  * ```
  */
 export class Some<T> implements Matchable<"Some", readonly [T]>, Equatable {
+  /** The witness of this box, for the types only: a declaration with no runtime value. */
+  declare readonly [KIND]: MaybeK;
+
   /** The case this Some is, for `match`: its name and its value. */
   readonly [MATCHABLE]: Case<"Some", readonly [T]>;
 
@@ -121,6 +126,9 @@ export class Some<T> implements Matchable<"Some", readonly [T]>, Equatable {
  * ```
  */
 export class None implements Matchable<"None", readonly []>, Equatable {
+  /** The witness of this box, for the types only: a declaration with no runtime value. */
+  declare readonly [KIND]: MaybeK;
+
   /** The case this None is, for `match`: its name, with no value. */
   readonly [MATCHABLE]: Case<"None", readonly []>;
 

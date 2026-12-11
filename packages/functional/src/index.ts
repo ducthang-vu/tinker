@@ -19,7 +19,8 @@ export {
 } from "./lib/monad/maybe.ts";
 export type { Maybe, MaybeCases } from "./lib/monad/maybe.ts";
 export { createMaybe } from "./lib/monad/maybe.ts";
-export { map, flatMap, ap, sequence, MAP, AP, CHAIN } from "./lib/functor/functor.ts";
+export { map, flatMap, ap, sequence, MAP, AP, CHAIN, KIND } from "./lib/functor/functor.ts";
+export type { Kind, Kind1, KindOf, MaybeK, EitherK, StreamK, ArrayK } from "./lib/functor/kind.ts";
 export type {
   Functor,
   Apply,

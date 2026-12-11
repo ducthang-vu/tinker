@@ -31,6 +31,8 @@ import {
 } from "./monad.ts";
 import { AP, CHAIN, MAP } from "../functor/symbols.ts";
 import { Continue, Halt, OUTCOME, type Outcome } from "./outcome.ts";
+import type { EitherK } from "../functor/kind.ts";
+import { KIND } from "../functor/symbols.ts";
 
 /**
  * The Right case of {@link Either}: the one `map` and `flatMap` continue on, holding the value a
@@ -45,6 +47,9 @@ import { Continue, Halt, OUTCOME, type Outcome } from "./outcome.ts";
  * ```
  */
 export class Right<T> implements Matchable<"Right", readonly [T]>, Equatable, Outcome<T, never> {
+  /** The witness of this box, for the types only: a declaration with no runtime value. */
+  declare readonly [KIND]: EitherK<unknown>;
+
   /** The case this Right is, for `match`: its name and its value. */
   readonly [MATCHABLE]: Case<"Right", readonly [T]>;
 
@@ -135,6 +140,9 @@ export class Right<T> implements Matchable<"Right", readonly [T]>, Equatable, Ou
  * ```
  */
 export class Left<E> implements Matchable<"Left", readonly [E]>, Equatable, Outcome<never, E> {
+  /** The witness of this box, for the types only: a declaration with no runtime value. */
+  declare readonly [KIND]: EitherK<unknown>;
+
   /** The case this Left is, for `match`: its name and its error. */
   readonly [MATCHABLE]: Case<"Left", readonly [E]>;
 

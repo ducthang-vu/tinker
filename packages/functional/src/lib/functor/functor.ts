@@ -6,9 +6,10 @@ import { Right, type Either } from "../monad/either.ts";
 import type { Stream } from "../stream/stream.ts";
 import type { Maybe } from "../monad/maybe.ts";
 import { match, type Matchable } from "../monad/monad.ts";
-import { AP, CHAIN, MAP } from "./symbols.ts";
+import { AP, CHAIN, KIND, MAP } from "./symbols.ts";
+import type { Kind, Kind1 } from "./kind.ts";
 
-export { AP, CHAIN, MAP };
+export { AP, CHAIN, KIND, MAP };
 
 /** A functor: a value with a `map` of its own, under the MAP symbol. */
 export interface Functor<T> {
@@ -41,13 +42,13 @@ export interface Apply<T> extends Functor<T> {
  * - composition: `ap(ap(ap(of(compose), u), v), w)` is `ap(u, ap(v, w))`;
  * - `map` is `ap` with `of`: `map(x, f)` is `ap(of(f), x)`.
  */
-export interface Applicative {
-  /** Puts a value in a box of this type. */
-  readonly of: <T>(value: T) => Apply<T>;
-  /** Maps the value in a box: the box's MAP. */
-  readonly map: <T, U>(box: Apply<T>, f: (value: T) => U) => Apply<U>;
+export interface Applicative<F extends Kind1> {
+  /** Puts a value in a box of this family. */
+  of<A>(value: A): Kind<F, A>;
+  /** Maps the value in a box of this family: the box's MAP. */
+  map<A, B>(box: Kind<F, A>, f: (value: A) => B): Kind<F, B>;
   /** Applies the function in `ff` to the value in `fa`: the box's AP. */
-  readonly ap: <A, B>(ff: Apply<(value: A) => B>, fa: Apply<A>) => Apply<B>;
+  ap<A, B>(ff: Kind<F, (value: A) => B>, fa: Kind<F, A>): Kind<F, B>;
 }
 
 /**
@@ -55,9 +56,9 @@ export interface Applicative {
  * `ap(mf, mx)` is `flatMap(mf, f => map(mx, f))`, and `of` is its left identity. The monad laws are
  * checked by `monadLaws` in `@tinker/functional/testing`.
  */
-export interface Monad extends Applicative {
-  /** Chains a box through `f`: the box's CHAIN. */
-  readonly flatMap: <T, U>(box: Chain<T>, f: (value: T) => Chain<U>) => Chain<U>;
+export interface Monad<F extends Kind1> extends Applicative<F> {
+  /** Chains a box of this family through `f`: the box's CHAIN. */
+  flatMap<A, B>(box: Kind<F, A>, f: (value: A) => Kind<F, B>): Kind<F, B>;
 }
 
 /**

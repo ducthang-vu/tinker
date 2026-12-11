@@ -50,6 +50,8 @@ import { type Chain, CHAIN, flatMap, type Functor, MAP, AP } from "../functor/fu
 import { match, use } from "../monad/monad.ts";
 import { Queue } from "./queue.ts";
 import { reportUnhandled } from "./unhandled.ts";
+import type { StreamK } from "../functor/kind.ts";
+import { KIND } from "../functor/symbols.ts";
 
 /** Stops a running stream or task. Calling it after the end does nothing. */
 export type Cancel = () => void;
@@ -132,6 +134,9 @@ const plans = new WeakMap<object, Plan>();
  * ```
  */
 export class Stream<T, R = void, E = Error> implements Functor<R>, Chain<R> {
+  /** The witness of this box, for the types only: a declaration with no runtime value. */
+  declare readonly [KIND]: StreamK<T, E>;
+
   /**
    * Keeps how the stream starts a run, and the end steps recorded on it, for `subscribe` to read.
    *
