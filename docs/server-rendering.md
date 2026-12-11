@@ -174,6 +174,10 @@ readonly todos = httpResource<Todo[]>(() => `/api/todos?page=${this.page()}`, {
 });
 ```
 
+The example app's Books card (`examples/basics/src/examples/demos/books`) does this with a static
+file, `data/books.json`: on Vercel the server reads it and the browser sends no request; on GitHub
+Pages, with no server, the browser reads it itself.
+
 - On the server, the response is kept under its request: the verb, the URL with its params, and
   the body. `renderToString` writes what was kept into the page as one JSON script, with `<`,
   `>`, `&`, U+2028 and U+2029 escaped, so a value cannot end the script.

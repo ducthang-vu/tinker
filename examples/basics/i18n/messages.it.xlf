@@ -1880,6 +1880,33 @@
         <target><ph id="1" equiv="&lt;0&gt;"/>whenStable<ph id="2" equiv="&lt;/0&gt;"/> aspetta che le scritture fatte dal test siano visualizzate, così il test può controllare la pagina dopo un caricamento o una scrittura finti. La scrittura di un timer non viene attesa: il test deve far avanzare il timer da sé, oppure testare la scrittura senza il timer.</target>
       </segment>
     </unit>
+    <unit id="demo.books.failed">
+      <segment>
+        <source>The books could not be loaded.</source>
+        <target>Non è stato possibile caricare i libri.</target>
+      </segment>
+    </unit>
+    <unit id="demo.books.loading">
+      <segment>
+        <source>Loading…</source>
+        <target>Caricamento…</target>
+      </segment>
+    </unit>
+    <unit id="demo.books.note">
+      <segment>
+        <source>
+      Read from <ph id="1" equiv="&lt;0&gt;"/>data/books.json<ph id="2" equiv="&lt;/0&gt;"/>. With server rendering, the server reads it and hands
+      it to the browser, which sends no request.
+    </source>
+        <target>Letti da <ph id="1" equiv="&lt;0&gt;"/>data/books.json<ph id="2" equiv="&lt;/0&gt;"/>. Con il rendering sul server, il server li legge e li passa al browser, che non invia nessuna richiesta.</target>
+      </segment>
+    </unit>
+    <unit id="demo.books.title">
+      <segment>
+        <source>Books</source>
+        <target>Libri</target>
+      </segment>
+    </unit>
     <unit id="demo.clock.title">
       <segment>
         <source>Clock</source>

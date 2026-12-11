@@ -19,13 +19,14 @@
   },
   "dependencies": {
     "@tinker/core": "*",
+    "@tinker/http": "*",
     "@tinker/router": "*",
     "@tinker/ssr": "*"
   },
   "devDependencies": {
-    "@tinker/testing": "*",
     "@playwright/test": "1.63.0",
-    "@types/node": "^22.10.2",
-    "@tinker/compiler": "*"
+    "@tinker/compiler": "*",
+    "@tinker/testing": "*",
+    "@types/node": "^22.10.2"
   }
 }

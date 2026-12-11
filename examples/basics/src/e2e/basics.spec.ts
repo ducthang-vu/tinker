@@ -162,3 +162,11 @@ test("the clock shows a time, and it is still running", async ({ page }) => {
   const first = await time.textContent();
   await expect.poll(() => time.textContent(), { timeout: 3_000 }).not.toBe(first);
 });
+
+test("the books are read from data/books.json, relative to the page", async ({ page }) => {
+  await expect(page.locator("tk-books li"))
+    .toHaveCount(4);
+  await expect(page.locator("tk-books li")
+    .first())
+    .toHaveText("Frankenstein, Mary Shelley (1818)");
+});

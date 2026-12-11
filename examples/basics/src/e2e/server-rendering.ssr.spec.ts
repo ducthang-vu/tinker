@@ -109,3 +109,23 @@ test("the hydrated page responds, each row of a list on its own nodes", async ({
   await expect(rows.nth(2))
     .not.toHaveClass(/done/);
 });
+
+test("the server reads the books and hands them over: the browser sends no request", async ({
+  page,
+  request,
+}) => {
+  const html = await (await request.get("/it/")).text();
+  expect(html)
+    .toContain("<cite>Frankenstein</cite>, Mary Shelley (1818)");
+  const asked: string[] = [];
+  page.on("request", (sent) => {
+    if (sent.url()
+      .endsWith("/books.json")) asked.push(sent.url());
+  });
+  await page.goto("/it/");
+  await page.waitForFunction(() => !document.querySelector("tk-app")!.innerHTML.includes("<!--[-->"));
+  await expect(page.locator("tk-books li"))
+    .toHaveCount(4);
+  expect(asked)
+    .toEqual([]);
+});

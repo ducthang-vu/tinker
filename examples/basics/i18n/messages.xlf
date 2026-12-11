@@ -1646,6 +1646,29 @@
       </source>
       </segment>
     </unit>
+    <unit id="demo.books.failed">
+      <segment>
+        <source>The books could not be loaded.</source>
+      </segment>
+    </unit>
+    <unit id="demo.books.loading">
+      <segment>
+        <source>Loading…</source>
+      </segment>
+    </unit>
+    <unit id="demo.books.note">
+      <segment>
+        <source>
+      Read from <ph id="1" equiv="&lt;0&gt;"/>data/books.json<ph id="2" equiv="&lt;/0&gt;"/>. With server rendering, the server reads it and hands
+      it to the browser, which sends no request.
+    </source>
+      </segment>
+    </unit>
+    <unit id="demo.books.title">
+      <segment>
+        <source>Books</source>
+      </segment>
+    </unit>
     <unit id="demo.clock.title">
       <segment>
         <source>Clock</source>
