@@ -155,9 +155,19 @@ export class Stream<T, R = void, E = Error> implements Functor<R>, Chain<R> {
   static hot<T, R, E>(subscribe: (observer: StreamObserver<T, R, E>) => Cancel): Stream<T, R, E> {
     return new Stream((observer) => {
       let stopped = false;
+      let removeFromSource: Cancel | undefined;
+      let removed = false;
+      // The source's remove function runs once: when the run ends, by its end or a cancel. If the
+      // source ends while `subscribe` is still running, it runs as soon as `subscribe` returns.
+      const removeOnce = () => {
+        if (!removed && removeFromSource !== undefined) {
+          removed = true;
+          removeFromSource();
+        }
+      };
       // Whatever the source does, the observer gets the grammar: nothing after the end or a cancel,
-      // and one end. The source's own cancel still runs, to remove its observer.
-      const remove = subscribe({
+      // and one end.
+      removeFromSource = subscribe({
         next: (item) => {
           if (!stopped) {
             observer.next?.(item);
@@ -166,15 +176,17 @@ export class Stream<T, R = void, E = Error> implements Functor<R>, Chain<R> {
         end: (result) => {
           if (!stopped) {
             stopped = true;
+            removeOnce();
             observer.end?.(result);
           }
         },
       });
+      if (stopped) {
+        removeOnce();
+      }
       return () => {
-        if (!stopped) {
-          stopped = true;
-          remove();
-        }
+        stopped = true;
+        removeOnce();
       };
     });
   }

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { Right } from "../monad/either.ts";
-import { type Cancel, Stream, subscribe } from "./stream.ts";
+import { type Cancel, Stream, type StreamObserver, subscribe } from "./stream.ts";
 
 describe("the source's cleanup runs exactly once", () => {
   test("when the source ends on its own, after it ends", () => {
@@ -83,6 +83,36 @@ describe("the source's cleanup runs exactly once", () => {
     const cancel = subscribe(stream, {});
     cancel();
     cancel();
+    expect(removed)
+      .toBe(1);
+  });
+
+  test("a hot source's remove function runs once when the source ends naturally, then not again on cancel", () => {
+    let removed = 0;
+    let observer!: Required<StreamObserver<number, void, never>>;
+    const stream = Stream.hot<number, void, never>((created) => {
+      // The hot stream always gives its source an end handler.
+      observer = created as Required<StreamObserver<number, void, never>>;
+      return () => {
+        removed++;
+      };
+    });
+    const cancel = subscribe(stream, {});
+    observer.end(Right.of(undefined));
+    cancel();
+    expect(removed)
+      .toBe(1);
+  });
+
+  test("a hot source that ends while it is subscribed has its remove function run once it returns", () => {
+    let removed = 0;
+    const stream = Stream.hot<number, void, never>((observer) => {
+      (observer as Required<StreamObserver<number, void, never>>).end(Right.of(undefined));
+      return () => {
+        removed++;
+      };
+    });
+    subscribe(stream, {});
     expect(removed)
       .toBe(1);
   });
