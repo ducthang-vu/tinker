@@ -3,8 +3,13 @@
 // renders the list, and puts the response in the page; the browser's first load takes it from
 // there and sends no request. Served as static files (GitHub Pages), the browser reads the file
 // itself. The URL is relative: it is resolved against the page's base, on the server too.
+//
+// `parse` checks the body: anything but a list of books (a login page answered with 200, say)
+// fails the resource, so the card says the books could not be loaded, and the server does not
+// hand that body to the browser.
 
 import { Component } from "@tinker/core";
+import { Left, Right, type Either } from "@tinker/functional";
 import { httpResource } from "@tinker/http";
 
 /** A book of the list. */
@@ -32,5 +37,35 @@ export interface Book {
   `,
 })
 export class Books {
-  readonly books = httpResource<readonly Book[]>("data/books.json", { default: [], transfer: true });
+  readonly books = httpResource("data/books.json", {
+    default: [],
+    transfer: true,
+    parse: bookList,
+  });
+}
+
+/**
+ * Whether `value` is a book: an object with a text title and author, and a number for its year.
+ *
+ * @param value A value of the body.
+ * @returns `true` when it is a book.
+ */
+function isBook(value: unknown): value is Book {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+  const { title, author, year } = value as Record<string, unknown>;
+  return typeof title === "string" && typeof author === "string" && typeof year === "number";
+}
+
+/**
+ * The books of a response's body, or why it is not a list of books.
+ *
+ * @param body The body, as the response type `"auto"` reads it.
+ * @returns The books, or the Error that refuses the body.
+ */
+export function bookList(body: unknown): Either<readonly Book[], Error> {
+  return Array.isArray(body) && body.every(isBook)
+    ? Right.of(body)
+    : Left.of(new Error("expected a list of books"));
 }
