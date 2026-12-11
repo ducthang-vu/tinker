@@ -1,0 +1,48 @@
+name: Vercel (server rendering)
+
+# Deploys the example app with server rendering to Vercel, after each merge into main and by hand.
+# GitHub Pages keeps serving the static build (gh-pages.yml). The app is built here, with
+# `tinker build --ssr` at the root base, and laid out for Vercel (examples/basics/scripts/
+# vercel-output.ts); Vercel only receives the result (`vercel deploy --prebuilt`), and builds
+# nothing itself. Needs the VERCEL_TOKEN secret.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time: a newer run waits for the one running.
+concurrency:
+  group: vercel-production
+  cancel-in-progress: false
+
+env:
+  # The Vercel team and project: not secret, they only name where the deploy goes.
+  VERCEL_ORG_ID: team_WPb2xBczZ49yC6AATQbIXtYk
+  VERCEL_PROJECT_ID: prj_6DHIwqu21oq5w2EQyC64eg9MOUzv
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Build the example and its server, laid out for Vercel
+        run: |
+          npm ci
+          npm run docs:api
+          npm run build:vercel --workspace=@tinker/example-basics
+
+      - name: Deploy to production
+        working-directory: examples/basics
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: npx --yes vercel@68 deploy --prebuilt --prod --token="$VERCEL_TOKEN"

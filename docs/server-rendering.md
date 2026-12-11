@@ -75,6 +75,26 @@ The example app is built both ways: `npm run build` for a static host such as Gi
 `npm run build:ssr` for a Node host. A page a route shows for unknown URLs (a `**` route) sets its
 own 404, as the example's does, since the router matched it.
 
+`src/server.ts` listens only when it is run as a program. A host that calls the handler itself
+imports it and gets the handler, with no server started.
+
+## Deploying to Vercel
+
+The example app is deployed to Vercel with server rendering, after each merge into `main`
+(`.github/workflows/vercel.yml`), and to GitHub Pages as a static site, as before. Vercel builds
+nothing: the workflow builds the app, and sends Vercel the result.
+
+1. `npm run build:vercel` (in `examples/basics`) runs `tinker build --ssr`, then
+   `scripts/vercel-output.ts`, which writes `.vercel/output` in Vercel's Build Output API: the
+   client's files as static files, without its pages, and one Node function holding `dist/` and
+   `dist-server/`, with `dist-server/server.js` as its handler. A request for a file is answered
+   from the static files; every other request, each page included, goes to the function.
+2. `vercel deploy --prebuilt --prod` uploads `.vercel/output`.
+
+The workflow names the Vercel team and project (`VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`), and reads
+the token from the `VERCEL_TOKEN` secret. The project's own builds are off (its Ignored Build Step
+is `exit 0`), so a push does not start a Vercel build that would fail.
+
 ## Waiting for pending work
 
 `PendingTasks` counts the work the app is still waiting for. Each HTTP request is a task while it
@@ -130,7 +150,5 @@ stored by a shared cache: send it with `Cache-Control: private`.
 
 ## Not there yet
 
-- The example app is not deployed to a Node host yet:
-  [#476](https://github.com/ducthang-vu/tinker/issues/476).
 - The browser renders the page again; it does not hydrate the server's HTML:
   [#432](https://github.com/ducthang-vu/tinker/issues/432).
