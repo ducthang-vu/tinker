@@ -111,6 +111,37 @@ describe("Hydration, with regions", () => {
       .toHaveBeenCalledWith("expected the view container after <div>, found the comment \"[\"");
   });
 
+  test("gives an anchor made early the region after the nodes before it", () => {
+    const { host, hydration } = started("<span></span><!--[--><p></p><!---->");
+    const anchor = document.createComment("");
+    hydration.within(host, () => {
+      hydration.element("span", element("span"));
+      hydration.adoptAnchor(anchor);
+      hydration.inRegion(anchor, () => hydration.element("p", element("p")));
+    });
+    expect(host.lastChild)
+      .toBe(anchor);
+    expect(hydration.finish())
+      .toBeUndefined();
+  });
+
+  test("fails where an anchor made early finds no region", () => {
+    const { host, hydration, failed } = started("<span></span><p></p>");
+    hydration.within(host, () => {
+      hydration.element("span", element("span"));
+      hydration.adoptAnchor(document.createComment(""));
+    });
+    expect(failed)
+      .toHaveBeenCalledWith("expected the start of a region in <tk-app>, found <p>");
+  });
+
+  test("leaves an anchor made early alone where nothing is adopted", () => {
+    const { hydration, failed } = started("");
+    hydration.adoptAnchor(document.createComment(""));
+    expect(failed)
+      .not.toHaveBeenCalled();
+  });
+
   test("fails at the end on a region nothing adopted", () => {
     const { host, hydration } = started("<!--[--><p></p><!---->");
     hydration.within(host, () => undefined);
