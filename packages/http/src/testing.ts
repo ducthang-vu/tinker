@@ -16,7 +16,7 @@ import { HttpRequest, type HttpParams } from "./lib/backend/request.ts";
 /** What a test answers a request with: the status (200 by default) and the headers. */
 export interface TestResponseInit {
   readonly status?: number;
-  readonly headers?: Readonly<Record<string, string>>;
+  readonly headers?: Readonly<Record<string, string>> | undefined;
 }
 
 /** A request the code under test sent, waiting for the test to answer it. */
@@ -149,7 +149,7 @@ class Pending implements TestRequest {
 function responseOf(body: unknown, init: TestResponseInit): Response {
   const status = init.status ?? 200;
   if (body === undefined || isBodyInit(body)) {
-    return new Response(body ?? null, { status, headers: init.headers });
+    return new Response(body ?? null, { status, headers: init.headers ?? {} });
   }
   return new Response(JSON.stringify(body), {
     status,

@@ -154,7 +154,7 @@ export interface ParentContext {
   /** The content of its element's children, by slot name, which its template's `<slot>`s show. */
   readonly projected: ReadonlyMap<string, Node[]>;
   /** The registry the parent records the element's projected children in, for `from: "content"`. */
-  readonly contentQueries?: ContentQueries;
+  readonly contentQueries?: ContentQueries | undefined;
   /**
    * Whether the parent's injector (the element injector of the component's element) provides the
    * component's type and its `providers`. A component is a directive: it is on its element with

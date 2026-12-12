@@ -40,7 +40,7 @@ interface Cursor {
   next: Node | null;
   readonly end: Node | null;
   /** For the cursor over a region: the mark that opens it and the anchor that ends it. */
-  readonly region?: { readonly mark: Node; readonly anchor: Node };
+  readonly region?: { readonly mark: Node; readonly anchor: Node } | undefined;
 }
 
 /** The hydration of an app's first render; one per app. */

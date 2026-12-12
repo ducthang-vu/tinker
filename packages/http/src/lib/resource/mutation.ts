@@ -22,25 +22,25 @@ export type HttpMutationParams<I> = HttpParams | ((input: I) => HttpParams);
 
 export interface HttpMutationOptions<T, U, I = unknown> extends MutationOptions<T, U> {
   /** Query parameters of every call: fixed, or built from the input, like the URL. */
-  readonly params?: HttpMutationParams<I>;
+  readonly params?: HttpMutationParams<I> | undefined;
   /** Headers sent with every call of the mutation. */
-  readonly headers?: Readonly<Record<string, string>>;
+  readonly headers?: Readonly<Record<string, string>> | undefined;
   /** The context of every call of the mutation, for the interceptors. */
-  readonly context?: HttpContext;
+  readonly context?: HttpContext | undefined;
   /** How the body of each response is read; `"auto"` when it is not given. */
-  readonly responseType?: HttpResponseType;
+  readonly responseType?: HttpResponseType | undefined;
   /** The fetch options of every call: credentials, cache, ... */
-  readonly fetchOptions?: HttpFetchOptions;
+  readonly fetchOptions?: HttpFetchOptions | undefined;
   /**
    * How long each call may take, in milliseconds. Past it, the request is aborted, and the call
    * fails with a TimeoutError.
    */
-  readonly timeout?: number;
+  readonly timeout?: number | undefined;
   /**
    * Checks the body of each response: a Right holding the result, or a Left holding why it was
    * refused, which makes the call fail. Without it the body is taken as `T` without a check.
    */
-  readonly parse?: (body: unknown) => Either<T, Error>;
+  readonly parse?: ((body: unknown) => Either<T, Error>) | undefined;
 }
 
 /** POST: the input is the JSON body. */

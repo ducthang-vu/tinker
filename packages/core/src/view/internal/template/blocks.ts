@@ -29,7 +29,7 @@ export interface BlockItem {
   /** The text between the keyword and the `{`, trimmed: `(user())`, `"loading"`, or empty. */
   readonly header: string;
   /** From the keyword to the closing brace. Set by the parser; absent in a tree built by hand. */
-  readonly span?: Span;
+  readonly span?: Span | undefined;
   readonly body: readonly Item[];
   /**
    * For an `@if`: what its `@else` or `@else if` gives, when there is one. For a `@browser`: its

@@ -47,7 +47,7 @@ import { ViewScheduler } from "./runtime/schedulers/view-scheduler.ts";
 /** What the engine is built from. */
 export interface EngineOptions {
   /** Providers for the engine's root injector; they replace the defaults. */
-  readonly providers?: readonly Provider[];
+  readonly providers?: readonly Provider[] | undefined;
 }
 
 /** The engine's browser defaults. */

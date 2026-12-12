@@ -28,7 +28,7 @@ export class ViewBoundary {
 
 /** What a view needs to be guarded: the boundary of its component, if it has one. */
 export interface Bounded {
-  readonly boundary?: ViewBoundary;
+  readonly boundary?: ViewBoundary | undefined;
 }
 
 /** Run `update` within the boundary of `node`'s component; with none, as it is. */

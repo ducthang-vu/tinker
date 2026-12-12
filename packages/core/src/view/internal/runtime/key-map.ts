@@ -5,7 +5,7 @@
 
 interface Path<V> {
   readonly children: Map<unknown, Path<V>>;
-  entry?: { readonly value: V };
+  entry?: { readonly value: V } | undefined;
 }
 
 export class KeyMap<V> {

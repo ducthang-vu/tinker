@@ -28,7 +28,7 @@ export interface ElementNode {
    * From `<` to the end of the closing tag (or of the start tag, for an element
    * with none). Set by the parser; absent in a tree built by hand.
    */
-  readonly span?: Span;
+  readonly span?: Span | undefined;
 }
 
 /** An attribute as written, e.g. name `"(click)"`, value `"inc()"`. */
@@ -43,5 +43,5 @@ export interface TextNode {
   readonly kind: "text";
   readonly value: string;
   /** The text as written. Set by the parser; absent in a tree built by hand. */
-  readonly span?: Span;
+  readonly span?: Span | undefined;
 }
