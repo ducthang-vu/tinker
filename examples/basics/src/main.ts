@@ -12,6 +12,8 @@
 //   destructuring, and the empty case of @match.
 // - examples/demos/books/books.ts: httpResource reading a static file, handed from the
 //   server to the browser (httpResource's default).
+// - examples/demos/in-browser/in-browser.ts: a browserOnly component, and a @browser block
+//   with a placeholder, which a server render leaves out.
 // - examples/demos/patterns/patterns.ts: @match with each pattern form.
 // - examples/demos/notice/notice.ts: a component whose template and CSS are files,
 //   next to it.

@@ -1669,6 +1669,33 @@
         <source>Books</source>
       </segment>
     </unit>
+    <unit id="demo.browser.note">
+      <segment>
+        <source>
+      With server rendering, the server leaves these out, and your browser fills them in.
+    </source>
+      </segment>
+    </unit>
+    <unit id="demo.browser.placeholder">
+      <segment>
+        <source>Your time zone appears once the page runs in your browser.</source>
+      </segment>
+    </unit>
+    <unit id="demo.browser.size">
+      <segment>
+        <source>Your window:</source>
+      </segment>
+    </unit>
+    <unit id="demo.browser.title">
+      <segment>
+        <source>In your browser</source>
+      </segment>
+    </unit>
+    <unit id="demo.browser.zone">
+      <segment>
+        <source>Your time zone:</source>
+      </segment>
+    </unit>
     <unit id="demo.clock.title">
       <segment>
         <source>Clock</source>

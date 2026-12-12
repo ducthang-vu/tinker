@@ -1907,6 +1907,38 @@
         <target>Libri</target>
       </segment>
     </unit>
+    <unit id="demo.browser.note">
+      <segment>
+        <source>
+      With server rendering, the server leaves these out, and your browser fills them in.
+    </source>
+        <target>Con il rendering sul server, il server li tralascia e il tuo browser li completa.</target>
+      </segment>
+    </unit>
+    <unit id="demo.browser.placeholder">
+      <segment>
+        <source>Your time zone appears once the page runs in your browser.</source>
+        <target>Il tuo fuso orario compare quando la pagina gira nel tuo browser.</target>
+      </segment>
+    </unit>
+    <unit id="demo.browser.size">
+      <segment>
+        <source>Your window:</source>
+        <target>La tua finestra:</target>
+      </segment>
+    </unit>
+    <unit id="demo.browser.title">
+      <segment>
+        <source>In your browser</source>
+        <target>Nel tuo browser</target>
+      </segment>
+    </unit>
+    <unit id="demo.browser.zone">
+      <segment>
+        <source>Your time zone:</source>
+        <target>Il tuo fuso orario:</target>
+      </segment>
+    </unit>
     <unit id="demo.clock.title">
       <segment>
         <source>Clock</source>

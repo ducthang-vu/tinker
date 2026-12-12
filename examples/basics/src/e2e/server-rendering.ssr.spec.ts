@@ -71,11 +71,14 @@ test("the browser takes the page over: one app, running, without errors", async 
 
 for (const path of ["/", "/guides", "/it/guides"]) {
   test(`the browser hydrates ${path}: it keeps every node the server sent`, async ({ page }) => {
-    // The server's elements, recorded once the HTML is parsed, before the app starts.
+    // The server's elements, recorded once the HTML is parsed, before the app starts. The
+    // placeholder of a @browser block is replaced by design: the card holding it is left out.
     await page.addInitScript(() => {
       document.addEventListener("readystatechange", () => {
         if (document.readyState === "interactive") {
-          Object.assign(window, { __server: [...document.querySelectorAll("tk-app *")] });
+          const server = [...document.querySelectorAll("tk-app *")]
+            .filter((node) => node.closest("tk-in-browser") === null);
+          Object.assign(window, { __server: server });
         }
       });
     });
@@ -127,5 +130,31 @@ test("the server reads the books and hands them over: the browser sends no reque
   await expect(page.locator("tk-books li"))
     .toHaveCount(4);
   expect(asked)
+    .toEqual([]);
+});
+
+test("the server leaves out what renders only in a browser, and the browser fills it in", async ({
+  page,
+  request,
+}) => {
+  const html = await (await request.get("/")).text();
+  expect(html)
+    .toMatch(/<tk-window-size tk-browser-only=""><\/tk-window-size>/);
+  expect(html)
+    .toContain("Your time zone appears once the page runs in your browser.");
+  expect(html)
+    .not.toContain("<tk-time-zone");
+  const warnings: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "warning" || message.type() === "error") warnings.push(message.text());
+  });
+  await page.goto("/");
+  await expect(page.locator("tk-window-size strong"))
+    .toHaveText(/^\d+ × \d+$/);
+  await expect(page.locator("tk-time-zone strong"))
+    .not.toBeEmpty();
+  await expect(page.locator("tk-in-browser"))
+    .not.toContainText("appears once the page runs");
+  expect(warnings)
     .toEqual([]);
 });
