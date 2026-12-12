@@ -62,13 +62,13 @@ function asError(value: unknown): Error {
  * ```
  */
 export function mutation<I, T, E = Error, U = unknown>(
-  mutator: (input: I) => PromiseLike<T> | Task<T, E>,
+  mutator: (input: I) => PromiseLike<T> | Task<T, E | Error>,
   options: MutationOptions<T, U> = {},
-): Mutation<I, T, E> {
+): Mutation<I, T, E | Error> {
   const pending = signal(0);
   const outcome = signal<MutationOutcome>("none");
   const result = signal<T | undefined>(undefined);
-  const error = signal<E | undefined>(undefined);
+  const error = signal<E | Error | undefined>(undefined);
 
   const succeed = (value: T): void => {
     pending.update((count) => count - 1);
@@ -85,7 +85,7 @@ export function mutation<I, T, E = Error, U = unknown>(
     }
   };
 
-  const fail = (failure: E): void => {
+  const fail = (failure: E | Error): void => {
     pending.update((count) => count - 1);
     error.set(failure);
     outcome.set("failed");
@@ -97,18 +97,18 @@ export function mutation<I, T, E = Error, U = unknown>(
     result: () => result(),
     error: () => error(),
     mutate(input: I): void {
-      let started: PromiseLike<T> | Task<T, E>;
+      let started: PromiseLike<T> | Task<T, E | Error>;
       try {
         started = mutator(input);
       } catch (thrown) {
-        started = failTask(asError(thrown) as E);
+        started = failTask(asError(thrown));
       }
       pending.update((count) => count + 1);
       if (started instanceof Stream) {
         run(started, { ok: succeed, error: fail });
         return;
       }
-      started.then(succeed, (reason) => fail(asError(reason) as E));
+      started.then(succeed, (reason) => fail(asError(reason)));
     },
     reset(): void {
       outcome.set("none");

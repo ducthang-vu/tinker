@@ -53,8 +53,8 @@ function matchedAt(url: string, routes: readonly Route[]): MatchedRequest {
 }
 
 /** The stop of a guard step's outcome, or `undefined` when every guard allowed. */
-function stopOf(task: Task<MatchedRequest, Stop>): Stop | undefined {
-  const seen: { ok?: MatchedRequest; error?: Stop }[] = [];
+function stopOf(task: Task<MatchedRequest, Stop | Error>): Stop | Error | undefined {
+  const seen: { ok?: MatchedRequest; error?: Stop | Error }[] = [];
   run(task, {
     ok: (value) => {
       seen.push({ ok: value });
@@ -146,7 +146,7 @@ describe("the guard step", () => {
     });
     const step = createGuardStep(Injector.create().injector);
     const routes: Route[] = [{ ...page, canActivate: [() => waiting] }];
-    const seen: (Stop | undefined)[] = [];
+    const seen: (Stop | Error | undefined)[] = [];
     run(step(matchedAt("/todos", routes)), {
       ok: () => {
         seen.push(undefined);

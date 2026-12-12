@@ -43,7 +43,7 @@ export interface Cancelled {
  * `DEACTIVATE_GUARD` and `ACTIVATE_GUARD` tell a guard of a route being left from a guard of a
  * route being entered.
  */
-export type RejectionSource = "MATCH" | "REDIRECT" | "DEACTIVATE_GUARD" | "ACTIVATE_GUARD" | "COMMIT";
+export type RejectionSource = "MATCH" | "REDIRECT" | "DEACTIVATE_GUARD" | "ACTIVATE_GUARD" | "COMMIT" | "PIPELINE";
 
 /** The steps whose guards can say no: a canMatch, a canDeactivate, or a canActivate guard. */
 export type GuardSource = "MATCH" | "DEACTIVATE_GUARD" | "ACTIVATE_GUARD";

@@ -15,7 +15,7 @@ import type { Stop } from "./stop.ts";
  */
 export function createPipeline(
   steps: PipelineSteps,
-): (request: NavigationRequest) => Task<MatchedRequest, Stop> {
+): (request: NavigationRequest) => Task<MatchedRequest, Stop | Error> {
   return (request) =>
     pipe(
       succeed(request),

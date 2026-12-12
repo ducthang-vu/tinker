@@ -17,23 +17,42 @@ import {
   type Task,
 } from "@tinker/functional";
 import type { MatchedRequest, NavigationRequest } from "./request.ts";
-import type { Rejected } from "./navigation-outcome.ts";
-import { Redirect, type Stop } from "./stop.ts";
+import type { NavigationRef, Rejected } from "./navigation-outcome.ts";
+import { failed, Redirect, type Stop } from "./stop.ts";
 
 /**
  * Runs the pipeline's task for a request, and hands its result over as a value: a Right with the
- * matched request, or a Left with the stop. The task then never fails, so the driver can branch on
- * the stop. A cancel reaches the pipeline's task.
+ * matched request, or a Left with the stop. A failure that is not a stop (a step threw outside its
+ * own guards) becomes a failed rejection of the request, so the driver can branch on the stop. A
+ * cancel reaches the pipeline's task. The task fails only with an Error the stream itself raised.
  *
+ * @param request The request the task runs, which names the navigation a failure belongs to.
  * @param task The pipeline's task for the request.
  * @returns A task of the result, which never fails.
  */
-function settled(task: Task<MatchedRequest, Stop>): Task<Either<MatchedRequest, Stop>, never> {
+function settled(
+  request: NavigationRequest,
+  task: Task<MatchedRequest, Stop | Error>,
+): Task<Either<MatchedRequest, Stop>, Error> {
   return Stream.from<never, Either<MatchedRequest, Stop>, never>((sink) =>
     run(task, {
       ok: (matched) => sink.end(Right.of<Either<MatchedRequest, Stop>, never>(Right.of(matched))),
-      error: (stop) => sink.end(Right.of<Either<MatchedRequest, Stop>, never>(Left.of(stop))),
+      error: (stop) => sink.end(Right.of<Either<MatchedRequest, Stop>, never>(Left.of(
+        stop instanceof Error ? failed(request, stop, "PIPELINE") : stop,
+      ))),
     }));
+}
+
+/**
+ * The rejection a navigation ends with: a Rejected as it is, or, for a failure that is not a
+ * rejection (the pipeline threw outside its own steps), a failed rejection with source PIPELINE.
+ *
+ * @param navigation The navigation that failed.
+ * @param reason The rejection, or the error that the pipeline raised.
+ * @returns The rejection the navigation ends with.
+ */
+export function rejectionOf(navigation: NavigationRef, reason: Rejected | Error): Rejected {
+  return reason instanceof Error ? failed(navigation, reason, "PIPELINE") : reason;
 }
 
 /**
@@ -60,11 +79,11 @@ function redirected(request: NavigationRequest, redirect: Redirect): NavigationR
  * @returns A task of the committed request, or the Rejected that stopped the navigation.
  */
 export function follow(
-  pipeline: (request: NavigationRequest) => Task<MatchedRequest, Stop>,
+  pipeline: (request: NavigationRequest) => Task<MatchedRequest, Stop | Error>,
   request: NavigationRequest,
-): Task<MatchedRequest, Rejected> {
-  return flatMap(settled(pipeline(request)), (result) =>
-    match<MatchedRequest, Stop, Task<MatchedRequest, Rejected>>(result, {
+): Task<MatchedRequest, Rejected | Error> {
+  return flatMap(settled(request, pipeline(request)), (result) =>
+    match<MatchedRequest, Stop, Task<MatchedRequest, Rejected | Error>>(result, {
       Right: (matched) => succeed(matched),
       Left: (stop) => stop instanceof Redirect
         ? follow(pipeline, redirected(request, stop))

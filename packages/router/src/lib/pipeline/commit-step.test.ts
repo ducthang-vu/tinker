@@ -47,7 +47,7 @@ function matchedFor(arrival: "push" | "pop"): MatchedRequest {
 
 /** Runs the commit step and returns its outcome: the committed request, or the stop. */
 function commit(step: ReturnType<typeof createCommitStep>, request: MatchedRequest) {
-  const seen: { ok?: MatchedRequest; error?: Stop }[] = [];
+  const seen: { ok?: MatchedRequest; error?: Stop | Error }[] = [];
   run(step(request), {
     ok: (value) => {
       seen.push({ ok: value });
