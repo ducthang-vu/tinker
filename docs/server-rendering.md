@@ -216,6 +216,24 @@ Pages, with no server, the browser reads it itself.
 The values are readable in the page's source. A page whose data is the user's own must not be
 stored by a shared cache: send it with `Cache-Control: private`.
 
+### A plain `resource`
+
+Core's `resource`, with a loader of its own, does not know where it runs: it has no `ssr` option.
+On the server its loader starts like any other, but the render does not wait for it (unless it adds
+a task, as above), and nothing it loads is handed to the browser. The page goes out with the
+resource loading, the browser's first render matches it, and the browser loads it again. The
+server's load is wasted, but nothing on the page is wrong.
+
+Choose by what the data is for:
+
+- **Data the server's HTML should hold:** load it with `httpResource`, which the render waits for
+  and hands to the browser.
+- **A loader that must not run on a server** (it is costly, has side effects, or needs the
+  visitor's login, which the server's requests do not carry): put the component that owns it in a
+  `browserOnly` component or a `@browser` block, below. On the server it is not created, so its
+  loader never starts.
+- **Anything else:** leave it as it is.
+
 ## Components that render only in a browser
 
 A component that cannot run on a server (it reads the window, draws on a canvas, or shows the
