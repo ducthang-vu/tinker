@@ -26,8 +26,12 @@
 // when its own update (or an effect it set off) schedules the parent: data
 // flowing up, which runs the parent and then the view again.
 //
-// A tick that does not settle within 100 rounds is an endless loop: it
-// throws ChangeDetectionLoopError and drops the queued work. Every queued
+// Going down the view tree is progress, not a loop: the round count starts
+// again each time a views round starts deeper in the tree than any before it in
+// the tick. A tick that takes 100 rounds without that is an endless loop: it
+// throws ChangeDetectionLoopError and drops the queued work. So does a tick of
+// 10,000 rounds in all (a tree that keeps going deeper, such as a component
+// that keeps rendering itself). Every queued
 // task runs even if some throw; the first error is re-thrown once the tick
 // is over. A view's update does not throw: its component's boundary reports
 // the error (see ViewBoundary), so one broken component leaves the others.
@@ -42,8 +46,20 @@ import { RenderHookRegistry } from "./render-hook-registry.ts";
 import { Ticker } from "./ticker.ts";
 import { ViewScheduler } from "./schedulers/view-scheduler.ts";
 
-/** How many rounds a tick may take before it is considered an endless loop. */
+/** How many rounds a tick may take, without going deeper, before it is an endless loop. */
 const MAX_ROUNDS = 100;
+/** How many rounds a tick may take in all, however deep it goes. */
+const MAX_TICK_ROUNDS = 10_000;
+
+/** The loop guard's count of a tick's rounds. */
+interface Rounds {
+  /** Rounds since the tick last went deeper in the view tree. */
+  sinceDeeper: number;
+  /** Rounds in all. */
+  total: number;
+  /** The depth the deepest views round so far started at (-1 before any). */
+  deepest: number;
+}
 
 /** Thrown when a tick does not settle: updates keep creating more updates. */
 export class ChangeDetectionLoopError extends Error {
@@ -88,7 +104,7 @@ export class ChangeDetection {
    * until settled. One loop guard covers the whole tick.
    */
   tick(): void {
-    this.settle({ count: 0 });
+    this.settle({ sinceDeeper: 0, total: 0, deepest: -1 });
   }
 
   /**
@@ -96,26 +112,55 @@ export class ChangeDetection {
    * if views rendered, run the render hooks, as a round of their own: work
    * they create (a signal write) is flushed in the next rounds.
    */
-  private settle(rounds: { count: number }): void {
+  private settle(rounds: Rounds): void {
     runBatches(() => {
-      const batch = this.nextBatch();
-      if (batch.length > 0 && ++rounds.count > MAX_ROUNDS) {
-        for (const phase of this.phases) {
-          phase.discard();
-        }
-        this.viewsRendered = false;
-        throw new ChangeDetectionLoopError(MAX_ROUNDS);
+      const batch = this.nextBatch(rounds);
+      if (batch.length > 0) {
+        this.count(rounds);
       }
       return batch;
     });
+  }
+
+  /** Count a round; past either limit, the tick is an endless loop. */
+  private count(rounds: Rounds): void {
+    rounds.sinceDeeper += 1;
+    rounds.total += 1;
+    if (rounds.sinceDeeper > MAX_ROUNDS) {
+      this.stopLoop(MAX_ROUNDS);
+    }
+    if (rounds.total > MAX_TICK_ROUNDS) {
+      this.stopLoop(MAX_TICK_ROUNDS);
+    }
+  }
+
+  /** Drop the queued work and throw: the tick did not settle within `rounds`. */
+  private stopLoop(rounds: number): never {
+    for (const phase of this.phases) {
+      phase.discard();
+    }
+    this.viewsRendered = false;
+    throw new ChangeDetectionLoopError(rounds);
+  }
+
+  /** A views round starting deeper than any before it in the tick: the count starts again. */
+  private wentDeeper(rounds: Rounds): void {
+    const depth = this.views.depthOfShallowest;
+    if (depth > rounds.deepest) {
+      rounds.deepest = depth;
+      rounds.sinceDeeper = 0;
+    }
   }
 
   /**
    * The next round: the first phase with work, else the render hooks if views
    * rendered, else nothing.
    */
-  private nextBatch(): (() => void)[] {
+  private nextBatch(rounds: Rounds): (() => void)[] {
     const due = this.phases.find((phase) => phase.pending > 0);
+    if (due === this.views) {
+      this.wentDeeper(rounds);
+    }
     if (due !== undefined) {
       this.viewsRendered ||= due === this.views;
       return [() => due.flush()];

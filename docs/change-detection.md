@@ -138,6 +138,14 @@ renders once for them. The exception is data flowing up: when a view's update,
 or an effect it sets off, writes a signal a view above it reads, that view runs
 after it, and the child runs again if it reads what changed.
 
+A tick that does not settle is an endless loop: it throws
+`ChangeDetectionLoopError` and drops the work still queued. Going down the tree
+is not counted against it: a tick that passes an input down many levels takes a
+round or two per level, and the count starts again each time a round of views
+starts deeper than any before it in the tick. The tick is stopped after 100
+rounds that go no deeper, or after 10,000 rounds in all, which only a tree that
+keeps growing deeper (a component that keeps rendering itself) reaches.
+
 ## Why this design
 
 - **Signals are already the only trigger in Tinker.** A parent-driven refresh
@@ -174,11 +182,6 @@ after it, and the child runs again if it reads what changed.
 
 - **A scheduled view may run more than once in a tick.** Nothing merges the runs
   of one view when data flows up (see "Order in a tick").
-- **A deep tree takes more rounds.** A tick that passes a new input down through
-  many levels, each level queuing only the next, takes one round per level, and
-  one more for each level whose update sets off an effect. A tick has 100 rounds
-  before it is stopped as an endless loop, so a chain of about 50 such levels
-  is reported as one.
 - **Costs are measured only in jsdom.** See "What it costs". The design is
   judged by consistency and simplicity first. Browser benchmarks come before any
   change for speed.

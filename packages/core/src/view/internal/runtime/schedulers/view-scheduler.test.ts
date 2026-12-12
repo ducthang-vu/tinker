@@ -206,6 +206,16 @@ describe("ViewScheduler: parents first", () => {
       .toEqual(["a", "b", "sibling", "deep"]);
   });
 
+  test("depthOfShallowest is the depth of the shallowest queued view", () => {
+    const { scheduler, log } = setup();
+    expect(scheduler.depthOfShallowest)
+      .toBe(Number.POSITIVE_INFINITY);
+    scheduler.schedule(task(log, "deep"), nodeAt(3));
+    scheduler.schedule(task(log, "shallow"), nodeAt(1));
+    expect(scheduler.depthOfShallowest)
+      .toBe(1);
+  });
+
   test("a view of the batch queued again while it waits keeps one place", () => {
     const { scheduler, log } = setup();
     const child = task(log, "child");
