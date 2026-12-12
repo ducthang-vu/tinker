@@ -29,7 +29,7 @@ export interface FunctorUnderTest<M, A> {
   /** The functor's map, data-first. */
   readonly map: (box: M, f: (value: A) => A) => M;
   /** Whether two boxes are equal. Defaults to `isEqual`, which uses the EQUALS protocol. */
-  readonly equal?: (a: M, b: M) => boolean;
+  readonly equal?: ((a: M, b: M) => boolean) | undefined;
   /** Two transforms for the map laws. */
   readonly f: (value: A) => A;
   /** The function applied to the value. */
@@ -49,7 +49,7 @@ export interface ChainUnderTest<M, A> {
   /** The chain's flatMap, data-first. */
   readonly flatMap: (box: M, f: (value: A) => M) => M;
   /** Whether two boxes are equal. Defaults to `isEqual`, which uses the EQUALS protocol. */
-  readonly equal?: (a: M, b: M) => boolean;
+  readonly equal?: ((a: M, b: M) => boolean) | undefined;
   /** Two steps for the flatMap laws. */
   readonly step: (value: A) => M;
   /** The next step of the monad, from the value. */
@@ -293,7 +293,7 @@ export interface ApplicativeUnderTest<M> {
   /** A function from a value to a value, for the map and homomorphism laws. */
   readonly f: (value: unknown) => unknown;
   /** Whether two boxes are equal. Defaults to `isEqual`, which uses the EQUALS protocol. */
-  readonly equal?: (a: M, b: M) => boolean;
+  readonly equal?: ((a: M, b: M) => boolean) | undefined;
 }
 
 /**
@@ -381,7 +381,7 @@ interface OpticUnderTest<S, A, O> {
    * Whether two wholes, or two parts, are equal. Defaults to `isEqual`, under which two objects
    * are equal only when they are the same object: give a structural equality for records.
    */
-  readonly equal?: (a: unknown, b: unknown) => boolean;
+  readonly equal?: ((a: unknown, b: unknown) => boolean) | undefined;
 }
 
 /** An Iso to check. */

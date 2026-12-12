@@ -487,7 +487,9 @@ export function subscribe<T, R, E>(
   // The recorded steps run on the end first, so a map's function runs once per subscriber, even
   // when the observer has no end handler.
   return start({
-    next: erased.next,
+    next: (item) => {
+      erased.next?.(item);
+    },
     end: (result) => {
       // Applied before the optional call: an observer with no end handler must not skip the steps.
       const ended = applySteps(steps, result);

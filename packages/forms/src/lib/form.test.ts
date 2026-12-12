@@ -388,7 +388,7 @@ describe("form: required", () => {
     readonly name: string;
     readonly tags: readonly string[];
     readonly age: number | null;
-    readonly nick?: string;
+    readonly nick?: string | undefined;
     readonly kind: "personal" | "business";
     readonly vat: string;
   }

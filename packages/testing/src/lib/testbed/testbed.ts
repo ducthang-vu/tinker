@@ -68,14 +68,14 @@ export function cleanup(): void {
 /** What the package takes from the test runner. Both are optional. */
 export interface TestRunner {
   /** Runs `cleanup` after each test: the runner's `afterEach`. */
-  readonly afterEach?: (hook: () => void) => void;
+  readonly afterEach?: ((hook: () => void) => void) | undefined;
   /** Whether a test is running now: a fixture without `manualCleanup()` must be built in one. */
-  readonly inTest?: () => boolean;
+  readonly inTest?: (() => boolean) | undefined;
   /**
    * Runs a hook when the test running now ends (Vitest's `onTestFinished`). A fixture built in a
    * test is destroyed by its own hook, so concurrent tests do not destroy each other's fixtures.
    */
-  readonly onTestFinished?: (hook: () => void) => void;
+  readonly onTestFinished?: ((hook: () => void) => void) | undefined;
 }
 
 /** The runner's `inTest`, once `registerRunner` gave one. Until then, no fixture is checked. */
@@ -309,7 +309,7 @@ function membersOf(members: MockMembers, templateNames: Readonly<Record<string, 
  */
 export class MockComponentBuilder<F extends object> {
   private readonly selector: string;
-  private readonly exportAs?: string;
+  private readonly exportAs?: string | undefined;
 
   /** The same as `new MockComponentBuilder(type)`: the start of a chain. */
   static of<F extends object>(type: new () => F): MockComponentBuilder<F> {
@@ -398,7 +398,7 @@ export class MockComponentBuilder<F extends object> {
  */
 export class MockDirectiveBuilder<F extends object> {
   private readonly selector: string;
-  private readonly exportAs?: string;
+  private readonly exportAs?: string | undefined;
 
   /** The same as `new MockDirectiveBuilder(type)`: the start of a chain. */
   static of<F extends object>(type: new () => F): MockDirectiveBuilder<F> {

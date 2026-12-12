@@ -137,10 +137,10 @@ function devGlobals(globals: Readonly<Record<string, string>>): Plugin {
  * or run the server too (`build` and `preview`).
  */
 export interface AppOptions {
-  readonly port?: number;
-  readonly base?: string;
-  readonly locale?: string;
-  readonly ssr?: boolean;
+  readonly port?: number | undefined;
+  readonly base?: string | undefined;
+  readonly locale?: string | undefined;
+  readonly ssr?: boolean | undefined;
 }
 
 /** Serves the app in `root` with Vite's dev server. It keeps running until the process stops. */
@@ -154,9 +154,9 @@ export async function serveApp(
     : [devGlobals(appGlobals(settings, settings.sourceLocale))];
   const server = await createServer({
     root,
-    base: options.base,
+    ...(options.base !== undefined && { base: options.base }),
     plugins: [requireCompiler(root), ...globals],
-    server: { port: options.port },
+    server: { ...(options.port !== undefined && { port: options.port }) },
   });
   await server.listen();
   server.printUrls();
@@ -188,7 +188,7 @@ export async function buildApp(
     }
     await build({
       root,
-      base: options.base,
+      ...(options.base !== undefined && { base: options.base }),
       build: { outDir: "dist" },
       plugins: [requireCompiler(root)],
     });
@@ -307,9 +307,9 @@ export async function previewApp(
   const fallback = localeFallback(root, options.base ?? "/");
   const server = await preview({
     root,
-    base: options.base,
+    ...(options.base !== undefined && { base: options.base }),
     build: { outDir: "dist" },
-    preview: { port: options.port },
+    preview: { ...(options.port !== undefined && { port: options.port }) },
     plugins: fallback === undefined ? [] : [fallback],
   });
   server.printUrls();

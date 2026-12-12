@@ -58,7 +58,7 @@ export interface CompiledMap {
   readonly list: Expression;
   /** What each item is matched with: a name, or a pattern that destructures it. */
   readonly item: Pattern;
-  readonly track?: CompiledTrack;
+  readonly track?: CompiledTrack | undefined;
   readonly body: readonly CompiledNode[];
 }
 
@@ -81,11 +81,11 @@ export interface CompiledMatch {
    * A `@browser` block: its case shows in a browser, its default (the `@placeholder`) on a
    * server. Its subject is `true`, which the template builder makes `false` on a server.
    */
-  readonly browser?: true;
+  readonly browser?: true | undefined;
   /** The value the cases test. Absent for a match of guards (`@match { @case _ when … }`). */
-  readonly subject?: Expression;
+  readonly subject?: Expression | undefined;
   readonly cases: readonly CompiledCase[];
-  readonly default?: readonly CompiledNode[];
+  readonly default?: readonly CompiledNode[] | undefined;
 }
 
 /** A `@case`: its pattern, and what it shows. */
@@ -178,7 +178,7 @@ export interface ClassBindingNode {
 export interface InputBindingNode {
   readonly name: string;
   /** The selector of the directive or component it sets, for `[owner.name]`; none otherwise. */
-  readonly owner?: string;
+  readonly owner?: string | undefined;
   readonly expression: Expression;
 }
 
@@ -191,7 +191,7 @@ export interface OutputBindingNode {
   /** The event (directive output and DOM event) name, without modifiers. */
   readonly name: string;
   /** The selector of the directive or component whose output it is, for `(owner.name)`. */
-  readonly owner?: string;
+  readonly owner?: string | undefined;
   /** The modifiers of the DOM event, e.g. `.prevent`. */
   readonly modifiers: readonly EventModifier[];
   /** What the event does: a call of a component method, with `$event` available. */
@@ -200,7 +200,7 @@ export interface OutputBindingNode {
    * For `(owner.enter)`, where `enter` is also a modifier: the DOM event `owner` with
    * that modifier, used unless `owner` has an output `enter`.
    */
-  readonly domFallback?: DomFallback;
+  readonly domFallback?: DomFallback | undefined;
 }
 
 /** A directive the template may use, and where it applies. */
@@ -210,7 +210,7 @@ export interface DirectiveCandidate {
   /** A component: an element matches at most one, and becomes its host. */
   readonly isComponent: boolean;
   /** The name `#name="exportAs"` gives it, if it has one. */
-  readonly exportAs?: string;
+  readonly exportAs?: string | undefined;
 }
 
 /** Text, as static strings and the expressions between them. */
@@ -775,9 +775,9 @@ function declarationOf(
  * A leading name is an owner unless it is a modifier, as in `(click.prevent)`.
  */
 function splitOwner(text: string | undefined): {
-  owner?: string;
-  rest?: string;
-  domFallback?: DomFallback;
+  owner?: string | undefined;
+  rest?: string | undefined;
+  domFallback?: DomFallback | undefined;
 } {
   if (text === undefined) {
     return {};

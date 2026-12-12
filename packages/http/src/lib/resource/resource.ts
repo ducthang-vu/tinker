@@ -30,11 +30,11 @@ type HeaderMap = Readonly<Record<string, string>>;
 export interface HttpResourceRequest {
   readonly method: string;
   readonly url: string;
-  readonly params?: HttpParams;
-  readonly headers?: HeaderMap;
-  readonly body?: unknown;
-  readonly timeout?: number;
-  readonly context?: HttpContext;
+  readonly params?: HttpParams | undefined;
+  readonly headers?: HeaderMap | undefined;
+  readonly body?: unknown | undefined;
+  readonly timeout?: number | undefined;
+  readonly context?: HttpContext | undefined;
 }
 
 /** What a resource reads: a URL (a GET), or a function of one or of a request. */
@@ -160,12 +160,12 @@ export function httpResource<T = unknown>(
 
 /** What the options give every request of a resource. */
 interface RequestDefaults {
-  readonly params?: HttpParams;
-  readonly headers?: HeaderMap;
-  readonly context?: HttpContext;
-  readonly responseType?: HttpResponseType;
-  readonly fetchOptions?: HttpFetchOptions;
-  readonly timeout?: number;
+  readonly params?: HttpParams | undefined;
+  readonly headers?: HeaderMap | undefined;
+  readonly context?: HttpContext | undefined;
+  readonly responseType?: HttpResponseType | undefined;
+  readonly fetchOptions?: HttpFetchOptions | undefined;
+  readonly timeout?: number | undefined;
 }
 
 /**

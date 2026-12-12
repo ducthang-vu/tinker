@@ -44,32 +44,32 @@ export interface HttpFetchOptions {
 /** The options of a request: the verb and URL are given separately. */
 export interface RequestOptions {
   /** The query parameters, encoded and added to the URL when the request is sent. */
-  readonly params?: HttpParams;
+  readonly params?: HttpParams | undefined;
   /** The headers to send. A JSON body sets `content-type` unless one is given here. */
-  readonly headers?: Readonly<Record<string, string>>;
+  readonly headers?: Readonly<Record<string, string>> | undefined;
   /**
    * The body. What fetch takes as a body (a string, a `Blob`, `FormData`, `URLSearchParams`, an
    * `ArrayBuffer` or a view of one, a `ReadableStream`) is sent as it is; anything else as JSON.
    */
-  readonly body?: unknown;
+  readonly body?: unknown | undefined;
   /** How the body of the response is read; `"auto"` when it is not given. */
-  readonly responseType?: HttpResponseType;
+  readonly responseType?: HttpResponseType | undefined;
   /** What fetch takes besides the verb, headers, body and signal: credentials, cache, ... */
-  readonly fetchOptions?: HttpFetchOptions;
+  readonly fetchOptions?: HttpFetchOptions | undefined;
   /**
    * How long the request may take, in milliseconds, from the send to the end of the body (to the
    * response head when `responseType` is `"stream"`: the body is then read after it). Past it,
    * the request is aborted and fails with a TimeoutError. No limit when it is not given.
    */
-  readonly timeout?: number;
+  readonly timeout?: number | undefined;
   /** What the interceptors know about the request, beyond what is sent. It is never sent. */
-  readonly context?: HttpContext;
+  readonly context?: HttpContext | undefined;
 }
 
 /** What `clone` replaces: any field of a request. */
 export interface HttpRequestUpdate extends RequestOptions {
-  readonly method?: string;
-  readonly url?: string;
+  readonly method?: string | undefined;
+  readonly url?: string | undefined;
 }
 
 /** A request, as the backend and the interceptors receive it. It never changes. */

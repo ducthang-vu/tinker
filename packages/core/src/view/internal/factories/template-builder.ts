@@ -122,7 +122,7 @@ interface ElementWithDirectives {
    */
   readonly contents: readonly { readonly registry: ContentQueries; readonly direct: boolean }[];
   /** The content registry of this element's component, handed to the component. */
-  readonly content?: ContentQueries;
+  readonly content?: ContentQueries | undefined;
 }
 
 /** A reference to a directive or to the component on an element, set when they are created. */
@@ -810,7 +810,10 @@ export class TemplateBuilder {
     node: CompiledElement,
     projected: Map<string, Node[]>,
     references: readonly PendingReference[],
-    links: { readonly sink?: ContentQueries; readonly content?: ContentQueries },
+    links: {
+      readonly sink?: ContentQueries | undefined;
+      readonly content?: ContentQueries | undefined;
+    },
   ): Maybe<number> {
     const hasEvents = node.outputBindings.length > 0;
     // A `[name]` on a plain element sets a DOM property, so the element needs its entry too.
@@ -851,7 +854,7 @@ export class TemplateBuilder {
  * @returns `true` when one of `owned` has the input.
  */
 function reachesInput(
-  binding: { readonly name: string; readonly owner?: string },
+  binding: { readonly name: string; readonly owner?: string | undefined },
   owned: readonly Owned[],
 ): boolean {
   const candidates = binding.owner === undefined

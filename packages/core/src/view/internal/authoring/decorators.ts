@@ -26,14 +26,14 @@ export interface DirectiveMetadata {
    * The name a template uses to get this instance: `#name="exportAs"` on the
    * element it is on. Without it, the directive can only be read by its type.
    */
-  readonly exportAs?: string;
+  readonly exportAs?: string | undefined;
   /**
    * Bindings on the host element: event listeners, calling a method with or without the event
    * (`{ "(click)": "toggle($event)" }`), class bindings (`{ "[class.open]": "isOpen()" }`), and
    * attribute bindings (`{ "[attr.title]": "label()" }`). Property bindings (`[prop]`) are not
    * supported yet.
    */
-  readonly host?: Readonly<Record<string, string>>;
+  readonly host?: Readonly<Record<string, string>> | undefined;
   /**
    * Services for this directive and the directives around it: provided in
    * the injector of each element it is on, so each element gets its own,

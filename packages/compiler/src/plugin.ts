@@ -100,7 +100,7 @@ export interface CompileMode {
    * The translations of the build's locale, by message id. Undefined when the build has no locale
    * or no catalog for it: the templates' own text is then used.
    */
-  readonly translations?: Translations;
+  readonly translations?: Translations | undefined;
   /**
    * The build's locale, such as `fr`, which a plural's category is found in. Undefined when the
    * build has no locale: the browser's is then used.
@@ -775,7 +775,7 @@ interface NamedSelector {
   readonly name: string;
   readonly selector: string;
   readonly isComponent: boolean;
-  readonly exportAs?: string;
+  readonly exportAs?: string | undefined;
 }
 
 /** A template function a component imports: the name in the importing file, and the template's. */

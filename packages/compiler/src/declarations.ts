@@ -34,26 +34,26 @@ export interface Declaration {
   readonly name: string;
   readonly kind: "component" | "directive" | "templateFunction";
   /** The name a template calls a template function by, when it is a literal. */
-  readonly templateFunctionName?: string;
+  readonly templateFunctionName?: string | undefined;
   /** The names of the class's own (not static) properties and methods: a template name may
    *  hide one. */
   readonly members: readonly string[];
   /** The selector, when the decorator gives it as a literal, or a constant of this file. */
   readonly selector: string | undefined;
   /** The selector's name, when it is a constant of another file, to resolve. */
-  readonly selectorName?: string;
+  readonly selectorName?: string | undefined;
   /** The template, when it is a literal, or a constant of this file. */
   readonly template: TemplateSource | undefined;
   /** The template, when it is a constant of another file, to resolve. */
-  readonly templateRef?: ValueRef;
+  readonly templateRef?: ValueRef | undefined;
   /** The template, when it is computed (neither a literal nor a name): where it is, to check it. */
-  readonly computedTemplate?: { readonly start: number; readonly end: number };
+  readonly computedTemplate?: { readonly start: number; readonly end: number } | undefined;
   /** The names in `imports`, when they are all plain identifiers. */
   readonly imports: readonly string[] | undefined;
   /** The `styleUrls` property, when the decorator has one. */
-  readonly styleUrls?: UrlSource;
+  readonly styleUrls?: UrlSource | undefined;
   /** The `templateUrl` property, when the decorator has one. */
-  readonly templateUrl?: UrlSource;
+  readonly templateUrl?: UrlSource | undefined;
   /** The `exportAs`, when the decorator gives it as a literal. */
   readonly exportAs: string | undefined;
   /** Whether the decorator gives an `exportAs` that is not a literal, which is not read. */

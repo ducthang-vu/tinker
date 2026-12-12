@@ -17,9 +17,9 @@ import { TaskQueue, viewOrder } from "./task-queue.ts";
  * attached to). A root view has no owner.
  */
 export interface ViewNode {
-  readonly owner?: ViewNode;
+  readonly owner?: ViewNode | undefined;
   /** The boundary of the component whose template the view renders (see ViewBoundary). */
-  readonly boundary?: ViewBoundary;
+  readonly boundary?: ViewBoundary | undefined;
 }
 
 /** A view's depth: how many owners it has, found by following its direct links. */
