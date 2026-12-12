@@ -278,14 +278,16 @@ keeps growing deeper (a component that keeps rendering itself) reaches.
 
   | Scenario | 1x | 4x |
   |---|---|---|
-  | One view with 1,000 text bindings, all changed | 0.8 ms | 2.3 ms |
-  | A `@map` of 5,000 rows replaced by 5,000 new rows | 113 ms | 457 ms |
-  | A `@map` of 2,000 component rows, every row's item changed | 33 ms | 169 ms |
-  | The same with 1,000 rows, each component's effect turning its input into what it shows | 25 ms | 91 ms |
-  | 90 nested components, each passing a new input to the next | 0.3 ms | 1.6 ms |
+  | One view with 1,000 text bindings, all changed | 0.8 ms | 2.4 ms |
+  | A `@map` of 5,000 rows replaced by 5,000 new rows | 82 ms | 335 ms |
+  | A `@map` of 2,000 component rows, every row's item changed | 31 ms | 182 ms |
+  | The same with 1,000 rows, each component's effect turning its input into what it shows | 21 ms | 104 ms |
+  | 90 nested components, each passing a new input to the next | 0.6 ms | 2.2 ms |
 
-  The time goes into creating and updating rows, and into the garbage those
-  leave: profiled, the task queue itself is under 1% of a tick. Splitting the
+  A median moves by 10 to 25% from one run of the benchmark to the next, so only
+  a larger difference counts. The time goes into creating and updating rows, and
+  into the garbage those leave: profiled, the task queue itself is under 1% of a
+  tick. Splitting the
   tick would spread that work out without reducing it, and would weaken the
   guarantee that a flush finishes the work written so far, so the tick stays
   synchronous. If it is too slow, the options are to make a row cheaper to create,
