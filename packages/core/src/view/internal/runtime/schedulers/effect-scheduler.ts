@@ -1,7 +1,7 @@
 // The effect scheduler: the queue of effects to re-run, the first of the two
 // phases of change detection (see ChangeDetection, which drains it
-// as `changeDetection.effects`). Effects run before the views in each round,
-// so the state the views read has settled.
+// as `changeDetection.effects`). The effects run, round after round, until
+// none is queued, before any view renders: the state the views read has settled.
 //
 // An effect's watch is given this scheduler. When it may need to re-run, it
 // asks this scheduler, which queues it (once, however often it is asked) and

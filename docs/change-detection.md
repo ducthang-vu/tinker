@@ -58,8 +58,8 @@ Creating a component and rendering it are two steps:
    initializers run here. The elements exist, but their bindings are not
    applied yet.
 2. **First render.** The first render is queued for the next tick. The effects
-   of that tick run before the views, so an effect can set the state that the
-   first render reads.
+   of that tick settle before the views render, so an effect can set the state
+   that the first render reads.
 
 So right after `bootstrap` or `createComponent` returns:
 
@@ -108,13 +108,35 @@ directly in a `<ul>`), and affect layout, none of which the author asked for.
 | Watch per view | One reactive consumer per view, embedded views included | The same: one watch per view |
 | Who schedules an embedded view | The parent's refresh visits its containers and refreshes their views | The embedded view's own watch is scheduled by its own signals |
 | `@let` | A value set during the parent's refresh | A computed signal in the scope |
-| Refresh order | The parent refreshes before its children | Not yet enforced: see "Known gaps" |
+| Refresh order | The parent refreshes before its children | The same, for the views that are scheduled: see "Order in a tick" |
 | Dirty marking | Ancestors are marked for traversal | Not needed: each watch is scheduled by its own signals |
 | Dependencies of a child | A child reads values from the parent, and the parent's refresh updates them | A child reads a `@let` and depends on the signals behind it |
 
 The consequence of the last two rows: a child can be scheduled without the
 parent running. Angular needs the parent to refresh the subtree, and Tinker
 doesn't.
+
+## Order in a tick
+
+A tick runs in rounds, until nothing is queued:
+
+1. **Effects first, until they settle.** While an effect is queued, a round runs
+   the effects. An effect that writes a signal another effect reads queues that
+   one for the next round. No view renders until no effect is queued, so the
+   views read the state the effects end with.
+2. **Then the views, parents first.** A view's depth is how many views own it (a
+   component's view is owned by the view holding its host element, an `@if`
+   branch or a `@map` row by the view it is in). A round runs the shallowest
+   queued views first. When an update queues a view shallower than the ones still
+   waiting (a parent sets the input of a child that was not queued), the round
+   stops there, and the next round runs the effects, then the views again,
+   shallowest first.
+
+So a view does not render while an effect, or a view above it, is still queued
+in the tick: a child sees the inputs its parent sets in the same tick, and
+renders once for them. The exception is data flowing up: when a view's update,
+or an effect it sets off, writes a signal a view above it reads, that view runs
+after it, and the child runs again if it reads what changed.
 
 ## Why this design
 
@@ -150,12 +172,13 @@ doesn't.
 
 ## Known gaps
 
-- **Refresh order is not enforced.** The view scheduler doesn't yet run parents
-  before children (see the [issue tracker](https://github.com/ducthang-vu/tinker/issues)). With reactive `@let`, a child doesn't
-  depend on its parent's order for scope values, but the parent's own bindings
-  and structural changes still depend on it.
 - **A scheduled view may run more than once in a tick.** Nothing merges the runs
-  of one view when several of its signals change together.
+  of one view when data flows up (see "Order in a tick").
+- **A deep tree takes more rounds.** A tick that passes a new input down through
+  many levels, each level queuing only the next, takes one round per level, and
+  one more for each level whose update sets off an effect. A tick has 100 rounds
+  before it is stopped as an endless loop, so a chain of about 50 such levels
+  is reported as one.
 - **Costs are measured only in jsdom.** See "What it costs". The design is
   judged by consistency and simplicity first. Browser benchmarks come before any
   change for speed.
@@ -165,7 +188,6 @@ doesn't.
 Any of these could change without changing the rules above, because they live
 in the scheduler and the watch:
 
-- running views in parent-first order (by owner), or in another order that keeps it;
 - merging runs of a view within one tick;
 - batching the DOM writes of a view;
 - skipping the watch of a view that no signal in its subtree changed.
