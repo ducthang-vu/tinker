@@ -128,6 +128,12 @@ export class Router {
   private readonly committedPath = computed(() => this.committedState().destination);
   private nextId = 1;
   private latestId = 0;
+  /**
+   * The id of the navigation to the URL the app starts at. It neither saves nor restores the
+   * scroll: the page has not been scrolled by the router yet, and the browser (or the reader, on a
+   * server-rendered page) has already placed it.
+   */
+  private startId = 0;
   /** The scroll restoration: saves the scroll position when a navigation leaves an entry. */
   private readonly scroll: ScrollRestoration;
   /** Counts the starts and the settled navigations: a background run stops when it changes. */
@@ -183,10 +189,13 @@ export class Router {
     this.stopRouting = run(
       switchMap(this.requests.stream, (request) => {
         // A navigation that starts stops any background preloading run, and saves the scroll
-        // position of the entry it leaves.
+        // position of the entry it leaves. The start leaves no entry, so it saves nothing, and
+        // reading the position before the first render would force a layout for nothing.
         this.runs += 1;
         this.scroll.cancelPending();
-        this.scroll.save();
+        if (request.id !== this.startId) {
+          this.scroll.save();
+        }
         const started = this.started(request);
         this.navigatingState.set(true);
         this.navigationDone ??= this.pending?.add();
@@ -215,12 +224,15 @@ export class Router {
 
   /**
    * Runs the URL the app starts at through the pipeline, as a navigation that replaces the entry it
-   * is on. A URL no route takes shows nothing, as it did before.
+   * is on. A URL no route takes shows nothing, as it did before. It leaves the scroll alone: on a
+   * reload the browser restores the position itself, and on a server-rendered page the reader may
+   * have scrolled before the app took over.
    *
    * @param url The URL the browser is on.
    * @param state The state of the entry.
    */
   private start(url: string, state: unknown): void {
+    this.startId = this.nextId;
     this.popped(url, state);
   }
 
@@ -437,7 +449,7 @@ export class Router {
     this.eventSource.emit(finalEventOf(outcome));
     map(fromNullable(this.waiting.get(item.value.id)), (resolve) => resolve(outcome));
     this.waiting.delete(item.value.id);
-    if (outcome.kind === "done") {
+    if (outcome.kind === "done" && item.value.id !== this.startId) {
       this.scroll.restore(item.value.arrival);
     }
     if (item.value.id === this.latestId) {

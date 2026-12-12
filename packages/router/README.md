@@ -374,6 +374,10 @@ entry. Once the navigation's page has rendered, the router scrolls: a back or fo
 to the position the entry it lands on was left at, and any other navigation goes to the top.
 
 - The position is kept by `Location`, with the entry's key. The app sees its own state, as before.
+- The navigation to the URL the app starts at neither reads nor moves the scroll. On a reload
+  the browser restores the position itself, and on a server-rendered page the reader may already
+  have scrolled before the app took over. The position is saved when a later navigation leaves
+  that entry, as for any other.
 - The scroll waits for the next render, through the engine's `RenderHooks`. A newer navigation
   that starts first cancels the scroll that has not run yet.
 - The page is scrolled through the `VIEWPORT` token. The default is the browser's window. An app
