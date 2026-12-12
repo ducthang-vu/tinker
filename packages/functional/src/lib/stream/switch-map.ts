@@ -1,9 +1,10 @@
 // switchMap: runs a task for each value of a stream, and keeps only the newest. When a value
 // arrives while a task is still running, that task is cancelled and reported as Superseded, and
 // the new value starts its own task. The result has one item per value, in the order the values
-// settled. It ends once the source has ended and no task is running. A failure of the source
-// fails the result and cancels the running task; so does a throw of `f`, which also cancels the
-// source. Unsubscribing cancels it too.
+// settled. It ends once the source has ended and no task is running. A failed item of the source
+// is passed on as a failed item, and the stream goes on, as in `filter` and `scan`. A failure of
+// the source's end fails the result and cancels the running task; so does a throw of `f`, which
+// also cancels the source. Unsubscribing cancels it too, and no task is started after that.
 //
 // The state is data, changed only by `reduce`, which gives the effects to make. `apply` makes them.
 // So the rules are in one pure function over events, and the calls (sink, tasks, cancels) are in
@@ -48,11 +49,13 @@ interface State<T> {
   readonly running: Running<T> | undefined;
   readonly sourceEnded: boolean;
   readonly failed: boolean;
+  readonly closed: boolean;
 }
 
 /** What happens: a source event, a task settling, a task starting, or a throw of `f`. */
 type Event<T, U, F, E>
   = | { readonly kind: "value"; readonly value: T }
+    | { readonly kind: "sourceItemFailed"; readonly error: E }
     | { readonly kind: "sourceFailed"; readonly error: E }
     | { readonly kind: "sourceEnded" }
     | { readonly kind: "settled"; readonly value: T; readonly outcome: Either<U, F> }
@@ -63,6 +66,7 @@ type Event<T, U, F, E>
 /** What to do, in order. Only `run` calls `f`, and it is always the last effect of its event. */
 type Effect<T, U, F, E>
   = | { readonly kind: "item"; readonly item: Switched<T, U, F> }
+    | { readonly kind: "failedItem"; readonly error: E | Error }
     | { readonly kind: "end"; readonly result: Either<void, E | Error> }
     | { readonly kind: "cancel"; readonly cancel: Cancel }
     | { readonly kind: "cancelSource" }
@@ -144,6 +148,8 @@ function reduce<T, U, F, E>(state: State<T>, event: Event<T, U, F, E>): Step<T, 
   switch (event.kind) {
     case "value":
       return state.failed ? [state, []] : startValue(state, event.value);
+    case "sourceItemFailed":
+      return [state, [{ kind: "failedItem", error: event.error }]];
     case "sourceFailed":
       return state.failed ? [state, []] : fail(state, event.error);
     case "sourceEnded": {
@@ -168,7 +174,7 @@ function reduce<T, U, F, E>(state: State<T>, event: Event<T, U, F, E>): Step<T, 
     case "thrown":
       return fail(state, event.error);
     case "unsubscribed":
-      return [{ ...state, running: undefined }, [
+      return [{ ...state, running: undefined, closed: true }, [
         ...cancelRunning<T, U, F, E>(state.running),
         { kind: "cancelSource" },
       ]];
@@ -197,7 +203,7 @@ export function switchMap<T, R, E, U, F>(
   f: (value: T) => Task<U, F>,
 ): Stream<Switched<T, U, F>, void, E | Error> {
   return Stream.from<Switched<T, U, F>, void, E | Error>((sink) => {
-    let state: State<T> = { running: undefined, sourceEnded: false, failed: false };
+    let state: State<T> = { running: undefined, sourceEnded: false, failed: false, closed: false };
     let cancelSource: Cancel = () => {};
 
     const dispatch = (event: Event<T, U, F, E>): void => {
@@ -213,6 +219,9 @@ export function switchMap<T, R, E, U, F>(
         case "item":
           sink.next(Right.of<Switched<T, U, F>, E | Error>(effect.item));
           return;
+        case "failedItem":
+          sink.next(Left.of<E | Error, Switched<T, U, F>>(effect.error));
+          return;
         case "end":
           sink.end(effect.result);
           return;
@@ -223,6 +232,10 @@ export function switchMap<T, R, E, U, F>(
           cancelSource();
           return;
         case "run": {
+          // Unsubscribed while earlier effects of this event were being made: start nothing.
+          if (state.closed) {
+            return;
+          }
           const id = effect.id;
           match(attemptAsError(() => f(effect.value)), {
             Left: (error) => {
@@ -249,7 +262,7 @@ export function switchMap<T, R, E, U, F>(
       next: (item) => {
         dispatch(match<T, E, Event<T, U, F, E>>(item, {
           Right: (value) => ({ kind: "value", value }),
-          Left: (error) => ({ kind: "sourceFailed", error }),
+          Left: (error) => ({ kind: "sourceItemFailed", error }),
         }));
       },
       end: (result) => {

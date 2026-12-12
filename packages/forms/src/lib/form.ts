@@ -167,7 +167,7 @@ export interface FieldState<A> {
    */
   readonly submitted: ReadonlySignal<boolean>;
   /** The events of this node and of the nodes under it, as they happen. */
-  readonly events: Stream<FormEvent<unknown>, void, never>;
+  readonly events: Stream<FormEvent<unknown>, void, Error>;
   /**
    * The errors of the node's own rules, while it is enabled. Empty when there are none. A group's
    * own errors are none of its children's: see `allErrors`.

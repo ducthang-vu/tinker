@@ -233,7 +233,7 @@ describe("run on the stream", () => {
   test("run unwraps the values the owner emits", () => {
     const emitter = Emitter.create<number, string, string>();
     const values: number[] = [];
-    const failures: string[] = [];
+    const failures: unknown[] = [];
     run(emitter.stream, {
       next: (value) => values.push(value),
       error: (error) => failures.push(error),
