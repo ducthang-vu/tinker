@@ -15,6 +15,7 @@ import { type ViewContainerRef, ViewContainerRefFactory } from "./runtime/view-c
 import { inject, InjectionToken, Injector, provide, runInInjectionContext } from "../../di/index.ts";
 import { ChangeDetection } from "./runtime/change-detection.ts";
 import { EffectScheduler } from "./runtime/schedulers/effect-scheduler.ts";
+import { TaskQueue } from "./runtime/schedulers/task-queue.ts";
 import { Ticker } from "./runtime/ticker.ts";
 import { ViewScheduler } from "./runtime/schedulers/view-scheduler.ts";
 
@@ -24,6 +25,7 @@ function changeDetection(): ChangeDetection {
     providers: [
       Ticker,
       provide(TICK_SCHEDULER, { useClass: FrameTickScheduler }),
+      TaskQueue,
       EffectScheduler,
       ViewScheduler,
       RenderHookRegistry,
@@ -388,10 +390,10 @@ describe("Engine view updates", () => {
     const view = valueOrThrow(renderComponent(engine, A));
     engine.flush();
     view.instance.count.set(2);
-    expect(detection.views.pending)
+    expect(detection.pending)
       .toBe(1);
     engine.flush();
-    expect(detection.views.pending)
+    expect(detection.pending)
       .toBe(0);
     expect(view.host.nativeElement.textContent)
       .toBe("2");
@@ -409,9 +411,9 @@ describe("Engine view updates", () => {
     engine.flush();
     Engine.create({ providers: [provide(ChangeDetection, { useValue: two })] });
     view.instance.count.set(2);
-    expect(one.views.pending)
+    expect(one.pending)
       .toBe(1);
-    expect(two.views.pending)
+    expect(two.pending)
       .toBe(0);
   });
 });

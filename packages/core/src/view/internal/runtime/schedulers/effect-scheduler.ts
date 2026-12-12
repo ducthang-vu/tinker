@@ -1,48 +1,41 @@
-// The effect scheduler: the queue of effects to re-run, the first of the two
-// phases of change detection (see ChangeDetection, which drains it
-// as `changeDetection.effects`). The effects run, round after round, until
-// none is queued, before any view renders: the state the views read has settled.
+// The effect scheduler: how an effect's watch is queued for change detection.
 //
-// An effect's watch is given this scheduler. When it may need to re-run, it
-// asks this scheduler, which queues it (once, however often it is asked) and
-// requests a tick.
+// An effect's watch is given this scheduler, or the one `below` gives for the
+// view its element is in. When it may need to re-run, it asks the scheduler,
+// which puts it in the tick's TaskQueue (once, however often it is asked):
+//
+//   - an effect of no view (a service's, a root component's) before every view;
+//   - an effect of an element in a view: after that view, which sets the
+//     element's inputs, and before the views below it, which read what the
+//     effect writes.
 
-import { inject, Injectable } from "../../../../di/index.ts";
+import { inject, Injectable, InjectionToken } from "../../../../di/index.ts";
 import type { Runnable, WatchScheduler } from "../../../../signals/index.ts";
-import { runAll } from "../../../../utils/run-all.ts";
-import { Ticker } from "../ticker.ts";
+import { effectOrder, FIRST_ORDER, TaskQueue } from "./task-queue.ts";
+import { depthOf, type ViewNode } from "./view-scheduler.ts";
+
+/**
+ * The view holding the element whose injector provides it: its effects run after
+ * that view (see EffectScheduler). Absent for an injector of no element, and for a
+ * root component, whose host element is in no view.
+ */
+export const EFFECTS_VIEW = new InjectionToken<ViewNode>("EFFECTS_VIEW");
 
 @Injectable()
 export class EffectScheduler implements WatchScheduler {
-  private readonly queue = new Set<Runnable>();
+  private readonly tasks = inject(TaskQueue);
 
-  /** Asked for a tick whenever an effect is queued. */
-  private readonly ticker = inject(Ticker);
-
-  /** How many effects are queued. */
-  get pending(): number {
-    return this.queue.size;
-  }
-
-  /** Queue an effect's watch (once, however often it is scheduled) and request a tick. */
+  /** Queue an effect of no view: before every view. */
   schedule(task: Runnable): void {
-    this.queue.add(task);
-    this.ticker.requestTick();
+    this.tasks.schedule(task, FIRST_ORDER);
   }
 
-  /**
-   * Run the effects queued now, as one batch. Effects scheduled meanwhile
-   * stay queued for the next round of the tick. Every effect runs even if
-   * one throws; the first error is re-thrown at the end.
-   */
-  flush(): void {
-    const tasks = [...this.queue];
-    this.queue.clear();
-    runAll(tasks.map((task) => () => task.run()));
-  }
-
-  /** Drop the queued effects (e.g. after an endless loop was detected). */
-  discard(): void {
-    this.queue.clear();
+  /** A scheduler for the effects of an element in `view`: after it, before the views below it. */
+  below(view: ViewNode | undefined): WatchScheduler {
+    if (view === undefined) {
+      return this;
+    }
+    const order = effectOrder(depthOf(view));
+    return { schedule: (task) => this.tasks.schedule(task, order) };
   }
 }

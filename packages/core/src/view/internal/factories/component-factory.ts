@@ -422,6 +422,9 @@ export class ComponentFactory {
             addDestroyCallback: (callback) => rootCleanups.push(callback),
             node,
           },
+          // Its effects run after the parent's view, which sets its inputs; a root
+          // component's run before every view.
+          child?.node,
         ),
         ...(typeProvided ? [] : (metadata.providers ?? [])),
         // The template functions it imports, created in its injector like its providers.
@@ -537,7 +540,7 @@ export class ComponentFactory {
     hostBindings.push(...this.directives.applyHost(type, instance, host, scope));
     parts.bindHost(template, hostBindings);
     // The first render waits for the next tick, after the caller has bound the inputs (see
-    // `create`). Effects of that tick run before the views, so an effect sees them too.
+    // `create`). The component's effects run before its view in that tick, so they see them too.
     const viewWatch = watch(
       () => guard(node, () => template.update()),
       this.changeDetection.views.forNode(node),

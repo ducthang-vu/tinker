@@ -14,7 +14,7 @@ function elementInjectorFor(placement: Placement): Injector {
   const scope = runInInjectionContext(root, () => inject(ElementScope));
   // The containers read the injector lazily, so it is needed only if one is injected.
   const created: InjectorRef = Injector.create({
-    providers: scope.providers(placement, () => created.injector),
+    providers: scope.providers(placement, () => created.injector, undefined, undefined),
   });
   return created.injector;
 }

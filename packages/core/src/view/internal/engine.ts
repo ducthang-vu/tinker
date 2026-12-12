@@ -39,6 +39,7 @@ import { RenderHooks } from "./authoring/render-hooks.ts";
 import { ChangeDetection } from "./runtime/change-detection.ts";
 import { RenderHookRegistry } from "./runtime/render-hook-registry.ts";
 import { EffectScheduler } from "./runtime/schedulers/effect-scheduler.ts";
+import { TaskQueue } from "./runtime/schedulers/task-queue.ts";
 import { Ticker } from "./runtime/ticker.ts";
 import { FrameTickScheduler } from "./runtime/tick-scheduler.ts";
 import { ViewScheduler } from "./runtime/schedulers/view-scheduler.ts";
@@ -65,6 +66,7 @@ const DEFAULT_PROVIDERS: readonly Provider[] = [
     useFactory: () => TransferState.fromPage(inject(DOCUMENT, { optional: true })),
   }),
   Ticker,
+  TaskQueue,
   EffectScheduler,
   ViewScheduler,
   RenderHookRegistry,

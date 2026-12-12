@@ -5,6 +5,7 @@ import { signal, watch } from "../../../signals/index.ts";
 import { ChangeDetection, ChangeDetectionLoopError } from "./change-detection.ts";
 import { RenderHookRegistry } from "./render-hook-registry.ts";
 import { EffectScheduler } from "./schedulers/effect-scheduler.ts";
+import { TaskQueue } from "./schedulers/task-queue.ts";
 import { Ticker } from "./ticker.ts";
 import { type ViewNode, ViewScheduler } from "./schedulers/view-scheduler.ts";
 import { TICK_SCHEDULER } from "../tokens.ts";
@@ -16,6 +17,7 @@ function setup() {
     providers: [
       Ticker,
       provide(TICK_SCHEDULER, { useClass: FrameTickScheduler }),
+      TaskQueue,
       EffectScheduler,
       ViewScheduler,
       RenderHookRegistry,
@@ -87,14 +89,14 @@ describe("ChangeDetection", () => {
       .toEqual(["effect 1", "effect 2", "parent", "child", "grandchild"]);
   });
 
-  test("repeats rounds until no phase has work, effects first each round", () => {
+  test("repeats rounds until nothing is queued; an effect queued meanwhile runs before the views waiting", () => {
     const { changeDetection, log, effect, view } = setup();
     effect("1", () => view("1"));
     view("0", () => effect("2", () => view("2")));
     changeDetection.tick();
     expect(log)
-      .toEqual(["effects:1", "views:0", "views:1", "effects:2", "views:2"]);
-    expect(changeDetection.effects.pending + changeDetection.views.pending)
+      .toEqual(["effects:1", "views:0", "effects:2", "views:1", "views:2"]);
+    expect(changeDetection.pending)
       .toBe(0);
   });
 
@@ -143,7 +145,7 @@ describe("ChangeDetection", () => {
     loop();
     expect(() => changeDetection.tick())
       .toThrow(ChangeDetectionLoopError);
-    expect(changeDetection.effects.pending + changeDetection.views.pending)
+    expect(changeDetection.pending)
       .toBe(0);
     expect(() => changeDetection.tick()).not.toThrow();
   });
@@ -157,7 +159,8 @@ describe("ChangeDetection", () => {
       changeDetection.views.schedule({
         run() {
           log.push(`view ${depth}`);
-          changeDetection.effects.schedule({ run: () => log.push(`effect ${depth}`) });
+          changeDetection.effects.below(node)
+            .schedule({ run: () => log.push(`effect ${depth}`) });
           if (depth < 150) {
             level(depth + 1, node);
           }
@@ -189,7 +192,7 @@ describe("ChangeDetection", () => {
     deeper();
     expect(() => changeDetection.tick())
       .toThrow(new ChangeDetectionLoopError(10_000));
-    expect(changeDetection.views.pending)
+    expect(changeDetection.pending)
       .toBe(0);
   });
 
