@@ -542,7 +542,10 @@ export class ComponentFactory {
     // The first render waits for the next tick, after the caller has bound the inputs (see
     // `create`). The component's effects run before its view in that tick, so they see them too.
     const viewWatch = watch(
-      () => guard(node, () => template.update()),
+      () => {
+        this.changeDetection.viewUpdated(node, type.name);
+        guard(node, () => template.update());
+      },
       this.changeDetection.views.forNode(node),
     );
     scope.addDestroyCallback(() => viewWatch.destroy());

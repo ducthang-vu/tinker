@@ -171,7 +171,8 @@ export class TemplateBuilder {
   private readonly styleScope: StyleScope | undefined;
 
   constructor(
-    private readonly component: object,
+    /** The component whose template this builds. */
+    readonly component: object,
     private readonly renderer: Renderer,
     private readonly bindingFactory: BindingFactory,
     private readonly directiveFactory: DirectiveFactory,

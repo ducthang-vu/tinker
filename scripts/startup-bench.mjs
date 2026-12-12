@@ -240,7 +240,7 @@ async function buildVariant(app, mode) {
 }
 
 /** Serves the builds: each is in its own folder, which is its base, as the app is built. */
-function serveBuilds(root) {
+export function serveBuilds(root) {
   const types = {
     ".html": "text/html",
     ".js": "text/javascript",

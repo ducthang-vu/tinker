@@ -22,6 +22,7 @@
     "precoverage:affected": "npm run build -w @tinker/compiler",
     "coverage:affected": "node scripts/run-affected.mjs",
     "bench:startup": "node scripts/startup-bench.mjs",
+    "bench:tick": "node scripts/tick-bench.mjs",
     "bench:functional": "node packages/functional/bench/run.mjs",
     "repo-map": "node scripts/repo-map.mjs",
     "repo-map:check": "node scripts/repo-map.mjs --format markdown --check",

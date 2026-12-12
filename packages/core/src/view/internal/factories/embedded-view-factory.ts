@@ -48,7 +48,11 @@ export class EmbeddedViewFactory {
     const view = new EmbeddedView(parent, nodes, this.renderer, builder.node);
     builder.createDirectivesAndComponents(view, injector);
     const firstRun = new RunFirstNow(this.changeDetection.views.forNode(builder.node));
-    const viewWatch = watch(() => guard(builder.node, () => builder.update()), firstRun);
+    const name = `${builder.component.constructor.name} (a block of its template)`;
+    const viewWatch = watch(() => {
+      this.changeDetection.viewUpdated(builder.node, name);
+      guard(builder.node, () => builder.update());
+    }, firstRun);
     view.addDestroyCallback(() => viewWatch.destroy());
     use(firstRun.failure, { Some: (error) => {
       view.destroy();

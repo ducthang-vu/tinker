@@ -32,6 +32,9 @@
 // throw: its component's boundary reports the error (see ViewBoundary), so one
 // broken component leaves the others.
 //
+// In development mode, a view that renders twice in a tick is reported (see
+// DoubleRenderCheck): the views tell it when they render (`viewRendered`).
+//
 // A caller that needs the ticks to be over flushes them (`flush`), or waits for
 // the microtasks that request them and then flushes (the test bed does this).
 
@@ -41,7 +44,9 @@ import { TaskQueue } from "./schedulers/task-queue.ts";
 import { EffectScheduler } from "./schedulers/effect-scheduler.ts";
 import { RenderHookRegistry } from "./render-hook-registry.ts";
 import { Ticker } from "./ticker.ts";
-import { ViewScheduler } from "./schedulers/view-scheduler.ts";
+import { type ViewNode, ViewScheduler } from "./schedulers/view-scheduler.ts";
+import { DoubleRenderCheck } from "./double-render-check.ts";
+import { DEV_MODE, DEV_WARNING } from "../tokens.ts";
 
 /** How many rounds a tick may take, without going deeper, before it is an endless loop. */
 const MAX_ROUNDS = 100;
@@ -82,6 +87,11 @@ export class ChangeDetection {
   private readonly renderHooks = inject(RenderHookRegistry);
   private viewsRendered = false;
   private readonly ticker = inject(Ticker);
+  /** In development mode, reports a view rendered twice in a tick. */
+  private readonly doubleRenders = new DoubleRenderCheck(
+    inject(DEV_MODE, { optional: true }) ?? false,
+    inject(DEV_WARNING, { optional: true }) ?? ((message) => console.warn(message)),
+  );
 
   constructor() {
     this.ticker.onTick(() => this.tick());
@@ -90,6 +100,14 @@ export class ChangeDetection {
   /** How many effects and views are queued. */
   get pending(): number {
     return this.tasks.pending;
+  }
+
+  /**
+   * A view's update ran (its watch saw a change). `name` names the view in a
+   * development-mode report, if it renders twice in a tick.
+   */
+  viewUpdated(node: ViewNode, name: string): void {
+    this.doubleRenders.viewRendered(node, name);
   }
 
   /**
@@ -106,7 +124,12 @@ export class ChangeDetection {
    * until settled. One loop guard covers the whole tick.
    */
   tick(): void {
-    this.settle({ sinceDeeper: 0, total: 0, latest: -1 });
+    this.doubleRenders.startPass();
+    try {
+      this.settle({ sinceDeeper: 0, total: 0, latest: -1 });
+    } finally {
+      this.doubleRenders.endTick();
+    }
   }
 
   /**
@@ -164,6 +187,8 @@ export class ChangeDetection {
     }
     if (this.viewsRendered && this.renderHooks.hasHooks) {
       this.viewsRendered = false;
+      // What the hooks write is a new pass: the views that read it render again.
+      this.doubleRenders.startPass();
       return [() => this.renderHooks.rendered()];
     }
     this.viewsRendered = false;

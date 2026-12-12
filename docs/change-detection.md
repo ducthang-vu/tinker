@@ -217,9 +217,26 @@ before the change, and then render again.
 
 Data flowing up the tree. When a view's update, or an effect it sets off, writes a
 signal that a view above it reads, that view comes before it in the order but is
-queued after it ran. That view then runs in a later round, and the first view
-runs again if it reads what changed. The tick still settles: this is what the
-loop guard allows for.
+queued after it ran. That view then runs in a later round. If it had already
+rendered in the tick, it renders a second time, and the page showed for a moment
+a state that did not settle. The views below it that read what changed run again
+too. The tick still settles: this is what the loop guard allows for.
+
+In development mode, a view that renders twice in one tick is reported with
+`DEV_WARNING`, once per component, naming it (a block such as an `@if` branch is
+named after its component):
+
+```text
+ShowsLabel rendered twice in one tick: after it rendered, something that runs after it changed
+a signal it reads, usually a view or an effect below it (data flowing up the view tree). See
+"What runs out of order" in docs/change-detection.md.
+```
+
+The fix is to let the data flow down: compute the value above (a `computed`, or
+an effect of the component that owns the state) and pass it down as an input,
+instead of having a child write it back up. What the render hooks write is not
+reported: the rounds after the hooks ran are a new pass, so a hook that measures
+the page and writes a signal renders the views that read it again on purpose.
 
 ### The loop guard
 
@@ -252,24 +269,39 @@ keeps growing deeper (a component that keeps rendering itself) reaches.
 - **Watches are per view.** A large list means many watches, one for each item.
   `@map` with `track` keeps a row's view, and so its watch, while its identity is
   in the list.
-- **A tick is synchronous, and its cost is the DOM work.** One tick runs every
-  queued view to the end, so a long tick blocks the page. Measured in jsdom, one
-  flush takes 2.2 ms when 1,000 bindings change at once, and 71 ms when a
-  `@map` of 5,000 rows is replaced, every row being new. The time goes into
-  creating and removing rows, which a browser pays too, so splitting the tick
-  would spread that work out without reducing it. Browser numbers are not
-  measured yet. Until they are, the tick stays synchronous: yielding between
-  rounds would weaken the guarantee that a flush finishes the work written so far.
-  If a real browser is too slow, the options are to reuse rows whose track key
-  is unchanged, or to yield.
+- **A tick is synchronous, and its cost is the work it does.** One tick runs
+  every queued task to the end, so a long tick blocks the page. The tick
+  benchmark, `npm run bench:tick` (`scripts/tick-bench.mjs`), times one tick in
+  headless Chromium, in a production build: the change detection's work for one change, DOM writes
+  included, without style, layout or paint. Medians on one machine (a 4-core
+  Xeon at 2.3 GHz), without and with a 4x CPU slowdown:
+
+  | Scenario | 1x | 4x |
+  |---|---|---|
+  | One view with 1,000 text bindings, all changed | 0.8 ms | 2.4 ms |
+  | A `@map` of 5,000 rows replaced by 5,000 new rows | 82 ms | 335 ms |
+  | A `@map` of 2,000 component rows, every row's item changed | 31 ms | 182 ms |
+  | The same with 1,000 rows, each component's effect turning its input into what it shows | 21 ms | 104 ms |
+  | 90 nested components, each passing a new input to the next | 0.6 ms | 2.2 ms |
+
+  A median moves by 10 to 25% from one run of the benchmark to the next, so only
+  a larger difference counts. The time goes into creating and updating rows, and
+  into the garbage those leave: profiled, the task queue itself is under 1% of a
+  tick. Splitting the
+  tick would spread that work out without reducing it, and would weaken the
+  guarantee that a flush finishes the work written so far, so the tick stays
+  synchronous. If it is too slow, the options are to make a row cheaper to create,
+  or to yield.
 
 ## Known gaps
 
 - **A scheduled view may run more than once in a tick.** Nothing merges the runs
-  of one view when data flows up (see "Order in a tick").
-- **Costs are measured only in jsdom.** See "What it costs". The design is
-  judged by consistency and simplicity first. Browser benchmarks come before any
-  change for speed.
+  of one view when data flows up. Development mode reports it (see "What runs out
+  of order").
+- **Costs are measured on one machine.** See "What it costs": headless
+  Chromium, with a simulated CPU slowdown, not real low-end devices. The design is
+  judged by consistency and simplicity first, and a change for speed is measured
+  with `npm run bench:tick` first.
 
 ## What may change later
 

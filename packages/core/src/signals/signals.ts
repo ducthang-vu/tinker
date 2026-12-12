@@ -51,11 +51,13 @@ export interface Watch {
  */
 export function signal<T>(value: T, equal?: EqualityFn<T>): Signal<T> {
   const node = new SignalNode(value, equal);
+  const id = nextId++;
   let readonlyView: ReadonlySignal<T> | undefined;
-  return Object.assign(readable(node), {
+  return Object.assign(readable(node, id), {
     set: (next: T) => node.set(next),
     update: (fn: (current: T) => T) => node.update(fn),
-    asReadonly: () => (readonlyView ??= readable(node)),
+    // The read-only view reads the same node, so it has the same id.
+    asReadonly: () => (readonlyView ??= readable(node, id)),
   });
 }
 
@@ -65,7 +67,7 @@ export function signal<T>(value: T, equal?: EqualityFn<T>): Signal<T> {
  * @param equal Decides whether a recomputed value counts as a change (default `Object.is`).
  */
 export function computed<T>(computation: () => T, equal?: EqualityFn<T>): ReadonlySignal<T> {
-  return readable(new ComputedNode(computation, equal));
+  return readable(new ComputedNode(computation, equal), nextId++);
 }
 
 /**
@@ -92,9 +94,6 @@ export interface SignalTag {
 
 /** The id the next signal node gets. */
 let nextId = 0;
-
-/** The ids of the nodes, given the first time one is wrapped. */
-const ids = new WeakMap<object, number>();
 
 /**
  * Tag `fn` as a signal reading the same node as `source`, with its id: for a signal made outside
@@ -128,11 +127,6 @@ export function isSignal(value: unknown): value is ReadonlySignal<unknown> {
 }
 
 /** Wrap an internal node in a callable read-only signal, tagged with the node's id. */
-function readable<T>(node: Readable<T>): ReadonlySignal<T> {
-  let id = ids.get(node);
-  if (id === undefined) {
-    id = nextId++;
-    ids.set(node, id);
-  }
+function readable<T>(node: Readable<T>, id: number): ReadonlySignal<T> {
   return tagged(() => node.get(), id);
 }
