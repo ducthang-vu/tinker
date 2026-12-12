@@ -7,7 +7,7 @@ import type { Stream } from "../stream/stream.ts";
 import type { Maybe } from "../monad/maybe.ts";
 import { match, type Matchable } from "../monad/monad.ts";
 import { AP, CHAIN, KIND, MAP } from "./symbols.ts";
-import type { Kind, Kind1 } from "./kind.ts";
+import type { Kind, Kind1, KindOf } from "./kind.ts";
 
 export { AP, CHAIN, KIND, MAP };
 
@@ -63,15 +63,17 @@ export interface Monad<F extends Kind1> extends Applicative<F> {
 
 /**
  * The box `B` mapped from values of type `T` to values of type `U`: the same kind of box, holding
- * `U`. The library's boxes are listed. Another functor maps to a `Functor<U>`, and any other
- * matchable box to a `Matchable`.
+ * `U`. The library's boxes are listed. A box that declares its witness under KIND maps to the box
+ * the witness stands for, so a custom type keeps its own type. Another functor maps to a
+ * `Functor<U>`, and any other matchable box to a `Matchable`.
  */
 export type Mapped<B, T, U> = [B] extends [Either<T, infer E>] ? Either<U, E>
   : [B] extends [Maybe<T>] ? Maybe<U>
       : [B] extends [readonly T[]] ? U[]
           : [B] extends [Stream<infer X, T, infer E>] ? Stream<X, U, E | Error>
-              : [B] extends [Functor<T>] ? Functor<U>
-                  : Matchable;
+              : [KindOf<B>] extends [never]
+                  ? ([B] extends [Functor<T>] ? Functor<U> : Matchable)
+                  : Kind<KindOf<B>, U>;
 
 /**
  * A data-last `map`: one generic function, so `pipe` infers the result type from the box it is
@@ -216,7 +218,10 @@ export function map<T, X, E, U>(
 ): Stream<X, U, E | Error>;
 export function map<T, U>(f: (value: T) => U): MapFn<T, U>;
 export function map<T, U>(self: readonly T[], f: (value: T) => U): U[];
-export function map<T, U>(self: Functor<T>, f: (value: T) => U): Functor<U>;
+export function map<T, U, B extends Functor<T>>(
+  self: B & Functor<T>,
+  f: (value: T) => U,
+): Mapped<B, T, U>;
 export function map<T, U>(self: Matchable, f: (value: T) => U): Matchable;
 export function map(...args: readonly unknown[]): unknown {
   if (args.length === 1) {

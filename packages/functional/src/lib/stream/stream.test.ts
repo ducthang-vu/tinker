@@ -602,6 +602,47 @@ describe("flatMap on synchronous streams runs at a constant depth", () => {
       .toEqual([Right.of(0)]);
   });
 
+  test("a chain built left-nested, 3000 flatMaps by reduce, runs to its result", () => {
+    const outcomes: string[] = [];
+    const chain = Array.from({ length: 3000 })
+      .reduce<Stream<never, number, Error>>(
+        (stream) => flatMap(stream, (value: number) => Stream.end(value + 1)),
+        Stream.end(0),
+      );
+    run(chain, {
+      ok: (value) => outcomes.push(`ok ${value}`),
+      error: (error) => outcomes.push(`error ${error.message}`),
+    });
+    expect(outcomes)
+      .toEqual(["ok 3000"]);
+  });
+
+  test("a chain cancelled after its first source ends, before its next stream starts, never starts that stream", () => {
+    const started: string[] = [];
+    const second = Stream.from<never, number, never>((sink) => {
+      started.push("second");
+      sink.end(Right.of(2));
+    });
+    const chained = flatMap(Stream.end(1), () => second);
+    const handle = { cancel: (): void => {} };
+    // Queued before the chain's own start, so it runs between the chain's first end and its next
+    // stream: the cancel lands in that gap.
+    const outer = flatMap(Stream.end(0), () =>
+      Stream.from<never, number, never>((sink) => {
+        const trigger = flatMap(Stream.end(0), () =>
+          Stream.from<never, number, never>((inner) => {
+            handle.cancel();
+            inner.end(Right.of(0));
+          }));
+        subscribe(trigger, {});
+        handle.cancel = subscribe(chained, {});
+        sink.end(Right.of(3));
+      }));
+    subscribe(outer, {});
+    expect(started)
+      .toEqual([]);
+  });
+
   test("a chained stream cancelled before its turn never starts", () => {
     const started: string[] = [];
     const second = Stream.from<number, number, never>((sink) => {

@@ -6,7 +6,7 @@ import { succeed, type Task } from "../stream/task.ts";
 import { pipe } from "../function.ts";
 import { type Applicative, type Monad, ap, flatMap, map } from "./functor.ts";
 import { type EitherK, type Kind, type KindOf, type Kind1, type MaybeK } from "./kind.ts";
-import { KIND } from "./symbols.ts";
+import { KIND, MAP } from "./symbols.ts";
 
 /*
  * Compile-time checks. Each `@ts-expect-error` line must fail to compile: the typecheck script
@@ -69,6 +69,21 @@ const boxMonad: Monad<BoxK> = {
 const boxValue: Box<number> = boxMonad.of(1);
 // @ts-expect-error a Box is not a Maybe.
 const boxIsNotMaybe: Maybe<number> = boxValue;
+
+// A custom functor with a witness keeps its own type under map, not the Functor fallback.
+interface IdK extends Kind1 {
+  readonly type: Id<this["arg"]>;
+}
+class Id<T> {
+  declare readonly [KIND]: IdK;
+  constructor(readonly value: T) {}
+  [MAP]<U>(f: (value: T) => U): Id<U> {
+    return new Id(f(this.value));
+  }
+}
+const idMapped: Id<string> = map(new Id(1), (n: number) => `${n}`);
+// @ts-expect-error a mapped Id is an Id of the function's result, not of the original value.
+const idWrong: Id<number> = map(new Id(1), (n: number) => `${n}`);
 
 describe("the kind witnesses", () => {
   test("the witnesses compile, and the boxes are ordinary values at run time", () => {

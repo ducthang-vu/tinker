@@ -399,31 +399,38 @@ export class Stream<T, R = void, E = Error> implements Functor<R>, Chain<R> {
    */
   [CHAIN]<T2, R2, F>(f: (result: R) => Stream<T2, R2, F>): Stream<T | T2, R2, E | F | Error> {
     return Stream.make<T | T2, R2, E | F | Error>((sink) => {
-      let cancelSecond: Cancel | undefined;
+      // The cancel of the stream running now: the first source's, then the next stream's.
+      let cancelRunning: Cancel = () => {};
       let stopped = false;
-      // Items and the end go through `later` too, so the results of a chain of any depth unwind
-      // without nesting their calls.
-      const cancelFirst = subscribe(this, {
-        next: (item) => later(() => sink.next(item)),
-        end: (result) => {
-          // Pure up to here: the next stream, or the failure that replaces the end.
-          const next = flatMap(result, (value) => attemptAsError(() => f(value)));
-          use(next, {
-            Left: (error) => later(() => sink.end(Left.of(error))),
-            Right: (stream) => later(() => {
-              if (!stopped) {
-                cancelSecond = subscribe(stream, {
-                  next: (item) => later(() => sink.next(item)),
-                  end: (end) => later(() => sink.end(end)),
-                });
-              }
-            }),
-          });
-        },
+      // Every subscription in the chain goes through `later`, the source included: a chain of any
+      // depth is then started one source after another, not nested in the start of the one above.
+      // Items and the end go through it too, so their results unwind without nesting their calls.
+      later(() => {
+        if (stopped) {
+          return;
+        }
+        cancelRunning = subscribe(this, {
+          next: (item) => later(() => sink.next(item)),
+          end: (result) => {
+            // Pure up to here: the next stream, or the failure that replaces the end.
+            const next = flatMap(result, (value) => attemptAsError(() => f(value)));
+            use(next, {
+              Left: (error) => later(() => sink.end(Left.of(error))),
+              Right: (stream) => later(() => {
+                if (!stopped) {
+                  cancelRunning = subscribe(stream, {
+                    next: (item) => later(() => sink.next(item)),
+                    end: (end) => later(() => sink.end(end)),
+                  });
+                }
+              }),
+            });
+          },
+        });
       });
       return () => {
         stopped = true;
-        (cancelSecond ?? cancelFirst)();
+        cancelRunning();
       };
     });
   }
