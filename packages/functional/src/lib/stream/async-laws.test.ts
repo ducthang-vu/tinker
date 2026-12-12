@@ -14,7 +14,7 @@ import { fromComputation, type Task, timeout, TimeoutError, delay } from "./task
  * cancel.
  */
 
-const SEED = { seed: 2026, numRuns: 200 };
+const SEED = { seed: 2026 };
 
 /** Run a task and record what its subscriber is told: each value or failure, in order. */
 function record<T, E>(task: Task<T, E>) {

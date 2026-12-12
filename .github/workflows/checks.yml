@@ -39,8 +39,12 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      # A pull request makes 50 runs of each property-based test; main makes the full 200 (see
+      # vitest.setup.ts). With the same seed, the 50 are the first cases of the 200.
       - name: Tests with coverage, affected packages (pull request, must be 100%)
         if: github.event_name == 'pull_request'
+        env:
+          PROPERTY_RUNS: 50
         run: npm run coverage:affected -- --base origin/${{ github.base_ref }}
 
       - name: Tests with coverage, all packages (main, must be 100%)

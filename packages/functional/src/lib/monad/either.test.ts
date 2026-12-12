@@ -220,7 +220,7 @@ describe("the monad laws on Either, with structural equality", () => {
             .forEach(([, check]) => check());
         },
       ),
-      { seed: 2026, numRuns: 200 },
+      { seed: 2026 },
     );
   });
 });

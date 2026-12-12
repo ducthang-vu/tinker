@@ -363,7 +363,7 @@ describe("map on the end: timing and cancellation", () => {
             .toEqual([...delivered, ...ended]);
         },
       ),
-      { seed: 2027, numRuns: 200 },
+      { seed: 2027 },
     );
   });
 
@@ -391,7 +391,7 @@ describe("map on the end: timing and cancellation", () => {
             .toEqual([finalValue > 0 ? Left.of(boom) : Right.of(finalValue)]);
         },
       ),
-      { seed: 2028, numRuns: 100 },
+      { seed: 2028 },
     );
   });
 });
@@ -668,9 +668,9 @@ describe("monad laws on the end", () => {
             .forEach(([, check]) => check());
         },
       ),
-      { seed: 2026, numRuns: 200 },
+      { seed: 2026 },
     );
-    // 200 runs of every law: slower than the default 5 s on a loaded runner.
+    // Every law, for each run (200 in full, see vitest.setup.ts): slower than the default 5 s.
   }, 30_000);
 });
 

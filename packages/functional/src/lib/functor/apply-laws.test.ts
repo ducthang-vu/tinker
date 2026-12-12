@@ -26,7 +26,7 @@ import {
 } from "../../testing.ts";
 import { AP, ap, map, MAP } from "./functor.ts";
 
-const SEED = { seed: 2026, numRuns: 200 };
+const SEED = { seed: 2026 };
 
 /** Functions the laws apply, returning plain results so each law compares values. */
 const wrap = (value: unknown): unknown => ({ wrapped: value });

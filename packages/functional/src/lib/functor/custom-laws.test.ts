@@ -22,7 +22,7 @@ import {
 } from "../../testing.ts";
 import { AP, CHAIN, flatMap, map, MAP } from "./functor.ts";
 
-const SEED = { seed: 2026, numRuns: 200 };
+const SEED = { seed: 2026 };
 
 /** Functions the laws apply: plain results, so each law compares values, not boxes. */
 const wrap = (value: unknown): unknown => ({ wrapped: value });

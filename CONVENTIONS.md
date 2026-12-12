@@ -125,5 +125,10 @@ TypeScript 7 yet); `typescript7` is the compiler, run by the `build` and
 ## Tests
 
 - 100% line and branch coverage (`npm run coverage` fails below it).
+- A property-based test (fast-check) sets its `seed`, and not `numRuns`: the number
+  of runs is set once, in `vitest.setup.ts`. It is 200, or `PROPERTY_RUNS` when that
+  is set. The checks of a pull request set `PROPERTY_RUNS=50`; main and local runs
+  make the full 200. With the same seed, a shorter run checks the first cases of the
+  full one. To run the short checks locally: `PROPERTY_RUNS=50 npm test`.
 - Typecheck (`npm run typecheck`), lint (`npm run lint`) and build
   (`npm run build`) pass.
