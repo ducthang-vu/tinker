@@ -45,8 +45,14 @@ export interface EitherK<E> extends Kind1 {
   readonly type: Either<this["arg"], E>;
 }
 
-/** The witness of a Stream with items `X` and error type `E`: its result holds the argument. */
+/**
+ * The witness of a Stream with items `X` and error type `E`: its result holds the argument.
+ * The `error` property makes E part of the witness's shape, so a Stream with a wider error type
+ * does not assign to one with a narrower error type, and the family dictionaries keep E exact.
+ */
 export interface StreamK<X, E> extends Kind1 {
+  /** The error type. Read by assignability, so a wider error does not assign to a narrower one. */
+  readonly error: E;
   /** A Stream over the argument, with items X and error type E. */
   readonly type: Stream<X, this["arg"], E>;
 }

@@ -4,6 +4,7 @@ import { builderOver } from "../destination/test-builder.ts";
 import { createTask, Left, Right, run, fail, succeed, type Either, type Task } from "@tinker/functional";
 import type { MatchedRequest, NavigationRequest } from "./request.ts";
 import { createPipeline } from "./pipeline.ts";
+import { follow } from "./follow.ts";
 import type { PipelineSteps } from "./steps.ts";
 import { failed, guardRejected, noRoute, Redirect, type Stop } from "./stop.ts";
 import { StopCommand, StopPayload } from "./guard-step.ts";
@@ -66,8 +67,10 @@ function fakeSteps(log: string[], overrides: Partial<PipelineSteps> = {}): Pipel
 }
 
 /** The outcome of a task run to its end: its success, or its stop. */
-function outcomeOf(task: Task<MatchedRequest, Stop>): { ok?: MatchedRequest; error?: Stop } {
-  const seen: { ok?: MatchedRequest; error?: Stop }[] = [];
+function outcomeOf(
+  task: Task<MatchedRequest, Stop | Error>,
+): { ok?: MatchedRequest; error?: Stop | Error } {
+  const seen: { ok?: MatchedRequest; error?: Stop | Error }[] = [];
   run(task, {
     ok: (value) => {
       seen.push({ ok: value });
@@ -151,6 +154,17 @@ describe("stops", () => {
       .toMatchObject({ kind: "rejected", reason: "GUARD" });
   });
 
+  test("a step that throws outside its own failures fails the navigation as PIPELINE", () => {
+    const steps = fakeSteps([], {
+      redirect: () => {
+        throw new Error("boom");
+      },
+    });
+    const outcome = outcomeOf(follow(createPipeline(steps), request));
+    expect(outcome.error)
+      .toMatchObject({ kind: "rejected", reason: "FAILED", source: "PIPELINE" });
+  });
+
   test("a failure in the commit step is the pipeline's failure", () => {
     const cause = new Error("refused");
     const steps = fakeSteps([], {
@@ -180,7 +194,7 @@ describe("types", () => {
       ...request,
       chain: [],
     });
-    const lifted: Task<MatchedRequest, Stop> = createTask(direct);
+    const lifted: Task<MatchedRequest, Stop | Error> = createTask(direct);
     expect(outcomeOf(lifted).ok?.destination.format())
       .toBe("/todos/7");
   });

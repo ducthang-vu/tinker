@@ -10,7 +10,7 @@ import { Superseded, type Switched, switchMap } from "./switch-map.ts";
 function waiting<T, E>() {
   const settle: { ok?: (value: T) => void; error?: (error: E) => void } = {};
   let cancels = 0;
-  const task: Task<T, E> = fromComputation<T, E>((ok, error) => {
+  const task: Task<T, E | Error> = fromComputation<T, E>((ok, error) => {
     settle.ok = ok;
     settle.error = error;
     return () => {

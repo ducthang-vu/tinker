@@ -22,7 +22,7 @@ interface InFlight<T, E> {
 }
 
 /** A mutation the test drives. */
-export interface FakeMutation<I, T, E = Error> extends Mutation<I, T, E> {
+export interface FakeMutation<I, T, E = Error> extends Mutation<I, T, E | Error> {
   /** Settle the oldest call in flight with `value`. Throws unless a call is in flight. */
   resolve(value: T): void;
   /** Settle the oldest call in flight with `error`. Throws unless a call is in flight. */
@@ -35,17 +35,17 @@ export interface FakeMutation<I, T, E = Error> extends Mutation<I, T, E> {
 export function fakeMutation<I, T, E = Error, U = unknown>(
   options: MutationOptions<T, U> = {},
 ): FakeMutation<I, T, E> {
-  const inFlight: InFlight<T, E>[] = [];
+  const inFlight: InFlight<T, E | Error>[] = [];
   const calls: I[] = [];
   const real = mutation<I, T, E, U>((input) => {
     calls.push(input);
-    return fromComputation<T, E>((ok, error) => {
+    return fromComputation<T, E | Error>((ok, error) => {
       inFlight.push({ ok, error });
     });
   }, options);
 
   /** The oldest call in flight; a call is in flight until the test settles it. */
-  const oldest = (): InFlight<T, E> => {
+  const oldest = (): InFlight<T, E | Error> => {
     const call = inFlight.shift();
     if (call === undefined) {
       throw new Error("the fake has no call in flight: call mutate() first");

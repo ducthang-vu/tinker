@@ -23,7 +23,7 @@ import { createMatchStep } from "../pipeline/match-step.ts";
 import { createRedirectStep } from "../pipeline/redirect-step.ts";
 import { createDeactivateStep, createGuardStep } from "../pipeline/guard-step.ts";
 import { createCommitStep } from "../pipeline/commit-step.ts";
-import { follow } from "../pipeline/follow.ts";
+import { follow, rejectionOf } from "../pipeline/follow.ts";
 import type { MatchedRequest, NavigationRequest } from "../pipeline/request.ts";
 import type { Done, NavigationOutcome, NavigationRef, Rejected } from "../pipeline/navigation-outcome.ts";
 import type { Stop } from "../pipeline/stop.ts";
@@ -107,7 +107,7 @@ export class Router {
   readonly isNavigating: ReadonlySignal<boolean>;
   /** The promises of the navigations not yet settled, by request id. */
   private readonly waiting = new Map<number, (outcome: NavigationOutcome) => void>();
-  private readonly pipeline: (request: NavigationRequest) => Task<MatchedRequest, Stop>;
+  private readonly pipeline: (request: NavigationRequest) => Task<MatchedRequest, Stop | Error>;
   private readonly stopRouting: Cancel;
   private readonly stopPops: () => void;
   private readonly stopHistory: Cancel;
@@ -404,18 +404,24 @@ export class Router {
    *
    * @param item The settled navigation: its request and its outcome.
    */
-  private settle(item: Switched<NavigationRequest, MatchedRequest, Rejected>): void {
+  private settle(item: Switched<NavigationRequest, MatchedRequest, Rejected | Error>): void {
     const navigation: NavigationRef = {
       id: item.value.id,
       destination: item.value.destination,
       trace: item.value.trace,
     };
-    const outcome = match<MatchedRequest, Rejected | Superseded, NavigationOutcome>(item.outcome, {
-      Right: (committed) => ({ kind: "done", navigation: committed, meta: committed.trace }),
-      Left: (reason) => reason instanceof Superseded
-        ? { kind: "cancelled", navigation, by: this.latestId, meta: navigation.trace }
-        : reason,
-    });
+    const outcome = match<MatchedRequest, Rejected | Superseded | Error, NavigationOutcome>(
+      item.outcome,
+      {
+        Right: (committed) => ({ kind: "done", navigation: committed, meta: committed.trace }),
+        Left: (reason) => {
+          if (reason instanceof Superseded) {
+            return { kind: "cancelled", navigation, by: this.latestId, meta: navigation.trace };
+          }
+          return rejectionOf(navigation, reason);
+        },
+      },
+    );
     if (outcome.kind === "done") {
       this.committedState.set({
         destination: outcome.navigation.destination,

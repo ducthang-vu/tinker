@@ -271,7 +271,7 @@ function walkEach(
  */
 export function createMatchStep(root: Route, options: MatchOptions): MatchStep {
   return (request) =>
-    fromComputation<MatchedRequest, Stop>((ok, error) => {
+    fromComputation<MatchedRequest, Stop | Error>((ok, error) => {
       const scope: Scope = { releases: [] };
       if (request.redirectFrom.length > MAX_REDIRECTS) {
         error(failed(request, new Error(`more than ${MAX_REDIRECTS} redirects`), "MATCH"));

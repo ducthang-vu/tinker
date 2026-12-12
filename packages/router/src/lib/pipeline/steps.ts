@@ -18,24 +18,24 @@ import type { Stop } from "./stop.ts";
  * Matches the request's URL against the route tree. A route may run its gates and load its
  * children on the way, so the step is a Task.
  */
-export type MatchStep = (request: NavigationRequest) => Task<MatchedRequest, Stop>;
+export type MatchStep = (request: NavigationRequest) => Task<MatchedRequest, Stop | Error>;
 
 /** Asks the matched routes whether to redirect. Pure. */
 export type RedirectStep = (matched: MatchedRequest) => Either<MatchedRequest, Stop>;
 
 /** Runs the matched routes' guards. Allows the navigation by succeeding with it. */
 /** Runs the deactivate guards of the routes the navigation leaves, from the last to the first. */
-export type DeactivateStep = (matched: MatchedRequest) => Task<MatchedRequest, Stop>;
+export type DeactivateStep = (matched: MatchedRequest) => Task<MatchedRequest, Stop | Error>;
 
 /** Runs the activate guards of the matched routes, root first. */
-export type GuardStep = (matched: MatchedRequest) => Task<MatchedRequest, Stop>;
+export type GuardStep = (matched: MatchedRequest) => Task<MatchedRequest, Stop | Error>;
 
 /**
  * Commits the navigation. A push adds a history entry. A pop changes the browser only when a
  * redirect moved the URL. Then the activated routes are updated. Succeeds with the navigation once
  * it is committed.
  */
-export type CommitStep = (matched: MatchedRequest) => Task<MatchedRequest, Stop>;
+export type CommitStep = (matched: MatchedRequest) => Task<MatchedRequest, Stop | Error>;
 
 /** The four steps the pipeline is built from. */
 export interface PipelineSteps {

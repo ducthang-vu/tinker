@@ -53,11 +53,11 @@ interface Handlers<T, E> {
 /** A fake resource that starts loading when `autoLoad`, and is idle otherwise. */
 export function fakeResource<T, E = Error>(options: FakeResourceOptions<T>): FakeResource<T, E> {
   /** The handlers of the load the real resource is running, if one is. */
-  let running: Handlers<T, E> | undefined;
+  let running: Handlers<T, E | Error> | undefined;
   const read = options.inputs;
   const loader: Loader<T, E> = () => {
     read?.();
-    return fromComputation<T, E>((ok, error) => {
+    return fromComputation<T, E | Error>((ok, error) => {
       running = { ok, error };
     });
   };

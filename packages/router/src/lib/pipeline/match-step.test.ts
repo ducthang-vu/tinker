@@ -49,7 +49,7 @@ function stepOver(tree: Route): MatchStep {
 /** The result of the match task: the matched request, or the stop it ended with. */
 interface Ran {
   readonly matched?: MatchedRequest;
-  readonly stop?: Stop;
+  readonly stop?: Stop | Error;
 }
 
 /** Runs the match step's task for `request`, and resolves with what it ended with. */

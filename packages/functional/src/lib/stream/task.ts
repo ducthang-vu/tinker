@@ -133,8 +133,8 @@ export function delay(milliseconds: number): Task<void, Error> {
  * @param milliseconds How long to wait, in milliseconds.
  * @returns A task that succeeds once the time has passed.
  */
-function wait(milliseconds: number): Task<void, never> {
-  return fromComputation<void, never>((ok) => {
+function wait(milliseconds: number): Task<void, Error> {
+  return fromComputation<void, Error>((ok) => {
     const timer = setTimeout(() => ok(undefined), milliseconds);
     return () => clearTimeout(timer);
   });

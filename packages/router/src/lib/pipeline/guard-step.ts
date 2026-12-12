@@ -100,7 +100,7 @@ export type DeactivateGuard = (
 export function createDeactivateStep(injector: Injector): DeactivateStep {
   return (matched) =>
     [...matched.activatedRoutes].reverse()
-      .reduce<Task<MatchedRequest, Stop>>(
+      .reduce<Task<MatchedRequest, Stop | Error>>(
         (previous, activated) =>
           flatMap(previous, (current) => deactivateOf(injector, current, activated)),
         succeed(matched),
@@ -119,9 +119,9 @@ function deactivateOf(
   injector: Injector,
   matched: MatchedRequest,
   leaving: ActivatedRoute,
-): Task<MatchedRequest, Stop> {
+): Task<MatchedRequest, Stop | Error> {
   const guards = leaving.route.canDeactivate ?? [];
-  return guards.reduce<Task<MatchedRequest, Stop>>(
+  return guards.reduce<Task<MatchedRequest, Stop | Error>>(
     (previous, guard) =>
       flatMap(previous, (current) =>
         flatMap(callGuard(injector, current, "DEACTIVATE_GUARD", () => guard(current, leaving)), (command) =>
@@ -138,7 +138,7 @@ function deactivateOf(
  */
 export function createGuardStep(injector: Injector): GuardStep {
   return (matched) =>
-    matched.chain.reduce<Task<MatchedRequest, Stop>>(
+    matched.chain.reduce<Task<MatchedRequest, Stop | Error>>(
       (previous, level) =>
         flatMap(previous, () =>
           guardsOf(injector, matched, level.route.path, level.route.canActivate ?? [])),
@@ -160,8 +160,8 @@ function guardsOf(
   matched: MatchedRequest,
   route: string,
   guards: readonly Guard[],
-): Task<MatchedRequest, Stop> {
-  return guards.reduce<Task<MatchedRequest, Stop>>(
+): Task<MatchedRequest, Stop | Error> {
+  return guards.reduce<Task<MatchedRequest, Stop | Error>>(
     (previous, guard) =>
       flatMap(previous, (current) =>
         flatMap(callGuard(injector, current, "ACTIVATE_GUARD", () => guard(current)), (command) =>
@@ -184,8 +184,8 @@ function callGuard(
   matched: MatchedRequest,
   source: "DEACTIVATE_GUARD" | "ACTIVATE_GUARD",
   invoke: () => Task<RouteGuardCommand, unknown>,
-): Task<RouteGuardCommand, Stop> {
-  return fromComputation<RouteGuardCommand, Stop>((ok, error) => {
+): Task<RouteGuardCommand, Stop | Error> {
+  return fromComputation<RouteGuardCommand, Stop | Error>((ok, error) => {
     let produced: Task<RouteGuardCommand, unknown>;
     try {
       produced = runInInjectionContext(injector, invoke);
@@ -226,7 +226,7 @@ function decide(
   route: string,
   command: RouteGuardCommand,
   source: "ACTIVATE_GUARD" | "DEACTIVATE_GUARD",
-): Task<MatchedRequest, Stop> {
+): Task<MatchedRequest, Stop | Error> {
   const entry: GuardTrace = { step: source, route, command: command.type };
   switch (command.type) {
     case "ALLOW":

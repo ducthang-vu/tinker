@@ -524,7 +524,7 @@ describe("flatMap on the end", () => {
 });
 
 describe("flatMap on synchronous streams runs at a constant depth", () => {
-  const countDown = (n: number): Stream<never, number, never> =>
+  const countDown = (n: number): Stream<never, number, Error> =>
     n === 0
       ? Stream.end(0)
       : flatMap(Stream.end(n), () => countDown(n - 1));

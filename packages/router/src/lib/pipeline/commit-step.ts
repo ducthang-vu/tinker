@@ -35,8 +35,8 @@ export interface CommitOptions {
  * @returns A commit step: succeeds with the navigation once it is committed, or stops with Failed.
  */
 export function createCommitStep(options: CommitOptions): CommitStep {
-  return (matched): Task<MatchedRequest, Stop> =>
-    fromComputation<MatchedRequest, Stop>((ok, error) => {
+  return (matched): Task<MatchedRequest, Stop | Error> =>
+    fromComputation<MatchedRequest, Stop | Error>((ok, error) => {
       let setRoutes: () => void;
       try {
         setRoutes = options.prepare(matched);
