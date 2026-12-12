@@ -7,6 +7,7 @@ import { Effects } from "../authoring/effects.ts";
 import { RenderHookRegistry } from "../runtime/render-hook-registry.ts";
 import { ChangeDetection } from "../runtime/change-detection.ts";
 import { EffectScheduler } from "../runtime/schedulers/effect-scheduler.ts";
+import { TaskQueue } from "../runtime/schedulers/task-queue.ts";
 import { ViewScheduler } from "../runtime/schedulers/view-scheduler.ts";
 import { Ticker } from "../runtime/ticker.ts";
 import { Component, Directive } from "../authoring/decorators.ts";
@@ -177,6 +178,7 @@ describe("DirectiveFactory injection context", () => {
         Theme,
         Ticker,
         provide(TICK_SCHEDULER, { useClass: FrameTickScheduler }),
+        TaskQueue,
         EffectScheduler,
         ViewScheduler,
         RenderHookRegistry,

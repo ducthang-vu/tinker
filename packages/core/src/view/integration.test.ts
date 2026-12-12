@@ -431,3 +431,56 @@ describe("the effects settle before a view renders", () => {
     app.destroy();
   });
 });
+
+describe("an effect runs after the view that sets its input, before the views below", () => {
+  @Injectable()
+  class Store {
+    readonly level = signal(1);
+    readonly derived = signal(10);
+  }
+
+  const renders: string[] = [];
+
+  @Component({ selector: "tk-leaf", template: `<p>{{ shown() }}</p>` })
+  class Leaf {
+    private readonly store = inject(Store);
+    shown(): string {
+      const text = `${this.store.derived()} at ${this.store.level()}`;
+      renders.push(text);
+      return text;
+    }
+  }
+
+  /** Its effect turns its input into the state the leaf reads. */
+  @Component({ selector: "tk-middle-effect", imports: [Leaf], template: `<tk-leaf></tk-leaf>` })
+  class Middle {
+    readonly value = input.optional(0);
+    private readonly store = inject(Store);
+    constructor() {
+      inject(Effects)
+        .create(() => this.store.derived.set(this.value() * 10));
+    }
+  }
+
+  @Component({
+    selector: "tk-top-effect",
+    providers: [Store],
+    imports: [Middle],
+    template: `<tk-middle-effect [value]="store.level()"></tk-middle-effect>`,
+  })
+  class Top {
+    readonly store = inject(Store);
+  }
+
+  test("the leaf renders once, with what the middle component's effect wrote", async () => {
+    const { app, el } = await mount(Top);
+    expect(el.querySelector("p")!.textContent)
+      .toBe("10 at 1");
+    renders.length = 0;
+    app.root.instance.store.level.set(2);
+    await tick();
+    expect(renders)
+      .toEqual(["20 at 2"]);
+    app.destroy();
+  });
+});

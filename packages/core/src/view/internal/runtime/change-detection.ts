@@ -1,46 +1,43 @@
 // Change detection: WHAT a tick does. One per engine, for its whole life;
 // each `tick()` is one cycle.
 //
-// It drains one queue per phase, in phase order:
-//   - `effects` (EffectScheduler): effects to re-run, first, so state settles;
-//   - `views` (ViewScheduler): views to re-render, parents first.
-// Watches are given the queue of their phase (a view's watch gets `views`).
+// Watches queue their work in one TaskQueue, effects and views together, in
+// one order (see TaskQueue): a view after the views that own it, an effect
+// after the view holding its element and before the views below it.
+// Watches are given the scheduler of their kind (a view's watch gets `views`).
 // Queuing work asks the Ticker for a tick; the Ticker decides WHEN (one per
-// microtask) and calls `tick()`, registered here. A tick drains the queues
-// round after round, until both are empty. A round flushes one phase: the
-// effects while any is queued, else the views:
+// microtask) and calls `tick()`, registered here. A tick drains the queue
+// round after round, a batch per round, until it is empty:
 //
 //   tick:
-//     effects: one round per batch, until no effect is queued (an effect
-//              writing a signal another effect reads queues it again), so
-//              the views render the state the effects end with
-//     views:   one round, parents first (see ViewScheduler); what it queues
-//              (an effect, a view whose input it set) runs in the next rounds,
-//              effects first again
-//     ...      until no queue has work; then, if views rendered: a round running
-//              the render hooks (see RenderHookRegistry); what they change is
-//              flushed in the next rounds
+//     round:  a batch, in order; it stops early when a task that comes before
+//             the rest is queued (a view setting the input a child's effect
+//             reads), and the rest waits for the next round
+//     ...     until nothing is queued; then, if views rendered: a round running
+//             the render hooks (see RenderHookRegistry); what they change is
+//             run in the next rounds
 //
-// Together with the view scheduler, this keeps a view from rendering while an
-// effect or a view above it is still queued. A view runs before a parent only
-// when its own update (or an effect it set off) schedules the parent: data
-// flowing up, which runs the parent and then the view again.
+// So a task never runs while a task that comes before it is still queued. A view
+// runs before a parent only when its own update (or an effect it set off)
+// schedules the parent: data flowing up, which runs the parent and then the view
+// again.
 //
 // Going down the view tree is progress, not a loop: the round count starts
-// again each time a views round starts deeper in the tree than any before it in
-// the tick. A tick that takes 100 rounds without that is an endless loop: it
+// again each time a round starts later in the order than any before it in the
+// tick. A tick that takes 100 rounds without that is an endless loop: it
 // throws ChangeDetectionLoopError and drops the queued work. So does a tick of
 // 10,000 rounds in all (a tree that keeps going deeper, such as a component
-// that keeps rendering itself). Every queued
-// task runs even if some throw; the first error is re-thrown once the tick
-// is over. A view's update does not throw: its component's boundary reports
-// the error (see ViewBoundary), so one broken component leaves the others.
+// that keeps rendering itself). Every queued task runs even if some throw; the
+// first error is re-thrown once the tick is over. A view's update does not
+// throw: its component's boundary reports the error (see ViewBoundary), so one
+// broken component leaves the others.
 //
 // A caller that needs the ticks to be over flushes them (`flush`), or waits for
 // the microtasks that request them and then flushes (the test bed does this).
 
 import { inject, Injectable } from "../../../di/index.ts";
 import { runAll, runBatches } from "../../../utils/run-all.ts";
+import { TaskQueue } from "./schedulers/task-queue.ts";
 import { EffectScheduler } from "./schedulers/effect-scheduler.ts";
 import { RenderHookRegistry } from "./render-hook-registry.ts";
 import { Ticker } from "./ticker.ts";
@@ -57,8 +54,8 @@ interface Rounds {
   sinceDeeper: number;
   /** Rounds in all. */
   total: number;
-  /** The depth the deepest views round so far started at (-1 before any). */
-  deepest: number;
+  /** The latest order a round of the tick started at (-1 before any). */
+  latest: number;
 }
 
 /** Thrown when a tick does not settle: updates keep creating more updates. */
@@ -74,13 +71,13 @@ export class ChangeDetectionLoopError extends Error {
 
 @Injectable()
 export class ChangeDetection {
-  /** The effects to re-run. They run before any view, until none is queued. */
+  /** Queues the effects to re-run. */
   readonly effects = inject(EffectScheduler);
-  /** The views to re-render, once no effect is queued. */
+  /** Queues the views to re-render. */
   readonly views = inject(ViewScheduler);
 
-  /** The phases, in order: a round flushes the first one with work. */
-  private readonly phases = [this.effects, this.views];
+  /** The effects and the views queued, in the order they run. */
+  private readonly tasks = inject(TaskQueue);
   /** Run once effects and views settled, if views rendered since they last ran. */
   private readonly renderHooks = inject(RenderHookRegistry);
   private viewsRendered = false;
@@ -88,6 +85,11 @@ export class ChangeDetection {
 
   constructor() {
     this.ticker.onTick(() => this.tick());
+  }
+
+  /** How many effects and views are queued. */
+  get pending(): number {
+    return this.tasks.pending;
   }
 
   /**
@@ -100,15 +102,15 @@ export class ChangeDetection {
   }
 
   /**
-   * Run a tick now: every queued task, one phase per round, round after round,
+   * Run a tick now: every queued task, a batch per round, round after round,
    * until settled. One loop guard covers the whole tick.
    */
   tick(): void {
-    this.settle({ sinceDeeper: 0, total: 0, deepest: -1 });
+    this.settle({ sinceDeeper: 0, total: 0, latest: -1 });
   }
 
   /**
-   * Flush the phases, a round each, until none has work. Once they settled,
+   * Flush the queue, a batch per round, until it is empty. Once they settled,
    * if views rendered, run the render hooks, as a round of their own: work
    * they create (a signal write) is flushed in the next rounds.
    */
@@ -136,34 +138,29 @@ export class ChangeDetection {
 
   /** Drop the queued work and throw: the tick did not settle within `rounds`. */
   private stopLoop(rounds: number): never {
-    for (const phase of this.phases) {
-      phase.discard();
-    }
+    this.tasks.discard();
     this.viewsRendered = false;
     throw new ChangeDetectionLoopError(rounds);
   }
 
-  /** A views round starting deeper than any before it in the tick: the count starts again. */
+  /** A round starting later in the order than any before it in the tick: the count starts again. */
   private wentDeeper(rounds: Rounds): void {
-    const depth = this.views.depthOfShallowest;
-    if (depth > rounds.deepest) {
-      rounds.deepest = depth;
+    const first = this.tasks.first;
+    if (first > rounds.latest) {
+      rounds.latest = first;
       rounds.sinceDeeper = 0;
     }
   }
 
   /**
-   * The next round: the first phase with work, else the render hooks if views
+   * The next round: a batch of the queue, else the render hooks if views
    * rendered, else nothing.
    */
   private nextBatch(rounds: Rounds): (() => void)[] {
-    const due = this.phases.find((phase) => phase.pending > 0);
-    if (due === this.views) {
+    if (this.tasks.pending > 0) {
       this.wentDeeper(rounds);
-    }
-    if (due !== undefined) {
-      this.viewsRendered ||= due === this.views;
-      return [() => due.flush()];
+      this.viewsRendered ||= this.tasks.hasViews;
+      return [() => this.tasks.flush()];
     }
     if (this.viewsRendered && this.renderHooks.hasHooks) {
       this.viewsRendered = false;

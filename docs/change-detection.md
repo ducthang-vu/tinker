@@ -57,9 +57,9 @@ Creating a component and rendering it are two steps:
    create the component and its element. The constructor and the field
    initializers run here. The elements exist, but their bindings are not
    applied yet.
-2. **First render.** The first render is queued for the next tick. The effects
-   of that tick settle before the views render, so an effect can set the state
-   that the first render reads.
+2. **First render.** The first render is queued for the next tick. The
+   component's own effects run before its view in that tick (see "Order in a
+   tick"), so an effect can set the state that the first render reads.
 
 So right after `bootstrap` or `createComponent` returns:
 
@@ -109,6 +109,7 @@ directly in a `<ul>`), and affect layout, none of which the author asked for.
 | Who schedules an embedded view | The parent's refresh visits its containers and refreshes their views | The embedded view's own watch is scheduled by its own signals |
 | `@let` | A value set during the parent's refresh | A computed signal in the scope |
 | Refresh order | The parent refreshes before its children | The same, for the views that are scheduled: see "Order in a tick" |
+| Effects of a component | Run as part of the refresh of its view, before its template | The same place: after the view holding its element, before its own view and the views below |
 | Dirty marking | Ancestors are marked for traversal | Not needed: each watch is scheduled by its own signals |
 | Dependencies of a child | A child reads values from the parent, and the parent's refresh updates them | A child reads a `@let` and depends on the signals behind it |
 
@@ -118,32 +119,116 @@ doesn't.
 
 ## Order in a tick
 
-A tick runs in rounds, until nothing is queued:
+### One queue, one order
 
-1. **Effects first, until they settle.** While an effect is queued, a round runs
-   the effects. An effect that writes a signal another effect reads queues that
-   one for the next round. No view renders until no effect is queued, so the
-   views read the state the effects end with.
-2. **Then the views, parents first.** A view's depth is how many views own it (a
-   component's view is owned by the view holding its host element, an `@if`
-   branch or a `@map` row by the view it is in). A round runs the shallowest
-   queued views first. When an update queues a view shallower than the ones still
-   waiting (a parent sets the input of a child that was not queued), the round
-   stops there, and the next round runs the effects, then the views again,
-   shallowest first.
+Every effect and every view that needs to run goes into one queue, the tick's
+task queue. Each task has an order, a number, and a smaller order runs first. The
+order comes from where the task sits in the view tree:
 
-So a view does not render while an effect, or a view above it, is still queued
-in the tick: a child sees the inputs its parent sets in the same tick, and
-renders once for them. The exception is data flowing up: when a view's update,
-or an effect it sets off, writes a signal a view above it reads, that view runs
-after it, and the child runs again if it reads what changed.
+- **A view's depth** is how many views own it. A component's view is owned by the
+  view holding its host element. An `@if` branch, a `@match` case or a `@map` row
+  is owned by the view it is written in, and a component created through a
+  `ViewContainerRef` by the view of the container. A root component's view has
+  depth 0.
+- **A view at depth `d`** has order `2d + 1`.
+- **An effect of a component or a directive** belongs to its element. It runs
+  after the view holding that element, which sets the element's inputs, and
+  before the views below, which read what the effect writes. If that view has
+  depth `d`, the effect has order `2d + 2`.
+- **An effect of no view** (one a service creates, or a root component, whose
+  element is in no view) has order 0: it runs before every view.
+
+For example, in this tree a root component `App` shows a `tk-list`, whose
+template has an `@if` branch holding a `tk-item`:
+
+```mermaid
+flowchart TD
+  S["effects of services and of App<br/><b>order 0</b>"]
+  A["App's view, depth 0<br/><b>order 1</b>"]
+  LE["tk-list's effects<br/>(its element is in App's view)<br/><b>order 2</b>"]
+  L["tk-list's view, depth 1<br/><b>order 3</b>"]
+  B["the @if branch, depth 2<br/><b>order 5</b>"]
+  IE["tk-item's effects<br/>(its element is in the branch)<br/><b>order 6</b>"]
+  I["tk-item's view, depth 3<br/><b>order 7</b>"]
+  S --> A --> LE --> L --> B --> IE --> I
+```
+
+Read from top to bottom, that's the order in which they run when they're all
+queued. So a component's effects run before its own view, and therefore before
+its first render too.
+
+### Rounds
+
+A tick runs in rounds until nothing is queued. A round takes everything queued
+as one batch, sorted by order (tasks of the same order keep the order they were
+queued in), and runs it. What the batch queues while it runs goes to the next
+round, except when it comes before the rest of the batch: then the batch stops
+there, and what it did not run waits for the next round too, which runs
+everything in order again:
+
+```mermaid
+flowchart TD
+  T([tick]) --> Q{anything queued?}
+  Q -- yes --> B["take the queue as a batch,<br/>sorted by order"]
+  B --> N{next task<br/>in the batch?}
+  N -- yes --> O{"was a task with a smaller order<br/>queued during this batch?"}
+  O -- no --> R[run it] --> N
+  O -- yes --> W["put it, and the rest of the batch,<br/>back in the queue"]
+  W --> G
+  N -- none left --> G["count the round<br/>(the loop guard)"]
+  G --> Q
+  Q -- no --> H{"did views render, and are<br/>render hooks registered?"}
+  H -- yes --> RH["run the render hooks"] --> Q
+  H -- no --> D([settled])
+```
+
+So a task never runs while a task with a smaller order is still queued. A child
+sees the inputs its parent sets in the same tick, and what its parent's effects
+write, and renders once for them.
+
+### An example
+
+`Top` passes `level` to `Middle` as an input. `Middle` has an effect that writes
+`derived = value * 10`. `Leaf`, in `Middle`'s template, shows `derived` and
+`level`. Setting `level` to 2 queues `Top`'s view and `Leaf`'s view, the two
+views that read it:
+
+```mermaid
+sequenceDiagram
+  participant Q as task queue
+  participant T as Top's view (1)
+  participant E as Middle's effect (2)
+  participant L as Leaf's view (5)
+  Note over Q: queued: Top's view, Leaf's view
+  Note over Q,L: round 1
+  Q->>T: run (order 1)
+  T-->>Q: sets Middle's input: queues Middle's effect (order 2)
+  Note over Q: 2 comes before 5: the batch stops, Leaf waits
+  Note over Q,L: round 2
+  Q->>E: run (order 2)
+  E-->>Q: writes derived: Leaf is queued already
+  Q->>L: run (order 5): renders "20 at 2", once
+```
+
+Without the order, `Leaf` would render `"10 at 2"` first, with the `derived` of
+before the change, and then render again.
+
+### What runs out of order
+
+Data flowing up the tree. When a view's update, or an effect it sets off, writes a
+signal that a view above it reads, that view comes before it in the order but is
+queued after it ran. That view then runs in a later round, and the first view
+runs again if it reads what changed. The tick still settles: this is what the
+loop guard allows for.
+
+### The loop guard
 
 A tick that does not settle is an endless loop: it throws
 `ChangeDetectionLoopError` and drops the work still queued. Going down the tree
-is not counted against it: a tick that passes an input down many levels takes a
-round or two per level, and the count starts again each time a round of views
-starts deeper than any before it in the tick. The tick is stopped after 100
-rounds that go no deeper, or after 10,000 rounds in all, which only a tree that
+is not counted against it. A tick that passes an input down many levels takes a
+round or two per level, and the count starts again each time a round starts at a
+later order than any round before it in the tick. The tick is stopped after 100
+rounds that start no later, or after 10,000 rounds in all, which only a tree that
 keeps growing deeper (a component that keeps rendering itself) reaches.
 
 ## Why this design

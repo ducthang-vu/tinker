@@ -17,8 +17,10 @@
 //
 // An effect is a signals `watch` whose scheduler is the engine's
 // EffectScheduler: the author only writes the function. Its first run, and
-// every re-run, happens in the effects phase of a tick, before the views
-// render, so the state the views read has settled.
+// every re-run, happens in a tick. A component's or a directive's effect runs
+// after the view holding its element (which sets its inputs) and before the
+// views below that one (which read what it writes); a service's or a root
+// component's runs before every view (see TaskQueue).
 //
 // A service, not a free function: the dependency is visible (a field), and
 // `create` can be called at any moment, not only during construction.
@@ -43,6 +45,7 @@ import { type OnCleanup, type Watch, watch } from "../../../signals/index.ts";
 import { runAll } from "../../../utils/run-all.ts";
 import { final } from "../../../utils/final.ts";
 import { ChangeDetection } from "../runtime/change-detection.ts";
+import { EFFECTS_VIEW } from "../runtime/schedulers/effect-scheduler.ts";
 
 /** What an effect's function receives on each run. */
 export interface EffectContext {
@@ -70,17 +73,19 @@ export type EffectFn = (context: EffectContext) => void;
 @final
 export class Effects implements OnDestroy {
   private readonly changeDetection = inject(ChangeDetection);
+  /** Where its effects run: after this view, the one holding its element, if any. */
+  private readonly view = inject(EFFECTS_VIEW, { optional: true }) ?? undefined;
   /** The effects created here and not destroyed yet. */
   private readonly running = new Set<Watch>();
 
-  /** Run `fn` in the next tick, then whenever the signals it read change, in the effects phase. */
+  /** Run `fn` in the next tick, then whenever the signals it read change (see the order above). */
   create(fn: EffectFn): Watch {
     let isFirst = true;
     const effect = watch((onCleanup) => {
       const context: EffectContext = { isFirst, onCleanup };
       isFirst = false;
       fn(context);
-    }, this.changeDetection.effects);
+    }, this.changeDetection.effects.below(this.view));
     const handle: Watch = {
       destroy: () => {
         this.running.delete(handle);

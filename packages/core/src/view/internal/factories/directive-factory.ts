@@ -115,7 +115,7 @@ export class DirectiveFactory {
               ...component.providers,
             ]),
         ...types,
-        ...this.elementScope.providers(placement, () => elementInjector.injector, view),
+        ...this.elementScope.providers(placement, () => elementInjector.injector, view, view.node),
         ...types.flatMap((type) => valueOrThrow(this.metadataOf(type)).providers ?? []),
       ],
       parent,

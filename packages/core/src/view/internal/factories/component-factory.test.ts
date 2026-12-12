@@ -18,6 +18,7 @@ import { TemplateBuilderFactory } from "./template-builder.ts";
 import { RenderHookRegistry } from "../runtime/render-hook-registry.ts";
 import { ChangeDetection } from "../runtime/change-detection.ts";
 import { EffectScheduler } from "../runtime/schedulers/effect-scheduler.ts";
+import { TaskQueue } from "../runtime/schedulers/task-queue.ts";
 import { Ticker } from "../runtime/ticker.ts";
 import { ViewScheduler } from "../runtime/schedulers/view-scheduler.ts";
 import { EmbeddedViewFactory } from "./embedded-view-factory.ts";
@@ -38,6 +39,7 @@ function makeFactory(overrides: readonly Provider[] = []) {
       ElementContexts,
       Ticker,
       provide(TICK_SCHEDULER, { useClass: FrameTickScheduler }),
+      TaskQueue,
       EffectScheduler,
       ViewScheduler,
       RenderHookRegistry,
@@ -54,7 +56,7 @@ function makeFactory(overrides: readonly Provider[] = []) {
   return runInInjectionContext(injector, () => ({
     factory: inject(ComponentFactory),
     contexts: inject(ElementContexts),
-    scheduler: inject(ChangeDetection).views,
+    scheduler: inject(TaskQueue),
   }));
 }
 
