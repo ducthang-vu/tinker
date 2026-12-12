@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { DOCUMENT, inject, Injector, provide, runInInjectionContext } from "@tinker/core";
-import { I18n, localeHref, nameOf } from "./i18n.ts";
+import { I18n, labelOf, localeHref, NAMES, nameOf } from "./i18n.ts";
 
 /** An I18n from an injector that provides the page as DOCUMENT. */
 function i18n(): I18n {
@@ -67,5 +67,18 @@ describe("localeHref", () => {
       .toBe("https://site.test/tinker/");
     expect(localeHref("https://site.test/tinker/", EN, IT, "/api"))
       .toBe("https://site.test/tinker/it/api");
+  });
+});
+
+describe("labelOf", () => {
+  test("each written-out name is the name Intl gives", () => {
+    Object.entries(NAMES)
+      .forEach(([id, name]) => expect(name)
+        .toBe(nameOf(id)));
+  });
+
+  test("a language without a written-out name is named by Intl", () => {
+    expect(labelOf("de"))
+      .toBe("Deutsch");
   });
 });

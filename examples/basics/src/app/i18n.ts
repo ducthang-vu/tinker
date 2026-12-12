@@ -33,13 +33,30 @@ export function nameOf(id: string): string {
     .toUpperCase() + name.slice(1);
 }
 
+/**
+ * The names of the app's languages, written out. Building an `Intl.DisplayNames` loads the
+ * browser's language data, which costs a few tens of milliseconds on a slow phone, and the locale
+ * switcher shows every name on every page. A test checks that each name is what `nameOf` gives.
+ */
+export const NAMES: Readonly<Record<string, string>> = { en: "English", it: "Italiano" };
+
+/**
+ * The label of a language: its written-out name, or `nameOf` for a language not in `NAMES`.
+ *
+ * @param id The language code, such as "it".
+ * @returns The name of the language in that language.
+ */
+export function labelOf(id: string): string {
+  return NAMES[id] ?? nameOf(id);
+}
+
 const SETTINGS: readonly LocaleSetting[] = typeof __TINKER_LOCALES__ === "undefined"
   ? [{ id: "en", path: "" }]
   : __TINKER_LOCALES__;
 
 const LANGS: readonly Lang[] = SETTINGS.map((setting) => ({
   ...setting,
-  label: nameOf(setting.id),
+  label: labelOf(setting.id),
 }));
 
 /**
