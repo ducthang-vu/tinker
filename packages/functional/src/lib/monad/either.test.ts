@@ -175,6 +175,8 @@ describe("the monad laws on Either, with structural equality", () => {
     functions: [
       Right.of((value: unknown) => [value]),
       Right.of((value: unknown) => ({ wrapped: value })),
+      // A Left function: ap returns the Left, whatever the value is.
+      Left.of<unknown, (value: unknown) => unknown>("no function"),
     ],
     ap: (ff, fa) => ap(ff as AnyEither & Either<(value: unknown) => unknown, unknown>, fa),
     cases: ["Right", "Left"],

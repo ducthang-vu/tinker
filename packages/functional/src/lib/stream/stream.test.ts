@@ -624,6 +624,8 @@ describe("monad laws on the end", () => {
     functions: [
       Stream.end((value: unknown) => [value]),
       Stream.end((value: unknown) => [value, value]),
+      // A failed function stream: ap ends with its failure, and the value stream never runs.
+      Stream.fail("no function") as Stream<unknown, (value: unknown) => unknown, unknown>,
     ],
     ap: (ff, fa) => ap(ff as Stream<unknown, (value: unknown) => unknown, unknown>, fa),
     cases: ["Right", "Left"],

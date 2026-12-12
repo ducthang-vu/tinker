@@ -175,6 +175,8 @@ describe("monadLaws on the library's Maybe", () => {
     functions: [
       Some.of((value: unknown) => [value]),
       Some.of((value: unknown) => ({ wrapped: value })),
+      // A None function: ap returns None, whatever the value is.
+      None.of<(value: unknown) => unknown>(),
     ],
     ap: (ff, fa) => ap(ff as Maybe<(value: unknown) => unknown>, fa),
     cases: ["Some", "None"],
