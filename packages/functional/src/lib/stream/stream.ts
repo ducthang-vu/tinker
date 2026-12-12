@@ -181,8 +181,10 @@ export class Stream<T, R = void, E = Error> implements Functor<R>, Chain<R> {
    * @param subscribe Registers an observer with the source, and returns how to remove it.
    * @returns A hot stream over the source.
    */
-  static hot<T, R, E>(subscribe: (observer: StreamObserver<T, R, E>) => Cancel): Stream<T, R, E> {
-    return new Stream((observer) => {
+  static hot<T, R, E>(
+    subscribe: (observer: StreamObserver<T, R, E>) => Cancel,
+  ): Stream<T, R, E | Error> {
+    return new Stream<T, R, E | Error>((observer) => {
       let stopped = false;
       let removeFromSource: Cancel | undefined;
       let removed = false;
@@ -196,20 +198,31 @@ export class Stream<T, R = void, E = Error> implements Functor<R>, Chain<R> {
       };
       // Whatever the source does, the observer gets the grammar: nothing after the end or a cancel,
       // and one end.
-      removeFromSource = subscribe({
-        next: (item) => {
-          if (!stopped) {
-            observer.next?.(item);
-          }
-        },
-        end: (result) => {
-          if (!stopped) {
-            stopped = true;
-            removeOnce();
-            observer.end?.(result);
-          }
-        },
-      });
+      try {
+        removeFromSource = subscribe({
+          next: (item) => {
+            if (!stopped) {
+              observer.next?.(item);
+            }
+          },
+          end: (result) => {
+            if (!stopped) {
+              stopped = true;
+              removeOnce();
+              observer.end?.(result);
+            }
+          },
+        });
+      } catch (reason) {
+        // A source that cannot even start fails the run, as a computation's throw does in `from`.
+        // One that throws after it has ended is a bug, reported as `from` reports it.
+        if (stopped) {
+          reportUnhandled(reason);
+        } else {
+          stopped = true;
+          observer.end?.(Left.of(toError(reason)) as Either<R, E | Error>);
+        }
+      }
       if (stopped) {
         removeOnce();
       }
@@ -263,8 +276,8 @@ export class Stream<T, R = void, E = Error> implements Functor<R>, Chain<R> {
    * @param items The items to deliver, in iteration order.
    * @returns A stream of the items that ends successfully once they are all delivered.
    */
-  static fromIterable<T>(items: Iterable<T>): Stream<T, void, never> {
-    return Stream.make((sink) => {
+  static fromIterable<T>(items: Iterable<T>): Stream<T, void, Error> {
+    return Stream.from<T, void, never>((sink) => {
       for (const item of items) {
         sink.next(Right.of(item));
       }
@@ -324,10 +337,14 @@ export class Stream<T, R = void, E = Error> implements Functor<R>, Chain<R> {
         cleanup = computation(sink);
       } catch (reason) {
         if (finished) {
-          // The source's own failure after its run ended: a bug, rethrown rather than delivered.
-          throw reason;
+          // The source's own failure after its run ended: a bug. Reported, as an observer's throw
+          // is, so that `subscribe` does not throw and the failure is not silently lost.
+          reportUnhandled(reason);
+        } else {
+          // `Error` is in E here: every computation that can throw is typed with `| Error` (see
+          // `from`, `[CHAIN]`), and `fromEither` cannot throw.
+          sink.end(Left.of(toError(reason)) as Either<R, E>);
         }
-        sink.end(Left.of(toError(reason)) as Either<R, E>);
       }
       returned = true;
       release();

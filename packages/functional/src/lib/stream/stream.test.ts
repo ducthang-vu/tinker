@@ -241,13 +241,79 @@ describe("cancelling and failing inside a computation", () => {
       .toEqual(["end bug"]);
   });
 
-  test("a finished stream's computation that throws is rethrown, not turned into a failure", () => {
+  test("a finished stream's computation that throws is reported as unhandled, and subscribe does not throw", () => {
+    const reported: unknown[] = [];
     const stream = Stream.from<number, void, never>((sink) => {
       sink.end(Right.of(undefined));
       throw new Error("after the end");
     });
-    expect(() => subscribe(stream, {}))
-      .toThrow("after the end");
+    withUnhandledReporter((error) => reported.push(error), () => {
+      expect(() => subscribe(stream, {}))
+        .not.toThrow();
+    });
+    expect(reported.map((error) => (error as Error).message))
+      .toEqual(["after the end"]);
+  });
+
+  test("a computation that throws after it has ended the stream is reported, not turned into a second end", () => {
+    const ends: unknown[] = [];
+    const reported: unknown[] = [];
+    const stream = Stream.from<number, void, never>((sink) => {
+      sink.end(Right.of(undefined));
+      throw new Error("after the end");
+    });
+    withUnhandledReporter((error) => reported.push(error), () => {
+      subscribe(stream, { end: (result) => ends.push(result) });
+    });
+    expect(ends.length)
+      .toBe(1);
+    expect(reported.length)
+      .toBe(1);
+  });
+
+  test("a hot stream whose source cannot start fails the run with an Error", () => {
+    const ends: unknown[] = [];
+    const stream = Stream.hot<number, void, never>(() => {
+      throw new Error("cannot start");
+    });
+    subscribe(stream, { end: (result) => ends.push(result) });
+    expect(ends.length)
+      .toBe(1);
+    expect(match(ends[0] as Either<void, Error>, {
+      Left: (error) => error.message,
+      Right: () => "succeeded",
+    }))
+      .toBe("cannot start");
+  });
+
+  test("a hot source that ends and then throws in its subscribe is reported, and the run keeps its one end", () => {
+    const ends: unknown[] = [];
+    const reported: unknown[] = [];
+    const stream = Stream.hot<number, void, never>((observer) => {
+      observer.end?.(Right.of(undefined));
+      throw new Error("after the end");
+    });
+    withUnhandledReporter((error) => reported.push(error), () => {
+      subscribe(stream, { end: (result) => ends.push(result) });
+    });
+    expect(ends.length)
+      .toBe(1);
+    expect(reported.map((error) => (error as Error).message))
+      .toEqual(["after the end"]);
+  });
+
+  test("fromIterable: an iterable that throws fails the run with an Error", () => {
+    function* broken(): Generator<number> {
+      yield 1;
+      throw new Error("iterator broke");
+    }
+    const ends: unknown[] = [];
+    subscribe(Stream.fromIterable(broken()), { end: (result) => ends.push(result) });
+    expect(match(ends[0] as Either<void, Error>, {
+      Left: (error) => error.message,
+      Right: () => "succeeded",
+    }))
+      .toBe("iterator broke");
   });
 });
 

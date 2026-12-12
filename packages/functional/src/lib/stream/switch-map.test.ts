@@ -119,18 +119,48 @@ describe("switchMap", () => {
       .toEqual([{ error: "source broke" }]);
   });
 
-  test("an error item of the source fails the stream, and cancels the running task", () => {
-    const running = waiting<number, string>();
+  test("an error item of the source is passed on as a failed item, and the stream goes on", () => {
+    const failed: unknown[] = [];
+    const ends: unknown[] = [];
     const subject = Stream.hot<number, void, string>((observer) => {
       observer.next?.(Right.of(1));
       observer.next?.(Left.of("bad item"));
+      observer.end?.(Right.of(undefined));
       return () => {};
     });
-    const { ended } = collect(switchMap(subject, () => running.task));
-    expect(running.cancelled())
+    subscribe(switchMap(subject, (value) => succeed(value)), {
+      next: (item) => {
+        match(item, {
+          Left: (error) => failed.push(error),
+          Right: () => {},
+        });
+      },
+      end: (result) => ends.push(result),
+    });
+    expect(failed)
+      .toEqual(["bad item"]);
+    expect(ends.length)
       .toBe(1);
-    expect(ended)
-      .toEqual([{ error: "bad item" }]);
+  });
+
+  test("no task is started for a value once unsubscribed from an item handler", () => {
+    const started: number[] = [];
+    let emit: ((value: number) => void) | undefined;
+    const subject = Stream.hot<number, void, never>((observer) => {
+      emit = (value) => observer.next?.(Right.of(value));
+      return () => {};
+    });
+    const cancel = subscribe(switchMap(subject, (value) => {
+      started.push(value);
+      return fromComputation<number, never>(() => () => {});
+    }), {
+      // The Superseded item of value 1 arrives while value 2's effects are still being made.
+      next: () => cancel(),
+    });
+    emit?.(1);
+    emit?.(2);
+    expect(started)
+      .toEqual([1]);
   });
 
   test("unsubscribing cancels the running task", () => {

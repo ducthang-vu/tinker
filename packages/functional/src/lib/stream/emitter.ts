@@ -50,7 +50,7 @@ type Event<T, R, E>
  */
 export class Emitter<T, R = void, E = never> {
   /** What the owner hands out: subscribe to it, but not emit or end it. */
-  readonly stream: Stream<T, R, E>;
+  readonly stream: Stream<T, R, E | Error>;
 
   private readonly subscriptions = new Set<Subscription<T, R, E>>();
   /** What waits to be delivered, in order. */
