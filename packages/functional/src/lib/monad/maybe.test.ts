@@ -221,7 +221,7 @@ describe("monadLaws on the library's Maybe", () => {
             .forEach(([, check]) => check());
         },
       ),
-      { seed: 2026, numRuns: 200 },
+      { seed: 2026 },
     );
   });
 });

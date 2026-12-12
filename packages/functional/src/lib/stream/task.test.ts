@@ -294,9 +294,9 @@ describe("Task", () => {
               .forEach(([, check]) => check());
           },
         ),
-        { seed: 2026, numRuns: 200 },
+        { seed: 2026 },
       );
-      // 200 runs of every law: slower than the default 5 s on a loaded runner.
+      // Every law, for each run (200 in full, see vitest.setup.ts): slower than the default 5 s.
     }, 30_000);
   });
 });
