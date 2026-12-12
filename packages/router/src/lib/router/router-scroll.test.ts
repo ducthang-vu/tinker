@@ -102,3 +102,61 @@ test("a newer navigation cancels the scroll of an older one that has not rendere
     .toBe(0);
   destroy();
 });
+
+test("the navigation the app starts with neither reads nor moves the scroll", async () => {
+  const reads: number[] = [];
+  const view = { y: 450 };
+  const fake: Viewport = {
+    scrollY: () => {
+      reads.push(view.y);
+      return view.y;
+    },
+    scrollTo: (y) => {
+      view.y = y;
+    },
+  };
+  const renders = fakeNextRenderHooks();
+  const { injector, destroy } = Injector.create({
+    providers: [
+      provide(PLATFORM_LOCATION, { useValue: memoryLocation("/a") }),
+      provide(VIEWPORT, { useValue: fake }),
+      provide(NEXT_RENDER_HOOKS, { useValue: renders.hooks }),
+      ...provideRouter(ROUTES),
+    ],
+  });
+  const router = runInInjectionContext(injector, () => inject(Router));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(router.url()
+    .format())
+    .toBe("/a");
+  renders.render();
+  expect(view.y)
+    .toBe(450);
+  expect(reads)
+    .toEqual([]);
+  // The next navigation saves the start's position, and a back move returns to it.
+  await router.navigate(at("b"));
+  renders.render();
+  expect(view.y)
+    .toBe(0);
+  destroy();
+});
+
+test("a back move to the entry the app started on returns to where it was left", async () => {
+  const { router, view, memory, render, destroy } = createRouter();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  view.y = 200;
+  await router.navigate(at("a"));
+  render();
+  expect(view.y)
+    .toBe(0);
+  memory.back();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(router.url()
+    .format())
+    .toBe("/");
+  render();
+  expect(view.y)
+    .toBe(200);
+  destroy();
+});
