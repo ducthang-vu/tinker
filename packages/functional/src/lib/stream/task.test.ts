@@ -251,6 +251,8 @@ describe("Task", () => {
       functions: [
         succeed((value: unknown) => [value]),
         succeed((value: unknown) => ({ wrapped: value })),
+        // A failed function task: ap fails with its error, whatever the value task is.
+        fail("no function") as Task<(value: unknown) => unknown, unknown>,
       ],
       ap: (ff, fa) => ap(ff as Task<(value: unknown) => unknown, unknown>, fa),
       cases: ["ok", "error"],
