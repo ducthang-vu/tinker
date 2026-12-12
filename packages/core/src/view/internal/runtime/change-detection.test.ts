@@ -148,6 +148,51 @@ describe("ChangeDetection", () => {
     expect(() => changeDetection.tick()).not.toThrow();
   });
 
+  test("a tick going down a deep tree is not a loop, whatever its depth", () => {
+    const { changeDetection } = setup();
+    const log: string[] = [];
+    // Each level's view queues an effect and the next level's view: two rounds a level.
+    const level = (depth: number, owner?: ViewNode) => {
+      const node: ViewNode = { owner };
+      changeDetection.views.schedule({
+        run() {
+          log.push(`view ${depth}`);
+          changeDetection.effects.schedule({ run: () => log.push(`effect ${depth}`) });
+          if (depth < 150) {
+            level(depth + 1, node);
+          }
+        },
+      }, node);
+    };
+    level(1);
+    expect(() => changeDetection.tick()).not.toThrow();
+    expect(log.at(-1))
+      .toBe("effect 150");
+  });
+
+  test("a loop deep in the tree is still stopped, once the tick goes no deeper", () => {
+    const { changeDetection, effect } = setup();
+    const parent: ViewNode = {};
+    const child: ViewNode = { owner: parent };
+    const loop = () => changeDetection.views.schedule({ run: () => effect("loop", loop) }, child);
+    changeDetection.views.schedule({ run: loop }, parent);
+    expect(() => changeDetection.tick())
+      .toThrow(ChangeDetectionLoopError);
+  });
+
+  test("a tree that keeps going deeper is stopped too", () => {
+    const { changeDetection } = setup();
+    const deeper = (owner?: ViewNode) => {
+      const node: ViewNode = { owner };
+      changeDetection.views.schedule({ run: () => deeper(node) }, node);
+    };
+    deeper();
+    expect(() => changeDetection.tick())
+      .toThrow(new ChangeDetectionLoopError(10_000));
+    expect(changeDetection.views.pending)
+      .toBe(0);
+  });
+
   test("the loop error explains itself", () => {
     expect(new ChangeDetectionLoopError(100).message)
       .toBe(

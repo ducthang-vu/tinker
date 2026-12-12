@@ -54,6 +54,11 @@ export class ViewScheduler implements WatchScheduler {
     return this.queue.size;
   }
 
+  /** The depth (owner count) of the shallowest queued view: infinite when none is. */
+  get depthOfShallowest(): number {
+    return Math.min(...this.queue.values());
+  }
+
   /**
    * Queue a view's watch, once however often it is scheduled, and request a tick.
    * `node` is the view's place in the view tree: a view's update runs after the
