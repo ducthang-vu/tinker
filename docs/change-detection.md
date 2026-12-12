@@ -269,25 +269,37 @@ keeps growing deeper (a component that keeps rendering itself) reaches.
 - **Watches are per view.** A large list means many watches, one for each item.
   `@map` with `track` keeps a row's view, and so its watch, while its identity is
   in the list.
-- **A tick is synchronous, and its cost is the DOM work.** One tick runs every
-  queued view to the end, so a long tick blocks the page. Measured in jsdom, one
-  flush takes 2.2 ms when 1,000 bindings change at once, and 71 ms when a
-  `@map` of 5,000 rows is replaced, every row being new. The time goes into
-  creating and removing rows, which a browser pays too, so splitting the tick
-  would spread that work out without reducing it. Browser numbers are not
-  measured yet. Until they are, the tick stays synchronous: yielding between
-  rounds would weaken the guarantee that a flush finishes the work written so far.
-  If a real browser is too slow, the options are to reuse rows whose track key
-  is unchanged, or to yield.
+- **A tick is synchronous, and its cost is the work it does.** One tick runs
+  every queued task to the end, so a long tick blocks the page. The tick
+  benchmark, `npm run bench:tick` (`scripts/tick-bench.mjs`), times one tick in
+  headless Chromium, in a production build: the change detection's work for one change, DOM writes
+  included, without style, layout or paint. Medians on one machine (a 4-core
+  Xeon at 2.3 GHz), without and with a 4x CPU slowdown:
+
+  | Scenario | 1x | 4x |
+  |---|---|---|
+  | One view with 1,000 text bindings, all changed | 0.8 ms | 2.3 ms |
+  | A `@map` of 5,000 rows replaced by 5,000 new rows | 113 ms | 457 ms |
+  | A `@map` of 2,000 component rows, every row's item changed | 33 ms | 169 ms |
+  | The same with 1,000 rows, each component's effect turning its input into what it shows | 25 ms | 91 ms |
+  | 90 nested components, each passing a new input to the next | 0.3 ms | 1.6 ms |
+
+  The time goes into creating and updating rows, and into the garbage those
+  leave: profiled, the task queue itself is under 1% of a tick. Splitting the
+  tick would spread that work out without reducing it, and would weaken the
+  guarantee that a flush finishes the work written so far, so the tick stays
+  synchronous. If it is too slow, the options are to make a row cheaper to create,
+  or to yield.
 
 ## Known gaps
 
 - **A scheduled view may run more than once in a tick.** Nothing merges the runs
   of one view when data flows up. Development mode reports it (see "What runs out
   of order").
-- **Costs are measured only in jsdom.** See "What it costs". The design is
-  judged by consistency and simplicity first. Browser benchmarks come before any
-  change for speed.
+- **Costs are measured on one machine.** See "What it costs": headless
+  Chromium, with a simulated CPU slowdown, not real low-end devices. The design is
+  judged by consistency and simplicity first, and a change for speed is measured
+  with `npm run bench:tick` first.
 
 ## What may change later
 
