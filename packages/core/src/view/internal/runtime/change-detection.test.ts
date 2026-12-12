@@ -8,7 +8,7 @@ import { EffectScheduler } from "./schedulers/effect-scheduler.ts";
 import { TaskQueue } from "./schedulers/task-queue.ts";
 import { Ticker } from "./ticker.ts";
 import { type ViewNode, ViewScheduler } from "./schedulers/view-scheduler.ts";
-import { TICK_SCHEDULER } from "../tokens.ts";
+import { DEV_MODE, TICK_SCHEDULER } from "../tokens.ts";
 import { FrameTickScheduler } from "./tick-scheduler.ts";
 
 /** Change detection, a log, and helpers queuing named work in each phase. */
@@ -194,6 +194,35 @@ describe("ChangeDetection", () => {
       .toThrow(new ChangeDetectionLoopError(10_000));
     expect(changeDetection.pending)
       .toBe(0);
+  });
+
+  test("in development mode, a view updated twice in a tick is warned about on the console", () => {
+    const { injector } = Injector.create({
+      providers: [
+        Ticker,
+        provide(TICK_SCHEDULER, { useClass: FrameTickScheduler }),
+        provide(DEV_MODE, { useValue: true }),
+        TaskQueue,
+        EffectScheduler,
+        ViewScheduler,
+        RenderHookRegistry,
+        ChangeDetection,
+      ],
+    });
+    const changeDetection = runInInjectionContext(injector, () => inject(ChangeDetection));
+    const warn = vi.spyOn(console, "warn")
+      .mockImplementation(() => undefined);
+    const node: ViewNode = {};
+    changeDetection.views.schedule({
+      run() {
+        changeDetection.viewUpdated(node, "Twice");
+        changeDetection.viewUpdated(node, "Twice");
+      },
+    }, node);
+    changeDetection.tick();
+    expect(warn)
+      .toHaveBeenCalledWith(expect.stringMatching(/^Twice rendered twice in one tick: /));
+    warn.mockRestore();
   });
 
   test("the loop error explains itself", () => {
