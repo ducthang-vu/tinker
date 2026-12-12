@@ -217,9 +217,26 @@ before the change, and then render again.
 
 Data flowing up the tree. When a view's update, or an effect it sets off, writes a
 signal that a view above it reads, that view comes before it in the order but is
-queued after it ran. That view then runs in a later round, and the first view
-runs again if it reads what changed. The tick still settles: this is what the
-loop guard allows for.
+queued after it ran. That view then runs in a later round. If it had already
+rendered in the tick, it renders a second time, and the page showed for a moment
+a state that did not settle. The views below it that read what changed run again
+too. The tick still settles: this is what the loop guard allows for.
+
+In development mode, a view that renders twice in one tick is reported with
+`DEV_WARNING`, once per component, naming it (a block such as an `@if` branch is
+named after its component):
+
+```text
+ShowsLabel rendered twice in one tick: after it rendered, something that runs after it changed
+a signal it reads, usually a view or an effect below it (data flowing up the view tree). See
+"What runs out of order" in docs/change-detection.md.
+```
+
+The fix is to let the data flow down: compute the value above (a `computed`, or
+an effect of the component that owns the state) and pass it down as an input,
+instead of having a child write it back up. What the render hooks write is not
+reported: the rounds after the hooks ran are a new pass, so a hook that measures
+the page and writes a signal renders the views that read it again on purpose.
 
 ### The loop guard
 
@@ -266,7 +283,8 @@ keeps growing deeper (a component that keeps rendering itself) reaches.
 ## Known gaps
 
 - **A scheduled view may run more than once in a tick.** Nothing merges the runs
-  of one view when data flows up (see "Order in a tick").
+  of one view when data flows up. Development mode reports it (see "What runs out
+  of order").
 - **Costs are measured only in jsdom.** See "What it costs". The design is
   judged by consistency and simplicity first. Browser benchmarks come before any
   change for speed.

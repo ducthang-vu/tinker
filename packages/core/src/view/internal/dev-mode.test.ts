@@ -1,13 +1,15 @@
 import { describe, expect, test, vi } from "vitest";
-import { inject, provide } from "../../di/index.ts";
+import { inject, Injectable, provide } from "../../di/index.ts";
 import { signal } from "../../signals/index.ts";
 import { Component } from "./authoring/decorators.ts";
 import { input } from "./authoring/input.ts";
+import { Effects } from "./authoring/effects.ts";
+import { AfterEachRender } from "./authoring/render-hooks.ts";
 import { numberAdapter } from "./authoring/input-adapters.ts";
 import { Sanitizer } from "./runtime/sanitization.ts";
 import { Engine } from "./engine.ts";
 import { renderComponent, tick } from "./test-support.ts";
-import { DEV_MODE } from "./tokens.ts";
+import { DEV_MODE, DEV_WARNING } from "./tokens.ts";
 import { valueOrThrow } from "@tinker/functional";
 
 describe("DEV_MODE", () => {
@@ -165,5 +167,155 @@ describe("trusted values in development mode", () => {
     expect(view.host.nativeElement.querySelector("a")!.getAttribute("href"))
       .toBe("javascript:go()");
     warn.mockRestore();
+  });
+});
+
+describe("a view rendered twice in a tick", () => {
+  @Injectable()
+  class Store {
+    readonly count = signal(1);
+    readonly label = signal("one");
+  }
+
+  /** Writes what its parent shows: data flowing up the view tree. */
+  @Component({ selector: "tk-writer", template: `<i>{{ value() }}</i>` })
+  class Writer {
+    readonly value = input.optional(0);
+    private readonly store = inject(Store);
+    constructor() {
+      inject(Effects)
+        .create(() => this.store.label.set(`label ${this.value()}`));
+    }
+  }
+
+  @Component({
+    selector: "tk-shows-label",
+    providers: [Store],
+    imports: [Writer],
+    template: `<p>{{ store.label() }}</p><tk-writer [value]="store.count()"></tk-writer>`,
+  })
+  class ShowsLabel {
+    readonly store = inject(Store);
+  }
+
+  /** The same, with the label shown in an @if block. */
+  @Component({
+    selector: "tk-block-label",
+    providers: [Store],
+    imports: [Writer],
+    template: `@if (store.count() > 0) { <p>{{ store.label() }}</p> }<tk-writer [value]="store.count()"></tk-writer>`,
+  })
+  class BlockLabel {
+    readonly store = inject(Store);
+  }
+
+  /** Data flowing down only: its child reads what an effect writes from its input. */
+  @Component({ selector: "tk-reads-label", template: `<i>{{ store.label() }}</i>` })
+  class ReadsLabel {
+    readonly store = inject(Store);
+  }
+
+  @Component({ selector: "tk-sets-label", imports: [ReadsLabel], template: `<tk-reads-label></tk-reads-label>` })
+  class SetsLabel {
+    readonly value = input.optional(0);
+    private readonly store = inject(Store);
+    constructor() {
+      inject(Effects)
+        .create(() => this.store.label.set(`label ${this.value()}`));
+    }
+  }
+
+  @Component({
+    selector: "tk-flows-down",
+    providers: [Store],
+    imports: [SetsLabel],
+    template: `<p>{{ store.count() }}</p><tk-sets-label [value]="store.count()"></tk-sets-label>`,
+  })
+  class FlowsDown {
+    readonly store = inject(Store);
+  }
+
+  /** Measures itself after each render, and shows what it measured. */
+  @Component({ selector: "tk-measured", template: `<p>{{ text() }} {{ width() }}</p>` })
+  class Measured {
+    readonly text = signal("a");
+    readonly width = signal(0);
+    @AfterEachRender() measure(): void {
+      this.width.set(this.text().length);
+    }
+  }
+
+  /** An engine in development mode, and the warnings it gives. */
+  function devEngine(devMode = true) {
+    const warnings: string[] = [];
+    const engine = Engine.create({
+      providers: [
+        provide(DEV_MODE, { useValue: devMode }),
+        provide(DEV_WARNING, { useValue: (message: string) => warnings.push(message) }),
+      ],
+    });
+    return { engine, warnings };
+  }
+
+  const twice = (warnings: readonly string[]) => warnings.filter((message) => message.includes("rendered twice"));
+
+  test("in development mode, a view that a child's effect makes render again is warned about, once", () => {
+    const { engine, warnings } = devEngine();
+    const view = valueOrThrow(renderComponent(engine, ShowsLabel));
+    engine.flush();
+    view.instance.store.count.set(2);
+    engine.flush();
+    expect(view.host.nativeElement.querySelector("p")!.textContent)
+      .toBe("label 2");
+    view.instance.store.count.set(3);
+    engine.flush();
+    expect(twice(warnings))
+      .toHaveLength(1);
+    expect(twice(warnings)[0])
+      .toMatch(/^ShowsLabel rendered twice in one tick: /);
+  });
+
+  test("a block of a template is named after its component", () => {
+    const { engine, warnings } = devEngine();
+    const view = valueOrThrow(renderComponent(engine, BlockLabel));
+    engine.flush();
+    view.instance.store.count.set(2);
+    engine.flush();
+    expect(twice(warnings))
+      .toEqual([expect.stringMatching(/^BlockLabel \(a block of its template\) rendered twice in one tick: /)]);
+  });
+
+  test("data flowing down is not warned about", () => {
+    const { engine, warnings } = devEngine();
+    const view = valueOrThrow(renderComponent(engine, FlowsDown));
+    engine.flush();
+    view.instance.store.count.set(2);
+    engine.flush();
+    expect(view.host.nativeElement.querySelector("i")!.textContent)
+      .toBe("label 2");
+    expect(twice(warnings))
+      .toEqual([]);
+  });
+
+  test("a render hook's write renders the view again without a warning", () => {
+    const { engine, warnings } = devEngine();
+    const view = valueOrThrow(renderComponent(engine, Measured));
+    engine.flush();
+    view.instance.text.set("abc");
+    engine.flush();
+    expect(view.host.nativeElement.textContent)
+      .toBe("abc 3");
+    expect(twice(warnings))
+      .toEqual([]);
+  });
+
+  test("outside development mode, nothing is warned about", () => {
+    const { engine, warnings } = devEngine(false);
+    const view = valueOrThrow(renderComponent(engine, ShowsLabel));
+    engine.flush();
+    view.instance.store.count.set(2);
+    engine.flush();
+    expect(warnings)
+      .toEqual([]);
   });
 });
