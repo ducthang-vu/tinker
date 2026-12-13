@@ -70,14 +70,14 @@ describe("isEqual", () => {
       .toBe(false);
   });
 
-  test("objects are equal only to themselves", () => {
+  test("a class instance is equal only to itself, and a record by its contents", () => {
     const object = { a: 1 };
     expect(isEqual(object, object))
       .toBe(true);
     expect(isEqual({ a: 1 }, { a: 1 }))
-      .toBe(false);
+      .toBe(true);
     expect(isEqual(Some.of({ a: 1 }), Some.of({ a: 1 })))
-      .toBe(false);
+      .toBe(true);
   });
 
   test("a value that implements EQUALS decides for itself", () => {
@@ -236,11 +236,111 @@ describe("isEqual on Date, Map and Set (#461)", () => {
       .toBe(false);
   });
 
-  test("records are still equal only to themselves", () => {
+  test("two records are equal when they have the same keys, each with an equal value", () => {
     expect(isEqual({ a: 1 }, { a: 1 }))
+      .toBe(true);
+    expect(isEqual({ a: { b: [1, new Date(0)] } }, { a: { b: [1, new Date(0)] } }))
+      .toBe(true);
+    expect(isEqual({ a: 1 }, { a: 2 }))
       .toBe(false);
-    const record = { a: 1 };
-    expect(isEqual(record, record))
+    expect(isEqual({ a: 1 }, { b: 1 }))
+      .toBe(false);
+    expect(isEqual({ a: 1 }, { a: 1, b: 2 }))
+      .toBe(false);
+    expect(isEqual({ a: undefined }, {}))
+      .toBe(false);
+  });
+
+  test("objects compare by contents only with the same prototype", () => {
+    const bare = Object.assign(Object.create(null), { a: 1 });
+    expect(isEqual(bare, Object.assign(Object.create(null), { a: 1 })))
+      .toBe(true);
+    expect(isEqual(bare, { a: 1 }))
+      .toBe(false);
+  });
+
+  test("an object with a prototype other than Object's is not a record: equal only to itself", () => {
+    const inherited = Object.create({ a: 1 });
+    expect(isEqual(inherited, {}))
+      .toBe(false);
+    expect(isEqual(inherited, inherited))
+      .toBe(true);
+  });
+
+  test("a record's non-enumerable keys do not count", () => {
+    const hidden = Object.defineProperty({}, "secret", { value: 1, enumerable: false });
+    expect(isEqual(hidden, {}))
+      .toBe(true);
+  });
+
+  test("two arrays are equal when they have equal elements in order", () => {
+    expect(isEqual([1, { a: 2 }], [1, { a: 2 }]))
+      .toBe(true);
+    expect(isEqual([1, 2], [2, 1]))
+      .toBe(false);
+    expect(isEqual([1], [1, 2]))
+      .toBe(false);
+    expect(isEqual([], []))
+      .toBe(true);
+  });
+
+  test("an array is not equal to a record with the same entries", () => {
+    expect(isEqual([1], { 0: 1 }))
+      .toBe(false);
+  });
+
+  test("a cyclic record is equal to another cyclic record with the same shape", () => {
+    const one: Record<string, unknown> = { name: "x" };
+    one.self = one;
+    const two: Record<string, unknown> = { name: "x" };
+    two.self = two;
+    expect(isEqual(one, two))
+      .toBe(true);
+    const other: Record<string, unknown> = { name: "y" };
+    other.self = other;
+    expect(isEqual(one, other))
+      .toBe(false);
+  });
+
+  test("a class instance compares by its public fields, and only with its own class", () => {
+    class Point {
+      constructor(readonly x: number) {}
+    }
+    class Pixel {
+      constructor(readonly x: number) {}
+    }
+    expect(isEqual(new Point(1), new Point(1)))
+      .toBe(true);
+    expect(isEqual(new Point(1), new Point(2)))
+      .toBe(false);
+    expect(isEqual(new Point(1), new Pixel(1)))
+      .toBe(false);
+  });
+
+  test("#private fields are not compared: instances differing only there are equal", () => {
+    class Secret {
+      readonly shown: number;
+      readonly #hidden: number;
+      constructor(shown: number, hidden: number) {
+        this.shown = shown;
+        this.#hidden = hidden;
+      }
+    }
+    expect(isEqual(new Secret(1, 2), new Secret(1, 3)))
+      .toBe(true);
+  });
+
+  test("functions, RegExps and Errors are equal only to themselves", () => {
+    expect(isEqual(() => 1, () => 1))
+      .toBe(false);
+    expect(isEqual(/a/, /a/))
+      .toBe(false);
+    expect(isEqual(new Error("x"), new Error("x")))
+      .toBe(false);
+  });
+
+  test("a record holding an equal record is equal, in a Some", () => {
+    expect(isEqual(Some.of({ a: [1] }), Some.of({ a: [1] })))
       .toBe(true);
   });
 });
