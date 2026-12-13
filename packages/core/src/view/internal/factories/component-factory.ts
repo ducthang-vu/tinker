@@ -92,12 +92,40 @@ import type { View } from "../runtime/view.ts";
  */
 const HOST_SELECTOR = /^([a-z][a-z0-9-]*)?(?:\[([^\]=\s]+)\])?$/i;
 
+/** A component being created right now, and whether it came straight from a template. */
+interface Creation {
+  readonly type: Class<unknown>;
+  readonly fromTemplate: boolean;
+}
+
 /**
- * How many components may be created inside each other. A component that contains itself stops
- * here, and its failure is contained like a child's. A recursive component (a tree) stops before
- * it, when its template does (with `@if`).
+ * Whether creating `type` now repeats a creation that cannot end: `type` is already being created,
+ * and every creation since then, this one included, comes straight from a template. Templates
+ * create their direct children while their component is created, so such a cycle would create
+ * forever. A block (`@if`, `@match`, `@map`) creates its children later, at the first render, and
+ * a creation from code may stop when it chooses: neither ends up here.
+ *
+ * @param creating The components being created right now, outermost first.
+ * @param creation The component about to be created.
+ * @returns The component, or the error naming the cycle.
  */
-const MAX_NESTING = 100;
+function refuseCycle(
+  creating: readonly Creation[],
+  creation: Creation,
+): Either<Creation, Error> {
+  const since = creating.map((outer) => outer.type)
+    .lastIndexOf(creation.type);
+  const endless = creation.fromTemplate
+    && since >= 0
+    && creating.slice(since + 1)
+      .every((between) => between.fromTemplate);
+  const path = () => [...creating.slice(since), creation].map((step) => step.type.name)
+    .join(" → ");
+  return endless
+    ? Left.of(new Error(`${creation.type.name} contains itself: ${path()}. A component can contain `
+      + "itself only inside a block, such as @if, that ends the recursion."))
+    : Right.of(creation);
+}
 
 /** Where a component in another component's template is: see ComponentFactory.create. */
 /** What `create` has checked, and what building the component then needs. */
@@ -188,8 +216,8 @@ interface RenderParts<T extends object> {
 
 @Injectable()
 export class ComponentFactory {
-  /** The components being created right now, outermost first: to detect recursion. */
-  private readonly creating: Class<unknown>[] = [];
+  /** The components being created right now, outermost first: to detect endless recursion. */
+  private readonly creating: Creation[] = [];
   private readonly parser = inject(TEMPLATE_PARSER);
   private readonly replacements = inject(CLASS_REPLACEMENTS);
   private readonly renderer = inject(RENDERER);
@@ -222,7 +250,8 @@ export class ComponentFactory {
    * it), and the plain attributes of its element, bound to its inputs before
    * its first render. A root component (no `child`) renders into `host` as it is: the factory
    * neither inserts nor removes that element (see docs/architecture.md, "Three ways a component
-   * is created"). Fails, before anything is created, if a component contains itself, if the host
+   * is created"). Fails, before anything is created, if a component contains itself in a way that
+   * never ends (see `refuseCycle`), if the host
    * already holds a component, or if a host directive is not a directive (or is a component).
    */
   create<T extends object>(
@@ -234,13 +263,10 @@ export class ComponentFactory {
   ): Either<ComponentView<T>, Error> {
     // After a hot update, the class a module declared is replaced by the new one.
     const type = currentClassOf(declared);
-    if (this.creating.length >= MAX_NESTING) {
-      const path = [...this.creating.slice(-3), type].map((creating) => creating.name)
-        .join(" → ");
-      return Left.of(new Error(`${type.name} is nested more than ${MAX_NESTING} components deep: ... → ${path}`));
-    }
-    return flatMap(this.prepare(type, host), (prepared) =>
-      this.createPrepared(type, prepared, child, parentInjector, owner));
+    const creation = refuseCycle(this.creating, { type, fromTemplate: child !== undefined });
+    return flatMap(creation, (checked) =>
+      flatMap(this.prepare(type, host), (prepared) =>
+        this.createPrepared(checked, type, prepared, child, parentInjector, owner)));
   }
 
   /**
@@ -351,12 +377,13 @@ export class ComponentFactory {
   }
 
   /**
-   * Creates `type` once `create` has checked it: it is on the cycle path while it is built.
+   * Creates `type` once `create` has checked it: it is in `creating` while it is built.
    * This is the one boundary of a component's failure. A throw from anywhere in its build
    * (its constructor, its template, its directives) is a Left here, so the component that
    * failed is the only one lost: its parent decides what its element shows.
    */
   private createPrepared<T extends object>(
+    creation: Creation,
     type: Class<T>,
     prepared: Prepared,
     child: ParentContext | undefined,
@@ -364,7 +391,7 @@ export class ComponentFactory {
     owner: ViewNode | undefined,
   ): Either<ComponentView<T>, Error> {
     const staged: Staged = {};
-    this.creating.push(type);
+    this.creating.push(creation);
     try {
       return Right.of(this.createView(type, prepared, child, parentInjector, owner, staged));
     } catch (error) {

@@ -9,8 +9,9 @@ import { input } from "../authoring/input.ts";
 import { ForwardRef } from "../../../utils/forward-ref.ts";
 import { Engine } from "../engine.ts";
 import type { Class } from "../../../utils/types.ts";
-import { valueOrThrow, isNone, getOrThrow, map, flatMap } from "@tinker/functional";
+import { valueOrThrow, isNone, match, getOrThrow, map, flatMap } from "@tinker/functional";
 import { renderComponent } from "../test-support.ts";
+import { ViewContainerRef } from "../runtime/view-container-ref.ts";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -226,18 +227,21 @@ describe("recursion", () => {
     Component(options)(type, {} as ClassDecoratorContext<Class<object>>);
   }
 
-  test("a component that always contains itself fails at the nesting limit, and the failure is reported", () => {
+  test("a component that always contains itself fails at once, naming the cycle, and is reported", () => {
     class Tree {}
-    decorate(Tree, { selector: "tk-tree", template: "<tk-tree></tk-tree>", imports: [Tree] });
+    decorate(Tree, { selector: "tk-tree", template: "<p>top</p><tk-tree></tk-tree>", imports: [Tree] });
     const error = vi.spyOn(console, "error")
       .mockImplementation(() => undefined);
-    valueOrThrow(renderComponent(Engine.create(), Tree));
+    const view = valueOrThrow(renderComponent(Engine.create(), Tree));
     expect(error)
-      .toHaveBeenCalledWith(expect.stringContaining("nested more than 100 components deep"));
+      .toHaveBeenCalledWith(expect.stringContaining("Tree contains itself: Tree → Tree"));
+    // One level only: the inner Tree is refused before anything of it is made.
+    expect(view.host.nativeElement.querySelectorAll("p"))
+      .toHaveLength(1);
     error.mockRestore();
   });
 
-  test("a cycle through other components fails at the nesting limit, and is reported", () => {
+  test("a cycle through other components fails at once, naming the cycle, and is reported", () => {
     class A {}
     class B {}
     decorate(A, { selector: "tk-a", template: "<p><tk-b></tk-b></p>", imports: [B] });
@@ -247,8 +251,94 @@ describe("recursion", () => {
     valueOrThrow(Engine.create()
       .bootstrap(A, document.createElement("div")));
     expect(error)
-      .toHaveBeenCalledWith(expect.stringContaining("nested more than 100 components deep"));
+      .toHaveBeenCalledWith(expect.stringContaining("A contains itself: A → B → A"));
     error.mockRestore();
+  });
+
+  test("different components nest as deep as they are written: 150 levels", () => {
+    const levels = Array.from({ length: 150 }, () => class {});
+    levels.forEach((level, index) => {
+      const next = levels[index + 1];
+      decorate(level, {
+        selector: `tk-level-${index}`,
+        template: next === undefined ? "<p>deepest</p>" : `<tk-level-${index + 1}></tk-level-${index + 1}>`,
+        imports: next === undefined ? [] : [next],
+      });
+    });
+    const engine = Engine.create();
+    const view = valueOrThrow(renderComponent(engine, levels[0]!));
+    engine.flush();
+    expect(view.host.nativeElement.querySelector("p")?.textContent)
+      .toBe("deepest");
+  });
+
+  test("a root component may create itself from code while it is being created", () => {
+    const results: string[] = [];
+    let created = 0;
+    @Component({ selector: "tk-again", template: "" })
+    class Again {
+      constructor() {
+        created += 1;
+        if (created === 1) {
+          results.push(match(inject(ViewContainerRef)
+            .createComponent(Again), { Left: (error) => error.message, Right: () => "created" }));
+        }
+      }
+    }
+    const host = document.createElement("div");
+    document.body.append(host);
+    valueOrThrow(Engine.create()
+      .bootstrap(Again, host));
+    expect(results)
+      .toEqual(["created"]);
+    host.remove();
+  });
+
+  test("a cycle that passes through a creation from code is not refused: the code may stop it", () => {
+    let created = 0;
+    @Component({ selector: "tk-inner", template: "<tk-outer></tk-outer>", imports: [ForwardRef.of(() => Outer)] })
+    class Inner {}
+    @Component({ selector: "tk-outer", template: "" })
+    class Outer {
+      constructor() {
+        created += 1;
+        if (created < 150) {
+          valueOrThrow(inject(ViewContainerRef)
+            .createComponent(Inner));
+        }
+      }
+    }
+    const host = document.createElement("div");
+    document.body.append(host);
+    valueOrThrow(Engine.create()
+      .bootstrap(Outer, host));
+    expect(created)
+      .toBe(150);
+    host.remove();
+  });
+
+  test("a cycle through code that never stops ends at the stack's limit, and is reported", () => {
+    @Component({ selector: "tk-inner", template: "<tk-outer></tk-outer>", imports: [ForwardRef.of(() => Outer)] })
+    class Inner {}
+    @Component({ selector: "tk-outer", template: "<p>outer</p>" })
+    class Outer {
+      constructor() {
+        inject(ViewContainerRef)
+          .createComponent(Inner);
+      }
+    }
+    const error = vi.spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    const host = document.createElement("div");
+    document.body.append(host);
+    valueOrThrow(Engine.create()
+      .bootstrap(Outer, host));
+    expect(host.querySelector("p")?.textContent)
+      .toBe("outer");
+    expect(error)
+      .toHaveBeenCalledWith(expect.stringContaining("Outer failed to create"));
+    error.mockRestore();
+    host.remove();
   });
 
   test("the same component twice side by side is not recursion", async () => {

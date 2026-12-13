@@ -32,10 +32,6 @@ describe("generateTickApp", () => {
       assert.match(source, new RegExp(`"${name}": \\{\\n    type:`));
     }
   });
-
-  it("keeps the deep tree under core's limit of 100 nested components", () => {
-    assert.ok(SCENARIOS["deep-tree"].size < 100);
-  });
 });
 
 describe("renderReport", () => {
