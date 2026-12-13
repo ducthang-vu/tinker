@@ -3,7 +3,7 @@ import fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { Left, Right, type Either } from "../monad/either.ts";
 import { ap, flatMap, map } from "../functor/functor.ts";
-import { match } from "../monad/monad.ts";
+import { match, use } from "../monad/monad.ts";
 import { EDGE_VALUES, type MonadUnderTest, monadLaws } from "../../testing.ts";
 import { run, Stream, type StreamObserver, type StreamSink, subscribe } from "./stream.ts";
 import { withUnhandledReporter } from "./unhandled.ts";
@@ -351,343 +351,249 @@ describe("run", () => {
   });
 });
 
-describe("map on the end: timing and cancellation", () => {
-  // A map changes only the end: items pass through, in the order the source delivers them.
-  test("each observer of a mapped stream sees the source's items, then its mapped end, in order", () => {
-    const mapped = map(Stream.fromIterable([1, 2]), () => "done");
-    const first: unknown[] = [];
-    const second: unknown[] = [];
-    subscribe(mapped, { next: (item) => first.push(item), end: (end) => first.push(end) });
-    subscribe(mapped, { next: (item) => second.push(item), end: (end) => second.push(end) });
-    const expected = [Right.of(1), Right.of(2), Right.of("done")];
-    expect(first)
-      .toEqual(expected);
-    expect(second)
-      .toEqual(expected);
-  });
-
-  test("a map of a chain keeps the chain's items in order, and maps only its end", () => {
-    const chained = map(
-      flatMap(Stream.end(1), (n: number) => Stream.fromIterable([n, n + 1])),
-      () => "done",
-    );
-    const seen: unknown[] = [];
-    subscribe(chained, { next: (item) => seen.push(item), end: (end) => seen.push(end) });
-    expect(seen)
-      .toEqual([Right.of(1), Right.of(2), Right.of("done")]);
-  });
-
-  test("a subscriber added from inside a handler sees the items after it, and each observer its own end once", () => {
-    const emitter = Emitter.create<number>();
-    const mapped = map(emitter.stream, () => "done");
-    const outer: unknown[] = [];
-    const inner: unknown[] = [];
-    let subscribed = false;
-    subscribe(mapped, {
-      next: (item) => {
-        outer.push(item);
-        if (!subscribed) {
-          subscribed = true;
-          subscribe(mapped, { next: (late) => inner.push(late), end: (end) => inner.push(end) });
-        }
-      },
-      end: (end) => outer.push(end),
+describe("map on items: timing and cancellation", () => {
+  test("each observer of a mapped stream sees the source's items mapped, then its end, in order", () => {
+    const source = Stream.from<number, string, Error>((sink) => {
+      sink.next(Right.of(1));
+      sink.next(Right.of(2));
+      sink.end(Right.of("end"));
     });
-    emitter.emit(1);
-    emitter.emit(2);
-    emitter.complete(undefined);
-    expect(outer)
-      .toEqual([Right.of(1), Right.of(2), Right.of("done")]);
-    expect(inner)
-      .toEqual([Right.of(2), Right.of("done")]);
+    const mapped = map(source, (n: number) => n * 10);
+    const first: string[] = [];
+    const second: string[] = [];
+    subscribe(mapped, { next: (item) => first.push(`item ${describe1(item)}`), end: (r) => first.push(`end ${describe1(r)}`) });
+    subscribe(mapped, { next: (item) => second.push(`item ${describe1(item)}`), end: (r) => second.push(`end ${describe1(r)}`) });
+    expect(first)
+      .toEqual(["item ok", "item ok", "end ok"]);
+    expect(second)
+      .toEqual(first);
   });
 
-  test("a hot source cancelled before its k-th item delivers exactly the first k items, and no end", () => {
-    fc.assert(
-      fc.property(
-        fc.array(fc.integer(), { maxLength: 8 }),
-        fc.nat({ max: 8 }),
-        (values, cutAt) => {
-          const emitter = Emitter.create<number>();
-          const mapped = map(emitter.stream, () => "done");
-          const seen: unknown[] = [];
-          const cancel = subscribe(mapped, {
-            next: (item) => seen.push(item),
-            end: (end) => seen.push(end),
-          });
-          values.forEach((value, index) => {
-            if (index === cutAt) {
+  test("a map of a chain maps its items in order, and keeps the chain's end", () => {
+    const chained = flatMap(Stream.fromIterable([1, 2]), (n: number) =>
+      Stream.fromIterable([n, n]));
+    const seen: unknown[] = [];
+    run(map(chained, (n: number) => n + 1), { next: (n) => seen.push(n), ok: (end) => seen.push(["end", end]) });
+    expect(seen)
+      .toEqual([2, 2, 3, 3, ["end", undefined]]);
+  });
+
+  test("a hot source cancelled before its k-th item delivers exactly the first k mapped items, and no end", () => {
+    let emit: ((n: number) => void) | undefined;
+    const hot = Stream.hot<number, void, Error>((observer) => {
+      emit = (n) => observer.next?.(Right.of(n));
+      return () => {};
+    });
+    const seen: number[] = [];
+    let cancel: () => void = () => {};
+    cancel = subscribe(map(hot, (n: number) => n * 2), {
+      next: (item) => {
+        use(item, {
+          Right: (value) => {
+            seen.push(value);
+            if (value === 4) {
               cancel();
             }
-            emitter.emit(value);
-          });
-          emitter.complete(undefined);
-          const delivered = values.slice(0, cutAt)
-            .map((value) => Right.of<number, never>(value));
-          const ended = cutAt < values.length ? [] : [Right.of("done")];
-          expect(seen)
-            .toEqual([...delivered, ...ended]);
-        },
-      ),
-      { seed: 2027 },
-    );
+          },
+          Left: () => {},
+        });
+      },
+      end: () => seen.push(-1),
+    });
+    emit?.(1);
+    emit?.(2);
+    emit?.(3);
+    expect(seen)
+      .toEqual([2, 4]);
   });
 
-  test("a mapping function that throws ends each subscriber with that failure, under any nesting", () => {
-    const boom = new Error("boom");
-    fc.assert(
-      fc.property(
-        fc.integer({ min: -3, max: 3 }),
-        fc.nat({ max: 5 }),
-        (start, depth) => {
-          let source = Stream.end(start) as Stream<never, number, Error>;
-          for (let level = 0; level < depth; level++) {
-            source = map(source, (n: number) => n + 1);
-          }
-          const failing = map(source, (n: number) => {
-            if (n > 0) {
-              throw boom;
-            }
-            return n;
-          });
-          const seen: unknown[] = [];
-          subscribe(failing, { end: (end) => seen.push(end) });
-          const finalValue = start + depth;
-          expect(seen)
-            .toEqual([finalValue > 0 ? Left.of(boom) : Right.of(finalValue)]);
-        },
-      ),
-      { seed: 2028 },
-    );
+  test("a mapping function that throws makes that item a failure, and the stream goes on", () => {
+    const source = Stream.fromIterable([1, 0, 2]);
+    const seen: string[] = [];
+    run(map(source, (n: number) => {
+      if (n === 0) {
+        throw new Error("zero");
+      }
+      return 10 / n;
+    }), {
+      next: (value) => seen.push(`ok ${value}`),
+      error: (error) => seen.push(`error ${error.message}`),
+      ok: () => seen.push("end"),
+    });
+    expect(seen)
+      .toEqual(["ok 10", "error zero", "ok 5", "end"]);
   });
 });
 
-describe("map on the end", () => {
+describe("map on items", () => {
   test("a chain of a hundred thousand maps is one subscription, so it does not overflow the stack", () => {
-    let stream = Stream.end(0) as Stream<never, number, Error>;
-    for (let level = 0; level < 100_000; level++) {
-      stream = map(stream, (n: number) => n + 1);
-    }
-    const seen: unknown[] = [];
-    subscribe(stream, { end: (result) => seen.push(result) });
+    const chain = Array.from({ length: 100_000 })
+      .reduce<Stream<number, void, Error>>(
+        (stream) => map(stream, (n: number) => n + 1),
+        Stream.fromIterable([0]),
+      );
+    const seen: number[] = [];
+    run(chain, { next: (value) => seen.push(value) });
     expect(seen)
-      .toEqual([Right.of(100_000)]);
+      .toEqual([100_000]);
   });
 
   test("the function of a map runs once for each subscriber, even with no end handler", () => {
     let calls = 0;
-    const counted = map(Stream.end(1) as Stream<never, number, Error>, (n: number) => {
+    const mapped = map(Stream.fromIterable([1]), (n: number) => {
       calls++;
       return n;
     });
-    subscribe(counted, {});
-    subscribe(counted, { end: () => {} });
+    subscribe(mapped, {});
+    subscribe(mapped, { next: () => {} });
     expect(calls)
       .toBe(2);
   });
 
-  test("it transforms what the stream ends with", () => {
-    const seen: unknown[] = [];
-    subscribe(map(Stream.end(2), (n: number) => n * 10), { end: (result) => seen.push(result) });
-    expect(seen)
-      .toEqual([Right.of(20)]);
-  });
-
-  test("items and a failure pass through unchanged", () => {
-    const stream = Stream.from<number, number, string>((sink) => {
-      sink.next(Right.of(1));
-      sink.end(Left.of("bad"));
+  test("the end and failed items pass through unchanged", () => {
+    const source = Stream.from<number, string, string>((sink) => {
+      sink.next(Left.of("bad"));
+      sink.end(Left.of("gone"));
     });
-    const mapped = map(stream, (n: number) => n + 1);
-    expect(log(mapped))
-      .toEqual(["item ok", "end fail"]);
-  });
-
-  test("a throw in the function ends the stream with a failure", () => {
-    const seen: unknown[] = [];
-    subscribe(map(Stream.end(1), () => {
-      throw new Error("bad map");
-    }), { end: (result) => seen.push(result) });
-    expect(seen)
-      .toEqual([Left.of(new Error("bad map"))]);
+    expect(log(map(source, (n: number) => n)))
+      .toEqual(["item fail", "end fail"]);
   });
 
   test("the data-last map applies to a stream", () => {
-    const seen: unknown[] = [];
-    subscribe(map((n: number) => n + 1)(Stream.end(1)), { end: (result) => seen.push(result) });
+    const double = map((n: number) => n * 2);
+    const seen: number[] = [];
+    run(double(Stream.fromIterable([1, 2])), { next: (n) => seen.push(n) });
     expect(seen)
-      .toEqual([Right.of(2)]);
+      .toEqual([2, 4]);
   });
 });
 
-describe("flatMap on the end", () => {
-  test("the next stream's items come after this one's, and it ends with its end", () => {
-    const first = Stream.from<number, number, never>((sink) => {
-      sink.next(Right.of(1));
-      sink.end(Right.of(10));
-    });
-    const chained = flatMap(first, (n: number) => Stream.from<string, string, never>((sink) => {
-      sink.next(Right.of(`from ${n}`));
-      sink.end(Right.of("done"));
-    }));
-    expect(log(chained))
-      .toEqual(["item ok", "item ok", "end ok"]);
-  });
-
-  test("a failed end short-circuits: the function never runs", () => {
-    let ran = false;
-    const failing = Stream.fail("no");
-    const chained = flatMap(failing, () => {
-      ran = true;
-      return Stream.end(1);
-    });
-    expect(log(chained))
-      .toEqual(["end fail"]);
-    expect(ran)
-      .toBe(false);
-  });
-
-  test("a throw in the function ends the stream with a failure", () => {
-    const chained = flatMap(Stream.end(1), () => {
-      throw new Error("bad step");
-    });
-    const seen: unknown[] = [];
-    subscribe(chained, { end: (result) => seen.push(result) });
+describe("flatMap on items", () => {
+  test("the items of each stream come in order, each stream run to its end first", () => {
+    const seen: string[] = [];
+    run(
+      flatMap(Stream.fromIterable(["a", "b"]), (letter: string) =>
+        Stream.fromIterable([`${letter}1`, `${letter}2`])),
+      { next: (value) => seen.push(value) },
+    );
     expect(seen)
-      .toEqual([Left.of(new Error("bad step"))]);
+      .toEqual(["a1", "a2", "b1", "b2"]);
   });
 
-  test("cancelling during the second stream cancels that stream", () => {
-    let cancelled = false;
-    const second = Stream.from<never, void, never>(() => () => {
-      cancelled = true;
+  test("an inner stream that fails delivers its failure as a failed item, and the stream goes on", () => {
+    const inner = (n: number) => Stream.from<number, void, string>((sink) => {
+      sink.next(Right.of(n));
+      sink.end(Left.of("inner failed"));
     });
-    const chained = flatMap(Stream.end(1), () => second);
-    subscribe(chained, {})();
-    expect(cancelled)
-      .toBe(true);
+    expect(log(flatMap(Stream.fromIterable([1, 2]), inner)))
+      .toEqual([
+        "item ok",
+        "item fail",
+        "item ok",
+        "item fail",
+        "end ok",
+      ]);
   });
 
-  test("cancelling during the first stream cancels that stream", () => {
-    let cancelled = false;
-    const first = Stream.from<never, number, never>(() => () => {
-      cancelled = true;
+  test("the end is the outer stream's: the inner streams' ends are not kept", () => {
+    const seen: string[] = [];
+    subscribe(flatMap(Stream.fromIterable([1]), (n: number) => Stream.end(n)), {
+      end: (result) => seen.push(describe1(result)),
     });
-    const chained = flatMap(first, () => Stream.end(1));
-    subscribe(chained, {})();
+    expect(seen)
+      .toEqual(["ok"]);
+  });
+
+  test("a throw in the function makes that item a failure, and the stream goes on", () => {
+    const seen: string[] = [];
+    run(flatMap(Stream.fromIterable([1, 2]), (n: number) => {
+      if (n === 1) {
+        throw new Error("one");
+      }
+      return Stream.fromIterable([n]);
+    }), {
+      next: (value) => seen.push(`ok ${value}`),
+      error: (error) => seen.push(`error ${error.message}`),
+    });
+    expect(seen)
+      .toEqual(["error one", "ok 2"]);
+  });
+
+  test("cancelling during an inner stream cancels that stream", () => {
+    let cancelled = 0;
+    const inner = Stream.hot<number, void, Error>(() => () => {
+      cancelled++;
+    });
+    const cancel = subscribe(flatMap(Stream.fromIterable([1]), () => inner), {});
+    cancel();
     expect(cancelled)
-      .toBe(true);
+      .toBe(1);
   });
 
   test("the data-last flatMap chains a stream", () => {
-    const seen: unknown[] = [];
-    subscribe(flatMap((n: number) => Stream.end(n + 1))(Stream.end(1)), {
-      end: (result) => seen.push(result),
-    });
+    const pairs = flatMap((n: number) => Stream.fromIterable([n, -n]));
+    const seen: number[] = [];
+    run(pairs(Stream.fromIterable([1, 2])), { next: (n) => seen.push(n) });
     expect(seen)
-      .toEqual([Right.of(2)]);
+      .toEqual([1, -1, 2, -2]);
   });
 });
 
 describe("flatMap on synchronous streams runs at a constant depth", () => {
-  const countDown = (n: number): Stream<never, number, Error> =>
+  const countDown = (n: number): Stream<number, void, Error> =>
     n === 0
-      ? Stream.end(0)
-      : flatMap(Stream.end(n), () => countDown(n - 1));
+      ? Stream.fromIterable([0])
+      : flatMap(Stream.fromIterable([n]), () => countDown(n - 1));
 
-  test("a chain 5000 levels deep ends with its result instead of overflowing the stack", () => {
-    const ended: unknown[] = [];
-    subscribe(countDown(5000), { end: (result) => ended.push(result) });
-    expect(ended)
-      .toEqual([Right.of(0)]);
+  test("a chain 5000 levels deep delivers its result instead of overflowing the stack", () => {
+    const seen: number[] = [];
+    subscribe(countDown(5000), {
+      next: (item) => use(item, { Right: (v) => seen.push(v), Left: () => {} }),
+    });
+    expect(seen)
+      .toEqual([0]);
   });
 
   test("a chain built left-nested, 3000 flatMaps by reduce, runs to its result", () => {
     const outcomes: string[] = [];
     const chain = Array.from({ length: 3000 })
-      .reduce<Stream<never, number, Error>>(
-        (stream) => flatMap(stream, (value: number) => Stream.end(value + 1)),
-        Stream.end(0),
+      .reduce<Stream<number, void, Error>>(
+        (stream) => flatMap(stream, (value: number) => Stream.fromIterable([value + 1])),
+        Stream.fromIterable([0]),
       );
     run(chain, {
-      ok: (value) => outcomes.push(`ok ${value}`),
+      next: (value) => outcomes.push(`ok ${value}`),
       error: (error) => outcomes.push(`error ${error.message}`),
     });
     expect(outcomes)
       .toEqual(["ok 3000"]);
   });
-
-  test("a chain cancelled after its first source ends, before its next stream starts, never starts that stream", () => {
-    const started: string[] = [];
-    const second = Stream.from<never, number, never>((sink) => {
-      started.push("second");
-      sink.end(Right.of(2));
-    });
-    const chained = flatMap(Stream.end(1), () => second);
-    const handle = { cancel: (): void => {} };
-    // Queued before the chain's own start, so it runs between the chain's first end and its next
-    // stream: the cancel lands in that gap.
-    const outer = flatMap(Stream.end(0), () =>
-      Stream.from<never, number, never>((sink) => {
-        const trigger = flatMap(Stream.end(0), () =>
-          Stream.from<never, number, never>((inner) => {
-            handle.cancel();
-            inner.end(Right.of(0));
-          }));
-        subscribe(trigger, {});
-        handle.cancel = subscribe(chained, {});
-        sink.end(Right.of(3));
-      }));
-    subscribe(outer, {});
-    expect(started)
-      .toEqual([]);
-  });
-
-  test("a chained stream cancelled before its turn never starts", () => {
-    const started: string[] = [];
-    const second = Stream.from<number, number, never>((sink) => {
-      started.push("second");
-      sink.end(Right.of(2));
-    });
-    let cancelChained: () => void = () => {};
-    const chained = flatMap(Stream.end(1), () => second);
-    const outer = flatMap(Stream.end(0), () =>
-      Stream.from<never, number, never>((sink) => {
-        // Running inside a queued step, this subscription's start waits in the queue; cancelling
-        // before it runs stops it.
-        cancelChained = subscribe(chained, {});
-        cancelChained();
-        sink.end(Right.of(3));
-      }));
-    subscribe(outer, {});
-    expect(started)
-      .toEqual([]);
-  });
 });
 
-describe("monad laws on the end", () => {
+describe("monad laws on items", () => {
   /**
-   * What a subscriber is told, as plain data: each item, then the end. A stream in a success is
-   * logged too, so nested streams compare by what they deliver, not by identity.
+   * What a subscriber is told, as plain data, for the laws: each item, and then a failed end as one
+   * more failed item. A stream that ends with a success adds nothing, as its end is not delivered
+   * as an item.
    */
-  function logOf(stream: Stream<unknown, unknown, unknown>): unknown[] {
+  function observed(stream: Stream<unknown, unknown, unknown>): unknown[] {
     const events: unknown[] = [];
     subscribe(stream, {
-      next: (item) => events.push(["item", item]),
-      end: (result) => events.push(["end", showValue(match(result, {
-        Right: (value) => value,
-        Left: (error) => error,
-      }))]),
+      next: (item) => {
+        use(item, {
+          Right: (value) => {
+            events.push(["ok", value]);
+          },
+          Left: (error) => {
+            events.push(["fail", error]);
+          },
+        });
+      },
+      end: (result) => {
+        use(result, { Right: () => {}, Left: (error) => events.push(["fail", error]) });
+      },
     });
     return events;
-  }
-
-  /** A value with streams inside arrays logged, so nested streams compare by content. */
-  function showValue(value: unknown): unknown {
-    if (value instanceof Stream) {
-      return logOf(value);
-    }
-    return Array.isArray(value) ? value.map(showValue) : value;
   }
 
   /** The case the end is in: "Right" or "Left", or "none" when the stream never ends. */
@@ -714,35 +620,39 @@ describe("monad laws on the end", () => {
     });
   }
 
+  /** A stream of one item, `value`, that ends successfully: the item monad's `of`. */
+  const one = (value: unknown): Stream<unknown, unknown, unknown> =>
+    ending(Right.of(undefined), [Right.of(value)]);
+
   const streamMonad: MonadUnderTest<Stream<unknown, unknown, unknown>, unknown> = {
     name: "Stream",
     samples: [
-      ...EDGE_VALUES.map((value) => ending(Right.of(value), [Right.of(1), Left.of("bad")])),
+      ...EDGE_VALUES.map((value) => ending(Right.of(undefined), [Right.of(value), Left.of("bad")])),
       ...EDGE_VALUES.map((value) => ending(Left.of(value), [Right.of(2)])),
-      ending(Right.of(Stream.end("inner")), [Right.of(3)]),
-      ending(Right.of(Stream.fail("inner failure"))),
+      ending(Right.of(undefined), [Right.of(3)]),
+      ending(Right.of(undefined), [Left.of("failed item")]),
       Stream.fromIterable([1, 2]),
     ],
     values: EDGE_VALUES,
-    of: (value) => Stream.end(value),
+    of: (value) => one(value),
     map: (stream, f) => map(stream, f),
     flatMap: (stream, f) => flatMap(stream, f),
-    equal: (a, b) => isDeepStrictEqual(logOf(a), logOf(b)),
+    equal: (a, b) => isDeepStrictEqual(observed(a), observed(b)),
     functions: [
-      Stream.end((value: unknown) => [value]),
-      Stream.end((value: unknown) => [value, value]),
-      // A failed function stream: ap ends with its failure, and the value stream never runs.
-      Stream.fail("no function") as Stream<unknown, (value: unknown) => unknown, unknown>,
+      one((value: unknown) => [value]),
+      one((value: unknown) => [value, value]),
+      // A failed function item: ap delivers its failure, and the value stream never runs.
+      ending(Right.of(undefined), [Left.of("no function")]) as Stream<(value: unknown) => unknown, unknown, unknown>,
     ],
-    ap: (ff, fa) => ap(ff as Stream<unknown, (value: unknown) => unknown, unknown>, fa),
+    ap: (ff, fa) => ap(ff as Stream<(value: unknown) => unknown, unknown, unknown>, fa),
     cases: ["Right", "Left"],
     successCase: "Right",
     caseOf: endCase,
     f: (value) => [value],
     g: (value) => [value, value],
-    step: (value) => (value === null ? Stream.fail("null") : Stream.end([value])),
+    step: (value) => (value === null ? ending(Right.of(undefined), [Left.of("null")]) : one([value])),
     nextStep: (value) =>
-      (value === undefined ? Stream.fail("undefined") : Stream.end([value, value])),
+      (value === undefined ? ending(Right.of(undefined), [Left.of("undefined")]) : one([value, value])),
   };
 
   for (const [description, check] of monadLaws(streamMonad)) {

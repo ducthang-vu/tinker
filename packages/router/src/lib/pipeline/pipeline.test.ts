@@ -72,7 +72,7 @@ function outcomeOf(
 ): { ok?: MatchedRequest; error?: Stop | Error } {
   const seen: { ok?: MatchedRequest; error?: Stop | Error }[] = [];
   run(task, {
-    ok: (value) => {
+    next: (value) => {
       seen.push({ ok: value });
     },
     error: (error) => {

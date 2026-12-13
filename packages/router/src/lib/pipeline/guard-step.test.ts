@@ -56,7 +56,7 @@ function matchedAt(url: string, routes: readonly Route[]): MatchedRequest {
 function stopOf(task: Task<MatchedRequest, Stop | Error>): Stop | Error | undefined {
   const seen: { ok?: MatchedRequest; error?: Stop | Error }[] = [];
   run(task, {
-    ok: (value) => {
+    next: (value) => {
       seen.push({ ok: value });
     },
     error: (error) => {
@@ -148,7 +148,7 @@ describe("the guard step", () => {
     const routes: Route[] = [{ ...page, canActivate: [() => waiting] }];
     const seen: (Stop | Error | undefined)[] = [];
     run(step(matchedAt("/todos", routes)), {
-      ok: () => {
+      next: () => {
         seen.push(undefined);
       },
       error: (error) => {
@@ -198,7 +198,7 @@ describe("the guard step", () => {
     const matched = matchedAt("/todos", [page]);
     const routes: Route[] = [{ ...page, canActivate: [allow] }];
     const seen: MatchedRequest[] = [];
-    run(step(matchedAt("/todos", routes)), { ok: (value) => {
+    run(step(matchedAt("/todos", routes)), { next: (value) => {
       seen.push(value);
     } });
     expect(seen[0]?.trace)
@@ -265,7 +265,7 @@ describe("the deactivate step", () => {
     const matched = { ...matchedAt("/todos", [child]), activatedRoutes: activatedOf([child]) };
     const step = createDeactivateStep(Injector.create().injector);
     const seen: MatchedRequest[] = [];
-    run(step(matched), { ok: (value) => {
+    run(step(matched), { next: (value) => {
       seen.push(value);
     } });
     expect(seen[0]?.trace)

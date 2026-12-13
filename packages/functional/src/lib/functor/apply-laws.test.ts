@@ -53,19 +53,25 @@ const logOf = (stream: Stream<unknown, unknown, unknown>): unknown[] => {
 const values = fc.oneof(fc.integer(), fc.string(), fc.constant(null), fc.constant(undefined));
 
 describe("applicative laws on the library's types", () => {
-  test("Stream: every law holds on each sample stream, including ends that fail", () => {
+  test("Stream: every law holds on each sample stream, including items that fail", () => {
+    const one = (value: unknown) =>
+      Stream.fromIterable([value]) as Stream<unknown, unknown, unknown>;
+    const failedItem = Stream.from<unknown, unknown, unknown>((sink) => {
+      sink.next(Left.of("bad"));
+      sink.end(Right.of(undefined));
+    });
     const streamLaws: ApplicativeUnderTest<Stream<unknown, unknown, unknown>> = {
       name: "Stream",
       samples: [
-        ...EDGE_VALUES.map((value) => Stream.end(value)),
-        Stream.fail("bad"),
+        ...EDGE_VALUES.map((value) => one(value)),
+        failedItem,
         Stream.fromIterable([1, 2]),
       ],
-      functions: [Stream.end(wrap), Stream.end(listed)],
+      functions: [one(wrap), one(listed)],
       values: EDGE_VALUES,
-      of: (value) => Stream.end(value),
+      of: (value) => one(value),
       map: (stream, f) => map(stream, f),
-      ap: (ff, fa) => ap(ff as Stream<unknown, (value: unknown) => unknown, unknown>, fa),
+      ap: (ff, fa) => ap(ff as Stream<(value: unknown) => unknown, unknown, unknown>, fa),
       f: wrap,
       equal: (a, b) => isDeepStrictEqual(logOf(a), logOf(b)),
     };

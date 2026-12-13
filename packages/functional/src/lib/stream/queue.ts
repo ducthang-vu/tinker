@@ -42,6 +42,22 @@ export class Queue<T> {
     }
   }
 
+  /**
+   * Takes the first waiting item, or `undefined` when none waits. Used where the caller decides,
+   * one item at a time, when the next item is handled (a flatMap that waits for its inner stream).
+   *
+   * @returns The first waiting item, or `undefined` when the queue is empty.
+   */
+  take(): T | undefined {
+    if (this.head >= this.items.length) {
+      return undefined;
+    }
+    const item = this.items[this.head] as T;
+    this.head += 1;
+    this.dropTaken();
+    return item;
+  }
+
   /** Removes every item, taken or not. */
   clear(): void {
     this.items = [];

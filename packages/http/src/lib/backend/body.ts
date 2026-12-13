@@ -75,7 +75,7 @@ export function streamedBody(outcome: Task<HttpResponse, Failure>): StreamedBody
     let cancelled = false;
     let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
     const cancelOutcome = run(outcome, {
-      ok: ({ body, ...head }) => {
+      next: ({ body, ...head }) => {
         const chunks = body as ReadableStream<Uint8Array> | null;
         if (chunks === null) {
           sink.end(Right.of(head));

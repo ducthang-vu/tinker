@@ -194,7 +194,7 @@ function callGuard(
       return;
     }
     return run(produced, {
-      ok,
+      next: ok,
       error: (cause) => error(failed(matched, cause, source)),
     });
   });

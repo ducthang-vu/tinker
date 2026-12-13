@@ -56,7 +56,7 @@ interface Ran {
 function runMatch(step: MatchStep, request: NavigationRequest): Promise<Ran> {
   return new Promise((resolve) => {
     run(step(request), {
-      ok: (matched) => resolve({ matched }),
+      next: (matched) => resolve({ matched }),
       error: (stop) => resolve({ stop }),
     });
   });
@@ -376,7 +376,7 @@ describe("cancelling a navigation", () => {
     let cancel: () => void = () => undefined;
     const ran = new Promise<Ran>((resolve) => {
       cancel = run(step(request), {
-        ok: (matched) => resolve({ matched }),
+        next: (matched) => resolve({ matched }),
         error: (stop) => resolve({ stop }),
       });
     });

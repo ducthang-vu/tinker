@@ -1,8 +1,17 @@
 // Task<T, E>: one value, later, or a failure. A lazy, cancellable Promise.
 //
-// A Task is a Stream with no items: it only ends, with its outcome, an `Either<T, E>`. So a task
-// is a stream, run with `run`, and `map` and `flatMap` are the stream's: they transform what it
-// ends with, and a failure short-circuits (see stream.ts for the grammar).
+// A Task is a stream with exactly one item, and then its end. The item is the outcome: an
+// `Either<T, E>`, a Right with the value, or a Left with the failure. The end is
+// `Right(undefined)`.
+// So a task is a stream: it runs with `run` and `subscribe`, and `map`, `flatMap` and `ap` act on
+// its item. A map or a flatMap into a task keeps the one item, so its type stays a Task. A filter,
+// a scan, or a flatMap into a stream that is not a task can change the count, and gives a Stream.
+//
+//   const cancel = run(
+//     flatMap(fromPromise((signal) => fetch(url, { signal })), (response) =>
+//       fromPromise(() => response.json())),
+//     { next: render, error: showError },
+//   );
 //
 // - Lazy and repeatable: nothing happens until `run`, and each run calls the computation again, so
 //   the same task can be run again (e.g. retried). `toPromise` is the exception: it starts the task
@@ -12,26 +21,32 @@
 // - A failure is a value, an `E`, `Error` by default. Anything a task's computation throws
 //   becomes an Error (wrapped, keeping the original as its `cause`, if it was not one).
 //
-//   const cancel = run(
-//     flatMap(fromPromise((signal) => fetch(url, { signal })), (response) =>
-//       fromPromise(() => response.json())),
-//     { ok: render, error: showError },
-//   );
+// Running a task: its value (or its failure) is the stream's one item, so the value goes to `next`
+// and a failure to `error`. `ok` is called with the end, which is always `undefined` for a task.
 //
 // Timers are tasks too: `delay(ms)`, and `timeout(task, ms)`.
 
 import { flatMap } from "../functor/functor.ts";
 import { type Either, Left, Right, toError } from "../monad/either.ts";
 import { OUTCOME, type Outcome } from "../monad/outcome.ts";
-import { type Cancel, run, Stream } from "./stream.ts";
+import { type Cancel, run as runStream, Stream } from "./stream.ts";
 
-/** A task: a stream with no items, ending with its outcome. */
-export type Task<T, E = Error> = Stream<never, T, E>;
+/**
+ * A stream with exactly one item, its outcome, and then an end. The brand is for the types only:
+ * a declaration with no runtime value. `map`, `flatMap` and `ap` keep it when they keep one item.
+ */
+declare const oneItem: unique symbol;
 
-/** What to do with a task's outcome. */
+/** A task: a stream with one item, the outcome, which is its value or its failure. */
+export interface Task<T, E = Error> extends Stream<T, void, E> {
+  /** The brand: this stream has exactly one item. Type-only. */
+  readonly [oneItem]: true;
+}
+
+/** What to do with a task's outcome: the value to `next`, a failure to `error`. */
 export interface TaskHandlers<T, E = Error> {
   /** Called with the value when the task succeeds. */
-  readonly ok?: (value: T) => void;
+  readonly next?: (value: T) => void;
   /** Without it, a failure is reported as unhandled, so it is never silently lost. */
   readonly error?: (error: E) => void;
 }
@@ -59,6 +74,16 @@ export class TimeoutError extends Error {
 }
 
 /**
+ * A stream with one item, as a task. Casts only the type: the stream has the item it is given.
+ *
+ * @param stream A stream that delivers exactly one item, then ends with `Right(undefined)`.
+ * @returns The same stream, typed as a task.
+ */
+function asTask<T, E>(stream: Stream<T, void, E>): Task<T, E> {
+  return stream as Task<T, E>;
+}
+
+/**
  * A task doing `computation` when it is run. What it throws becomes a failure, an Error: hence
  * `E | Error`.
  *
@@ -68,11 +93,17 @@ export class TimeoutError extends Error {
 export function fromComputation<T, E = Error>(
   computation: TaskComputation<T, E>,
 ): Task<T, E | Error> {
-  return Stream.from<never, T, E>((sink) =>
+  return asTask(Stream.from<T, void, E>((sink) =>
     computation(
-      (value) => sink.end(Right.of<T, E>(value)),
-      (error) => sink.end(Left.of<E, T>(error)),
-    ));
+      (value) => {
+        sink.next(Right.of<T, E>(value));
+        sink.end(Right.of<void, E>(undefined));
+      },
+      (error) => {
+        sink.next(Left.of<E, T>(error));
+        sink.end(Right.of<void, E>(undefined));
+      },
+    )));
 }
 
 /**
@@ -82,7 +113,11 @@ export function fromComputation<T, E = Error>(
  * @returns A task that succeeds with `value`.
  */
 export function succeed<T>(value: T): Task<T, never> {
-  return Stream.end(value);
+  // Nothing in the stream can throw, so it never ends with an Error: the cast only narrows E.
+  return asTask(Stream.from<T, void, never>((sink) => {
+    sink.next(Right.of<T, never>(value));
+    sink.end(Right.of<void, never>(undefined));
+  }) as Stream<T, void, never>);
 }
 
 /**
@@ -92,7 +127,11 @@ export function succeed<T>(value: T): Task<T, never> {
  * @returns A task that fails with `error`.
  */
 export function fail<E>(error: E): Task<never, E> {
-  return Stream.fail(error);
+  // Nothing in the stream can throw, so it never ends with an Error: the cast only narrows E.
+  return asTask(Stream.from<never, void, E>((sink) => {
+    sink.next(Left.of<E, never>(error));
+    sink.end(Right.of<void, E>(undefined));
+  }) as Stream<never, void, E>);
 }
 
 /**
@@ -149,14 +188,14 @@ function wait(milliseconds: number): Task<void, Error> {
  */
 export function timeout<T, E>(task: Task<T, E>, milliseconds: number): Task<T, E | Error> {
   return fromComputation<T, E | Error>((ok, error) => {
-    const cancelTimer = run(delay(milliseconds), {
-      ok: () => {
+    const cancelTimer = runStream(delay(milliseconds), {
+      next: () => {
         cancelTask();
         error(new TimeoutError(milliseconds));
       },
     });
-    const cancelTask = run(task, {
-      ok: (value) => {
+    const cancelTask = runStream(task, {
+      next: (value) => {
         cancelTimer();
         ok(value);
       },
@@ -201,7 +240,7 @@ export function toPromise<T, E>(
       signal.removeEventListener("abort", abort);
       done(value);
     };
-    const cancel = run(task, { ok: settle(resolve), error: settle(reject) });
+    const cancel = runStream(task, { next: settle(resolve), error: settle(reject) });
     if (settled) {
       return;
     }

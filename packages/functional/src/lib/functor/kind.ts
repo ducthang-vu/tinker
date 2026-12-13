@@ -7,6 +7,7 @@ import type { KIND } from "./symbols.ts";
 import type { Either } from "../monad/either.ts";
 import type { Maybe } from "../monad/maybe.ts";
 import type { Stream } from "../stream/stream.ts";
+import type { Task } from "../stream/task.ts";
 
 /**
  * A witness: an interface whose `type` is a box type over `this["arg"]`, the argument the box
@@ -46,15 +47,24 @@ export interface EitherK<E> extends Kind1 {
 }
 
 /**
- * The witness of a Stream with items `X` and error type `E`: its result holds the argument.
+ * The witness of a Stream whose end is `R` and whose error type is `E`: its items hold the
+ * argument.
  * The `error` property makes E part of the witness's shape, so a Stream with a wider error type
  * does not assign to one with a narrower error type, and the family dictionaries keep E exact.
  */
-export interface StreamK<X, E> extends Kind1 {
+export interface StreamK<R, E> extends Kind1 {
   /** The error type. Read by assignability, so a wider error does not assign to a narrower one. */
   readonly error: E;
-  /** A Stream over the argument, with items X and error type E. */
-  readonly type: Stream<X, this["arg"], E>;
+  /** A Stream of the argument as items, ending with R, with error type E. */
+  readonly type: Stream<this["arg"], R, E>;
+}
+
+/** The witness of a Task with error type `E`: its result holds the argument. */
+export interface TaskK<E> extends Kind1 {
+  /** The error type. Read by assignability, so a wider error does not assign to a narrower one. */
+  readonly error: E;
+  /** A Task over the argument, with error type E. */
+  readonly type: Task<this["arg"], E>;
 }
 
 /** The witness of an array: its elements hold the argument. */

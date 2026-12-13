@@ -7,7 +7,7 @@
 // response body; a failure is in `error`.
 
 import { inject, type Resource, resource, type Task } from "@tinker/core";
-import { map, type Either, type Stream } from "@tinker/functional";
+import { Left, Right, type Either, Stream, subscribe, use } from "@tinker/functional";
 import { HTTP_BACKEND, type HttpError } from "../backend/backend.ts";
 import type { HttpContext } from "../backend/context.ts";
 import {
@@ -16,8 +16,30 @@ import {
   type HttpParams,
   type HttpResponseType,
 } from "../backend/request.ts";
-import { parsedBody, streamedBody } from "../backend/body.ts";
+import { parsedBody, type StreamedBody, streamedBody } from "../backend/body.ts";
+
+/** The failures of a request: an HTTP error, or any other error. */
+type Failure = HttpError | Error;
 import { serverRender, unsettled, viaTransfer } from "./transfer.ts";
+
+/**
+ * The chunks of a streamed body, as they are, and the default as the end in place of the response's
+ * head: a stream with no chunk still settles with the default. A failure of the body stays the end.
+ *
+ * @param body The streamed body: its chunks, then its head.
+ * @param fallback The value the stream ends with when it succeeds.
+ * @returns A stream of the same chunks, ending with `fallback` or with the body's failure.
+ */
+function withDefaultEnd<T>(body: StreamedBody, fallback: T): Stream<Uint8Array, T, Failure> {
+  return Stream.from<Uint8Array, T, Failure>((sink) =>
+    subscribe(body, {
+      next: (chunk) => sink.next(chunk),
+      end: (result) => use(result, {
+        Left: (failure) => sink.end(Left.of(failure)),
+        Right: () => sink.end(Right.of(fallback)),
+      }),
+    }));
+}
 
 /** The headers of a request, by name. */
 type HeaderMap = Readonly<Record<string, string>>;
@@ -139,11 +161,12 @@ export function httpResource<T = unknown>(
   ): Task<T, HttpError | Error> | Stream<T, unknown, HttpError | Error> =>
     request.responseType === "stream"
       // The items are chunks: the overload types the value as bytes, which the cast hides here.
-      ? (map(streamedBody(backend.handle(request)), () => options.default) as unknown as Stream<
-          T,
-          unknown,
+      ? (withDefaultEnd(streamedBody(backend.handle(request)), options.default) as unknown as
+          Stream<
+            T,
+            unknown,
         HttpError | Error
-        >)
+          >)
       : skip
         ? unsettled<T>()
         : store === undefined

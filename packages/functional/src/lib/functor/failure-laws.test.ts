@@ -35,6 +35,20 @@ const logOf = (stream: Stream<unknown, unknown, unknown>): unknown[] => {
   return log;
 };
 
+/** A stream of one successful item, then its end: the item monad's `of`. */
+const one = (value: unknown): Stream<unknown, unknown, unknown> =>
+  Stream.from<unknown, unknown, unknown>((sink) => {
+    sink.next(Right.of(value));
+    sink.end(Right.of(undefined));
+  });
+
+/** A stream of one failed item, then its end: a failure is an item, and the stream succeeds. */
+const failedItem = (error: unknown): Stream<unknown, unknown, unknown> =>
+  Stream.from<unknown, unknown, unknown>((sink) => {
+    sink.next(Left.of(error));
+    sink.end(Right.of(undefined));
+  });
+
 /** Generated values: numbers, strings, nulls and undefined, as the library treats them. */
 const values = fc.oneof(fc.integer(), fc.string(), fc.constant(null), fc.constant(undefined));
 /** Generated functions from a value to a value. */
@@ -167,15 +181,15 @@ describe("applicative laws with failing boxes and failing functions, generated",
     );
   });
 
-  test("Stream: ends that succeed or fail, as values and as functions, including empty streams", () => {
+  test("Stream: items that succeed or fail, as values and as functions, including empty streams", () => {
     const streamValue = fc.oneof(
-      values.map((value) => Stream.end(value) as Stream<unknown, unknown, unknown>),
-      values.map((error) => Stream.fail(error) as Stream<unknown, unknown, unknown>),
-      fc.constant(Stream.fromIterable<unknown>([]) as Stream<unknown, unknown, unknown>),
+      values.map((value) => one(value) as Stream<unknown, unknown, unknown>),
+      values.map((error) => failedItem(error) as Stream<unknown, unknown, unknown>),
+      fc.constant(Stream.from<unknown, unknown, unknown>((sink) => sink.end(Right.of(undefined)))),
     );
     const streamFunction = fc.oneof(
-      functions.map((fn) => Stream.end(fn) as Stream<unknown, unknown, unknown>),
-      values.map((error) => Stream.fail(error) as Stream<unknown, unknown, unknown>),
+      functions.map((fn) => one(fn) as Stream<unknown, unknown, unknown>),
+      values.map((error) => failedItem(error) as Stream<unknown, unknown, unknown>),
     );
     fc.assert(
       fc.property(
@@ -186,11 +200,11 @@ describe("applicative laws with failing boxes and failing functions, generated",
           runAll(applicativeLaws<Stream<unknown, unknown, unknown>>({
             name: "Stream",
             samples: boxes,
-            functions: [Stream.end(wrap) as Stream<unknown, unknown, unknown>, ...boxedFunctions],
+            functions: [one(wrap) as Stream<unknown, unknown, unknown>, ...boxedFunctions],
             values: generated,
-            of: (value) => Stream.end(value) as Stream<unknown, unknown, unknown>,
+            of: (value) => one(value) as Stream<unknown, unknown, unknown>,
             map: (box, f) => map(box, f) as Stream<unknown, unknown, unknown>,
-            ap: (ff, fa) => ap(ff as Stream<unknown, (value: unknown) => unknown, unknown>, fa),
+            ap: (ff, fa) => ap(ff as Stream<(value: unknown) => unknown, unknown, unknown>, fa),
             f: wrap,
             equal: (a, b) => isDeepStrictEqual(logOf(a), logOf(b)),
           }));
@@ -274,7 +288,7 @@ describe("a failed function or box short-circuits ap", () => {
       sink.end(Right.of(1));
     }) as Task<unknown, unknown>;
     expect(logOf(ap(fail("first") as Task<(value: unknown) => unknown, unknown>, counted)))
-      .toEqual([["end", Left.of("first")]]);
+      .toEqual([["item", Left.of("first")], ["end", Right.of(undefined)]]);
     expect(ran)
       .toBe(0);
     // A failed value after a succeeding function: the failure is the end, and the function ran.
@@ -284,11 +298,11 @@ describe("a failed function or box short-circuits ap", () => {
       return value;
     }) as Task<(value: unknown) => unknown, unknown>;
     expect(logOf(ap(succeedingFunction, fail("second") as Task<unknown, unknown>)))
-      .toEqual([["end", Left.of("second")]]);
+      .toEqual([["item", Left.of("second")], ["end", Right.of(undefined)]]);
     expect(applied)
       .toBe(0);
     expect(logOf(ap(succeedingFunction, succeed(1) as Task<unknown, unknown>)))
-      .toEqual([["end", Right.of(1)]]);
+      .toEqual([["item", Right.of(1)], ["end", Right.of(undefined)]]);
     expect(applied)
       .toBe(1);
   });
@@ -299,8 +313,8 @@ describe("a failed function or box short-circuits ap", () => {
       subscribed += 1;
       sink.end(Right.of(1));
     });
-    expect(logOf(ap(Stream.fail("first") as Stream<unknown, (value: unknown) => unknown, unknown>, counted)))
-      .toEqual([["end", Left.of("first")]]);
+    expect(logOf(ap(failedItem("first") as Stream<(value: unknown) => unknown, unknown, unknown>, counted)))
+      .toEqual([["item", Left.of("first")], ["end", Right.of(undefined)]]);
     expect(subscribed)
       .toBe(0);
   });
@@ -313,9 +327,9 @@ describe("a failed function or box short-circuits ap", () => {
           ran += 1;
           sink.end(Right.of(1));
         });
-        const failed = Stream.fail(error) as Stream<unknown, (value: unknown) => unknown, unknown>;
+        const failed = failedItem(error) as Stream<(value: unknown) => unknown, unknown, unknown>;
         expect(logOf(ap(failed, counted)))
-          .toEqual([["end", Left.of(error)]]);
+          .toEqual([["item", Left.of(error)], ["end", Right.of(undefined)]]);
         expect(ran)
           .toBe(0);
         const failedFunction = Left.of<unknown, (value: unknown) => unknown>(error);

@@ -5,9 +5,9 @@
 // chain.
 
 import {
-  Stream,
   fail,
   flatMap,
+  fromComputation,
   match,
   run,
   succeed,
@@ -34,12 +34,12 @@ function settled(
   request: NavigationRequest,
   task: Task<MatchedRequest, Stop | Error>,
 ): Task<Either<MatchedRequest, Stop>, Error> {
-  return Stream.from<never, Either<MatchedRequest, Stop>, never>((sink) =>
+  return fromComputation<Either<MatchedRequest, Stop>, never>((ok) =>
     run(task, {
-      ok: (matched) => sink.end(Right.of<Either<MatchedRequest, Stop>, never>(Right.of(matched))),
-      error: (stop) => sink.end(Right.of<Either<MatchedRequest, Stop>, never>(Left.of(
+      next: (matched) => ok(Right.of(matched)),
+      error: (stop) => ok(Left.of(
         stop instanceof Error ? failed(request, stop, "PIPELINE") : stop,
-      ))),
+      )),
     }));
 }
 
