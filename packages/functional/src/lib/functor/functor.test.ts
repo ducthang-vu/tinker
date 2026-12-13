@@ -30,21 +30,26 @@ describe("the MAP protocol", () => {
       .toEqual(new Tagged("t", 2));
   });
 
-  test("a matchable box with no MAP method is not mapped: a name is not a protocol", () => {
-    const named = { [MATCHABLE]: { name: "Some", args: [1] } } as unknown as Matchable;
-    expect(() => map(named, (n: number) => n + 1))
+  test("a class instance with a MATCHABLE record and no MAP method is not mapped", () => {
+    class Named {
+      readonly [MATCHABLE] = { name: "Some", args: [1] };
+    }
+    expect(() => map(new Named() as unknown as Matchable, (n: number) => n + 1))
       .toThrow("map needs a functor");
   });
 
-  test("a value with a MAP property that is not a function is not a functor", () => {
-    const notAFunctor = { [MAP]: 1 } as unknown as Matchable;
-    expect(() => map(notAFunctor, (value: unknown) => value))
+  test("a class instance whose MAP property is not a function is not a functor", () => {
+    class NotAFunctor {
+      readonly [MAP] = 1;
+    }
+    expect(() => map(new NotAFunctor() as unknown as Matchable, (value: unknown) => value))
       .toThrow("map needs a functor");
   });
 
-  test("a plain object is neither a functor nor matchable", () => {
-    expect(() => map({ value: 1 } as unknown as Matchable, (value: unknown) => value))
-      .toThrow("map needs a functor");
+  test("a plain object is a record, so its values are mapped and its symbol keys are not", () => {
+    const record = { value: 1, [MATCHABLE]: { name: "Some", args: [1] } } as unknown as Matchable;
+    expect(map(record, (n: number) => n + 1))
+      .toEqual({ value: 2 });
   });
 
   test("null and primitives are neither a functor nor matchable", () => {
@@ -54,9 +59,11 @@ describe("the MAP protocol", () => {
       .toThrow("map needs a functor");
   });
 
-  test("a matchable box is not mapped by its MATCHABLE record alone", () => {
-    const box = { [MATCHABLE]: { name: "Unregistered", args: [1] } } as unknown as Matchable;
-    expect(() => map(box, (value: unknown) => value))
+  test("a class instance is not mapped by its MATCHABLE record alone", () => {
+    class Unregistered {
+      readonly [MATCHABLE] = { name: "Unregistered", args: [1] };
+    }
+    expect(() => map(new Unregistered() as unknown as Matchable, (value: unknown) => value))
       .toThrow("map needs a functor");
   });
 });
