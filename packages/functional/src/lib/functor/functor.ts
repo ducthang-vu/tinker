@@ -1,7 +1,9 @@
 // The functor protocol, and the universal `map` and `flatMap`. A value maps itself by its MAP
 // method, and chains itself by its CHAIN method. The library's boxes (Right, Left, Some, None,
 // Stream, Task) implement both on their classes, and so does any value an app defines. A Stream
-// maps and chains its items; a Task maps and chains its result.
+// maps and chains its items; a Task maps and chains its result. Arrays, native Maps and plain
+// objects (records) are mapped natively: they are functors only, with no `ap` or `flatMap`,
+// since neither has a lawful applicative or monad without extra structure.
 
 import { Right, type Either } from "../monad/either.ts";
 import type { Stream } from "../stream/stream.ts";
@@ -74,9 +76,12 @@ export type Mapped<B, T, U> = [B] extends [Either<T, infer E>] ? Either<U, E>
       : [B] extends [readonly T[]] ? U[]
           : [B] extends [Stream<T, infer R, infer E>] ? Stream<U, R, E | Error>
               : [B] extends [Task<T, infer E>] ? Task<U, E | Error>
-                  : [KindOf<B>] extends [never]
-                      ? ([B] extends [Functor<T>] ? Functor<U> : Matchable)
-                      : Kind<KindOf<B>, U>;
+                  : [B] extends [Map<infer K, T>] ? Map<K, U>
+                      : [KindOf<B>] extends [never]
+                          ? ([B] extends [Functor<T>] ? Functor<U>
+                              : [B] extends [{ readonly [key: string]: T }] ? { [K in keyof B]: U }
+                                  : Matchable)
+                          : Kind<KindOf<B>, U>;
 
 /**
  * A data-last `map`: one generic function, so `pipe` infers the result type from the box it is
@@ -94,6 +99,8 @@ type MappableBox<T>
     | readonly T[]
     | Stream<T, unknown, unknown>
     | Task<T, unknown>
+    | Map<unknown, T>
+    | Readonly<Record<string, T>>
     | Functor<T>;
 
 /** A chain: a value with a `flatMap` of its own, under the CHAIN symbol. */
@@ -197,12 +204,16 @@ export type MaybeFlatMapFn<T, U> = (self: Maybe<T>) => Maybe<U>;
 /**
  * Map the value of a box: `f` is applied to a value inside the box, and a box of the same case
  * holds the result. A case with no value is returned unchanged. A value that implements the MAP
- * protocol maps itself, and a value without the protocol cannot be mapped. A throw from `f`
+ * protocol maps itself. An array maps each value; a native Map maps its values and keeps its keys
+ * and their order; a plain object (its prototype is `Object.prototype` or `null`) maps its own
+ * enumerable string keys and keeps its prototype. A class instance, or a Map subclass, is not a
+ * record or a Map, so it cannot be mapped unless it implements the MAP protocol. A throw from `f`
  * propagates to the caller for an Either or a Maybe, which do not catch it; a Stream ends with a
  * failure instead. Data-first
  * `map(box, f)`, or data-last `map(f)`, which returns a function of the box.
  *
- * @param self The box to map: an Either, a Maybe, an array, a stream, or another functor.
+ * @param self The box to map: an Either, a Maybe, an array, a stream, a native Map, a plain object,
+ * or another functor.
  * @param f The function applied to the value inside the box.
  * @returns A box of the same case holding the result, or, for the data-last form, a function of
  * the box.
@@ -229,11 +240,18 @@ export function map<T, R, E, U>(
   f: (item: T) => U,
 ): Stream<U, R, E | Error>;
 export function map<T, U>(f: (value: T) => U): MapFn<T, U>;
-export function map<T, U>(self: readonly T[], f: (value: T) => U): U[];
 export function map<T, U, B extends Functor<T>>(
   self: B & Functor<T>,
   f: (value: T) => U,
 ): Mapped<B, T, U>;
+export function map<T, U>(self: readonly T[], f: (value: T) => U): U[];
+export function map<K, T, U>(self: Map<K, T>, f: (value: T) => U): Map<K, U>;
+// A record is an object type with a string index signature, which a class instance lacks, so a
+// class instance with the same fields is not accepted here.
+export function map<S extends { readonly [key: string]: unknown }, U>(
+  self: S,
+  f: (value: S[keyof S]) => U,
+): { [K in keyof S]: U };
 export function map<T, U>(self: Matchable, f: (value: T) => U): Matchable;
 export function map(...args: readonly unknown[]): unknown {
   if (args.length === 1) {
@@ -241,13 +259,57 @@ export function map(...args: readonly unknown[]): unknown {
     return (self: Matchable) => map(self, f);
   }
   const [self, f] = args as [unknown, (value: unknown) => unknown];
-  if (Array.isArray(self)) {
-    return self.map((value) => f(value));
-  }
+  // A MAP method wins, so a custom type or a box of the library never reaches the native cases.
   if (hasMethod(self, MAP)) {
     return (self as Functor<unknown>)[MAP](f);
   }
+  if (Array.isArray(self)) {
+    return self.map((value) => f(value));
+  }
+  if (self instanceof Map && Object.getPrototypeOf(self) === Map.prototype) {
+    return new Map([...self].map(([key, value]) => [key, f(value)]));
+  }
+  if (isPlainObject(self)) {
+    return mapRecord(self, f);
+  }
   throw new Error(MAP_NEEDS);
+}
+
+/**
+ * Whether the value is a plain object: its prototype is `Object.prototype` or `null`. A class
+ * instance is not plain, so it is not mapped as a record, even when it has the same keys.
+ *
+ * @param value The value to check.
+ * @returns `true` for a plain object, `false` for anything else.
+ */
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+  const prototype: unknown = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+}
+
+/**
+ * Maps the values of a plain object over its own enumerable string keys. The result keeps the
+ * keys and the prototype (so a record with no prototype maps to one too), and each key is
+ * defined as an own property, so a key such as `__proto__` stays a plain key.
+ *
+ * @param record The plain object to map.
+ * @param f The function applied to each value.
+ * @returns A new object with the same keys, holding the mapped values.
+ */
+function mapRecord(record: Record<string, unknown>, f: (value: unknown) => unknown): object {
+  const result = Object.create(Object.getPrototypeOf(record) as object | null) as object;
+  for (const key of Object.keys(record)) {
+    Object.defineProperty(result, key, {
+      value: f(record[key]),
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
+  }
+  return result;
 }
 
 const MAP_NEEDS = "map needs a functor: a value with the MAP method";
