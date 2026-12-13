@@ -582,12 +582,9 @@ export function run<T, R, E>(
 ): Cancel {
   // Without an error handler the failure is thrown from the observer, so `make` reports it as
   // unhandled and cancels the run (see StreamHandlers).
-  const fail = (error: E) => {
-    if (!handlers.error) {
-      throw error;
-    }
-    handlers.error(error);
-  };
+  const fail = handlers.error ?? ((error: E): void => {
+    throw error;
+  });
   return subscribe(stream, {
     next: (item) => use(item, { Left: fail, Right: (value) => handlers.next?.(value) }),
     end: (result) => use(result, { Left: fail, Right: (value) => handlers.ok?.(value) }),
