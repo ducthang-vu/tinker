@@ -84,6 +84,12 @@ export interface CompiledMatch {
   readonly browser?: true | undefined;
   /** The value the cases test. Absent for a match of guards (`@match { @case _ when … }`). */
   readonly subject?: Expression | undefined;
+  /**
+   * A `@match` with a subject: when it has no default, its cases must match every value of the
+   * subject's type, which the type check of the template proves. An `@if` and a `@browser` are
+   * not exhaustive: with no `@else`, they show nothing.
+   */
+  readonly exhaustive?: true | undefined;
   readonly cases: readonly CompiledCase[];
   readonly default?: readonly CompiledNode[] | undefined;
 }
@@ -1051,6 +1057,7 @@ function matchOf(arms: Arms, block: BlockItem): Parsed<CompiledMatch> {
   return map(optionalSubject(block), (subject): CompiledMatch => ({
     kind: "match",
     subject,
+    ...(subject === undefined ? {} : { exhaustive: true as const }),
     cases: arms.cases,
     default: arms.fallback,
   }));

@@ -149,6 +149,10 @@ are git-ignored and rewritten each run.
   (`number`) its type, `present` drops `null` and `undefined`, and an object pattern keeps
   the cases that have every key it reads and none of its `absent` keys. The guard is
   checked with those names. A field the narrowed cases do not have is a type error.
+- `@match` with a subject and no `@default`: its cases must cover the subject's type; what
+  they leave is a type error, `Type '…' does not satisfy the constraint 'never'`, naming
+  the values no case matches. The rules are in
+  [control-flow.md](control-flow.md#exhaustiveness).
 - Property bindings: `[value]="name()"` on an element of a tag the DOM types checks the value
   against the property (`string` for an `<input>`'s `value`), found ignoring case as the
   run time finds it; a trusted value (`TrustedHtml`, `TrustedStyle`, `TrustedUrl`) is taken

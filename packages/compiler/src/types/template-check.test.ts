@@ -203,7 +203,7 @@ describe("checkFileOf", () => {
     expect(typeOf(text, "z"))
       .toBe(`$Error<(${row})["c"]>`);
     expect(text)
-      .toContain("import type { Left as $LeftCase, Right as $RightCase, Some as $SomeCase } from \"@tinker/functional\";");
+      .toContain("import type { Left as $LeftCase, None as $NoneCase, Right as $RightCase, Some as $SomeCase } from \"@tinker/functional\";");
     expect(text)
       .toContain("type $Some<T> = T extends $SomeCase<infer V> ? V : never;");
   });
@@ -801,13 +801,13 @@ describe("the check of @case bindings, compiled by TypeScript", () => {
     expect(typeErrorsOf(
       component,
       "@match shape() { @case { kind: \"circle\", radius } when radius > 0 { <p>{{ half(radius) }}</p> }"
-      + " @case { kind: \"square\", side } { <p>{{ half(side) }}</p> } }",
+      + " @case { kind: \"square\", side } { <p>{{ half(side) }}</p> } @default { <p>none</p> } }",
     ))
       .toEqual([]);
   });
 
   test("a field the narrowed case does not have is an error", () => {
-    expect(typeErrorsOf(component, "@match shape() { @case { kind: \"circle\", side } { <p>{{ side }}</p> } }"))
+    expect(typeErrorsOf(component, "@match shape() { @case { kind: \"circle\", side } { <p>{{ side }}</p> } @default { <p>none</p> } }"))
       .toEqual([expect.stringContaining("Property 'side' does not exist")]);
   });
 
@@ -815,10 +815,10 @@ describe("the check of @case bindings, compiled by TypeScript", () => {
     expect(typeErrorsOf(
       component,
       "@match value() { @case string as text { <p>{{ upper(text) }}</p> } @case number as n { <p>{{ half(n) }}</p> } }"
-      + "@match owner() { @case present as found { <p>{{ upper(found.name) }}</p> } }",
+      + "@match owner() { @case present as found { <p>{{ upper(found.name) }}</p> } @case null { <p>none</p> } }",
     ))
       .toEqual([]);
-    expect(typeErrorsOf(component, "@match value() { @case number as n { <p>{{ upper(n) }}</p> } }"))
+    expect(typeErrorsOf(component, "@match value() { @case number as n { <p>{{ upper(n) }}</p> } @default { <p>none</p> } }"))
       .toEqual([expect.stringContaining("'number' is not assignable to parameter of type 'string'")]);
   });
 
@@ -834,14 +834,162 @@ describe("the check of @case bindings, compiled by TypeScript", () => {
       "@match outcome() { @case { value, error: absent } { <p>{{ half(value) }}</p> } @case { error } { <p>{{ upper(error) }}</p> } }",
     ))
       .toEqual([]);
-    expect(typeErrorsOf(outcome, "@match outcome() { @case { error } { <p>{{ half(error) }}</p> } }"))
+    expect(typeErrorsOf(outcome, "@match outcome() { @case { error } { <p>{{ half(error) }}</p> } @default { <p>none</p> } }"))
       .toEqual([expect.stringContaining("'string' is not assignable to parameter of type 'number'")]);
-    expect(typeErrorsOf(outcome, "@match outcome() { @case { nope } { <p>{{ nope }}</p> } }"))
+    expect(typeErrorsOf(outcome, "@match outcome() { @case { nope } { <p>{{ nope }}</p> } @default { <p>none</p> } }"))
       .toEqual([expect.stringContaining("Property 'nope' does not exist")]);
   });
 
   test("some reads the value of a Maybe subject", () => {
-    expect(typeErrorsOf(component, "@match maybe() { @case some({ name }) { <p>{{ upper(name) }}</p> } }"))
+    expect(typeErrorsOf(component, "@match maybe() { @case some({ name }) { <p>{{ upper(name) }}</p> } @case none { <p>none</p> } }"))
+      .toEqual([]);
+  });
+});
+
+describe("the check that a @match is exhaustive, compiled by TypeScript", () => {
+  const component = `import type { Either, Maybe } from "@tinker/functional";
+  type User = { role: "admin"; name: string } | { role: "user"; name: string };
+  export class Page {
+    user(): User { return null as never; }
+    member(): { role: "admin" | "user"; name: string } { return null as never; }
+    result(): Either<number, Error> { return null as never; }
+    shape(): Maybe<{ kind: "a" } | { kind: "b" }> { return null as never; }
+    pair(): [Either<number, Error>, Either<string, Error>] { return null as never; }
+    letter(): "a" | "b" | undefined { return undefined; }
+    mixed(): string | number | boolean | { a: 1 } | (() => void) { return 1; }
+    callable(): { a: 1 } | (() => void) { return null as never; }
+    text(): string | null { return null; }
+    flag(): boolean { return true; }
+    count(): number { return 0; }
+    digit(): 0 | 1 { return 0; }
+    big(): bigint { return 0n; }
+    loose(): any { return 1; }
+    opaque(): unknown { return 1; }
+    point(): [number, string] { return [1, ""]; }
+    list(): readonly string[] { return []; }
+    optional(): { a?: number } { return {}; }
+    outcome(): { value: number } | { error: string } { return { value: 1 }; }
+    either(): { a: 1 } | string { return ""; }
+  }`;
+  const errorsOf = (template: string) => typeErrorsOf(component, template);
+  const unmatched = (type: string) => expect.stringContaining(`Type '${type}' does not satisfy the constraint 'never'`);
+
+  test("a case for each case of a tagged union is exhaustive, and a missing case is an error", () => {
+    expect(errorsOf("@match user() { @case { role: \"admin\", name } { <p>{{ name }}</p> } @case { role: \"user\" } { <p>u</p> } }"))
+      .toEqual([]);
+    expect(errorsOf("@match user() { @case { role: \"admin\", name } { <p>{{ name }}</p> } }"))
+      .toEqual([unmatched("{ role: \"user\"; name: string; }")]);
+  });
+
+  test("a union inside a field is split by the cases", () => {
+    expect(errorsOf("@match member() { @case { role: \"admin\" } { <p>a</p> } @case { role: \"user\" } { <p>u</p> } }"))
+      .toEqual([]);
+    expect(errorsOf("@match member() { @case { role: \"admin\" } { <p>a</p> } }"))
+      .toEqual([unmatched("{ role: \"user\"; name: string; }")]);
+  });
+
+  test("ok and error cover an Either, some and none a Maybe, through the patterns of their values", () => {
+    expect(errorsOf("@match result() { @case ok(n) { <p>{{ n }}</p> } @case error(e) { <p>{{ e.message }}</p> } }"))
+      .toEqual([]);
+    expect(errorsOf("@match result() { @case ok(n) { <p>{{ n }}</p> } }"))
+      .toEqual([unmatched("Left<Error>")]);
+    expect(errorsOf("@match shape() { @case some({ kind: \"a\" }) { <p>a</p> } @case some({ kind: \"b\" }) { <p>b</p> } @case none { <p>-</p> } }"))
+      .toEqual([]);
+    expect(errorsOf("@match shape() { @case some({ kind: \"a\" }) { <p>a</p> } @case none { <p>-</p> } }"))
+      .toEqual([unmatched("Some<{ kind: \"b\"; }>")]);
+  });
+
+  test("a tuple of independent values is covered item by item", () => {
+    const cases = "@case [ok(n), ok(s)] { <p>{{ n }}{{ s }}</p> } @case [error(e), _] { <p>{{ e.message }}</p> }";
+    expect(errorsOf(`@match pair() { ${cases} @case [_, error(e)] { <p>{{ e.message }}</p> } }`))
+      .toEqual([]);
+    expect(errorsOf(`@match pair() { ${cases} }`))
+      .toEqual([expect.stringContaining("does not satisfy the constraint 'never'")]);
+  });
+
+  test("literals, alternatives, types and names cover what they match", () => {
+    expect(errorsOf("@match letter() { @case \"a\" | \"b\" { <p>x</p> } @case undefined { <p>-</p> } }"))
+      .toEqual([]);
+    expect(errorsOf(
+      "@match mixed() { @case string { <p>s</p> } @case number { <p>n</p> } @case boolean { <p>b</p> }"
+      + " @case object { <p>o</p> } @case function { <p>f</p> } }",
+    ))
+      .toEqual([]);
+    expect(errorsOf("@match callable() { @case object { <p>o</p> } }"))
+      .toEqual([unmatched("() => void")]);
+    expect(errorsOf("@match count() { @case 0 { <p>0</p> } @case n { <p>{{ n }}</p> } }"))
+      .toEqual([]);
+    expect(errorsOf("@match count() { @case 0 { <p>0</p> } @case other as n { <p>{{ n }}</p> } }"))
+      .toEqual([]);
+  });
+
+  test("truthy then falsy covers any type, and falsy then truthy its literals", () => {
+    for (const subject of ["text()", "flag()", "count()", "big()", "opaque()", "user()"]) {
+      expect(errorsOf(`@match ${subject} { @case truthy { <p>t</p> } @case falsy { <p>f</p> } }`))
+        .toEqual([]);
+    }
+    expect(errorsOf("@match digit() { @case falsy { <p>f</p> } @case truthy { <p>t</p> } }"))
+      .toEqual([]);
+    expect(errorsOf("@match text() { @case truthy { <p>t</p> } }"))
+      .toEqual([unmatched("\"\" | null")]);
+  });
+
+  test("present covers all but null and undefined, of a known type or of unknown", () => {
+    expect(errorsOf("@match text() { @case present { <p>t</p> } @case null { <p>-</p> } }"))
+      .toEqual([]);
+    expect(errorsOf("@match opaque() { @case present { <p>t</p> } @case null | undefined { <p>-</p> } }"))
+      .toEqual([]);
+    expect(errorsOf("@match opaque() { @case present { <p>t</p> } }"))
+      .toEqual([unmatched("null | undefined")]);
+  });
+
+  test("a guarded case, a range, a regex and not cover nothing", () => {
+    expect(errorsOf("@match count() { @case n when n > 0 { <p>{{ n }}</p> } }"))
+      .toEqual([unmatched("number")]);
+    expect(errorsOf("@match count() { @case 0..10 { <p>n</p> } @case not 3 { <p>n</p> } }"))
+      .toEqual([unmatched("number")]);
+    expect(errorsOf("@match text() { @case /a/ { <p>a</p> } @case null { <p>-</p> } }"))
+      .toEqual([unmatched("string")]);
+  });
+
+  test("an array pattern covers the tuples of its length, item by item", () => {
+    expect(errorsOf("@match point() { @case [n, s] { <p>{{ n }}{{ s }}</p> } }"))
+      .toEqual([]);
+    expect(errorsOf("@match point() { @case [n, ...rest] { <p>{{ n }}</p> } }"))
+      .toEqual([]);
+    expect(errorsOf("@match point() { @case [n] { <p>{{ n }}</p> } }"))
+      .toEqual([unmatched("[number, string]")]);
+    expect(errorsOf("@match list() { @case [] { <p>-</p> } @case [first, ...rest] { <p>{{ first }}</p> } }"))
+      .toEqual([]);
+    expect(errorsOf("@match list() { @case [] { <p>-</p> } @case [only] { <p>{{ only }}</p> } @case [a, b, ...rest] { <p>{{ a }}</p> } }"))
+      .toEqual([]);
+    expect(errorsOf("@match list() { @case [] { <p>-</p> } @case [only] { <p>{{ only }}</p> } }"))
+      .toEqual([unmatched("[string, string, ...string[]]")]);
+    expect(errorsOf("@match list() { @case [first, ...rest] { <p>{{ first }}</p> } }"))
+      .toEqual([unmatched("[]")]);
+    expect(errorsOf("@match count() { @case [] { <p>-</p> } }"))
+      .toEqual([unmatched("number")]);
+  });
+
+  test("an object pattern covers the objects with its keys, none optional and none absent", () => {
+    expect(errorsOf("@match optional() { @case { a } { <p>{{ a }}</p> } }"))
+      .toEqual([unmatched("{ a?: number | undefined; }")]);
+    expect(errorsOf("@match outcome() { @case { error: absent } { <p>v</p> } @case { error } { <p>{{ error }}</p> } }"))
+      .toEqual([]);
+    expect(errorsOf("@match outcome() { @case { error: absent } { <p>v</p> } }"))
+      .toEqual([unmatched("{ error: string; }")]);
+    expect(errorsOf("@match either() { @case {} { <p>o</p> } }"))
+      .toEqual([unmatched("string")]);
+    expect(errorsOf("@match callable() { @case {} { <p>o</p> } }"))
+      .toEqual([unmatched("() => void")]);
+  });
+
+  test("a subject of type any, a default, an @if and a @match without a subject are not checked", () => {
+    expect(errorsOf("@match loose() { @case 1 { <p>1</p> } }"))
+      .toEqual([]);
+    expect(errorsOf("@match count() { @case 1 { <p>1</p> } @default { <p>-</p> } }"))
+      .toEqual([]);
+    expect(errorsOf("@if (count()) { <p>1</p> } @match { @case _ when flag() { <p>f</p> } }"))
       .toEqual([]);
   });
 });

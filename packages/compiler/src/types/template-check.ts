@@ -12,6 +12,9 @@
 // - a `@case`'s names: from the subject, narrowed by the case's pattern (a literal field, a
 //   `typeof` test, `present`, the keys an object pattern reads), through `Maybe` and `Either`
 //   cases and alternatives too;
+// - a `@match` with a subject and no `@default`: its cases must match every value of the
+//   subject's type. What each unguarded case leaves of the type is computed in order, and
+//   what is left at the end must be `never` (see `RestTypes`);
 // - references: `#name` is its element, `##name` the component, `#name="exportAs"` the directive;
 // - input bindings: the value fits the input's type, of an owned directive or component;
 // - two-way bindings: the signal must be writable, and its value fits the input or property;
@@ -79,6 +82,7 @@ export interface CheckedTemplate {
 /** A `@map` node, and what its item is matched with, and its `track`. */
 type MapNode = Extract<CompiledNode, { kind: "map" }>;
 type Pattern = MapNode["item"];
+type CompiledCase = Extract<CompiledNode, { kind: "match" }>["cases"][number];
 type Track = MapNode["track"];
 
 /** An element of a compiled template. */
@@ -167,7 +171,7 @@ export function checkFileOf(templates: readonly CheckedTemplate[], outputFile: s
   const classes = templates.map((template) => template.name);
   const own = `import type { ${classes.join(", ")} } from "${specifierOf(outputFile, templates[0]?.file ?? outputFile)}";`;
   const text = checks.join("\n");
-  const boxes = /\$(Some|Ok|Error)</.test(text) ? BOX_HELPERS : [];
+  const boxes = /\$(Some|Ok|Error)<|\$(Some|Right|Left|None)Case\b/.test(text) ? BOX_HELPERS : [];
   const helpers = [
     ...new Set(HELPERS.flatMap(([used, lines]) => (text.includes(used) ? lines : []))),
   ];
@@ -245,7 +249,10 @@ function emitNode(
         : expressionOf(node.subject, scope, context.fns);
       const subject = subjectText === undefined ? [] : [`const $subject = ${subjectText};`];
       const type = node.subject === undefined ? "unknown" : "typeof $subject";
-      const inner = [...subject];
+      const inner = [
+        ...subject,
+        ...(node.exhaustive === true && node.default === undefined ? exhaustiveOf(node.cases) : []),
+      ];
       // A case whose pattern tests the subject is checked where the test holds, so TypeScript
       // narrows the subject's references in its body, as it does in an `if`. With a single case
       // and a default, the default is the `else`, where the test does not hold.
@@ -379,6 +386,161 @@ function emitNode(
       return { lines: [], visible: scope };
   }
 }
+
+/**
+ * The lines proving that a `@match` with no default matches every value of its subject's type:
+ * what of the type each unguarded case leaves, in order, must be `never`. A guarded case may not
+ * run, so it matches nothing here. A subject of type `any` is not checked.
+ *
+ * @param cases The match's cases.
+ * @returns The lines, which read `$subject`.
+ */
+function exhaustiveOf(cases: readonly CompiledCase[]): string[] {
+  const rests = new RestTypes();
+  const unmatched = cases
+    .filter((current) => current.guard === undefined)
+    .reduce((type, current) => rests.of(current.pattern, type), "typeof $subject");
+  return [
+    `$exhaustive<0 extends 1 & typeof $subject ? never : ${unmatched}>();`,
+    ...rests.declarations(),
+  ];
+}
+
+/**
+ * What of a type a pattern leaves unmatched, as TypeScript: a sound over-approximation, so a
+ * value the pattern matches may remain, but no value it does not match is dropped. A pattern
+ * that reads parts of a value (an object, a tuple, a `Maybe` or an `Either`) is checked on each
+ * case of the type by a local type alias, `$R0<T>`, which distributes over the union. Its rest
+ * is the case with one part replaced by what that part's pattern leaves, for each part: so a
+ * union inside a field, or inside one item of a tuple, is split as the cases go.
+ *
+ * Builder pattern: `of` builds the type and gathers the aliases it needs; `declarations` gives
+ * them.
+ */
+class RestTypes {
+  private readonly aliases: string[] = [];
+
+  /**
+   * What of `type` `pattern` leaves unmatched.
+   *
+   * @param pattern The pattern.
+   * @param type The type matched, as TypeScript.
+   * @returns The type left, as TypeScript.
+   */
+  of(pattern: Pattern, type: string): string {
+    switch (pattern.kind) {
+      case "any":
+      case "bind":
+        return "never";
+      case "value":
+        return `Exclude<${type}, ${pattern.value === undefined ? "undefined" : JSON.stringify(pattern.value)}>`;
+      case "type":
+        return pattern.type === "object"
+          ? this.alias(type, "T extends (...args: never[]) => unknown ? T : T extends object ? never : T")
+          : `Exclude<${type}, ${TYPE_SHAPES[pattern.type]!}>`;
+      case "present":
+        return this.alias(type, "T extends null | undefined ? T : unknown extends T ? null | undefined : never");
+      case "truthy":
+        return `$FalsyPart<${type}>`;
+      case "falsy":
+        return `Exclude<${type}, ${FALSY}>`;
+      case "as":
+        return this.of(pattern.pattern, type);
+      case "alt":
+        return pattern.options.reduce((rest, option) => this.of(option, rest), type);
+      case "none":
+        return `Exclude<${type}, $NoneCase>`;
+      case "some":
+        return this.boxed(type, "$SomeCase<infer V>", pattern.pattern, (rest) => `$SomeCase<${rest}>`);
+      case "ok":
+        return this.boxed(type, "$RightCase<infer V, infer E>", pattern.pattern, (rest) => `$RightCase<${rest}, E>`);
+      case "error":
+        return this.boxed(type, "$LeftCase<infer V>", pattern.pattern, (rest) => `$LeftCase<${rest}>`);
+      case "object":
+        return this.objectRest(type, pattern.fields);
+      case "array":
+        return this.arrayRest(type, pattern.items, pattern.rest !== undefined);
+      default:
+        // A relation, a range, a regex or `not` matches part of a type no type can name.
+        return type;
+    }
+  }
+
+  /** The local aliases the types built so far use. */
+  declarations(): readonly string[] {
+    return this.aliases;
+  }
+
+  /** A new alias of `body`, which reads one case of the type as `T`, applied to `type`. */
+  private alias(type: string, body: string): string {
+    const name = `$R${this.aliases.length}`;
+    this.aliases.push(`type ${name}<T> = T extends unknown ? (${body}) : never;`);
+    return `${name}<${type}>`;
+  }
+
+  /** The rest of a `Some`, `Right` or `Left` pattern: the box with what its value leaves. */
+  private boxed(
+    type: string,
+    box: string,
+    inner: Pattern,
+    rebox: (rest: string) => string,
+  ): string {
+    const rest = this.of(inner, "V");
+    return this.alias(type, `T extends ${box} ? ${partOf(rest, rebox(rest))} : T`);
+  }
+
+  /**
+   * The rest of an object pattern: a case that is a non-function object with every key read
+   * (none of them optional) and none of the absent keys, less what the fields match.
+   */
+  private objectRest(type: string, fields: Extract<Pattern, { kind: "object" }>["fields"]): string {
+    const read = fields.filter((field) => field.pattern.kind !== "absent");
+    const absent = fields.filter((field) => field.pattern.kind === "absent")
+      .map((field) => JSON.stringify(field.key));
+    const keys = read.map((field) => JSON.stringify(field.key))
+      .join(" | ");
+    const rest = this.partsRest(read.map((field) => [field.key, field.pattern] as const));
+    const withAbsent = absent.length === 0 ? rest : `[${absent.join(" | ")} & keyof T] extends [never] ? ${rest} : T`;
+    const withKeys = keys === ""
+      ? withAbsent
+      : `[${keys}] extends [keyof T] ? (Pick<T, ${keys}> extends Required<Pick<T, ${keys}>> ? ${withAbsent} : T) : T`;
+    return this.alias(type, `T extends (...args: never[]) => unknown ? T : T extends object ? ${withKeys} : T`);
+  }
+
+  /**
+   * The rest of an array pattern: an array of a length the pattern takes, less what its items
+   * match. An array of any length is first unrolled (with `$Unroll`) into the tuples of each
+   * length up to the pattern's, and the longer ones, so that each length is a case of its own.
+   */
+  private arrayRest(type: string, items: readonly Pattern[], rest: boolean): string {
+    const shape = `readonly [${[...items.map(() => "unknown"), ...(rest ? ["...unknown[]"] : [])].join(", ")}]`;
+    const parts = this.partsRest(items.map((item, index) => [String(index), item] as const));
+    const depth = `[${Array.from({ length: items.length + 1 }, () => "unknown")
+      .join(", ")}]`;
+    const tuples = this.alias(`$Unroll<T, ${depth}>`, `T extends ${shape} ? ${parts} : T`);
+    return this.alias(type, `T extends readonly unknown[] ? ${tuples} : T`);
+  }
+
+  /**
+   * What a case `T` leaves when each of its parts must match: for each part, `T` with that part
+   * replaced by what its pattern leaves of it, when that is not `never`.
+   */
+  private partsRest(parts: readonly (readonly [string, Pattern])[]): string {
+    const options = parts.map(([key, pattern]) => {
+      const rest = this.of(pattern, `$Field<T, ${JSON.stringify(key)}>`);
+      return partOf(rest, `{ [P in keyof T]: P extends ${JSON.stringify(key)} ? ${rest} : T[P] }`);
+    });
+    return options.length === 0 ? "never" : options.join(" | ");
+  }
+}
+
+/** `whole`, unless `rest` is `never`: then nothing is left. */
+function partOf(rest: string, whole: string): string {
+  return `([${rest}] extends [never] ? never : ${whole})`;
+}
+
+/** The falsy values a type can name. */
+const FALSY = "false | null | undefined | 0 | \"\" | 0n";
 
 /**
  * The test a case's pattern makes of the subject, which TypeScript narrows on, as the run time
@@ -603,7 +765,7 @@ const KEYS_HELPERS: readonly string[] = [
  * `@tinker/functional`. A type with no such case gives `never`.
  */
 const BOX_HELPERS: readonly string[] = [
-  "import type { Left as $LeftCase, Right as $RightCase, Some as $SomeCase } from \"@tinker/functional\";",
+  "import type { Left as $LeftCase, None as $NoneCase, Right as $RightCase, Some as $SomeCase } from \"@tinker/functional\";",
   "type $Some<T> = T extends $SomeCase<infer V> ? V : never;",
   "type $Ok<T> = T extends $RightCase<infer V, unknown> ? V : never;",
   "type $Error<T> = T extends $LeftCase<infer E> ? E : never;",
@@ -975,11 +1137,30 @@ const DECLARED_HELPER: readonly string[] = [
   "    : F;",
 ];
 
+/**
+ * What a check file declares when it proves a `@match` exhaustive: a part of a case, the falsy part
+ * of a type, an array unrolled into the tuples of its first lengths (`C` counts them: `string[]`
+ * with two is `[] | [string] | [string, string, ...string[]]`), and the call whose type argument
+ * must be `never`. The
+ * falsy part of `string` is `""`, of `number` `0`, and of `unknown` every falsy value; a literal
+ * that is truthy has none.
+ */
+const EXHAUSTIVE_HELPERS: readonly string[] = [
+  "type $Field<T, K> = K extends keyof T ? T[K] : never;",
+  `type $FalsyPart<T> = T extends ${FALSY} ? T : T extends true | symbol | object ? never`
+  + " : T extends string ? (string extends T ? \"\" : never) : T extends number ? (number extends T ? 0 : never)"
+  + ` : T extends bigint ? (bigint extends T ? 0n : never) : unknown extends T ? ${FALSY} : T;`,
+  "type $Unroll<T, C> = T extends readonly unknown[] ? (number extends T[\"length\"] ? (C extends readonly [unknown, ...infer D]"
+  + " ? (T extends readonly [infer H, ...infer R] ? [H, ...$Unroll<R, D>] : [] | [T[number], ...$Unroll<T, D>]) : T) : T) : T;",
+  "declare function $exhaustive<Unmatched extends never>(): void;",
+];
+
 /** Each helper a check file declares, with what in the checks shows that they use it. */
 const HELPERS: readonly (readonly [string, readonly string[]])[] = [
   ["satisfies $Writable", [WRITABLE_HELPER]],
   ["$Narrow<", [NARROW_HELPER]],
   ["$Keys<", KEYS_HELPERS],
+  ["$exhaustive<", EXHAUSTIVE_HELPERS],
   ["$Element<", [ELEMENT_HELPER]],
   ["$DomEvent<", [DOM_EVENT_HELPER]],
   ["$Or<", [OR_HELPER]],
