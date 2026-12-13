@@ -30,9 +30,13 @@
     "@tinker/functional": "*"
   },
   "scripts": {
-    "build": "node ../../node_modules/typescript7/bin/tsc -p tsconfig.build.json"
+    "build": "node ../../node_modules/typescript7/bin/tsc -p tsconfig.build.json",
+    "prepack": "npm run build"
   },
   "devDependencies": {
     "linkedom": "^0.18.15"
-  }
+  },
+  "files": [
+    "dist"
+  ]
 }

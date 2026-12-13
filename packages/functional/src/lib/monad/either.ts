@@ -45,10 +45,13 @@ import { KIND } from "../functor/symbols.ts";
  * map(Right.of<number, string>(7), (n) => n * 2); // Right(14): the step ran on the Right
  * map(Left.of<number, string>("bad"), (n) => n * 2); // Left("bad"): the step was skipped
  * ```
+ *
+ * `E` is the error type of the Either this Right belongs to. A Right holds no error, so `E`
+ * only reaches the types: through the witness under KIND, which is how a dictionary keeps it.
  */
-export class Right<T> implements Matchable<"Right", readonly [T]>, Equatable, Outcome<T, never> {
+export class Right<T, E = never> implements Matchable<"Right", readonly [T]>, Equatable, Outcome<T, never> {
   /** The witness of this box, for the types only: a declaration with no runtime value. */
-  declare readonly [KIND]: EitherK<unknown>;
+  declare readonly [KIND]: EitherK<E>;
 
   /** The case this Right is, for `match`: its name and its value. */
   readonly [MATCHABLE]: Case<"Right", readonly [T]>;
@@ -81,8 +84,8 @@ export class Right<T> implements Matchable<"Right", readonly [T]>, Equatable, Ou
    * @param f The function applied to the value.
    * @returns A Right of `f`'s result.
    */
-  [MAP]<U>(f: (value: T) => U): Either<U, never> {
-    return Right.of<U>(f(this[MATCHABLE].args[0]));
+  [MAP]<U>(f: (value: T) => U): Either<U, E> {
+    return Right.of<U, E>(f(this[MATCHABLE].args[0]));
   }
 
   /**
@@ -92,7 +95,7 @@ export class Right<T> implements Matchable<"Right", readonly [T]>, Equatable, Ou
    * @param fa The Either holding the value to apply the function to.
    * @returns `fa` mapped with the function this Right holds.
    */
-  [AP]<A, B, F>(this: Right<(value: A) => B>, fa: Either<A, F>): Either<B, F> {
+  [AP]<A, B, F>(this: Right<(value: A) => B, E>, fa: Either<A, F>): Either<B, F> {
     const f = this[MATCHABLE].args[0];
     return fa[CHAIN]((value) => Right.of<B, F>(f(value)));
   }
@@ -114,7 +117,7 @@ export class Right<T> implements Matchable<"Right", readonly [T]>, Equatable, Ou
    * @returns A Right holding `value`.
    */
   static of<T, E = never>(value: T): Either<T, E> {
-    return new Right<T>(value);
+    return new Right<T, E>(value);
   }
 
   /**
@@ -141,7 +144,7 @@ export class Right<T> implements Matchable<"Right", readonly [T]>, Equatable, Ou
  */
 export class Left<E> implements Matchable<"Left", readonly [E]>, Equatable, Outcome<never, E> {
   /** The witness of this box, for the types only: a declaration with no runtime value. */
-  declare readonly [KIND]: EitherK<unknown>;
+  declare readonly [KIND]: EitherK<E>;
 
   /** The case this Left is, for `match`: its name and its error. */
   readonly [MATCHABLE]: Case<"Left", readonly [E]>;
@@ -234,7 +237,7 @@ export class Left<E> implements Matchable<"Left", readonly [E]>, Equatable, Outc
  * match(parse("7"), { Right: (n) => `ok ${n}`, Left: (message) => message }); // "ok 7"
  * ```
  */
-export type Either<T, E> = Right<T> | Left<E>;
+export type Either<T, E> = Right<T, E> | Left<E>;
 
 /** The two handlers of a match, named after the cases. */
 export type EitherCases<T, E, R> = {

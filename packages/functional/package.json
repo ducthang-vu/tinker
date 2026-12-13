@@ -5,10 +5,22 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts",
-    "./testing": "./src/testing.ts"
+    ".": {
+      "development": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./testing": {
+      "development": "./src/testing.ts",
+      "types": "./dist/testing.d.ts",
+      "default": "./dist/testing.js"
+    }
   },
   "scripts": {
-    "build": "node ../../node_modules/typescript7/bin/tsc -p tsconfig.build.json"
-  }
+    "build": "node ../../node_modules/typescript7/bin/tsc -p tsconfig.build.json",
+    "prepack": "npm run build"
+  },
+  "files": [
+    "dist"
+  ]
 }
