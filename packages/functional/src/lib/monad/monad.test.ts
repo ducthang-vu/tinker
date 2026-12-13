@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import { Left, Right, type Either } from "./either.ts";
-import { EQUALS, type Equatable, isEqual, MATCHABLE, match, use } from "./monad.ts";
+import { defineEquality, EQUALS, type Equatable, isEqual, MATCHABLE, match, use } from "./monad.ts";
 import { None, Some } from "./maybe.ts";
 import { EDGE_VALUES } from "../../testing.ts";
 
@@ -527,5 +527,36 @@ describe("isEqual on cyclic values", () => {
         }
       }
     }
+  });
+});
+
+describe("defineEquality", () => {
+  test("with no function, the object is equal only to itself, as Object.is says", () => {
+    const token = defineEquality({ id: 1 });
+    expect(isEqual(token, token))
+      .toBe(true);
+    expect(isEqual(token, { id: 1 }))
+      .toBe(false);
+    expect(isEqual(defineEquality({ id: 1 }), defineEquality({ id: 1 })))
+      .toBe(false);
+  });
+
+  test("with a function, the object decides equality with it, with itself as self", () => {
+    const sameId = (self: { id: number }, other: unknown): boolean =>
+      typeof other === "object" && other !== null && "id" in other && other.id === self.id;
+    expect(isEqual(defineEquality({ id: 1 }, sameId), defineEquality({ id: 1 }, sameId)))
+      .toBe(true);
+    expect(isEqual(defineEquality({ id: 1 }, sameId), { id: 1 }))
+      .toBe(true);
+    expect(isEqual(defineEquality({ id: 1 }, sameId), defineEquality({ id: 2 }, sameId)))
+      .toBe(false);
+  });
+
+  test("the EQUALS method is not enumerable, so it is not a field", () => {
+    const token = defineEquality({ id: 1 });
+    expect(Object.keys(token))
+      .toEqual(["id"]);
+    expect(isEqual(token, { id: 1 }))
+      .toBe(false);
   });
 });

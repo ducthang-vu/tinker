@@ -334,6 +334,32 @@ function compareValues(a: unknown, b: unknown): boolean {
 }
 
 /**
+ * Attach the EQUALS protocol to an object, such as a literal. `equals` decides, with the object
+ * itself as `self`; it defaults to identity, `Object.is`, so an object that gets no `equals` is
+ * equal only to itself. The method is not enumerable, so it is not a field that `isEqual` compares.
+ *
+ * @example
+ * ```ts
+ * const token = defineEquality({ id: 1 });
+ * const sameId = defineEquality({ id: 1 }, (self, other) =>
+ *   typeof other === "object" && other !== null && "id" in other && other.id === self.id);
+ * ```
+ *
+ * @param target The object to attach the protocol to.
+ * @param equals Whether the object equals `other`. Defaults to `Object.is` with the object.
+ * @returns The same object, with its EQUALS method.
+ */
+export function defineEquality<T extends object>(
+  target: T,
+  equals: (self: T, other: unknown) => boolean = (self, other) => Object.is(self, other),
+): T & Equatable {
+  Object.defineProperty(target, EQUALS, {
+    value: (other: unknown): boolean => equals(target, other),
+  });
+  return target as T & Equatable;
+}
+
+/**
  * Equal to a box of the same case whose arguments are equal (by `isEqual`). The matchable
  * boxes use it for their EQUALS method, so nested boxes compare by value.
  *
