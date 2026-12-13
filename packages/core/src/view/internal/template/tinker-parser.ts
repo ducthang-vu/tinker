@@ -12,16 +12,28 @@
 // - Text between `{{` and `}}` is not read as markup, so an expression can hold `<`.
 //
 // Errors are TemplateSyntaxError, with the line and column where the problem starts.
-// The scanner is pure: each step takes the state it was given (where it is, which elements
-// are open, the errors found so far) and returns the value it read with the next state. A
-// predictable error is a value, and nothing in the scanner throws. The scanner goes on after
-// an error (parseAll returns them all), and parse returns the first one as a Left.
+// The scanner is a parser over its state: each step reads a value and returns the state
+// after it (the position, the elements open, the errors found so far). A failed step
+// returns its error and the state where it stopped. The parser goes on after an error
+// (parseAll returns them all), and parse returns the first one as a Left.
 // Each element and text node carries its span, the offsets it covers in the source.
 // Known limits (see the issue tracker): only a few named entities are decoded, and
 // `script` and `style` are read as raw text.
 // Comments are dropped.
 
-import { Left, match, Right, type Either } from "@tinker/functional";
+import {
+  CHAIN,
+  flatMap,
+  KIND,
+  Left,
+  map,
+  MAP,
+  match,
+  Right,
+  valueOrThrow,
+  type Either,
+  type Kind1,
+} from "@tinker/functional";
 import type { AttributeNode, ElementNode, TemplateNode, TextNode } from "./ast.ts";
 import { decodeReferences } from "./entities.ts";
 import { blockBodyBrace } from "./blocks.ts";
@@ -101,27 +113,147 @@ interface State {
   readonly found: readonly TemplateSyntaxError[];
 }
 
-/** A step's result, and the state after it. A failed step leaves the state where it stopped. */
-interface Step<T> {
-  readonly result: Either<T, TemplateSyntaxError>;
+/** A step that succeeded: its value, and the state after it. */
+interface Done<A> {
+  readonly value: A;
   readonly state: State;
 }
 
-const done = <T>(value: T, state: State): Step<T> => ({
-  result: Right.of<T, TemplateSyntaxError>(value),
-  state,
-});
+/** A step that failed: its error, and the state where it stopped. */
+interface Failure {
+  readonly error: TemplateSyntaxError;
+  readonly state: State;
+}
 
-const failed = <T>(error: TemplateSyntaxError, state: State): Step<T> => ({
-  result: Left.of<TemplateSyntaxError, T>(error),
-  state,
-});
+/**
+ * The outcome of a step from a state: a Right with what it read, or a Left with its failure.
+ * The state is the value of the monad (see Parser), and the failure keeps the state it stopped in.
+ */
+type Step<A> = Either<Done<A>, Failure>;
 
-/** The next step, run on the value of this one: the state threads through, and a failure stops. */
-function then<T, U>(step: Step<T>, next: (value: T, state: State) => Step<U>): Step<U> {
-  return match<T, TemplateSyntaxError, Step<U>>(step.result, {
-    Right: (value) => next(value, step.state),
-    Left: (error) => failed<U>(error, step.state),
+const ok = <A>(value: A, state: State): Step<A> => Right.of<Done<A>, Failure>({ value, state });
+
+const err = (error: TemplateSyntaxError, state: State): Step<never> =>
+  Left.of<Failure, Done<never>>({ error, state });
+
+/**
+ * The error of a stop (see Scanner.stop). `many` never reports it, so it is one value, with no
+ * place: a place costs a scan of the source, and a stop happens at the end of every element.
+ */
+const NO_MORE_ITEMS = new TemplateSyntaxError("no more items", 0, 0);
+
+/** The witness of Parser: a parser over the template's state, holding its value. */
+interface ParserK extends Kind1 {
+  /** A parser of the argument. */
+  readonly type: Parser<this["arg"]>;
+}
+
+/**
+ * A parser: a function from the state to a step. It is a monad over the state, so `map` and
+ * `flatMap` from `@tinker/functional` thread the state through and stop at a failure.
+ */
+class Parser<A> {
+  declare readonly [KIND]: ParserK;
+
+  constructor(readonly run: (state: State) => Step<A>) {}
+
+  /** The parser of `f` applied to the value it reads. */
+  [MAP]<B>(f: (value: A) => B): Parser<B> {
+    return new Parser((state) =>
+      map(this.run(state), (done) => ({ value: f(done.value), state: done.state })));
+  }
+
+  /** The parser `f` makes from the value this one reads, run from the state after it. */
+  [CHAIN]<B>(f: (value: A) => Parser<B>): Parser<B> {
+    return new Parser((state) =>
+      flatMap(this.run(state), (done) => f(done.value)
+        .run(done.state)));
+  }
+}
+
+/**
+ * The parser `f` makes from the value `p` reads, run from the state after it. This is `flatMap`
+ * of the parser: `flatMap` from `@tinker/functional` types a parser as a Chain, so the typed
+ * CHAIN method is used here, with the same result.
+ */
+const andThen = <A, B>(p: Parser<A>, f: (value: A) => Parser<B>): Parser<B> => p[CHAIN](f);
+
+/** The parser of a value, which reads nothing. */
+const succeed = <A>(value: A): Parser<A> => new Parser((state) => ok(value, state));
+
+/** The parser of the state's position, which reads nothing. */
+const position = (): Parser<number> => new Parser((state) => ok(state.pos, state));
+
+/** The parser that moves the position on by `count` characters. */
+const skip = (count: number): Parser<void> =>
+  new Parser((state) => ok<void>(undefined, { ...state, pos: state.pos + count }));
+
+/**
+ * The parser `then` when `test` holds of the state, and `otherwise` when it does not. Both are
+ * thunks, so a grammar that contains itself is built one step at a time.
+ */
+function branch<A>(
+  test: (state: State) => boolean,
+  then: () => Parser<A>,
+  otherwise: () => Parser<A>,
+): Parser<A> {
+  return new Parser((state) => (test(state) ? then() : otherwise()).run(state));
+}
+
+/**
+ * Runs `item` again and again, each run from where the last one stopped, and collects the
+ * values. The first failure ends the run: its state is where the run stops, and its error is
+ * not reported here. An item that fails has read nothing, so the failure is the end of the
+ * items, not an error of the source. The loop keeps long inputs off the call stack.
+ */
+function many<A>(item: Parser<A>): Parser<A[]> {
+  return new Parser((state) => {
+    const values: A[] = [];
+    let current = state;
+    for (;;) {
+      const stop = match<Done<A>, Failure, Failure | undefined>(item.run(current), {
+        Right: (done) => {
+          values.push(done.value);
+          current = done.state;
+          return undefined;
+        },
+        Left: (failure) => failure,
+      });
+      if (stop !== undefined) {
+        return ok(values, stop.state);
+      }
+    }
+  });
+}
+
+/**
+ * The parser `p`, and when it fails, the value `handle` makes of the failure, with the state
+ * `handle` gives. `start` is the state `p` began in.
+ */
+function recover<A>(
+  p: Parser<A>,
+  handle: (failure: Failure, start: State) => Done<A>,
+): Parser<A> {
+  return new Parser((start) => match<Done<A>, Failure, Step<A>>(p.run(start), {
+    Right: (done) => Right.of<Done<A>, Failure>(done),
+    Left: (failure) => Right.of<Done<A>, Failure>(handle(failure, start)),
+  }));
+}
+
+/**
+ * The parser `p` with `name` open: the element's children read inside it. When it ends, the
+ * open elements are the ones there were before, in every case, a success or a failure.
+ */
+function withOpen<A>(name: string, p: Parser<A>): Parser<A> {
+  return new Parser((state) => {
+    const restore = (after: State): State => ({ ...after, open: state.open });
+    return match<Done<A>, Failure, Step<A>>(
+      p.run({ ...state, open: [...state.open, name] }),
+      {
+        Right: (done) => ok(done.value, restore(done.state)),
+        Left: (failure) => err(failure.error, restore(failure.state)),
+      },
+    );
   });
 }
 
@@ -137,121 +269,164 @@ function resume(source: string, state: State, from: number): State {
   return { ...state, pos: next === -1 ? source.length : next };
 }
 
+/** One item of a start tag: an attribute with where it starts, or the error that dropped one. */
+type AttributeItem
+  = | { readonly kind: "attribute"; readonly at: number; readonly attribute: AttributeNode }
+    | { readonly kind: "error"; readonly error: TemplateSyntaxError };
+
 /** Reads the source from left to right, one node at a time, with no state kept between calls. */
 class Scanner {
   constructor(private readonly source: string) {}
 
   /** The whole template: its nodes, and the errors found in it. */
   scan(): { nodes: TemplateNode[]; errors: TemplateSyntaxError[] } {
-    const nodes: TemplateNode[] = [];
-    let state: State = { pos: 0, open: [], found: [] };
-    for (;;) {
-      const read = this.nodes(state);
-      nodes.push(...read.nodes);
-      state = read.state;
-      if (this.atEnd(state)) {
-        return { nodes, errors: [...state.found] };
-      }
-      // A closing tag with no element open: report it, and go on after it.
-      state = resume(
-        this.source,
-        addError(state, this.error("closing tag with no element open", state.pos)),
-        state.pos,
-      );
-    }
+    // The top level never fails: its items stop only at the end of the source.
+    const read = valueOrThrow(this.topLevel()
+      .run({ pos: 0, open: [], found: [] }));
+    return { nodes: read.value, errors: [...read.state.found] };
   }
 
-  /** Nodes up to a closing tag or the end. The closing tag is not consumed. */
-  private nodes(start: State): { nodes: TemplateNode[]; state: State } {
-    const nodes: TemplateNode[] = [];
-    let state = start;
-    while (!this.atEnd(state) && !this.startsWith(state, "</")) {
-      const from = state.pos;
-      const step = this.node(state);
-      const next = match(step.result, {
-        Right: (items) => ({ items, state: step.state }),
-        // The node is dropped; scanning goes on at the next tag after the problem.
-        Left: (error) => ({
-          items: [] as TemplateNode[],
-          state: resume(this.source, addError(step.state, error), Math.max(step.state.pos, from)),
-        }),
-      });
-      nodes.push(...next.items);
-      state = next.state;
-    }
-    return { nodes, state };
+  /** The nodes of the top level, up to the end of the source. */
+  private topLevel(): Parser<TemplateNode[]> {
+    return map(many(this.topItem()), (lists) => lists.flat());
   }
 
-  /** One node, or none for a comment. */
-  private node(state: State): Step<TemplateNode[]> {
-    if (this.startsWith(state, "<!--")) {
-      return then(this.comment(state), (_, next) => done([], next));
-    }
-    if (this.startsWith(state, "<!")) {
-      return failed(this.error("only comments can start with <!", state.pos), state);
-    }
-    if (this.matches(state, ELEMENT_START)) {
-      return then(this.element(state), (element, next) => done([element], next));
-    }
-    return then(this.text(state), (text, next) => done([text], next));
+  /** One item of the top level: a node, or a closing tag with no element open (reported). */
+  private topItem(): Parser<TemplateNode[]> {
+    return branch(
+      (state) => this.atEnd(state),
+      () => this.stop(),
+      () => branch(
+        (state) => this.startsWith(state, "</"),
+        () => this.strayClosingTag(),
+        () => this.node(),
+      ),
+    );
   }
 
-  private element(state: State): Step<ElementNode> {
-    const start = state.pos;
-    return then(this.name({ ...state, pos: start + 1 }), (name, afterName) =>
-      then(this.startTagRest(start, name, afterName), ({ attributes, selfClosing }, afterTag) => {
-        if (selfClosing || VOID_ELEMENTS.has(name.toLowerCase())) {
-          return done(element(name, attributes, [], start, afterTag.pos), afterTag);
-        }
-        return then(this.contentOf(name, start, afterTag), (children, afterContent) =>
-          done(element(name, attributes, children, start, afterContent.pos), afterContent));
-      }));
+  /** A closing tag with no element open: reported, and scanning goes on at the next tag. */
+  private strayClosingTag(): Parser<TemplateNode[]> {
+    return new Parser((state) => ok<TemplateNode[]>([], resume(
+      this.source,
+      addError(state, this.error("closing tag with no element open", state.pos)),
+      state.pos,
+    )));
+  }
+
+  /** One item of the children of the element `name`, which opened at `start`. */
+  private childItem(name: string, start: number): Parser<TemplateNode[]> {
+    return branch(
+      (state) => this.atEnd(state),
+      () => this.stop(),
+      () => branch(
+        (state) => this.startsWith(state, "</"),
+        () => this.closingItem(name, start),
+        () => this.node(),
+      ),
+    );
+  }
+
+  /**
+   * A closing tag among the children: a stray one (closing nothing open) is reported and
+   * skipped. The element's own closing tag, or an enclosing element's, ends the children, and
+   * is read by `closingTag` after them. Nothing is read in those cases, so the items stop there.
+   */
+  private closingItem(name: string, start: number): Parser<TemplateNode[]> {
+    return new Parser((state) => match<Done<boolean>, Failure, Step<TemplateNode[]>>(
+      this.closingTag(name, start)
+        .run(state),
+      {
+        Right: (done) => done.value
+          ? this.stop()
+              .run(state)
+          : ok<TemplateNode[]>([], done.state),
+        Left: () => this.stop()
+          .run(state),
+      },
+    ));
+  }
+
+  /** A node, or none for a comment. A node that fails is reported, and dropped. */
+  private node(): Parser<TemplateNode[]> {
+    return recover(
+      branch(
+        (state) => this.startsWith(state, "<!--"),
+        () => map(this.comment(), (): TemplateNode[] => []),
+        () => branch(
+          (state) => this.startsWith(state, "<!"),
+          () => this.failHere("only comments can start with <!"),
+          () => branch(
+            (state) => this.matches(state, ELEMENT_START),
+            () => map(this.element(), (element): TemplateNode[] => [element]),
+            () => map(this.text(), (text): TemplateNode[] => [text]),
+          ),
+        ),
+      ),
+      // The node is dropped; scanning goes on at the next tag after the problem.
+      (failure, start) => ({
+        value: [],
+        state: resume(
+          this.source,
+          addError(failure.state, failure.error),
+          Math.max(failure.state.pos, start.pos),
+        ),
+      }),
+    );
+  }
+
+  private element(): Parser<ElementNode> {
+    return andThen(position(), (start) =>
+      andThen(skip(1), () =>
+        andThen(this.name(), (name) =>
+          andThen(this.startTagRest(start, name), ({ attributes, selfClosing }) =>
+            andThen(
+              selfClosing || VOID_ELEMENTS.has(name.toLowerCase())
+                ? succeed<TemplateNode[]>([])
+                : this.contentOf(name, start),
+              (children) =>
+                map(position(), (end) => element(name, attributes, children, start, end)),
+            )))));
   }
 
   /** The children of an element, and its closing tag, which is consumed. */
-  private contentOf(name: string, start: number, state: State): Step<TemplateNode[]> {
+  private contentOf(name: string, start: number): Parser<TemplateNode[]> {
     const lower = name.toLowerCase();
     if (RAW_TEXT_ELEMENTS.has(lower) || ESCAPABLE_RAW_TEXT_ELEMENTS.has(lower)) {
       // The text ends at the element's own closing tag, which is the one to consume.
-      const raw = this.rawText(name, ESCAPABLE_RAW_TEXT_ELEMENTS.has(lower), state);
-      return then(this.closingTag(name, start, raw.state), (_, after) => done(raw.nodes, after));
+      return andThen(this.rawText(name, ESCAPABLE_RAW_TEXT_ELEMENTS.has(lower)), (nodes) =>
+        map(this.closingTag(name, start), () => nodes));
     }
-    return this.childrenOf(name, start, state);
+    return this.childrenOf(name, start);
   }
 
   /** The children of an element, up to its closing tag, which is consumed. */
-  private childrenOf(name: string, start: number, state: State): Step<TemplateNode[]> {
-    const inside = { ...state, open: [...state.open, name] };
-    const children: TemplateNode[] = [];
-    let current: State = inside;
-    for (;;) {
-      const read = this.nodes(current);
-      children.push(...read.nodes);
-      const closed = this.closingTag(name, start, read.state);
-      // A failed closing tag stops the element too, and its error goes up with it.
-      const restored = { ...closed.state, open: state.open };
-      const stops = match(closed.result, { Right: (isClosed) => isClosed, Left: () => true });
-      if (stops) {
-        return then({ result: closed.result, state: restored }, () => done(children, restored));
-      }
-      current = closed.state;
-    }
+  private childrenOf(name: string, start: number): Parser<TemplateNode[]> {
+    return withOpen(name, andThen(many(this.childItem(name, start)), (lists) =>
+      map(this.closingTag(name, start), () => lists.flat())));
   }
 
   /**
    * Text up to the next markup. `{{ }}` is skipped whole, so markup in it is not read, and so
    * is a block header up to its body's `{`: a `<` in a `@case` pattern is not a tag.
    */
-  private text(state: State): Step<TextNode> {
-    const start = state.pos;
+  private text(): Parser<TextNode> {
+    return new Parser((state) => {
+      const start = state.pos;
+      const end = this.textEnd(start);
+      return ok<TextNode>(
+        { kind: "text", value: decodeReferences(this.source.slice(start, end)), span: { start, end } },
+        { ...state, pos: end },
+      );
+    });
+  }
+
+  /** Where the text starting at `start` ends: the next markup, or the end of the source. */
+  private textEnd(start: number): number {
     let pos = start;
     while (!this.atEndAt(pos) && !this.matchesAt(pos, MARKUP)) {
       pos = this.blockHeaderEnd(pos) ?? this.interpolationEnd(pos) ?? pos + 1;
     }
-    return done(
-      { kind: "text", value: decodeReferences(this.source.slice(start, pos)), span: { start, end: pos } },
-      { ...state, pos },
-    );
+    return pos;
   }
 
   /** Where the body of a block header starting at `pos` opens, if a header starts there. */
@@ -269,47 +444,56 @@ class Scanner {
    * Everything up to the closing tag of a raw text element, as one text. Its references are
    * decoded when `decode` is set (`textarea`, `title`), and kept as written otherwise.
    */
-  private rawText(
-    name: string,
-    decode: boolean,
-    state: State,
-  ): { nodes: TemplateNode[]; state: State } {
-    const closing = new RegExp(`</${name}`, "gi");
-    closing.lastIndex = state.pos;
-    const closingAt = closing.exec(this.source);
-    const start = state.pos;
-    const end = closingAt?.index ?? this.source.length;
-    const raw = this.source.slice(start, end);
-    const value = decode ? decodeReferences(raw) : raw;
-    return {
-      nodes: value === "" ? [] : [{ kind: "text", value, span: { start, end } }],
-      state: { ...state, pos: end },
-    };
+  private rawText(name: string, decode: boolean): Parser<TemplateNode[]> {
+    return new Parser((state) => {
+      const closing = new RegExp(`</${name}`, "gi");
+      closing.lastIndex = state.pos;
+      const closingAt = closing.exec(this.source);
+      const start = state.pos;
+      const end = closingAt?.index ?? this.source.length;
+      const raw = this.source.slice(start, end);
+      const value = decode ? decodeReferences(raw) : raw;
+      const nodes: TemplateNode[] = value === ""
+        ? []
+        : [{ kind: "text", value, span: { start, end } }];
+      return ok(nodes, { ...state, pos: end });
+    });
   }
 
   /**
-   * The closing tag of the element `name`, at the current position. True when the element is
-   * closed by it (consumed), or when it is left unclosed for an enclosing element (not consumed).
-   * False for a closing tag that closes nothing open: it is reported and skipped, and the element
-   * goes on. A failure when the source ends first, or the tag is malformed.
+   * The closing tag of the element `name`, which opened at `openedAt`. The result is true when
+   * the tag ends the element, or when it is an enclosing element's (then it is left unread),
+   * and false for a closing tag that closes nothing open: it is reported and read. A failure
+   * when the source ends first, or the tag is malformed.
    */
-  private closingTag(name: string, openedAt: number, state: State): Step<boolean> {
-    if (this.atEnd(state)) {
-      return failed(this.error(`<${name}> is never closed`, openedAt), state);
-    }
-    const at = state.pos;
-    return then(this.name({ ...state, pos: at + 2 }), (closing, afterName) => {
-      const spaced = this.take(afterName, SPACES).state;
-      return then(this.expect(spaced, ">"), (_, afterGt) => {
-        if (sameName(closing, name)) {
-          return done(true, afterGt);
-        }
-        if (state.open.some((open) => sameName(open, closing))) {
-          const reported = addError(afterGt, this.error(`<${name}> is never closed`, openedAt));
-          return done(true, { ...reported, pos: at });
-        }
-        return done(false, addError(afterGt, this.error(`</${closing}> does not close <${name}>`, at)));
-      });
+  private closingTag(name: string, openedAt: number): Parser<boolean> {
+    return branch(
+      (state) => this.atEnd(state),
+      () => new Parser((state) => err(this.error(`<${name}> is never closed`, openedAt), state)),
+      () => andThen(position(), (at) =>
+        andThen(skip(2), () =>
+          andThen(this.name(), (closing) =>
+            andThen(this.spaces(), () =>
+              andThen(this.expect(">"), () => this.closingResult(name, openedAt, at, closing)))))),
+    );
+  }
+
+  /** What a closing tag named `closing`, at `at`, does to the element `name`. */
+  private closingResult(
+    name: string,
+    openedAt: number,
+    at: number,
+    closing: string,
+  ): Parser<boolean> {
+    return new Parser((state) => {
+      if (sameName(closing, name)) {
+        return ok(true, state);
+      }
+      if (state.open.some((open) => sameName(open, closing))) {
+        const reported = addError(state, this.error(`<${name}> is never closed`, openedAt));
+        return ok(true, { ...reported, pos: at });
+      }
+      return ok(false, addError(state, this.error(`</${closing}> does not close <${name}>`, at)));
     });
   }
 
@@ -317,35 +501,75 @@ class Scanner {
   private startTagRest(
     openedAt: number,
     name: string,
-    start: State,
-  ): Step<{ attributes: AttributeNode[]; selfClosing: boolean }> {
-    let attributes: AttributeNode[] = [];
-    let state = start;
-    for (;;) {
-      state = this.take(state, SPACES).state;
-      if (this.atEnd(state)) {
-        return failed(this.error(`<${name} is never closed`, openedAt), state);
-      }
-      const afterGt = this.consume(state, ">");
-      if (afterGt !== undefined) {
-        return done({ attributes, selfClosing: false }, afterGt);
-      }
-      const afterSlash = this.consume(state, "/>");
-      if (afterSlash !== undefined) {
-        return done({ attributes, selfClosing: true }, afterSlash);
-      }
+  ): Parser<{ attributes: AttributeNode[]; selfClosing: boolean }> {
+    return andThen(many(this.attributeItem()), (items) =>
+      andThen(this.reportAttributes(items), (attributes) =>
+        map(this.tagEnd(openedAt, name), (selfClosing) => ({ attributes, selfClosing }))));
+  }
+
+  /** The next attribute of a start tag, or a failure at its end, `>`, or `/>`. */
+  private attributeItem(): Parser<AttributeItem> {
+    return andThen(this.spaces(), () =>
+      branch(
+        (state) => this.atEnd(state) || this.startsWith(state, ">") || this.startsWith(state, "/>"),
+        () => this.stop(),
+        () => this.attributeOrError(),
+      ));
+  }
+
+  /** An attribute. One that fails is kept as an error, and the tag goes on at its `>`. */
+  private attributeOrError(): Parser<AttributeItem> {
+    return new Parser((state) => {
       const at = state.pos;
-      const step = this.attribute(state);
-      const next = match(step.result, {
-        Right: (attribute) => attributes.some((known) => known.name === attribute.name)
-          ? { attributes, state: addError(step.state, this.error(`duplicate attribute ${attribute.name}`, at)) }
-          : { attributes: [...attributes, attribute], state: step.state },
-        // The attribute is dropped, and the tag goes on at its end.
-        Left: (error) => ({ attributes, state: this.skipToTagEnd(addError(step.state, error)) }),
+      return match<Done<AttributeNode>, Failure, Step<AttributeItem>>(this.attribute()
+        .run(state), {
+        Right: (done) => ok<AttributeItem>({ kind: "attribute", at, attribute: done.value }, done.state),
+        Left: (failure) => ok<AttributeItem>(
+          { kind: "error", error: failure.error },
+          this.skipToTagEnd(failure.state),
+        ),
       });
-      attributes = next.attributes;
-      state = next.state;
-    }
+    });
+  }
+
+  /**
+   * The attributes read, in order, with their errors. A duplicate attribute is an error, and
+   * is dropped; an attribute that failed is an error too.
+   */
+  private reportAttributes(items: readonly AttributeItem[]): Parser<AttributeNode[]> {
+    return new Parser((state) => {
+      const { attributes, state: reported } = items.reduce<{
+        attributes: AttributeNode[];
+        state: State;
+      }>(
+        (acc, item) => {
+          if (item.kind === "error") {
+            return { attributes: acc.attributes, state: addError(acc.state, item.error) };
+          }
+          const { name } = item.attribute;
+          if (acc.attributes.some((known) => known.name === name)) {
+            const error = this.error(`duplicate attribute ${name}`, item.at);
+            return { attributes: acc.attributes, state: addError(acc.state, error) };
+          }
+          return { attributes: [...acc.attributes, item.attribute], state: acc.state };
+        },
+        { attributes: [], state },
+      );
+      return ok(attributes, reported);
+    });
+  }
+
+  /** The `>` or `/>` that ends a start tag: false for `>`, true for `/>`. */
+  private tagEnd(openedAt: number, name: string): Parser<boolean> {
+    return branch(
+      (state) => this.atEnd(state),
+      () => new Parser((state) => err(this.error(`<${name} is never closed`, openedAt), state)),
+      () => branch(
+        (state) => this.startsWith(state, ">"),
+        () => map(this.expect(">"), () => false),
+        () => map(this.expect("/>"), () => true),
+      ),
+    );
   }
 
   /** Moves to the `>` that ends the start tag, or to the end of the source. */
@@ -355,60 +579,104 @@ class Scanner {
   }
 
   /** `name`, `name=value`, or `name="value"` (or with single quotes). */
-  private attribute(state: State): Step<AttributeNode> {
-    const taken = this.take(state, ATTRIBUTE_NAME);
-    if (taken.text === "") {
-      return failed(this.error("expected an attribute name", state.pos), state);
-    }
-    const named = this.take(taken.state, SPACES).state;
-    const afterEquals = this.consume(named, "=");
-    if (afterEquals === undefined) {
-      return done({ name: taken.text, value: "" }, named);
-    }
-    const valued = this.take(afterEquals, SPACES).state;
-    return then(this.attributeValue(valued), (value, after) =>
-      done({ name: taken.text, value }, after));
+  private attribute(): Parser<AttributeNode> {
+    return andThen(this.token(ATTRIBUTE_NAME, "expected an attribute name"), (name) =>
+      andThen(this.spaces(), () =>
+        map(this.optionalValue(), (value) => ({ name, value }))));
   }
 
-  private attributeValue(state: State): Step<string> {
-    const quote = this.source[state.pos];
-    if (quote === "\"" || quote === "'") {
+  /** The `=` and the value after an attribute name, if there is an `=`; otherwise `""`. */
+  private optionalValue(): Parser<string> {
+    return andThen(this.consumeIf("="), (hasEquals) =>
+      hasEquals
+        ? andThen(this.spaces(), () => this.attributeValue())
+        : succeed(""));
+  }
+
+  private attributeValue(): Parser<string> {
+    return branch(
+      (state) => this.isQuote(state),
+      () => this.quotedValue(),
+      () => map(
+        this.token(UNQUOTED_VALUE, "expected an attribute value"),
+        (text) => decodeReferences(text, "attribute"),
+      ),
+    );
+  }
+
+  /** A value in quotes, with its references decoded. */
+  private quotedValue(): Parser<string> {
+    return new Parser((state) => {
+      const quote = this.source.charAt(state.pos);
       const close = this.source.indexOf(quote, state.pos + 1);
       if (close === -1) {
-        return failed(this.error("attribute value is never closed", state.pos), state);
+        return err(this.error("attribute value is never closed", state.pos), state);
       }
       const value = this.source.slice(state.pos + 1, close);
-      return done(decodeReferences(value, "attribute"), { ...state, pos: close + 1 });
-    }
-    const taken = this.take(state, UNQUOTED_VALUE);
-    if (taken.text === "") {
-      return failed(this.error("expected an attribute value", state.pos), state);
-    }
-    return done(decodeReferences(taken.text, "attribute"), taken.state);
+      return ok(decodeReferences(value, "attribute"), { ...state, pos: close + 1 });
+    });
   }
 
-  private comment(state: State): Step<void> {
-    const close = this.source.indexOf("-->", state.pos + 4);
-    if (close === -1) {
-      return failed(this.error("comment is never closed", state.pos), state);
-    }
-    return done(undefined, { ...state, pos: close + 3 });
+  private isQuote(state: State): boolean {
+    const character = this.source.charAt(state.pos);
+    return character === "\"" || character === "'";
   }
 
-  private name(state: State): Step<string> {
-    const taken = this.take(state, TAG_NAME);
-    if (taken.text === "") {
-      return failed(this.error("expected an element name", state.pos), state);
-    }
-    return done(taken.text, taken.state);
+  private comment(): Parser<void> {
+    return new Parser((state) => {
+      const close = this.source.indexOf("-->", state.pos + 4);
+      if (close === -1) {
+        return err(this.error("comment is never closed", state.pos), state);
+      }
+      return ok<void>(undefined, { ...state, pos: close + 3 });
+    });
   }
 
-  private expect(state: State, text: string): Step<void> {
-    const after = this.consume(state, text);
-    if (after === undefined) {
-      return failed(this.error(`expected ${text}`, state.pos), state);
-    }
-    return done(undefined, after);
+  private name(): Parser<string> {
+    return this.token(TAG_NAME, "expected an element name");
+  }
+
+  /** The text `pattern` matches here. A failure, with `message`, when it matches nothing. */
+  private token(pattern: RegExp, message: string): Parser<string> {
+    return new Parser((state) => {
+      const taken = this.take(state, pattern);
+      return taken.text === ""
+        ? err(this.error(message, state.pos), state)
+        : ok(taken.text, taken.state);
+    });
+  }
+
+  /** Skips the spaces here. */
+  private spaces(): Parser<void> {
+    return new Parser((state) => ok<void>(undefined, this.take(state, SPACES).state));
+  }
+
+  /** Reads `text` if it is here: true when it was, and it is read. */
+  private consumeIf(text: string): Parser<boolean> {
+    return new Parser((state) => {
+      const after = this.consume(state, text);
+      return ok(after !== undefined, after ?? state);
+    });
+  }
+
+  /** Reads `text`, which must be here. */
+  private expect(text: string): Parser<void> {
+    return new Parser((state) => {
+      const after = this.consume(state, text);
+      return after === undefined
+        ? err(this.error(`expected ${text}`, state.pos), state)
+        : ok<void>(undefined, after);
+    });
+  }
+
+  /** A failure at the current position, with `message`. */
+  private failHere(message: string): Parser<never> {
+    return new Parser((state) => err(this.error(message, state.pos), state));
+  }
+
+  /** The end of a run of items: an item that reads nothing and fails, so `many` stops. */
+  private stop(): Parser<never> {
+    return new Parser((state) => err(NO_MORE_ITEMS, state));
   }
 
   /** The state after `text`, if the source is at it; undefined when it is not. */
