@@ -196,12 +196,15 @@ describe("Task", () => {
     test("a task that settles as it starts leaves no listener on the signal", async () => {
       const controller = new AbortController();
       const added = vi.spyOn(controller.signal, "addEventListener");
+      const removed = vi.spyOn(controller.signal, "removeEventListener");
       await expect(toPromise(fail("e"), controller.signal))
         .rejects
         .toBe("e");
       expect(added)
-        .not
-        .toHaveBeenCalled();
+        .toHaveBeenCalledTimes(1);
+      const [, listener] = added.mock.calls[0] ?? [];
+      expect(removed)
+        .toHaveBeenCalledWith("abort", listener);
     });
 
     test("a task that aborts the signal as it starts is cancelled and rejects", async () => {

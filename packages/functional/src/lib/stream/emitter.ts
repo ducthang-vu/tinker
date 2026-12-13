@@ -175,20 +175,31 @@ export class Emitter<T, R = void, E = never> {
     if (event.kind === "end") {
       this.final = Some.of(event.result);
     }
-    // A snapshot: who subscribes during this delivery waits for the next event.
+    // A snapshot: who subscribes during this delivery waits for the next event. A subscriber that
+    // an earlier listener cancelled during this delivery is skipped.
     for (const subscription of [...this.subscriptions]) {
-      if (!subscription.active) {
-        continue; // cancelled by an earlier listener of this same delivery
-      }
-      if (event.kind === "end") {
-        subscription.active = false;
-        this.call(() => subscription.observer.end?.(event.result));
-      } else {
-        this.call(() => subscription.observer.next?.(event.item));
-      }
+      match(subscription.active ? Some.of(subscription) : None.of<Subscription<T, R, E>>(), {
+        Some: (live) => this.notify(live, event),
+        None: () => {},
+      });
     }
     if (event.kind === "end") {
       this.subscriptions.clear();
+    }
+  }
+
+  /**
+   * Sends one event to one active subscriber.
+   *
+   * @param subscription The subscriber to send to.
+   * @param event The item or the end to send.
+   */
+  private notify(subscription: Subscription<T, R, E>, event: Event<T, R, E>): void {
+    if (event.kind === "end") {
+      subscription.active = false;
+      this.call(() => subscription.observer.end?.(event.result));
+    } else {
+      this.call(() => subscription.observer.next?.(event.item));
     }
   }
 

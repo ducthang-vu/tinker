@@ -226,30 +226,27 @@ export function toPromise<T, E>(
   signal: AbortSignal = new AbortController().signal,
 ): Promise<T> {
   return new Promise((resolve, reject) => {
-    if (signal.aborted) {
-      reject(signal.reason);
-      return;
-    }
-    let settled = false;
+    // The listener is added before the task starts, so a settle, even a synchronous one, removes
+    // it. Until the task's cancel function exists, aborting does nothing to the task; the check
+    // after the start cancels it if the signal was aborted meanwhile.
+    let cancel: Cancel = () => {};
     const abort = () => {
       cancel();
       reject(signal.reason);
     };
     const settle = <A>(done: (value: A) => void) => (value: A) => {
-      settled = true;
       signal.removeEventListener("abort", abort);
       done(value);
     };
-    const cancel = runStream(task, { next: settle(resolve), error: settle(reject) });
-    if (settled) {
-      return;
-    }
-    // The task aborted the signal while it started, before there was a listener.
     if (signal.aborted) {
-      abort();
+      reject(signal.reason);
       return;
     }
     signal.addEventListener("abort", abort, { once: true });
+    cancel = runStream(task, { next: settle(resolve), error: settle(reject) });
+    if (signal.aborted) {
+      cancel();
+    }
   });
 }
 
