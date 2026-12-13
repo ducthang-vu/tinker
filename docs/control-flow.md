@@ -93,7 +93,47 @@ and `" "` (a space).
 | `@match subject { @case pattern { ... } }` | done |
 | `@default { ... }`, shown when no case matched | done |
 | `@match { @case _ when condition { ... } }`, with no subject, where each case is a condition | done |
-| No default, and nothing matched: nothing is shown | done |
+| No default: the cases must match every value of the subject's type, or the type check fails | done |
+
+### Exhaustiveness
+
+A `@match` with a subject and no `@default` must have a case for every value its
+subject's type allows. `npm run typecheck` proves it, and reports the cases left over:
+
+```html
+<!-- user(): { role: "admin"; name: string } | { role: "user"; name: string } -->
+@match user() {
+  @case { role: "admin", name } { ... }
+}
+<!-- error: Type '{ role: "user"; name: string; }' does not satisfy the constraint 'never'. -->
+```
+
+The check goes through the cases in order, and removes from the type what each case
+surely matches:
+
+- `_` and a bare name match everything; a literal its literal type; `string`, `number`,
+  `boolean`, `object` and `function` their type; `present` everything but `null` and
+  `undefined`; `falsy` the falsy literals (`false`, `null`, `undefined`, `0`, `""`, `0n`);
+  `truthy` everything that is not falsy (`truthy` then `falsy` covers any type).
+- `some(p)`, `none`, `ok(p)` and `error(p)` match the cases of a `Maybe` or an `Either`
+  whose value `p` covers, so `@case ok(n)` and `@case error(e)` cover an `Either`.
+- An object pattern matches the objects that have each key it reads (none of them optional)
+  and none of its `absent` keys, field by field. A union inside a field is split by the
+  cases: `{ role: "admin" | "user" }` is covered by `{ role: "admin" }` and `{ role: "user" }`.
+- An array pattern does the same item by item, on tuples of its length. A tuple of several
+  values is split the same way, so `[ok(a), ok(b)]`, `[error(e), _]` and `[_, error(e)]`
+  cover a pair of `Either`s. An array of any length is split by length: `[]` and
+  `[first, ...rest]` cover a `string[]`.
+- An alternative matches what its options match, and `as` what its pattern matches.
+
+A case with a `when` guard matches nothing here, as its guard may fail. Ranges,
+relations (`>= 90`), regexes and `not` match nothing here either: no type names what they
+match. A subject of type `any` is not checked. A `@match` with no subject, `@if` and
+`@browser` are not checked: with no `@default` or `@else`, they show nothing when nothing
+matches. Templates are checked only by the type check: a template compiled at run time
+shows nothing when no case matches. The cases the check cannot prove yet (ranges and `not`,
+`falsy` before `truthy`, optional keys) are in the
+[issue tracker](https://github.com/ducthang-vu/tinker/issues).
 
 ### Patterns
 

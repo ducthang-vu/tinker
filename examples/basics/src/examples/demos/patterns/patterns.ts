@@ -34,9 +34,9 @@ function next<T>(values: readonly T[], current: T): T {
     <h3 i18n="@@demo.patterns.ranges">Ranges and relations</h3>
     <p><button (click)="nextScore()" i18n="@@demo.patterns.nextScore">Next score</button> {{ score() }}</p>
     @match score() {
-      @case 0..59 { <p i18n="@@demo.patterns.below">Below the pass mark</p> }
+      @case < 60 { <p i18n="@@demo.patterns.below">Below the pass mark</p> }
       @case 60..89 { <p i18n="@@demo.patterns.passed">Passed</p> }
-      @case >= 90 { <p i18n="@@demo.patterns.excellent">Excellent</p> }
+      @default { <p i18n="@@demo.patterns.excellent">Excellent</p> }
     }
 
     <h3 i18n="@@demo.patterns.bound">Bound names, and an absent key</h3>
