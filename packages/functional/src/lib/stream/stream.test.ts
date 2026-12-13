@@ -5,7 +5,7 @@ import { Left, Right, type Either } from "../monad/either.ts";
 import { ap, flatMap, map } from "../functor/functor.ts";
 import { match, use } from "../monad/monad.ts";
 import { EDGE_VALUES, type MonadUnderTest, monadLaws } from "../../testing.ts";
-import { run, Stream, type StreamObserver, type StreamSink, subscribe } from "./stream.ts";
+import { later, run, Stream, type StreamObserver, type StreamSink, subscribe } from "./stream.ts";
 import { withUnhandledReporter } from "./unhandled.ts";
 import { Emitter } from "./emitter.ts";
 
@@ -719,6 +719,19 @@ describe("fromIterable and re-running", () => {
     expect(first)
       .toEqual([1, 2]);
     expect(second)
+      .toEqual([]);
+  });
+});
+
+describe("cancelling a flatMap before its outer subscribes", () => {
+  test("a flatMap cancelled before its outer subscribes delivers nothing", () => {
+    const seen: unknown[] = [];
+    const chained = flatMap(Stream.fromIterable([1]), (value) => Stream.fromIterable([value]));
+    later(() => {
+      const cancel = subscribe(chained, { next: (item) => seen.push(item) });
+      cancel();
+    });
+    expect(seen)
       .toEqual([]);
   });
 });
