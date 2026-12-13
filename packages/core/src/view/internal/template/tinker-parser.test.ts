@@ -596,20 +596,25 @@ describe("TinkerTemplateParser", () => {
       expect(match(parsed, { Right: () => "ok", Left: (error) => error.message }))
         .toBe("1:6: expected an attribute value");
     });
+  });
 
-    test("a problem that is not a syntax error is not taken for one: it is thrown", () => {
-      // Deep nesting overflows the stack. Which error the engine throws for that varies
-      // (a RangeError here, another error elsewhere), so only "thrown, and not a syntax error"
-      // is checked.
-      let thrown: unknown;
-      try {
-        parser.parseAll("<b>".repeat(50000));
-      } catch (error) {
-        thrown = error;
+  describe("deep nesting", () => {
+    test("a template nested 50,000 elements deep parses, with no error", () => {
+      const depth = 50000;
+      const { nodes, errors } = parser.parseAll("<b>".repeat(depth) + "x" + "</b>".repeat(depth));
+      expect(errors)
+        .toEqual([]);
+      // Walked in a loop: a recursive check of the tree would overflow the stack too.
+      let levels = 0;
+      let node: TemplateNode | undefined = nodes[0];
+      while (node?.kind === "element") {
+        levels += 1;
+        node = node.children[0];
       }
-      expect(thrown)
-        .toBeDefined();
-      expect(thrown).not.toBeInstanceOf(TemplateSyntaxError);
+      expect(levels)
+        .toBe(depth);
+      expect(node)
+        .toEqual({ kind: "text", value: "x", span: { start: 3 * depth, end: 3 * depth + 1 } });
     });
   });
 
