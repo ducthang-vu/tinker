@@ -39,7 +39,7 @@ export const SCENARIOS = {
   },
   "deep-tree": {
     size: 90,
-    about: "90 nested components (core refuses more than 100), each passing a new input to the next",
+    about: "90 nested components, each passing a new input to the next",
   },
 };
 

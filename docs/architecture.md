@@ -72,6 +72,25 @@ its host would need a third placement mode that does neither, for one caller
 (`bootstrap`), so the root stays the one case that renders into an existing
 element. Its view is kept in the engine's list of roots, not in a container.
 
+### A component that contains itself
+
+A template child is created while its parent is created, so a component whose
+template contains itself directly, or through other components (`A → B → A`),
+would be created forever. The factory refuses it before building anything: its
+error names the cycle (`Tree contains itself: Tree → Tree`), and it is reported
+and contained like any child that fails. Its parent still renders.
+
+Recursion that ends is allowed, and is not limited in depth:
+
+- **Inside a block.** `@if`, `@match` and `@map` create their children at the
+  parent's first render, after the parent is created, so a tree such as
+  `@if (node().children) { <tk-tree-node …> }` nests as deep as its data.
+- **From code.** A component created by `createComponent` may create its own
+  kind again, and stops when its code chooses. Recursion from code that never
+  stops ends when the JavaScript stack does, and is reported the same way.
+
+Different components nested in each other are not limited either.
+
 ## Where a component's element comes from
 
 `ComponentFactory.create` takes an optional host:
