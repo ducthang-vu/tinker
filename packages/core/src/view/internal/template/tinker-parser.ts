@@ -172,11 +172,10 @@ class Parser<A> {
 }
 
 /**
- * The parser `f` makes from the value `p` reads, run from the state after it. This is `flatMap`
- * of the parser: `flatMap` from `@tinker/functional` types a parser as a Chain, so the typed
- * CHAIN method is used here, with the same result.
+ * The parser `f` makes from the value `p` reads, run from the state after it: the `flatMap` of
+ * the parser, which keeps its type through `@tinker/functional`'s KIND witness.
  */
-const andThen = <A, B>(p: Parser<A>, f: (value: A) => Parser<B>): Parser<B> => p[CHAIN](f);
+const andThen = <A, B>(p: Parser<A>, f: (value: A) => Parser<B>): Parser<B> => flatMap(p, f);
 
 /** The parser of a value, which reads nothing. */
 const succeed = <A>(value: A): Parser<A> => new Parser((state) => ok(value, state));
