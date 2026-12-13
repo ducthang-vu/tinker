@@ -19,7 +19,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { originOf, requestPage } from "./request-page.ts";
-import { Left, match, Right, type Either } from "@tinker/functional";
+import { Left, Right, type Either, use } from "@tinker/functional";
 import { readManifest, type ServerLocale } from "./manifest.ts";
 import { sendFile, staticFile } from "./static-files.ts";
 import type { ServerEntry } from "./server-entry.ts";
@@ -58,7 +58,7 @@ export function requestHandler(options: RequestHandlerOptions): RequestHandler {
   return async (request, response) => {
     // Node sets the URL of every request a server receives; only a client's response lacks one.
     const url = new URL(request.url!, originOf(request.headers));
-    await match(decodePath(url.pathname), {
+    await use(decodePath(url.pathname), {
       Left: async () => badRequest(response),
       Right: (path) => route(path, manifest.base, client, locales, url, request, response),
     });
@@ -92,7 +92,7 @@ async function route(
     return;
   }
   const inBase = path.slice(base.length);
-  await match(staticFile(client, inBase), {
+  await use(staticFile(client, inBase), {
     Some: async (file) => sendFile(file, response),
     None: () => render(locales, inBase, url, request, response),
   });

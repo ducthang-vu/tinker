@@ -331,7 +331,7 @@ export class TemplateBuilder {
       }
       let instances = directives;
       let owner: { readonly type: Class<object>; readonly instance: object } | undefined;
-      match(node.component, { Some: (type) => {
+      use(node.component, { Some: (type) => {
         // A child that fails to create loses only itself: its element stays without it, its
         // directives stay, and the parent keeps rendering. The error is reported, not thrown.
         use(ensureComponent(type, injector), {

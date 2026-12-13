@@ -91,19 +91,42 @@ export interface MaybeEffects<T> {
  * reads a box with `match` instead, and uses `use` only where something has to happen (a value
  * sent to a subscriber, an error reported).
  *
+ * When the handler of the case returns a promise, `use` returns a promise that settles when it
+ * does, and rejects when it rejects: `await use(...)` waits for the effect. Handlers that return
+ * anything else are run for their effect, and their result is dropped.
+ *
  * @param self The box whose case decides which handler runs.
- * @param cases The effect handler for each case.
+ * @param cases The effect handler for each case. Each handler is either async (returns a promise)
+ * or returns nothing; the handlers of one call are all of one kind.
+ * @param cases.Right The handler for a Right, when the handlers are async.
+ * @param cases.Left The handler for a Left, when the handlers are async.
+ * @returns Nothing, or a promise of nothing when the handler of the case is async.
  * @example
  * ```ts
  * use(Left.of("offline"), { Right: (value) => show(value), Left: (error) => report(error) });
+ * await use(maybeFile, { Some: async (file) => send(file), None: async () => render() });
  * ```
  */
+export function use<T, E>(self: Either<T, E>, cases: {
+  /** The async handler for a Right. */
+  readonly Right: (value: T) => Promise<void>;
+  /** The async handler for a Left. */
+  readonly Left: (error: E) => Promise<void>;
+}): Promise<void>;
+export function use<T>(self: Maybe<T>, cases: {
+  /** The async handler for a Some. */
+  readonly Some: (value: T) => Promise<void>;
+  /** The async handler for a None. */
+  readonly None: () => Promise<void>;
+}): Promise<void>;
 export function use<T, E>(self: Either<T, E>, cases: EitherEffects<T, E>): void;
 export function use<T>(self: Maybe<T>, cases: MaybeEffects<T>): void;
-export function use(self: Matchable, cases: object): void {
-  // The same read as `match`: the handler of the case runs once, and what it returns is dropped.
-  // No per-call copy of `cases` is made, since `use` runs for every item and end of a stream.
-  readCase(self, cases as Record<string, (...args: never[]) => unknown>);
+export function use(self: Matchable, cases: object): void | Promise<void> {
+  // The same read as `match`: the handler of the case runs once. A promise it returns is awaited
+  // by the caller, and any other result is dropped. No per-call copy of `cases` is made, since
+  // `use` runs for every item and end of a stream.
+  const outcome = readCase(self, cases as Record<string, (...args: never[]) => unknown>);
+  return outcome instanceof Promise ? outcome.then(() => undefined) : undefined;
 }
 
 /**

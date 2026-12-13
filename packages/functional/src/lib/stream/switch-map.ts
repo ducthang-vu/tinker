@@ -11,7 +11,7 @@
 // one place.
 
 import { type Either, Left, Right } from "../monad/either.ts";
-import { match } from "../monad/monad.ts";
+import { match, use } from "../monad/monad.ts";
 import { attemptAsError, type Cancel, run, Stream, subscribe } from "./stream.ts";
 import type { Task } from "./task.ts";
 
@@ -237,7 +237,7 @@ export function switchMap<T, R, E, U, F>(
             return;
           }
           const id = effect.id;
-          match(attemptAsError(() => f(effect.value)), {
+          use(attemptAsError(() => f(effect.value)), {
             Left: (error) => {
               dispatch({ kind: "thrown", error });
             },
