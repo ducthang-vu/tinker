@@ -598,8 +598,18 @@ describe("TinkerTemplateParser", () => {
     });
 
     test("a problem that is not a syntax error is not taken for one: it is thrown", () => {
-      expect(() => parser.parseAll("<b>".repeat(50000)))
-        .toThrow(RangeError);
+      // Deep nesting overflows the stack. Which error the engine throws for that varies
+      // (a RangeError here, another error elsewhere), so only "thrown, and not a syntax error"
+      // is checked.
+      let thrown: unknown;
+      try {
+        parser.parseAll("<b>".repeat(50000));
+      } catch (error) {
+        thrown = error;
+      }
+      expect(thrown)
+        .toBeDefined();
+      expect(thrown).not.toBeInstanceOf(TemplateSyntaxError);
     });
   });
 
