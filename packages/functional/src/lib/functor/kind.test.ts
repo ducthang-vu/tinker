@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { Right, type Either } from "../monad/either.ts";
+import { Left, Right, type Either } from "../monad/either.ts";
 import { Some, None, type Maybe } from "../monad/maybe.ts";
 import { Stream } from "../stream/stream.ts";
 import { succeed, type Task } from "../stream/task.ts";
@@ -16,8 +16,16 @@ import { KIND, MAP } from "./symbols.ts";
 // Witnesses of the built-in boxes, read back from the boxes' declarations.
 type _MaybeWitness = KindOf<Some<number>> extends MaybeK ? true : never;
 type _NoneWitness = KindOf<None> extends MaybeK ? true : never;
-type _EitherWitness = KindOf<Right<number>> extends EitherK<unknown> ? true : never;
+type _EitherWitness = KindOf<Right<number>> extends EitherK<never> ? true : never;
 const witnesses: [_MaybeWitness, _NoneWitness, _EitherWitness] = [true, true, true];
+
+// The witness of an Either carries its error type, from either case, and the dictionaries keep it.
+type _SameWitness<X, Y> = [X] extends [Y] ? ([Y] extends [X] ? true : never) : never;
+const eitherWitness: _SameWitness<KindOf<Either<number, string>>, EitherK<string>> = true;
+const leftWitness: _SameWitness<KindOf<Left<string>>, EitherK<string>> = true;
+const eitherBox: Kind<EitherK<string>, number> = Right.of<number, string>(1);
+// @ts-expect-error a Left of a number is not a Left of a string, so it is not an Either of strings.
+const wrongLeft: Kind<KindOf<Either<number, string>>, number> = Left.of<number, number>(1);
 
 // A Maybe is a Maybe<A>, and nothing else.
 const maybeBox: Kind<MaybeK, number> = Some.of(1);
