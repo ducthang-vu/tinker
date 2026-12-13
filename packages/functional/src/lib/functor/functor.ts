@@ -84,6 +84,17 @@ export type Mapped<B, T, U> = [B] extends [Either<T, infer E>] ? Either<U, E>
                           : Kind<KindOf<B>, U>;
 
 /**
+ * The box of the same kind as `B`, holding `U`: the box's own type when it declares its witness
+ * under KIND, and `Fallback` for a box that does not. `map`, `ap` and `flatMap` use it, so a custom
+ * type keeps its type through them.
+ */
+export type SameKind<B, U, Fallback> = [KindOf<B>] extends [never] ? Fallback
+  : Kind<KindOf<B>, U>;
+
+/** The box a chain of `B` gives for values of type `U`: a Chain, unless B declares a KIND. */
+export type Chained<B, U> = SameKind<B, U, Chain<U>>;
+
+/**
  * A data-last `map`: one generic function, so `pipe` infers the result type from the box it is
  * given, with no annotations.
  */
@@ -108,6 +119,12 @@ export interface Chain<T> {
   /** The chain of `f`: the flatMap of a chain, under the CHAIN symbol. */
   [CHAIN]<U>(f: (value: T) => Chain<U>): Chain<U>;
 }
+
+/**
+ * A data-last `flatMap` over a chain: one generic function, so the box it is given keeps its own
+ * type, as the data-first form does (see Chained).
+ */
+export type ChainFn<T, U> = <B extends Chain<T>>(self: B) => Chained<B, U>;
 
 /**
  * Apply the function a box holds to the value in another box: the ap of the box holding the
@@ -160,6 +177,10 @@ export function ap<A, B, R, E, F>(
   ff: Stream<(value: A) => B, R, E>,
   fa: Stream<A, unknown, F>,
 ): Stream<B, R, E | F | Error>;
+export function ap<A, B, W extends Apply<unknown>>(
+  ff: W & Apply<(value: A) => B>,
+  fa: Apply<A>,
+): SameKind<W, B, Apply<B>>;
 export function ap<A, B>(ff: Apply<(value: A) => B>, fa: Apply<A>): Apply<B>;
 export function ap(...args: readonly unknown[]): unknown {
   if (args.length === 1) {
@@ -363,7 +384,10 @@ export function flatMap<T, U, R, E, F>(
 ): Stream<U, R, E | F | Error>;
 
 export function flatMap<T, U>(self: readonly T[], f: (value: T) => readonly U[]): U[];
-export function flatMap<T, U>(self: Chain<T>, f: (value: T) => Chain<U>): Chain<U>;
+export function flatMap<T, U, B extends Chain<T>>(
+  self: B & Chain<T>,
+  f: (value: T) => Chain<U>,
+): Chained<B, U>;
 export function flatMap<T, U, F>(
   f: (value: T) => Task<U, F>,
 ): <E>(self: Task<T, E>) => Task<U, E | F | Error>;
@@ -372,7 +396,7 @@ export function flatMap<T, U, F>(
 ): <R, E>(self: Stream<T, R, E>) => Stream<U, R, E | F | Error>;
 
 export function flatMap<T, U>(f: (value: T) => readonly U[]): (self: readonly T[]) => U[];
-export function flatMap<T, U>(f: (value: T) => Chain<U>): (self: Chain<T>) => Chain<U>;
+export function flatMap<T, U>(f: (value: T) => Chain<U>): ChainFn<T, U>;
 export function flatMap<T, U>(
   self: Matchable,
   f: (value: T) => Matchable,
