@@ -25,6 +25,7 @@
 
 import {
   CHAIN,
+  flatMap,
   KIND,
   Left,
   map,
@@ -258,11 +259,10 @@ const lift = <A>(read: (state: State) => Step<A>): Parser<A> =>
   new Parser((state) => land(read(state)));
 
 /**
- * The parser `p` and then the parser `f` makes from its value, run from the state after `p`.
- * This is `flatMap` of the parser: `flatMap` from `@tinker/functional` types a parser as a Chain,
- * so the typed CHAIN method is used here, with the same result.
+ * The parser `f` makes from the value `p` reads, run from the state after it: the `flatMap` of
+ * the parser, which keeps its type through `@tinker/functional`'s KIND witness.
  */
-const andThen = <A, B>(p: Parser<A>, f: (value: A) => Parser<B>): Parser<B> => p[CHAIN](f);
+const andThen = <A, B>(p: Parser<A>, f: (value: A) => Parser<B>): Parser<B> => flatMap(p, f);
 
 /** The parser of a value, which reads nothing. */
 const succeed = <A>(value: A): Parser<A> => lift((state) => ok(value, state));
