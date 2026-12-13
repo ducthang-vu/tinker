@@ -22,7 +22,7 @@
 // a literal (its template, its `imports` or a directive's selector), or when an
 // imported directive cannot be found. Such a component keeps its template string.
 
-import { type Either, match, map, type Maybe, run } from "@tinker/functional";
+import { type Either, match, map, type Maybe, run, use } from "@tinker/functional";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import type { Class } from "@tinker/core";
@@ -677,7 +677,7 @@ export async function checkedTemplatesOf(
       ...(imported.exportAs === undefined ? {} : { exportAs: imported.exportAs }),
     }));
     const directives = await checkedDirectivesOf(imports.selectors, code, source, filename, host);
-    match(compileSource(template.text, list), {
+    use(compileSource(template.text, list), {
       Left: () => undefined,
       Right: (nodes) => {
         checked.push({

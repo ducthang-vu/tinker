@@ -120,6 +120,33 @@ describe("use", () => {
       .toEqual(["left"]);
   });
 
+  test("an async handler's promise is returned, and settles when the effect does", async () => {
+    const seen: string[] = [];
+    const done = use(Right.of(1), {
+      Right: async (value) => {
+        await Promise.resolve();
+        seen.push(`right ${value}`);
+      },
+      Left: async () => {},
+    });
+    expect(done)
+      .toBeInstanceOf(Promise);
+    await done;
+    expect(seen)
+      .toEqual(["right 1"]);
+  });
+
+  test("an async Maybe handler's promise rejects when the effect does", async () => {
+    const failed = use(None.of(), {
+      Some: async () => {},
+      None: async () => {
+        throw new Error("boom");
+      },
+    });
+    await expect(failed)
+      .rejects.toThrow("boom");
+  });
+
   test("a Maybe runs its Some or None handler", () => {
     const seen: string[] = [];
     use(Some.of(2), { Some: (value) => seen.push(`some ${value}`), None: () => seen.push("none") });

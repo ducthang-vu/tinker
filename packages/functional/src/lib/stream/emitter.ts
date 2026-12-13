@@ -178,10 +178,9 @@ export class Emitter<T, R = void, E = never> {
     // A snapshot: who subscribes during this delivery waits for the next event. A subscriber that
     // an earlier listener cancelled during this delivery is skipped.
     for (const subscription of [...this.subscriptions]) {
-      match(subscription.active ? Some.of(subscription) : None.of<Subscription<T, R, E>>(), {
-        Some: (live) => this.notify(live, event),
-        None: () => {},
-      });
+      if (subscription.active) {
+        this.notify(subscription, event);
+      }
     }
     if (event.kind === "end") {
       this.subscriptions.clear();
