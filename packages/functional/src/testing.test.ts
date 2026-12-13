@@ -77,10 +77,10 @@ describe("monadLaws", () => {
       .toThrow(/Counterexample: /);
   });
 
-  test("without an equal, boxes are compared with isEqual, so fresh boxes differ", () => {
+  test("without an equal, boxes are compared with isEqual, so a structural copy passes", () => {
     const withoutEqual: MonadUnderTest<Box, unknown> = { ...lawful, equal: undefined };
     expect(find(runAll(withoutEqual), "map with the identity")[1])
-      .toThrow("map(box, identity) changed a box");
+      .not.toThrow();
   });
 
   test("the ap and flatMap link is checked: an ap that disagrees with flatMap fails it", () => {
@@ -212,10 +212,10 @@ describe("functorLaws", () => {
     }
   });
 
-  test("without an equal, boxes compare by reference, so a fresh box is not equal", () => {
+  test("without an equal, boxes compare by isEqual, so a structural copy passes", () => {
     const noEqual: FunctorUnderTest<Tagged, unknown> = { ...taggedFunctor, equal: undefined };
     expect(functorLaws(noEqual)[0]![1])
-      .toThrow("map(box, identity) changed a box");
+      .not.toThrow();
   });
 
   test("a map that changes boxes fails the identity law", () => {
@@ -287,10 +287,10 @@ describe("chainLaws", () => {
       .toThrow("flatMap right identity fails");
   });
 
-  test("without an equal, boxes compare by reference, so a fresh box is not equal", () => {
+  test("without an equal, boxes compare by isEqual, so a structural copy passes", () => {
     const noEqual: ChainUnderTest<Id, unknown> = { ...lawfulChain, equal: undefined };
     expect(find(chainLaws(noEqual), "right identity")[1])
-      .toThrow("flatMap right identity fails");
+      .not.toThrow();
   });
 });
 
@@ -358,10 +358,10 @@ describe("the optic law checkers", () => {
       .toThrow("set(b, set(a, s)) is not set(b, s)");
   });
 
-  test("lensLaws uses isEqual by default, so a structural copy is not equal", () => {
+  test("lensLaws uses isEqual by default, so a structural copy passes", () => {
     const checks = lensLaws({ name: "first", optic: first, samples: records, values: ["z"] });
     expect(find(checks, "set-set")[1])
-      .toThrow("set(b, set(a, s)) is not set(b, s)");
+      .not.toThrow();
   });
 
   test("optionalLaws catches each broken law", () => {

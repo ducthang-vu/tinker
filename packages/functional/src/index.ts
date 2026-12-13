@@ -1,6 +1,14 @@
 // The public API of the v1 functional library: import it as `@tinker/functional`.
 
-export { MATCHABLE, match, use, EQUALS, isEqual, equalCases } from "./lib/monad/monad.ts";
+export {
+  MATCHABLE,
+  match,
+  use,
+  EQUALS,
+  isEqual,
+  equalCases,
+  defineEquality,
+} from "./lib/monad/monad.ts";
 export type { Case, Matchable, Equatable, EitherEffects, MaybeEffects } from "./lib/monad/monad.ts";
 export { Right, Left, mapLeft, toError, valueOrThrow } from "./lib/monad/either.ts";
 export type { Either, EitherCases } from "./lib/monad/either.ts";

@@ -170,11 +170,77 @@ const mapEqual = (a: Map<unknown, unknown>, b: Map<unknown, unknown>): boolean =
 const setEqual = (a: Set<unknown>, b: Set<unknown>): boolean =>
   a.size === b.size && [...a].every((member) => b.has(member));
 
-/** The built-in types that compare by value, rather than by identity. */
+/**
+ * Whether two arrays have the same length, with equal elements at each index.
+ *
+ * @param a The first array.
+ * @param b The second array.
+ * @returns `true` when the two arrays are equal.
+ */
+const arrayEqual = (a: readonly unknown[], b: readonly unknown[]): boolean =>
+  a.length === b.length && a.every((item, index) => isEqual(item, b[index]));
+
+/**
+ * Built-in objects whose state is not in their enumerable keys (a RegExp's source, an Error's
+ * message, a Promise's settlement, a WeakMap's entries). Comparing their keys would call unrelated
+ * ones equal, so they stay identity-only, unless they implement EQUALS.
+ */
+const identityOnly: readonly (abstract new (...args: never[]) => object)[] = [
+  RegExp,
+  Error,
+  Promise,
+  WeakMap,
+  WeakSet,
+  WeakRef,
+  ArrayBuffer,
+  DataView,
+  Boolean,
+  Number,
+  String,
+];
+
+/**
+ * Whether two objects with the same prototype have the same own enumerable string keys, each with
+ * an equal value. Symbol keys and #private fields are not compared.
+ *
+ * @param a The first object.
+ * @param b The second object.
+ * @returns `true` when the two objects are equal.
+ */
+const keysEqual = (a: object, b: object): boolean => {
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length
+    && keys.every((key) => Object.prototype.propertyIsEnumerable.call(b, key)
+      && isEqual(Reflect.get(a, key), Reflect.get(b, key)));
+};
+
+/**
+ * The comparison of two objects by their contents. Objects of different prototypes are never
+ * equal, so a class's instances compare only with their own class. A built-in with state outside
+ * its keys is identity-only, which is the answer `false` here (identity was already checked).
+ *
+ * @param a The first value.
+ * @param b The second value.
+ * @returns The verdict for two objects, or `undefined` when either is not an object.
+ */
+const objectEqual = (a: unknown, b: unknown): boolean | undefined => {
+  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) {
+    return undefined;
+  }
+  if (Object.getPrototypeOf(a) !== Object.getPrototypeOf(b)
+    || identityOnly.some((kind) => a instanceof kind)) {
+    return false;
+  }
+  return keysEqual(a, b);
+};
+
+// The built-in types that compare by value, rather than by identity.
 const valueComparers: readonly Comparer[] = [
   comparerFor(Date, dateEqual),
   comparerFor(Map, mapEqual),
   comparerFor(Set, setEqual),
+  (a, b) => (Array.isArray(a) && Array.isArray(b) ? arrayEqual(a, b) : undefined),
+  objectEqual,
 ];
 
 /**
@@ -183,8 +249,12 @@ const valueComparers: readonly Comparer[] = [
  * agree: each side with EQUALS must answer `true` for the other, so the answer does not depend on
  * the order of the arguments. Otherwise a Date is equal to another with the same time; a Map to one
  * with the same keys (SameValueZero) and equal values; a Set to one with the same members
- * (SameValueZero). Any other value is equal only to itself, and 0 is equal to -0. Other objects,
- * records included, are equal only to themselves.
+ * (SameValueZero). An array is equal to one of the same length with equal elements. Any other
+ * object is equal to one with the same prototype and the same own enumerable string keys, each
+ * with an equal value: the default is content, so a type that needs identity implements EQUALS and
+ * answers with Object.is. Functions, RegExps, Errors, Promises, WeakMaps, WeakSets, WeakRefs,
+ * buffers and boxed primitives have state outside their keys, so they are equal only to themselves.
+ * #private fields are not compared. Any other value is equal only to itself, and 0 is equal to -0.
  *
  * Cyclic values terminate: a pair of values already being compared is assumed equal (bisimulation),
  * so two Maps that contain themselves are equal when their structure unfolds the same way.
@@ -261,6 +331,32 @@ function compareValues(a: unknown, b: unknown): boolean {
   return valueComparers.map((compare) => compare(a, b))
     .find((verdict) => verdict !== undefined)
     ?? false;
+}
+
+/**
+ * Attach the EQUALS protocol to an object, such as a literal. `equals` decides, with the object
+ * itself as `self`; it defaults to identity, `Object.is`, so an object that gets no `equals` is
+ * equal only to itself. The method is not enumerable, so it is not a field that `isEqual` compares.
+ *
+ * @example
+ * ```ts
+ * const token = defineEquality({ id: 1 });
+ * const sameId = defineEquality({ id: 1 }, (self, other) =>
+ *   typeof other === "object" && other !== null && "id" in other && other.id === self.id);
+ * ```
+ *
+ * @param target The object to attach the protocol to.
+ * @param equals Whether the object equals `other`. Defaults to `Object.is` with the object.
+ * @returns The same object, with its EQUALS method.
+ */
+export function defineEquality<T extends object>(
+  target: T,
+  equals: (self: T, other: unknown) => boolean = (self, other) => Object.is(self, other),
+): T & Equatable {
+  Object.defineProperty(target, EQUALS, {
+    value: (other: unknown): boolean => equals(target, other),
+  });
+  return target as T & Equatable;
 }
 
 /**
