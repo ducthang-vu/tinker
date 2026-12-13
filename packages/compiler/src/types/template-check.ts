@@ -605,7 +605,7 @@ const KEYS_HELPERS: readonly string[] = [
 const BOX_HELPERS: readonly string[] = [
   "import type { Left as $LeftCase, Right as $RightCase, Some as $SomeCase } from \"@tinker/functional\";",
   "type $Some<T> = T extends $SomeCase<infer V> ? V : never;",
-  "type $Ok<T> = T extends $RightCase<infer V> ? V : never;",
+  "type $Ok<T> = T extends $RightCase<infer V, unknown> ? V : never;",
   "type $Error<T> = T extends $LeftCase<infer E> ? E : never;",
 ];
 
