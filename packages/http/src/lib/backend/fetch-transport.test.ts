@@ -44,7 +44,7 @@ async function sentTo(
   });
   const client = runInInjectionContext(injector, () => inject(HttpClient));
   await new Promise<void>((done) => {
-    run(client.get(url, { responseType: "text" }), { ok: () => done(), error: () => done() });
+    run(client.get(url, { responseType: "text" }), { next: () => done(), error: () => done() });
   });
   return fetch.mock.calls[0]![0];
 }

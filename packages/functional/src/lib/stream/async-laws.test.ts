@@ -20,7 +20,7 @@ const SEED = { seed: 2026 };
 function record<T, E>(task: Task<T, E>) {
   const log: unknown[] = [];
   const cancel: Cancel = run(task, {
-    ok: (value) => log.push(["ok", value]),
+    next: (value) => log.push(["ok", value]),
     error: (error) => log.push(["error", error]),
   });
   return { log, cancel };
@@ -61,7 +61,11 @@ class Mailbox {
       this.steps.push(step);
       return () => {
         this.cancelled++;
-        this.steps.splice(this.steps.indexOf(step), 1);
+        // A step that already fired is not waiting: its cleanup finds nothing to remove.
+        const waiting = this.steps.indexOf(step);
+        if (waiting !== -1) {
+          this.steps.splice(waiting, 1);
+        }
       };
     });
 
@@ -83,7 +87,8 @@ type Lift = <T, E>(outcome: Either<T, E>) => Task<T, E | Error>;
 type Build = (lift: Lift) => Task<unknown, unknown>;
 
 /** The Either lifted at once: the synchronous reference. */
-const now: Lift = (outcome) => Stream.fromEither(outcome);
+const now: Lift = <T, E>(outcome: Either<T, E>): Task<T, E | Error> =>
+  fromComputation<T, E>((ok, error) => use(outcome, { Right: ok, Left: error }));
 
 /** Run `build` with every step settling at once: its reference outcome. */
 function settleNow(build: Build) {
@@ -207,8 +212,8 @@ describe("the stream grammar under cancellation", () => {
     fc.record({ kind: fc.constant("cancel" as const) }),
   );
 
-  /** How `map` changes the end: a success is transformed, a failure passes through. */
-  function mapEnd(outcome: Either<unknown, unknown>): Either<unknown, unknown> {
+  /** How `map` changes an item: a success is transformed, a failure passes through. */
+  function mapItem(outcome: Either<unknown, unknown>): Either<unknown, unknown> {
     return match(outcome, {
       Right: (value) => Right.of<unknown, unknown>(["mapped", value]),
       Left: (error) => Left.of<unknown, unknown>(error),
@@ -226,7 +231,7 @@ describe("the stream grammar under cancellation", () => {
             sourceCancels++;
           };
         });
-        const stream = mapped ? map(source, (result) => ["mapped", result]) : source;
+        const stream = mapped ? map(source, (item) => ["mapped", item]) : source;
 
         const log: unknown[] = [];
         const cancel = subscribe(stream, {
@@ -256,11 +261,11 @@ describe("the stream grammar under cancellation", () => {
             }
           } else if (!finished) {
             if (step.kind === "next") {
-              expected.push(["item", step.outcome]);
+              expected.push(["item", mapped ? mapItem(step.outcome) : step.outcome]);
             } else {
               finished = true;
               expectedCancels++;
-              expected.push(["end", mapped ? mapEnd(step.outcome) : step.outcome]);
+              expected.push(["end", step.outcome]);
             }
           }
         }

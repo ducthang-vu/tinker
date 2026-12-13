@@ -3,7 +3,7 @@ import fc from "fast-check";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { ap, flatMap, map } from "../functor/functor.ts";
 import { Left, Right } from "../monad/either.ts";
-import { match } from "../monad/monad.ts";
+import { match, use } from "../monad/monad.ts";
 import { EDGE_VALUES, type MonadUnderTest, monadLaws } from "../../testing.ts";
 import { type Cancel, run, Stream, subscribe } from "./stream.ts";
 import { withUnhandledReporter } from "./unhandled.ts";
@@ -23,7 +23,7 @@ import {
 function record<T, E>(task: Task<T, E>) {
   const log: unknown[] = [];
   const cancel: Cancel = run(task, {
-    ok: (v) => log.push(["ok", v]),
+    next: (v) => log.push(["ok", v]),
     error: (e) => log.push(["error", e]),
   });
   return { log, cancel };
@@ -89,7 +89,7 @@ describe("Task", () => {
 
   test("an error thrown by an ok handler is reported as unhandled, not swallowed", () => {
     const reported: unknown[] = [];
-    withUnhandledReporter((error) => reported.push(error), () => run(succeed(1), { ok: () => {
+    withUnhandledReporter((error) => reported.push(error), () => run(succeed(1), { next: () => {
       throw new Error("in handler");
     } }));
     expect(reported.map((error) => (error as Error).message))
@@ -100,7 +100,7 @@ describe("Task", () => {
     const reported: unknown[] = [];
     withUnhandledReporter((error) => reported.push(error), () => {
       run(fail("bad"));
-      run(fail(new Error("bad")), { ok: () => {} });
+      run(fail(new Error("bad")), { next: () => {} });
       run(succeed(1));
     });
     expect(reported)
@@ -229,7 +229,7 @@ describe("Task", () => {
     type Settled = readonly [kind: string, value: unknown];
     function settle(task: Task<unknown, unknown>): Settled {
       const [[kind, value]] = record(task).log as [[string, unknown]];
-      return [kind, value instanceof Stream ? settle(value) : value];
+      return [kind, value instanceof Stream ? settle(value as Task<unknown, unknown>) : value];
     }
 
     /** Tasks succeeding or failing with each edge value, and tasks nesting a task in a success. */
@@ -304,19 +304,33 @@ describe("Task", () => {
 });
 
 describe("Task as a stream", () => {
-  test("a task is a stream with no items, ending with its outcome", () => {
+  test("a task is a stream of one item, its outcome, then the end", () => {
     const events: unknown[] = [];
     const observe = (task: Task<number, string>) => subscribe(task, {
-      next: () => events.push("item"),
-      end: (result) => events.push(match(result, {
+      next: (item) => events.push(["item", match(item, {
         Left: (e) => ["left", e],
         Right: (v) => ["right", v],
-      })),
+      })]),
+      end: (result) => {
+        use(result, {
+          Left: (e) => {
+            events.push(["end", ["left", e]]);
+          },
+          Right: () => {
+            events.push(["end", "right"]);
+          },
+        });
+      },
     });
     observe(succeed(1));
     observe(fail("bad"));
     expect(events)
-      .toEqual([["right", 1], ["left", "bad"]]);
+      .toEqual([
+        ["item", ["right", 1]],
+        ["end", "right"],
+        ["item", ["left", "bad"]],
+        ["end", "right"],
+      ]);
   });
 
   test("is lazy as a stream too: each run runs it again", () => {
@@ -325,8 +339,8 @@ describe("Task as a stream", () => {
     expect(runs)
       .toBe(0);
     const seen: number[] = [];
-    run(task, { ok: (n) => seen.push(n) });
-    run(task, { ok: (n) => seen.push(n) });
+    run(task, { next: (n) => seen.push(n) });
+    run(task, { next: (n) => seen.push(n) });
     expect(seen)
       .toEqual([1, 2]);
   });
@@ -512,7 +526,7 @@ describe("execution contract", () => {
       return n + 1;
     });
     run(task);
-    run(task, { ok: () => undefined });
+    run(task, { next: () => undefined });
     expect(mapped)
       .toBe(2);
   });

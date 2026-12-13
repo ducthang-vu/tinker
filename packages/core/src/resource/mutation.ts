@@ -105,7 +105,7 @@ export function mutation<I, T, E = Error, U = unknown>(
       }
       pending.update((count) => count + 1);
       if (started instanceof Stream) {
-        run(started, { ok: succeed, error: fail });
+        run(started, { next: succeed, error: fail });
         return;
       }
       started.then(succeed, (reason) => fail(asError(reason)));

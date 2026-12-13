@@ -39,7 +39,7 @@ const LOADER = [
   "        ),",
   "      ),",
   "      {",
-  "        ok: (todos) => this.status.set(`${todos.length} todos`),",
+  "        next: (todos) => this.status.set(`${todos.length} todos`),",
   "        error: (failure) => this.status.set(`failed: ${failure.message}`),",
   "      },",
   "    );",
@@ -63,7 +63,7 @@ const CHAIN = [
   ");",
   "",
   "run(todos, {",
-  "  ok: (list) => this.todos.set(list),",
+  "  next: (list) => this.todos.set(list),",
   "  error: (failure) => this.status.set(`failed: ${failure.message}`),",
   "});",
 ].join("\n");

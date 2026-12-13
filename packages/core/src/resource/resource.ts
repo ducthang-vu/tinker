@@ -174,20 +174,24 @@ function fromLoader<T, E>(
   };
 
   /**
-   * Follows a stream of run `id`: each item is a value, and a failed item keeps the last value. The
-   * end settles the run, unless the stream delivered items: then it only marks the state fetched.
+   * Follows a stream of run `id`: each item is a value, and a failed item keeps the last value. A
+   * task is a stream of one item, so its failure is a failed item, and the run ends failed. A
+   * stream with no items settles with its end.
    */
   const streamed = (id: number, source: Stream<T, unknown, E | Error>): Cancel => {
     let delivered = false;
+    let failedLast = false;
     return subscribe(source, {
       // Cancelling a superseded run ends its items, so an item here is the current run's.
       next: (item) => {
+        delivered = true;
         untracked(() => use(item, {
           Left: (failure) => {
+            failedLast = true;
             error.set(failure);
           },
           Right: (next) => {
-            delivered = true;
+            failedLast = false;
             value.set(next);
             error.set(undefined);
             sourced.set(true);
@@ -197,7 +201,7 @@ function fromLoader<T, E>(
       },
       end: (result) => {
         if (!delivered) {
-          // Without items the end is the value, as a task's is; a failed end is the failure.
+          // Without items the end is the value; a failed end is the failure.
           settle(id, result as Either<T, E | Error>);
           return;
         }
@@ -208,7 +212,7 @@ function fromLoader<T, E>(
             state.set("failed");
           },
           Right: () => {
-            state.set("fetched");
+            state.set(failedLast ? "failed" : "fetched");
           },
         }));
       },

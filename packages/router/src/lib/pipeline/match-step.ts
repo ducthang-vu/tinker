@@ -84,7 +84,7 @@ function settle<T>(
     return;
   }
   scope.releases.push(run(made, {
-    ok: (value) => done({ ok: true, value }),
+    next: (value) => done({ ok: true, value }),
     error: (error) => done({ ok: false, error }),
   }));
 }

@@ -243,7 +243,7 @@ export function switchMap<T, R, E, U, F>(
             },
             Right: (task) => {
               const cancel = run(task, {
-                ok: (result) => {
+                next: (result) => {
                   dispatch({ kind: "settled", value: effect.value, outcome: Right.of<U, F>(result) });
                 },
                 error: (failure) => {

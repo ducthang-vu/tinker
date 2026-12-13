@@ -23,7 +23,7 @@ const runAll = (checks: readonly LawCheck[]): void => {
 const outcomeOf = (task: Task<unknown, unknown>): [string, unknown] => {
   const seen: [string, unknown][] = [];
   run(task, {
-    ok: (value) => seen.push(["ok", value]),
+    next: (value) => seen.push(["ok", value]),
     error: (error) => seen.push(["error", error]),
   });
   return seen.length === 1 ? seen[0]! : ["none", undefined];

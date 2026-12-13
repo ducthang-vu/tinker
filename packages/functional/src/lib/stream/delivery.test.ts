@@ -53,9 +53,9 @@ describe("synchronous sources deliver before subscribe returns", () => {
       .toEqual(["end before subscribe"]);
   });
 
-  test("succeed, a task that completes at once", () => {
+  test("succeed, a task that completes at once: its one item, then the end", () => {
     expect(delivery(succeed(1)))
-      .toEqual(["end before subscribe"]);
+      .toEqual(["item before subscribe", "end before subscribe"]);
   });
 
   test("Stream.from with a computation that sends at once", () => {
@@ -79,7 +79,6 @@ describe("synchronous sources deliver before subscribe returns", () => {
       .toEqual([
         "item before subscribe",
         "item before subscribe",
-        "item before subscribe",
         "end before subscribe",
       ]);
     expect(delivery(switchMap(source(), (n) => succeed(n))))
@@ -97,9 +96,9 @@ describe("asynchronous sources deliver after subscribe returns", () => {
       .toEqual([]);
     await vi.runAllTimersAsync();
     expect(timer)
-      .toEqual(["end after subscribe"]);
+      .toEqual(["item after subscribe", "end after subscribe"]);
     expect(promise)
-      .toEqual(["end after subscribe"]);
+      .toEqual(["item after subscribe", "end after subscribe"]);
   });
 
   test("Stream.from with a timer", async () => {
@@ -115,13 +114,13 @@ describe("asynchronous sources deliver after subscribe returns", () => {
       .toEqual(["end after subscribe"]);
   });
 
-  test("a mixed flatMap delivers a synchronous first step's item at once, its end later", async () => {
+  test("a flatMap into a timer waits for the timer before its item, and ends after it", async () => {
     const log = delivery(flatMap(Stream.fromIterable([1]), () => delay(0)));
     expect(log)
-      .toEqual(["item before subscribe"]);
+      .toEqual([]);
     await vi.runAllTimersAsync();
     expect(log)
-      .toEqual(["item before subscribe", "end after subscribe"]);
+      .toEqual(["item after subscribe", "end after subscribe"]);
   });
 
   test("a timer followed by a synchronous step delivers nothing until the timer fires", async () => {

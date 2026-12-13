@@ -65,12 +65,12 @@ describe("pipe with every kind of box, no annotations", () => {
       .toEqual([2, 2, 4, 4]);
   });
 
-  test("a stream through data-last map infers a stream of the mapped end", () => {
-    const stream = Stream.end(1);
+  test("a stream through data-last map infers a stream of the mapped items", () => {
+    const stream = Stream.fromIterable([1]);
     const result = pipe(stream, map((n: number) => n + 1));
-    const typed: Stream<never, number, Error> = result;
+    const typed: Stream<number, void, Error> = result;
     const seen: number[] = [];
-    run(typed, { ok: (value) => seen.push(value) });
+    run(typed, { next: (value) => seen.push(value) });
     expect(seen)
       .toEqual([2]);
   });

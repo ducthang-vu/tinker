@@ -46,7 +46,7 @@ function backendWith(
 /** Run a task and resolve with its outcome. */
 function run<T, E>(task: Task<T, E>): Promise<T> {
   return new Promise((ok, error) => {
-    runTask(task, { ok, error });
+    runTask(task, { next: ok, error });
   });
 }
 

@@ -1,13 +1,15 @@
 // The functor protocol, and the universal `map` and `flatMap`. A value maps itself by its MAP
 // method, and chains itself by its CHAIN method. The library's boxes (Right, Left, Some, None,
-// Stream, Task) implement both on their classes, and so does any value an app defines.
+// Stream, Task) implement both on their classes, and so does any value an app defines. A Stream
+// maps and chains its items; a Task maps and chains its result.
 
 import { Right, type Either } from "../monad/either.ts";
 import type { Stream } from "../stream/stream.ts";
+import type { Task } from "../stream/task.ts";
 import type { Maybe } from "../monad/maybe.ts";
 import { match, type Matchable } from "../monad/monad.ts";
 import { AP, CHAIN, KIND, MAP } from "./symbols.ts";
-import type { Kind, Kind1 } from "./kind.ts";
+import type { Kind, Kind1, KindOf } from "./kind.ts";
 
 export { AP, CHAIN, KIND, MAP };
 
@@ -63,15 +65,18 @@ export interface Monad<F extends Kind1> extends Applicative<F> {
 
 /**
  * The box `B` mapped from values of type `T` to values of type `U`: the same kind of box, holding
- * `U`. The library's boxes are listed. Another functor maps to a `Functor<U>`, and any other
- * matchable box to a `Matchable`.
+ * `U`. The library's boxes are listed. A box that declares its witness under KIND maps to the box
+ * the witness stands for, so a custom type keeps its own type. Another functor maps to a
+ * `Functor<U>`, and any other matchable box to a `Matchable`.
  */
 export type Mapped<B, T, U> = [B] extends [Either<T, infer E>] ? Either<U, E>
   : [B] extends [Maybe<T>] ? Maybe<U>
       : [B] extends [readonly T[]] ? U[]
-          : [B] extends [Stream<infer X, T, infer E>] ? Stream<X, U, E | Error>
-              : [B] extends [Functor<T>] ? Functor<U>
-                  : Matchable;
+          : [B] extends [Stream<T, infer R, infer E>] ? Stream<U, R, E | Error>
+              : [B] extends [Task<T, infer E>] ? Task<U, E | Error>
+                  : [KindOf<B>] extends [never]
+                      ? ([B] extends [Functor<T>] ? Functor<U> : Matchable)
+                      : Kind<KindOf<B>, U>;
 
 /**
  * A data-last `map`: one generic function, so `pipe` infers the result type from the box it is
@@ -87,7 +92,8 @@ type MappableBox<T>
   = | Either<T, unknown>
     | Maybe<T>
     | readonly T[]
-    | Stream<unknown, T, unknown>
+    | Stream<T, unknown, unknown>
+    | Task<T, unknown>
     | Functor<T>;
 
 /** A chain: a value with a `flatMap` of its own, under the CHAIN symbol. */
@@ -123,9 +129,16 @@ export function ap<A, F>(
 ): <B, E>(ff: Either<(value: A) => B, E>) => Either<B, E | F>;
 export function ap<A>(fa: Maybe<A>): <B>(ff: Maybe<(value: A) => B>) => Maybe<B>;
 export function ap<A>(fa: readonly A[]): <B>(ff: readonly ((value: A) => B)[]) => B[];
-export function ap<A, Y, F>(
-  fa: Stream<Y, A, F>,
-): <B, X, E>(ff: Stream<X, (value: A) => B, E>) => Stream<X | Y, B, E | F | Error>;
+export function ap<A, F>(
+  fa: Task<A, F>,
+): <B, E>(ff: Task<(value: A) => B, E>) => Task<B, E | F | Error>;
+export function ap<A, B, E, F>(
+  ff: Task<(value: A) => B, E>,
+  fa: Task<A, F>,
+): Task<B, E | F | Error>;
+export function ap<A, F>(
+  fa: Stream<A, unknown, F>,
+): <B, R, E>(ff: Stream<(value: A) => B, R, E>) => Stream<B, R, E | F | Error>;
 export function ap<A>(fa: Apply<A>): <B>(ff: Apply<(value: A) => B>) => Apply<B>;
 export function ap<A, B, E, F>(
   ff: Either<(value: A) => B, E>,
@@ -136,10 +149,10 @@ export function ap<A, B>(
   ff: readonly ((value: A) => B)[],
   fa: readonly A[],
 ): B[];
-export function ap<A, B, X, Y, E, F>(
-  ff: Stream<X, (value: A) => B, E>,
-  fa: Stream<Y, A, F>,
-): Stream<X | Y, B, E | F | Error>;
+export function ap<A, B, R, E, F>(
+  ff: Stream<(value: A) => B, R, E>,
+  fa: Stream<A, unknown, F>,
+): Stream<B, R, E | F | Error>;
 export function ap<A, B>(ff: Apply<(value: A) => B>, fa: Apply<A>): Apply<B>;
 export function ap(...args: readonly unknown[]): unknown {
   if (args.length === 1) {
@@ -210,13 +223,17 @@ export type MaybeFlatMapFn<T, U> = (self: Maybe<T>) => Maybe<U>;
  */
 export function map<T, E, U>(self: Either<T, E>, f: (value: T) => U): Either<U, E>;
 export function map<T, U>(self: Maybe<T>, f: (value: T) => U): Maybe<U>;
-export function map<T, X, E, U>(
-  self: Stream<X, T, E>,
-  f: (result: T) => U,
-): Stream<X, U, E | Error>;
+export function map<T, E, U>(self: Task<T, E>, f: (value: T) => U): Task<U, E | Error>;
+export function map<T, R, E, U>(
+  self: Stream<T, R, E>,
+  f: (item: T) => U,
+): Stream<U, R, E | Error>;
 export function map<T, U>(f: (value: T) => U): MapFn<T, U>;
 export function map<T, U>(self: readonly T[], f: (value: T) => U): U[];
-export function map<T, U>(self: Functor<T>, f: (value: T) => U): Functor<U>;
+export function map<T, U, B extends Functor<T>>(
+  self: B & Functor<T>,
+  f: (value: T) => U,
+): Mapped<B, T, U>;
 export function map<T, U>(self: Matchable, f: (value: T) => U): Matchable;
 export function map(...args: readonly unknown[]): unknown {
   if (args.length === 1) {
@@ -274,15 +291,24 @@ export function flatMap<T, U, F>(
   f: (value: T) => Either<U, F>,
 ): <E>(self: Either<T, E>) => Either<U, E | F>;
 export function flatMap<T, U>(f: (value: T) => Maybe<U>): MaybeFlatMapFn<T, U>;
-export function flatMap<T, X, E, Y, R2, F>(
-  self: Stream<X, T, E>,
-  f: (result: T) => Stream<Y, R2, F>,
-): Stream<X | Y, R2, E | F | Error>;
+export function flatMap<T, U, E, F>(
+  self: Task<T, E>,
+  f: (value: T) => Task<U, F>,
+): Task<U, E | F | Error>;
+export function flatMap<T, U, R, E, F>(
+  self: Stream<T, R, E>,
+  f: (item: T) => Stream<U, unknown, F>,
+): Stream<U, R, E | F | Error>;
+
 export function flatMap<T, U>(self: readonly T[], f: (value: T) => readonly U[]): U[];
 export function flatMap<T, U>(self: Chain<T>, f: (value: T) => Chain<U>): Chain<U>;
-export function flatMap<T, Y, R2, F>(
-  f: (result: T) => Stream<Y, R2, F>,
-): <X, E>(self: Stream<X, T, E>) => Stream<X | Y, R2, E | F | Error>;
+export function flatMap<T, U, F>(
+  f: (value: T) => Task<U, F>,
+): <E>(self: Task<T, E>) => Task<U, E | F | Error>;
+export function flatMap<T, U, F>(
+  f: (item: T) => Stream<U, unknown, F>,
+): <R, E>(self: Stream<T, R, E>) => Stream<U, R, E | F | Error>;
+
 export function flatMap<T, U>(f: (value: T) => readonly U[]): (self: readonly T[]) => U[];
 export function flatMap<T, U>(f: (value: T) => Chain<U>): (self: Chain<T>) => Chain<U>;
 export function flatMap<T, U>(

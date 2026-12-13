@@ -49,7 +49,7 @@ function matchedFor(arrival: "push" | "pop"): MatchedRequest {
 function commit(step: ReturnType<typeof createCommitStep>, request: MatchedRequest) {
   const seen: { ok?: MatchedRequest; error?: Stop | Error }[] = [];
   run(step(request), {
-    ok: (value) => {
+    next: (value) => {
       seen.push({ ok: value });
     },
     error: (error) => {
