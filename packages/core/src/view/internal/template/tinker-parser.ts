@@ -16,6 +16,8 @@
 // after it (the position, the elements open, the errors found so far). A failed step
 // returns its error and the state where it stopped. The parser goes on after an error
 // (parseAll returns them all), and parse returns the first one as a Left.
+// Parsers run on a trampoline (see Bounce): a parser never calls another one directly,
+// so the depth of the nesting in the source does not grow the call stack.
 // Each element and text node carries its span, the offsets it covers in the source.
 // Known limits (see the issue tracker): only a few named entities are decoded, and
 // `script` and `style` are read as raw text.
@@ -23,7 +25,6 @@
 
 import {
   CHAIN,
-  flatMap,
   KIND,
   Left,
   map,
@@ -106,11 +107,27 @@ const SPACES = /\s*/y;
 const MARKUP = /<[A-Za-z/!]/y;
 const ELEMENT_START = /<[A-Za-z]/y;
 
+/** The elements open, innermost first. Each one shares the rest, so opening one copies nothing. */
+type OpenElements = OpenElement | undefined;
+
+interface OpenElement {
+  readonly name: string;
+  readonly outer: OpenElements;
+}
+
+/** The errors found, latest first. Each one shares the rest, so finding one copies nothing. */
+type FoundErrors = FoundError | undefined;
+
+interface FoundError {
+  readonly error: TemplateSyntaxError;
+  readonly earlier: FoundErrors;
+}
+
 /** The scanner's state: where it is, which elements are open, and the errors found so far. */
 interface State {
   readonly pos: number;
-  readonly open: readonly string[];
-  readonly found: readonly TemplateSyntaxError[];
+  readonly open: OpenElements;
+  readonly found: FoundErrors;
 }
 
 /** A step that succeeded: its value, and the state after it. */
@@ -131,10 +148,69 @@ interface Failure {
  */
 type Step<A> = Either<Done<A>, Failure>;
 
+/**
+ * The rest of a parser's work, as a trampoline. A parser returns a Bounce instead of running
+ * the next step itself, so nothing nests in the call stack:
+ * - `land` is a finished value;
+ * - `jump` is work still to do, as a function;
+ * - `bind` is a bounce to run first, and then the function that takes its value.
+ * `trampoline` runs them in a loop, and keeps the functions waiting for a value on a stack of
+ * its own (the heap), so the depth of a parse is not limited by the call stack.
+ */
+interface Land<A> {
+  readonly kind: "land";
+  readonly value: A;
+}
+
+interface Jump<A> {
+  readonly kind: "jump";
+  readonly next: () => Bounce<A>;
+}
+
+interface Bind<A> {
+  readonly kind: "bind";
+  readonly first: Bounce<unknown>;
+  /** What to do with the value `first` lands on. Its type is `bind`'s, erased here. */
+  readonly after: (value: unknown) => Bounce<A>;
+}
+
+type Bounce<A> = Land<A> | Jump<A> | Bind<A>;
+
+const land = <A>(value: A): Bounce<A> => ({ kind: "land", value });
+
+const jump = <A>(next: () => Bounce<A>): Bounce<A> => ({ kind: "jump", next });
+
+/** The bounce that runs `first`, and then `k` on the value it lands on. */
+function bind<A, B>(first: Bounce<A>, k: (value: A) => Bounce<B>): Bounce<B> {
+  return { kind: "bind", first, after: (value) => k(value as A) };
+}
+
+/** Runs `bounce` to its landing value, with the waiting functions on a stack of its own. */
+function trampoline<A>(bounce: Bounce<A>): A {
+  const waiting: Array<(value: unknown) => Bounce<unknown>> = [];
+  let current: Bounce<unknown> = bounce;
+  for (;;) {
+    if (current.kind === "bind") {
+      waiting.push(current.after);
+      current = current.first;
+    } else if (current.kind === "jump") {
+      current = current.next();
+    } else {
+      const after = waiting.pop();
+      if (after === undefined) {
+        return current.value as A;
+      }
+      current = after(current.value);
+    }
+  }
+}
+
 const ok = <A>(value: A, state: State): Step<A> => Right.of<Done<A>, Failure>({ value, state });
 
 const err = (error: TemplateSyntaxError, state: State): Step<never> =>
   Left.of<Failure, Done<never>>({ error, state });
+
+const fail = <A>(failure: Failure): Step<A> => Left.of<Failure, Done<A>>(failure);
 
 /**
  * The error of a stop (see Scanner.stop). `many` never reports it, so it is one value, with no
@@ -149,44 +225,54 @@ interface ParserK extends Kind1 {
 }
 
 /**
- * A parser: a function from the state to a step. It is a monad over the state, so `map` and
- * `flatMap` from `@tinker/functional` thread the state through and stop at a failure.
+ * A parser: a function from the state to a bounce of its step. It is a monad over the state, so
+ * `map` and `flatMap` from `@tinker/functional` thread the state through and stop at a failure.
  */
 class Parser<A> {
   declare readonly [KIND]: ParserK;
 
-  constructor(readonly run: (state: State) => Step<A>) {}
+  constructor(readonly run: (state: State) => Bounce<Step<A>>) {}
 
   /** The parser of `f` applied to the value it reads. */
   [MAP]<B>(f: (value: A) => B): Parser<B> {
     return new Parser((state) =>
-      map(this.run(state), (done) => ({ value: f(done.value), state: done.state })));
+      bind(call(this, state), (step) =>
+        land(map(step, (done) => ({ value: f(done.value), state: done.state })))));
   }
 
   /** The parser `f` makes from the value this one reads, run from the state after it. */
   [CHAIN]<B>(f: (value: A) => Parser<B>): Parser<B> {
     return new Parser((state) =>
-      flatMap(this.run(state), (done) => f(done.value)
-        .run(done.state)));
+      bind(call(this, state), (step) => match<Done<A>, Failure, Bounce<Step<B>>>(step, {
+        Right: (done) => call(f(done.value), done.state),
+        Left: (failure) => land(fail<B>(failure)),
+      })));
   }
 }
 
+/** The bounce of running `p` from `state`. It is a jump, so the run does not nest the caller's. */
+const call = <A>(p: Parser<A>, state: State): Bounce<Step<A>> => jump(() => p.run(state));
+
+/** The parser of a step that reads nothing else: `read` gives the step from the state. */
+const lift = <A>(read: (state: State) => Step<A>): Parser<A> =>
+  new Parser((state) => land(read(state)));
+
 /**
- * The parser `f` makes from the value `p` reads, run from the state after it. This is `flatMap`
- * of the parser: `flatMap` from `@tinker/functional` types a parser as a Chain, so the typed
- * CHAIN method is used here, with the same result.
+ * The parser `p` and then the parser `f` makes from its value, run from the state after `p`.
+ * This is `flatMap` of the parser: `flatMap` from `@tinker/functional` types a parser as a Chain,
+ * so the typed CHAIN method is used here, with the same result.
  */
 const andThen = <A, B>(p: Parser<A>, f: (value: A) => Parser<B>): Parser<B> => p[CHAIN](f);
 
 /** The parser of a value, which reads nothing. */
-const succeed = <A>(value: A): Parser<A> => new Parser((state) => ok(value, state));
+const succeed = <A>(value: A): Parser<A> => lift((state) => ok(value, state));
 
 /** The parser of the state's position, which reads nothing. */
-const position = (): Parser<number> => new Parser((state) => ok(state.pos, state));
+const position = (): Parser<number> => lift((state) => ok(state.pos, state));
 
 /** The parser that moves the position on by `count` characters. */
 const skip = (count: number): Parser<void> =>
-  new Parser((state) => ok<void>(undefined, { ...state, pos: state.pos + count }));
+  lift((state) => ok<void>(undefined, { ...state, pos: state.pos + count }));
 
 /**
  * The parser `then` when `test` holds of the state, and `otherwise` when it does not. Both are
@@ -197,32 +283,28 @@ function branch<A>(
   then: () => Parser<A>,
   otherwise: () => Parser<A>,
 ): Parser<A> {
-  return new Parser((state) => (test(state) ? then() : otherwise()).run(state));
+  return new Parser((state) => call(test(state) ? then() : otherwise(), state));
 }
 
 /**
  * Runs `item` again and again, each run from where the last one stopped, and collects the
  * values. The first failure ends the run: its state is where the run stops, and its error is
  * not reported here. An item that fails has read nothing, so the failure is the end of the
- * items, not an error of the source. The loop keeps long inputs off the call stack.
+ * items, not an error of the source. Each run of the item is a jump, so long inputs do not
+ * grow the call stack.
  */
 function many<A>(item: Parser<A>): Parser<A[]> {
   return new Parser((state) => {
     const values: A[] = [];
-    let current = state;
-    for (;;) {
-      const stop = match<Done<A>, Failure, Failure | undefined>(item.run(current), {
+    const loop = (current: State): Bounce<Step<A[]>> =>
+      bind(call(item, current), (step) => match<Done<A>, Failure, Bounce<Step<A[]>>>(step, {
         Right: (done) => {
           values.push(done.value);
-          current = done.state;
-          return undefined;
+          return jump(() => loop(done.state));
         },
-        Left: (failure) => failure,
-      });
-      if (stop !== undefined) {
-        return ok(values, stop.state);
-      }
-    }
+        Left: (failure) => land(ok(values, failure.state)),
+      }));
+    return loop(state);
   });
 }
 
@@ -234,10 +316,11 @@ function recover<A>(
   p: Parser<A>,
   handle: (failure: Failure, start: State) => Done<A>,
 ): Parser<A> {
-  return new Parser((start) => match<Done<A>, Failure, Step<A>>(p.run(start), {
-    Right: (done) => Right.of<Done<A>, Failure>(done),
-    Left: (failure) => Right.of<Done<A>, Failure>(handle(failure, start)),
-  }));
+  return new Parser((start) => bind(call(p, start), (step) =>
+    land(match<Done<A>, Failure, Step<A>>(step, {
+      Right: (done) => Right.of<Done<A>, Failure>(done),
+      Left: (failure) => Right.of<Done<A>, Failure>(handle(failure, start)),
+    }))));
 }
 
 /**
@@ -247,21 +330,38 @@ function recover<A>(
 function withOpen<A>(name: string, p: Parser<A>): Parser<A> {
   return new Parser((state) => {
     const restore = (after: State): State => ({ ...after, open: state.open });
-    return match<Done<A>, Failure, Step<A>>(
-      p.run({ ...state, open: [...state.open, name] }),
-      {
+    return bind(call(p, { ...state, open: { name, outer: state.open } }), (step) =>
+      land(match<Done<A>, Failure, Step<A>>(step, {
         Right: (done) => ok(done.value, restore(done.state)),
         Left: (failure) => err(failure.error, restore(failure.state)),
-      },
-    );
+      })));
   });
 }
 
 /** The state with `error` added to the errors found. */
 const addError = (state: State, error: TemplateSyntaxError): State => ({
   ...state,
-  found: [...state.found, error],
+  found: { error, earlier: state.found },
 });
+
+/** The errors found, in the order they were found. */
+function foundInOrder(found: FoundErrors): TemplateSyntaxError[] {
+  const errors: TemplateSyntaxError[] = [];
+  for (let node = found; node !== undefined; node = node.earlier) {
+    errors.push(node.error);
+  }
+  return errors.reverse();
+}
+
+/** Whether an element named `name` is open, names compared without their case. */
+function isOpen(open: OpenElements, name: string): boolean {
+  for (let node = open; node !== undefined; node = node.outer) {
+    if (sameName(node.name, name)) {
+      return true;
+    }
+  }
+  return false;
+}
 
 /** The state moved to the next `<` after `from`, or to the end of the source. */
 function resume(source: string, state: State, from: number): State {
@@ -281,9 +381,9 @@ class Scanner {
   /** The whole template: its nodes, and the errors found in it. */
   scan(): { nodes: TemplateNode[]; errors: TemplateSyntaxError[] } {
     // The top level never fails: its items stop only at the end of the source.
-    const read = valueOrThrow(this.topLevel()
-      .run({ pos: 0, open: [], found: [] }));
-    return { nodes: read.value, errors: [...read.state.found] };
+    const read = valueOrThrow(trampoline(this.topLevel()
+      .run({ pos: 0, open: undefined, found: undefined })));
+    return { nodes: read.value, errors: foundInOrder(read.state.found) };
   }
 
   /** The nodes of the top level, up to the end of the source. */
@@ -306,7 +406,7 @@ class Scanner {
 
   /** A closing tag with no element open: reported, and scanning goes on at the next tag. */
   private strayClosingTag(): Parser<TemplateNode[]> {
-    return new Parser((state) => ok<TemplateNode[]>([], resume(
+    return lift((state) => ok<TemplateNode[]>([], resume(
       this.source,
       addError(state, this.error("closing tag with no element open", state.pos)),
       state.pos,
@@ -332,18 +432,13 @@ class Scanner {
    * is read by `closingTag` after them. Nothing is read in those cases, so the items stop there.
    */
   private closingItem(name: string, start: number): Parser<TemplateNode[]> {
-    return new Parser((state) => match<Done<boolean>, Failure, Step<TemplateNode[]>>(
-      this.closingTag(name, start)
-        .run(state),
-      {
+    return new Parser((state) => bind(call(this.closingTag(name, start), state), (step) =>
+      match<Done<boolean>, Failure, Bounce<Step<TemplateNode[]>>>(step, {
         Right: (done) => done.value
-          ? this.stop()
-              .run(state)
-          : ok<TemplateNode[]>([], done.state),
-        Left: () => this.stop()
-          .run(state),
-      },
-    ));
+          ? call(this.stop(), state)
+          : land(ok<TemplateNode[]>([], done.state)),
+        Left: () => call(this.stop(), state),
+      })));
   }
 
   /** A node, or none for a comment. A node that fails is reported, and dropped. */
@@ -410,7 +505,7 @@ class Scanner {
    * is a block header up to its body's `{`: a `<` in a `@case` pattern is not a tag.
    */
   private text(): Parser<TextNode> {
-    return new Parser((state) => {
+    return lift((state) => {
       const start = state.pos;
       const end = this.textEnd(start);
       return ok<TextNode>(
@@ -445,7 +540,7 @@ class Scanner {
    * decoded when `decode` is set (`textarea`, `title`), and kept as written otherwise.
    */
   private rawText(name: string, decode: boolean): Parser<TemplateNode[]> {
-    return new Parser((state) => {
+    return lift((state) => {
       const closing = new RegExp(`</${name}`, "gi");
       closing.lastIndex = state.pos;
       const closingAt = closing.exec(this.source);
@@ -469,7 +564,7 @@ class Scanner {
   private closingTag(name: string, openedAt: number): Parser<boolean> {
     return branch(
       (state) => this.atEnd(state),
-      () => new Parser((state) => err(this.error(`<${name}> is never closed`, openedAt), state)),
+      () => lift((state) => err(this.error(`<${name}> is never closed`, openedAt), state)),
       () => andThen(position(), (at) =>
         andThen(skip(2), () =>
           andThen(this.name(), (closing) =>
@@ -485,11 +580,11 @@ class Scanner {
     at: number,
     closing: string,
   ): Parser<boolean> {
-    return new Parser((state) => {
+    return lift((state) => {
       if (sameName(closing, name)) {
         return ok(true, state);
       }
-      if (state.open.some((open) => sameName(open, closing))) {
+      if (isOpen(state.open, closing)) {
         const reported = addError(state, this.error(`<${name}> is never closed`, openedAt));
         return ok(true, { ...reported, pos: at });
       }
@@ -521,14 +616,14 @@ class Scanner {
   private attributeOrError(): Parser<AttributeItem> {
     return new Parser((state) => {
       const at = state.pos;
-      return match<Done<AttributeNode>, Failure, Step<AttributeItem>>(this.attribute()
-        .run(state), {
-        Right: (done) => ok<AttributeItem>({ kind: "attribute", at, attribute: done.value }, done.state),
-        Left: (failure) => ok<AttributeItem>(
-          { kind: "error", error: failure.error },
-          this.skipToTagEnd(failure.state),
-        ),
-      });
+      return bind(call(this.attribute(), state), (step) =>
+        land(match<Done<AttributeNode>, Failure, Step<AttributeItem>>(step, {
+          Right: (done) => ok<AttributeItem>({ kind: "attribute", at, attribute: done.value }, done.state),
+          Left: (failure) => ok<AttributeItem>(
+            { kind: "error", error: failure.error },
+            this.skipToTagEnd(failure.state),
+          ),
+        })));
     });
   }
 
@@ -537,7 +632,7 @@ class Scanner {
    * is dropped; an attribute that failed is an error too.
    */
   private reportAttributes(items: readonly AttributeItem[]): Parser<AttributeNode[]> {
-    return new Parser((state) => {
+    return lift((state) => {
       const { attributes, state: reported } = items.reduce<{
         attributes: AttributeNode[];
         state: State;
@@ -563,7 +658,7 @@ class Scanner {
   private tagEnd(openedAt: number, name: string): Parser<boolean> {
     return branch(
       (state) => this.atEnd(state),
-      () => new Parser((state) => err(this.error(`<${name} is never closed`, openedAt), state)),
+      () => lift((state) => err(this.error(`<${name} is never closed`, openedAt), state)),
       () => branch(
         (state) => this.startsWith(state, ">"),
         () => map(this.expect(">"), () => false),
@@ -606,7 +701,7 @@ class Scanner {
 
   /** A value in quotes, with its references decoded. */
   private quotedValue(): Parser<string> {
-    return new Parser((state) => {
+    return lift((state) => {
       const quote = this.source.charAt(state.pos);
       const close = this.source.indexOf(quote, state.pos + 1);
       if (close === -1) {
@@ -623,7 +718,7 @@ class Scanner {
   }
 
   private comment(): Parser<void> {
-    return new Parser((state) => {
+    return lift((state) => {
       const close = this.source.indexOf("-->", state.pos + 4);
       if (close === -1) {
         return err(this.error("comment is never closed", state.pos), state);
@@ -638,7 +733,7 @@ class Scanner {
 
   /** The text `pattern` matches here. A failure, with `message`, when it matches nothing. */
   private token(pattern: RegExp, message: string): Parser<string> {
-    return new Parser((state) => {
+    return lift((state) => {
       const taken = this.take(state, pattern);
       return taken.text === ""
         ? err(this.error(message, state.pos), state)
@@ -648,12 +743,12 @@ class Scanner {
 
   /** Skips the spaces here. */
   private spaces(): Parser<void> {
-    return new Parser((state) => ok<void>(undefined, this.take(state, SPACES).state));
+    return lift((state) => ok<void>(undefined, this.take(state, SPACES).state));
   }
 
   /** Reads `text` if it is here: true when it was, and it is read. */
   private consumeIf(text: string): Parser<boolean> {
-    return new Parser((state) => {
+    return lift((state) => {
       const after = this.consume(state, text);
       return ok(after !== undefined, after ?? state);
     });
@@ -661,7 +756,7 @@ class Scanner {
 
   /** Reads `text`, which must be here. */
   private expect(text: string): Parser<void> {
-    return new Parser((state) => {
+    return lift((state) => {
       const after = this.consume(state, text);
       return after === undefined
         ? err(this.error(`expected ${text}`, state.pos), state)
@@ -671,12 +766,12 @@ class Scanner {
 
   /** A failure at the current position, with `message`. */
   private failHere(message: string): Parser<never> {
-    return new Parser((state) => err(this.error(message, state.pos), state));
+    return lift((state) => err(this.error(message, state.pos), state));
   }
 
   /** The end of a run of items: an item that reads nothing and fails, so `many` stops. */
   private stop(): Parser<never> {
-    return new Parser((state) => err(NO_MORE_ITEMS, state));
+    return lift((state) => err(NO_MORE_ITEMS, state));
   }
 
   /** The state after `text`, if the source is at it; undefined when it is not. */
