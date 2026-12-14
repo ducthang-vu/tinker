@@ -1,6 +1,7 @@
 import { nested } from "./test-builder.ts";
 import { describe, expect, test } from "vitest";
-import { parseAppPath, ParseError } from "./app-path-parse.ts";
+import { getOrElse, isNone } from "@tinker/functional";
+import { parseAppPath, parseOrNone, ParseError } from "./app-path-parse.ts";
 import type { Route } from "../router/route.ts";
 
 class Page {}
@@ -78,4 +79,18 @@ test("a URL under a lazy route whose children are not loaded is parsed as writte
       { kind: "segment", value: "7" },
       { kind: "segment", value: "x" },
     ]);
+});
+
+describe("parsing a URL into a Maybe", () => {
+  test("a URL a route takes is Some of its app path", () => {
+    expect(getOrElse(parseOrNone(ROOT, "/todos/7"), undefined))
+      .toEqual(parseAppPath(ROOT, "/todos/7"));
+  });
+
+  test("a URL no route takes is None, as is a malformed one", () => {
+    expect(isNone(parseOrNone(ROOT, "/nowhere")))
+      .toBe(true);
+    expect(isNone(parseOrNone(ROOT, "/%zz")))
+      .toBe(true);
+  });
 });

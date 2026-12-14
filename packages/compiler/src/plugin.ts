@@ -22,7 +22,7 @@
 // a literal (its template, its `imports` or a directive's selector), or when an
 // imported directive cannot be found. Such a component keeps its template string.
 
-import { type Either, match, map, type Maybe, run, use } from "@tinker/functional";
+import { type Either, Left, Right, match, map, type Maybe, run, use } from "@tinker/functional";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import type { Class } from "@tinker/core";
@@ -533,9 +533,11 @@ async function replacementFor(
     host,
     new Set([declaration.name]),
   );
-  if (!inherited.isRead) {
-    unchecked(host, where, inherited.reason);
-  }
+  use(inherited, {
+    Left: (reason) => unchecked(host, where, reason),
+    Right: () => undefined,
+  });
+  const allMembers = map(inherited, (members) => [...declaration.members, ...members]);
   const marked = markedTemplate(template.text, mode, where, host);
   return match(compileSource(marked.template, list), {
     Left: (error) => host.error(`${where}: ${describe(error, marked.template)}`),
@@ -543,10 +545,10 @@ async function replacementFor(
       for (const name of forbiddenMembersIn(nodes)) {
         host.error(`${where}: the template reads "${name}", which a template may not do`);
       }
-      if (inherited.isRead) {
-        const members = [...declaration.members, ...inherited.members];
-        checkNames(nodes, declaration, members, imports.functions, where, host);
-      }
+      use(allMembers, {
+        Left: () => undefined,
+        Right: (members) => checkNames(nodes, declaration, members, imports.functions, where, host),
+      });
       // A template with i18n markers is always emitted: its markers are gone from the output only
       // in the emitted tree, so the component never sees them.
       return mode.emit || marked.marked
@@ -713,7 +715,7 @@ async function checkedDirectivesOf(
   const directives: CheckedDirective[] = [];
   for (const imported of selectors) {
     const found = (await declarationNamed(imported.name, source, filename, host))!;
-    const { declaration } = found;
+    const declaration = found.value;
     // One declared in this file is imported from it, so it must be exported.
     const local = found.filename === filename;
     if (local && !new RegExp(`export\\s+(abstract\\s+)?class\\s+${declaration.name}\\b`)
@@ -731,14 +733,18 @@ async function checkedDirectivesOf(
     );
     // When its base classes cannot be read, only its own members are known: an output it may
     // inherit is not, so `$event` of a name none of them has is untyped.
+    const inheritedNames: readonly string[] = match(inherited, {
+      Right: (members) => members,
+      Left: () => [],
+    });
     directives.push({
       name: imported.name,
       className: declaration.name,
       file: found.filename,
       selector: imported.selector,
       ...(imported.exportAs === undefined ? {} : { exportAs: imported.exportAs }),
-      members: [...declaration.members, ...(inherited.isRead ? inherited.members : [])],
-      allMembers: inherited.isRead,
+      members: [...declaration.members, ...inheritedNames],
+      allMembers: match(inherited, { Right: () => true, Left: () => false }),
       inputs: declaration.inputs,
     });
   }
@@ -809,15 +815,15 @@ async function importedSelectors(
   const functions: ImportedFunction[] = [];
   for (const name of names) {
     const found = await declarationNamed(name, source, filename, host);
-    if (found?.declaration.kind === "templateFunction") {
-      const templateName = found.declaration.templateFunctionName;
+    if (found?.value.kind === "templateFunction") {
+      const templateName = found.value.templateFunctionName;
       if (templateName === undefined) {
         return { isRead: false, reason: `${name} has no literal name` };
       }
       functions.push({
         name,
         templateName,
-        className: found.declaration.name,
+        className: found.value.name,
         file: found.filename,
       });
       continue;
@@ -871,55 +877,21 @@ async function selectorOf(
   const found = await declarationNamed(name, source, filename, host);
   return found === undefined
     ? undefined
-    : selectorInfo(found.declaration, found.source, found.filename, host);
+    : selectorInfo(found.value, found.source, found.filename, host);
 }
 
 /**
  * The declaration `name` refers to in this file: declared here, or imported and exported by its
  * file.
  */
-async function declarationNamed(
+function declarationNamed(
   name: string,
   source: SourceInfo,
   filename: string,
   host: CheckHost,
-): Promise<FoundDeclaration | undefined> {
-  const local = source.declarations.find((declaration) => declaration.name === name);
-  if (local !== undefined) {
-    return { declaration: local, source, filename };
-  }
-  const binding = source.imports.find((imported) => imported.local === name);
-  if (binding === undefined) {
-    return undefined;
-  }
-  const file = await host.resolve(binding.source, filename);
-  return file === null
-    ? undefined
-    : exportedDeclaration(binding.imported, file, host, new Set());
-}
-
-/** A declaration found by its exported name, with the file that declares it. */
-interface FoundDeclaration {
-  readonly declaration: Declaration;
-  readonly source: SourceInfo;
-  readonly filename: string;
-}
-
-/**
- * The declaration that `file` exports as `exported`: declared there, or re-exported from another
- * file (`export { X } from "..."`, or `export * from "..."`). `seen` stops a cycle of re-exports.
- */
-async function exportedDeclaration(
-  exported: string,
-  file: string,
-  host: CheckHost,
-  seen: Set<string>,
-): Promise<FoundDeclaration | undefined> {
-  const found = await findExported(exported, file, host, seen, (source, name) =>
-    source.declarations.find((candidate) => candidate.name === name));
-  return found === undefined
-    ? undefined
-    : { declaration: found.value, source: found.source, filename: found.filename };
+): Promise<Found<Declaration> | undefined> {
+  return namedIn(name, source, filename, host, (file, exported) =>
+    file.declarations.find((declaration) => declaration.name === exported));
 }
 
 /** A value found by its exported name, with the file that declares it. */
@@ -927,6 +899,36 @@ interface Found<T> {
   readonly value: T;
   readonly source: SourceInfo;
   readonly filename: string;
+}
+
+/**
+ * What `name` refers to in a file: `pick` finds it among the file's own declarations, else it is
+ * imported, and found in the file that exports it.
+ *
+ * @param name The name as the file uses it.
+ * @param source The file's parsed source.
+ * @param filename The file's path.
+ * @param host The compiler's host, which resolves imports.
+ * @param pick Finds a name among the declarations of one file.
+ * @returns What the name refers to, with the file that declares it, or undefined.
+ */
+async function namedIn<T>(
+  name: string,
+  source: SourceInfo,
+  filename: string,
+  host: CheckHost,
+  pick: (source: SourceInfo, name: string) => T | undefined,
+): Promise<Found<T> | undefined> {
+  const local = pick(source, name);
+  if (local !== undefined) {
+    return { value: local, source, filename };
+  }
+  const binding = source.imports.find((imported) => imported.local === name);
+  if (binding === undefined) {
+    return undefined;
+  }
+  const file = await host.resolve(binding.source, filename);
+  return file === null ? undefined : findExported(binding.imported, file, host, new Set(), pick);
 }
 
 /**
@@ -955,50 +957,59 @@ async function findExported<T>(
   const candidates = named === undefined
     ? source.starExports.map((from) => ({ from, name: exported }))
     : [{ from: named.source, name: named.imported }];
-  for (const { from, name } of candidates) {
+  return firstOf(candidates, async ({ from, name }) => {
     const next = await host.resolve(from, file);
-    const found = next === null ? undefined : await findExported(name, next, host, seen, pick);
-    if (found !== undefined) {
-      return found;
-    }
+    return next === null ? undefined : findExported(name, next, host, seen, pick);
+  });
+}
+
+/**
+ * The first result that `find` gives, trying the items in order: an item is looked at only when
+ * the items before it gave nothing.
+ *
+ * @param items The items to try, in order.
+ * @param find Gives the result for one item, or undefined.
+ * @returns The first result that is not undefined, or undefined when none is.
+ */
+async function firstOf<C, T>(
+  items: readonly C[],
+  find: (item: C) => Promise<T | undefined>,
+): Promise<T | undefined> {
+  const [head, ...rest] = items;
+  if (head === undefined) {
+    return undefined;
   }
-  return undefined;
+  return (await find(head)) ?? firstOf(rest, find);
 }
 
 /** The class `name` refers to in this file: declared here, or imported from its exporting file. */
-async function classNamed(
+function classNamed(
   name: string,
   source: SourceInfo,
   filename: string,
   host: CheckHost,
 ): Promise<Found<ClassInfo> | undefined> {
-  const local = source.classes.find((cls) => cls.name === name);
-  if (local !== undefined) {
-    return { value: local, source, filename };
-  }
-  const binding = source.imports.find((imported) => imported.local === name);
-  if (binding === undefined) {
-    return undefined;
-  }
-  const file = await host.resolve(binding.source, filename);
-  if (file === null) {
-    return undefined;
-  }
-  return findExported(binding.imported, file, host, new Set(), (classes, exported) =>
-    classes.classes.find((cls) => cls.name === exported));
+  return namedIn(name, source, filename, host, (file, exported) =>
+    file.classes.find((cls) => cls.name === exported));
 }
 
-/** What a component inherits, read from the classes it extends, or why it cannot be read. */
-type InheritedRead
-  = | { readonly isRead: true; readonly members: readonly string[] }
-    | { readonly isRead: false; readonly reason: string };
-
-const NOTHING_INHERITED: InheritedRead = { isRead: true, members: [] };
+/**
+ * What a component inherits, read from the classes it extends: the members of the base classes,
+ * or why they cannot be read.
+ */
+type InheritedRead = Either<readonly string[], string>;
 
 /**
  * The members a class inherits: those of the class it extends, and of the classes that one
  * extends. A base class the build cannot find, or a superclass that is not a plain name, is a
- * reason it cannot be read.
+ * reason it cannot be read, given as a Left.
+ *
+ * @param cls The class whose inheritance is read.
+ * @param source The file that declares the class.
+ * @param filename The file's path.
+ * @param host The compiler's host, which resolves imports.
+ * @param seen The classes already on the chain, which stops an inheritance cycle.
+ * @returns The inherited members as a Right, or the reason they cannot be read as a Left.
  */
 async function inheritedMembers(
   cls: ClassInfo,
@@ -1008,17 +1019,17 @@ async function inheritedMembers(
   seen: ReadonlySet<string>,
 ): Promise<InheritedRead> {
   if (cls.extendsUnreadable) {
-    return { isRead: false, reason: `${cls.name} extends an expression, not a class` };
+    return Left.of(`${cls.name} extends an expression, not a class`);
   }
   if (cls.superClass === undefined) {
-    return NOTHING_INHERITED;
+    return Right.of([]);
   }
   const base = await classNamed(cls.superClass, source, filename, host);
   if (base === undefined) {
-    return { isRead: false, reason: `its base class ${cls.superClass} is not found` };
+    return Left.of(`its base class ${cls.superClass} is not found`);
   }
   if (seen.has(base.value.name)) {
-    return { isRead: false, reason: `${cls.name} extends itself through ${cls.superClass}` };
+    return Left.of(`${cls.name} extends itself through ${cls.superClass}`);
   }
   const beyond = await inheritedMembers(
     base.value,
@@ -1027,10 +1038,7 @@ async function inheritedMembers(
     host,
     new Set([...seen, base.value.name]),
   );
-  if (!beyond.isRead) {
-    return beyond;
-  }
-  return { isRead: true, members: [...base.value.members, ...beyond.members] };
+  return map(beyond, (members) => [...base.value.members, ...members]);
 }
 
 /**

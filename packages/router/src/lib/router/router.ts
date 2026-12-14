@@ -16,8 +16,8 @@ import { PLATFORM_LOCATION, type PlatformLocation, ServerPlatformLocation } from
 import { type LevelMatch, matchChain, matchOfChain, type RouteMatch, type RouteParams } from "./match.ts";
 import type { Route } from "./route.ts";
 import { seedChildren } from "./lazy-children.ts";
-import { parseAppPath } from "../destination/app-path-parse.ts";
-import { None, fromNullable, map, match, type Maybe, Emitter, filter, run, scan, switchMap, Superseded, type Switched, type Cancel, type Task } from "@tinker/functional";
+import { parseAppPath, parseOrNone } from "../destination/app-path-parse.ts";
+import { None, fromNullable, map, match, use, type Maybe, Emitter, filter, run, scan, switchMap, Superseded, type Switched, type Cancel, type Task } from "@tinker/functional";
 import { createPipeline } from "../pipeline/pipeline.ts";
 import { createMatchStep } from "../pipeline/match-step.ts";
 import { createRedirectStep } from "../pipeline/redirect-step.ts";
@@ -244,13 +244,10 @@ export class Router {
    * @param state The state of the entry.
    */
   private rematch(url: string, state: unknown): void {
-    try {
-      parseAppPath(this.root, url);
-    } catch {
-      this.activate(undefined);
-      return;
-    }
-    this.popped(url, state);
+    use(parseOrNone(this.root, url), {
+      Some: () => this.popped(url, state),
+      None: () => this.activate(undefined),
+    });
   }
 
   /**
@@ -299,14 +296,12 @@ export class Router {
       this.rematch(this.location.url(), this.location.state());
       return;
     }
-    let destination: AppPath;
-    try {
-      destination = parseAppPath(this.root, this.location.url());
-    } catch {
-      this.activate(undefined);
-      return;
-    }
-    void this.navigate(destination, { state: this.location.state() });
+    use(parseOrNone(this.root, this.location.url()), {
+      Some: (destination) => {
+        void this.navigate(destination, { state: this.location.state() });
+      },
+      None: () => this.activate(undefined),
+    });
   }
 
   /** Stops routing navigations when the injector is destroyed. */

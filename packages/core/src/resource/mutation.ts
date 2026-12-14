@@ -7,8 +7,9 @@
 //   save.mutate(todo);
 //   save.outcome();   // "none" | "succeeded" | "failed": the last call to finish
 
-import { fail as failTask, run, Stream, type Task } from "@tinker/functional";
+import { run, Stream, type Task, use } from "@tinker/functional";
 import { signal, type ReadonlySignal } from "../signals/index.ts";
+import { asError, callOrFail } from "./call.ts";
 import type { Resource } from "./resource.ts";
 
 /** What a mutation's last finished call did. */
@@ -34,10 +35,6 @@ export interface Mutation<I, T, E = Error> {
   mutate(input: I): void;
   /** Back to "none", with no result and no error. In-flight calls are not affected. */
   reset(): void;
-}
-
-function asError(value: unknown): Error {
-  return value instanceof Error ? value : new Error(String(value));
 }
 
 /**
@@ -91,24 +88,27 @@ export function mutation<I, T, E = Error, U = unknown>(
     outcome.set("failed");
   };
 
+  /** Follows the call a mutator returned: a stream is run, a promise or task settles the call. */
+  const send = (call: PromiseLike<T> | Task<T, E | Error>): void => {
+    if (call instanceof Stream) {
+      run(call, { next: succeed, error: fail });
+    } else {
+      call.then(succeed, (reason) => fail(asError(reason)));
+    }
+  };
+
   return {
     pending: () => pending(),
     outcome: () => outcome(),
     result: () => result(),
     error: () => error(),
     mutate(input: I): void {
-      let started: PromiseLike<T> | Task<T, E | Error>;
-      try {
-        started = mutator(input);
-      } catch (thrown) {
-        started = failTask(asError(thrown));
-      }
+      const started = callOrFail(() => mutator(input));
       pending.update((count) => count + 1);
-      if (started instanceof Stream) {
-        run(started, { next: succeed, error: fail });
-        return;
-      }
-      started.then(succeed, (reason) => fail(asError(reason)));
+      use(started, {
+        Left: (failure) => fail(failure),
+        Right: (call) => send(call),
+      });
     },
     reset(): void {
       outcome.set("none");

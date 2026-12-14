@@ -6,7 +6,7 @@
 import { inject, Injectable, InjectionToken, PendingTasks, type Task } from "@tinker/core";
 import { HTTP_INTERCEPTORS, type HttpOutcome } from "./interceptors.ts";
 import type { HttpRequest, HttpResponse, HttpResponseType } from "./request.ts";
-import { flatMap, fromPromise, succeed, fail, timeout } from "@tinker/functional";
+import { flatMap, fromPromise, succeed, fail, timeout, Left, Right, match, toError, type Either } from "@tinker/functional";
 
 /** The transport: what sends one request. Native fetch is the one instance. */
 export type HttpTransport = (url: string, init: RequestInit) => Promise<Response>;
@@ -173,15 +173,30 @@ async function readAuto(response: Response, request: HttpRequest): Promise<unkno
   if (!isJson(response.headers.get("content-type") ?? "")) {
     return text;
   }
+  return match(parseJson(text), {
+    Right: (value) => value,
+    Left: (cause) => {
+      if (!response.ok) {
+        return text;
+      }
+      throw new Error(`The body of ${request.method} ${request.urlWithParams} is not valid JSON`, {
+        cause,
+      });
+    },
+  });
+}
+
+/**
+ * Parses a JSON text: the value, or the parse failure as a Left.
+ *
+ * @param text The text of a body.
+ * @returns The value as a Right, or the SyntaxError the parse threw as a Left.
+ */
+function parseJson(text: string): Either<unknown, Error> {
   try {
-    return JSON.parse(text);
-  } catch (cause) {
-    if (!response.ok) {
-      return text;
-    }
-    throw new Error(`The body of ${request.method} ${request.urlWithParams} is not valid JSON`, {
-      cause,
-    });
+    return Right.of(JSON.parse(text));
+  } catch (error) {
+    return Left.of(toError(error));
   }
 }
 
