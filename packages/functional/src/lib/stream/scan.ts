@@ -4,7 +4,7 @@
 // If `step` throws, the stream ends with that Error, and the source is cancelled.
 
 import { Left, Right } from "../monad/either.ts";
-import { match } from "../monad/monad.ts";
+import { match } from "../match/match.ts";
 import { attemptAsError, type Cancel, Stream, subscribe } from "./stream.ts";
 
 /**

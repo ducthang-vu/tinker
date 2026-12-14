@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { Left, Right } from "../monad/either.ts";
-import { match } from "../monad/monad.ts";
+import { match } from "../match/match.ts";
 import { Emitter } from "./emitter.ts";
 import { run, Stream, subscribe } from "./stream.ts";
 import { fail, fromComputation, succeed, type Task } from "./task.ts";

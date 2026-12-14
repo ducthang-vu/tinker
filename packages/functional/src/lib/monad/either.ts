@@ -19,16 +19,8 @@
 // made. `mapLeft` changes what a Left holds, and `match` is where the pipeline ends: it reads the
 // value of a Right and what a Left holds.
 
-import {
-  EQUALS,
-  equalCases,
-  MATCHABLE,
-  match,
-  TYPE,
-  type Case,
-  type Equatable,
-  type Matchable,
-} from "./monad.ts";
+import { EQUALS, equalCases, TYPE, type Equatable } from "./monad.ts";
+import { MATCHABLE, match, type Case, type Matchable } from "../match/match.ts";
 import { AP, CHAIN, MAP } from "../functor/symbols.ts";
 import { Continue, Halt, OUTCOME, type Outcome } from "./outcome.ts";
 import type { EitherK } from "../functor/kind.ts";

@@ -11,7 +11,7 @@ import fc from "fast-check";
 import { isDeepStrictEqual } from "node:util";
 import { describe, expect, test } from "vitest";
 import { functorLaws, type LawCheck } from "../../testing.ts";
-import { type Matchable } from "../monad/monad.ts";
+import { type Matchable } from "../match/match.ts";
 import { MAP, map } from "./functor.ts";
 
 const SEED = { seed: 2026 };

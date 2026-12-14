@@ -51,7 +51,7 @@
 
 import { Left, Right, toError, type Either } from "../monad/either.ts";
 import { type Chain, CHAIN, flatMap, type Functor, MAP, AP } from "../functor/functor.ts";
-import { match, use } from "../monad/monad.ts";
+import { match, use } from "../match/match.ts";
 import { Queue } from "./queue.ts";
 import { reportUnhandled } from "./unhandled.ts";
 import type { StreamK } from "../functor/kind.ts";

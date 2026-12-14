@@ -3,7 +3,7 @@ import fc from "fast-check";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { ap, flatMap, map } from "../functor/functor.ts";
 import { Left, Right } from "../monad/either.ts";
-import { match, use } from "../monad/monad.ts";
+import { match, use } from "../match/match.ts";
 import { EDGE_VALUES, type MonadUnderTest, monadLaws } from "../../testing.ts";
 import { type Cancel, run, Stream, subscribe } from "./stream.ts";
 import { withUnhandledReporter } from "./unhandled.ts";

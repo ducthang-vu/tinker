@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 import { describe, expect, test } from "vitest";
 import { Left, Right } from "../monad/either.ts";
 import { CHAIN, type Chain, type Functor, flatMap, MAP, map, sequence } from "./functor.ts";
-import { type Case, MATCHABLE, type Matchable } from "../monad/monad.ts";
+import { type Case, MATCHABLE, type Matchable } from "../match/match.ts";
 import { chainLaws, type ChainUnderTest, EDGE_VALUES } from "../../testing.ts";
 
 /** A functor that is not matchable: it maps itself under the MAP protocol. */

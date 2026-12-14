@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { describe, expect, test } from "vitest";
 import { Left, Right, type Either } from "../monad/either.ts";
-import { match } from "../monad/monad.ts";
+import { match } from "../match/match.ts";
 import { EDGE_VALUES } from "../../testing.ts";
 import { Emitter } from "./emitter.ts";
 import { subscribe, run } from "./stream.ts";

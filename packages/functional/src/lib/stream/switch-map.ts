@@ -11,7 +11,7 @@
 // one place.
 
 import { type Either, Left, Right } from "../monad/either.ts";
-import { match, use } from "../monad/monad.ts";
+import { match, use } from "../match/match.ts";
 import { attemptAsError, type Cancel, run, Stream, subscribe } from "./stream.ts";
 import type { Task } from "./task.ts";
 

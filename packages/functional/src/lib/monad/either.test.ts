@@ -4,7 +4,8 @@ import { describe, expect, test } from "vitest";
 import { EDGE_VALUES, monadLaws, type MonadUnderTest } from "../../testing.ts";
 import { Left, mapLeft, Right, toError, type Either, valueOrThrow } from "./either.ts";
 import { ap, flatMap, map } from "../functor/functor.ts";
-import { isEqual, match } from "./monad.ts";
+import { isEqual } from "./monad.ts";
+import { match } from "../match/match.ts";
 
 const show = (e: Either<unknown, unknown>): string =>
   match(e, { Right: (value) => `right ${inspect(value)}`, Left: (error) => `left ${String(error)}` });

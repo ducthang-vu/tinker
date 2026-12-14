@@ -21,7 +21,8 @@ import {
   type Maybe,
 } from "./maybe.ts";
 import { ap, flatMap, map } from "../functor/functor.ts";
-import { isEqual, match } from "./monad.ts";
+import { isEqual } from "./monad.ts";
+import { match } from "../match/match.ts";
 
 const show = (m: Maybe<unknown>): string =>
   match(m, { Some: (value) => `some ${inspect(value)}`, None: () => "none" });

@@ -2,7 +2,7 @@ import fc from "fast-check";
 import { describe, expect, test, vi } from "vitest";
 import { flatMap, map } from "../functor/functor.ts";
 import { type Either, Left, Right } from "../monad/either.ts";
-import { match, use } from "../monad/monad.ts";
+import { match, use } from "../match/match.ts";
 import { type Cancel, run, Stream, type StreamSink, subscribe } from "./stream.ts";
 import { fromComputation, type Task, timeout, TimeoutError, delay } from "./task.ts";
 

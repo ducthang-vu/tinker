@@ -9,7 +9,7 @@ import { Right, type Either } from "../monad/either.ts";
 import type { Stream } from "../stream/stream.ts";
 import type { Task } from "../stream/task.ts";
 import type { Maybe } from "../monad/maybe.ts";
-import { match, type Matchable } from "../monad/monad.ts";
+import { match, type Matchable } from "../match/match.ts";
 import { AP, CHAIN, KIND, MAP } from "./symbols.ts";
 import type { Kind, Kind1, KindOf } from "./kind.ts";
 

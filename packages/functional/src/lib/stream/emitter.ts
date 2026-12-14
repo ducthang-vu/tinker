@@ -20,7 +20,7 @@
 
 import { Right, Left, type Either } from "../monad/either.ts";
 import { None, Some, type Maybe } from "../monad/maybe.ts";
-import { match } from "../monad/monad.ts";
+import { match } from "../match/match.ts";
 import { reportUnhandled } from "./unhandled.ts";
 import { type Cancel, Stream, type StreamObserver } from "./stream.ts";
 import { Queue } from "./queue.ts";

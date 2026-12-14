@@ -15,16 +15,8 @@
 //   const none = map(None.of<User>(), (u) => u.name); // None: the step was skipped
 
 import { OUTCOME, type Outcome } from "./outcome.ts";
-import {
-  EQUALS,
-  equalCases,
-  MATCHABLE,
-  match,
-  TYPE,
-  type Case,
-  type Equatable,
-  type Matchable,
-} from "./monad.ts";
+import { EQUALS, equalCases, TYPE, type Equatable } from "./monad.ts";
+import { MATCHABLE, match, type Case, type Matchable } from "../match/match.ts";
 import { AP, CHAIN, MAP } from "../functor/symbols.ts";
 import type { MaybeK } from "../functor/kind.ts";
 import { KIND } from "../functor/symbols.ts";

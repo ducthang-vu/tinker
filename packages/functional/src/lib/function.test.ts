@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { Right, type Either } from "./monad/either.ts";
 import { None, Some, type Maybe } from "./monad/maybe.ts";
 import { type Functor, MAP } from "./functor/functor.ts";
-import { MATCHABLE, type Matchable } from "./monad/monad.ts";
+import { MATCHABLE, type Matchable } from "./match/match.ts";
 import { Stream, run } from "./stream/stream.ts";
 import { flatMap, map } from "./functor/functor.ts";
 import { flow, memoise, partial, pipe } from "./function.ts";
