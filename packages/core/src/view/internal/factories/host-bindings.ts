@@ -27,7 +27,16 @@ import { listenWithModifiers } from "../runtime/event-listener.ts";
 import { type Expression, ExpressionParser } from "../template/expression.ts";
 import type { ComponentView } from "../runtime/component-view.ts";
 import type { View } from "../runtime/view.ts";
-import { match, mapLeft, map, flatMap, Left, Right, type Either, pipe, valueOrThrow, use } from "@tinker/functional";
+import { match, mapLeft, map, flatMap, Left, Right, type Either, pipe, valueOrThrow, use, arrayMonoid, fold } from "@tinker/functional";
+
+/**
+ * The errors of a list of parse results, in order: each Left contributes its error, and the array
+ * monoid joins them, so every mistake is kept.
+ */
+function validateAll(results: readonly Either<unknown, Error>[]): readonly Error[] {
+  return fold(arrayMonoid<Error>(), results.map((result) =>
+    match(result, { Left: (error) => [error], Right: () => [] })));
+}
 
 /** One parsed `"(event)": "method(...)"` entry. */
 export interface HostListener {
@@ -76,8 +85,7 @@ export class HostBindings {
   static parse(host: Readonly<Record<string, string>> = {}): Either<HostBindings, AggregateError> {
     const parsed = Object.entries(host)
       .map(([key, value]) => parseEntry(key, value));
-    const errors = parsed.flatMap((result) =>
-      match(result, { Left: (error) => [error], Right: () => [] }));
+    const errors = validateAll(parsed);
     if (errors.length > 0) {
       return Left.of(new AggregateError(errors, errors.map((error) => error.message)
         .join("\n")));

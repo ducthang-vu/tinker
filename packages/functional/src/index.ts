@@ -46,6 +46,18 @@ export type {
   StreamSink,
 } from "./lib/types/stream/stream.ts";
 export { pipe, flow, partial, memoise } from "./lib/function.ts";
+export {
+  fold,
+  sumMonoid,
+  productMonoid,
+  stringMonoid,
+  arrayMonoid,
+  allMonoid,
+  anyMonoid,
+  firstMonoid,
+  lastMonoid,
+} from "./lib/algebra/monoid.ts";
+export type { Monoid, Semigroup } from "./lib/algebra/monoid.ts";
 export { Emitter } from "./lib/types/stream/emitter.ts";
 export {
   type Task,

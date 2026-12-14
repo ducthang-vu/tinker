@@ -1,12 +1,13 @@
 // The testing helpers for functors, chains, monads and optics, and the edge values they are run
 // on. Import them as `@tinker/functional/testing`. Each checker returns its law checks as
 // [description, check] pairs, so any test framework can run them: see `functorLaws`, `chainLaws`,
-// `monadLaws`, `isoLaws`, `lensLaws` and `optionalLaws`.
+// `monadLaws`, `semigroupLaws`, `monoidLaws`, `isoLaws`, `lensLaws` and `optionalLaws`.
 
 import { isEqual } from "./lib/core/equality.ts";
 import { match } from "./lib/core/match.ts";
 import { isSome, type Maybe } from "./lib/types/maybe.ts";
 import type { Iso, Lens, Optional } from "./lib/optics/optics.ts";
+import type { Monoid, Semigroup } from "./lib/algebra/monoid.ts";
 
 // Normal values and edge cases. Every interaction of a monad is tested on each one.
 export const EDGE_VALUES: readonly unknown[] = [
@@ -568,3 +569,94 @@ const isSameSome = <A>(
   part: A,
   equal: (a: unknown, b: unknown) => boolean,
 ): boolean => match(maybe, { Some: (value) => equal(value, part), None: () => false });
+
+/** A semigroup to check: its values, and its concat. Concat must be associative. */
+export interface SemigroupUnderTest<A> {
+  /** The name shown in each description, e.g. "sum". */
+  readonly name: string;
+  /** Values to test the law on. Each triple of them is checked, so keep the list short. */
+  readonly samples: readonly A[];
+  /** The semigroup to check. */
+  readonly semigroup: Semigroup<A>;
+  /** Whether two values are equal. Defaults to `isEqual`. */
+  readonly equal?: ((a: A, b: A) => boolean) | undefined;
+}
+
+/** A monoid to check: a semigroup whose `empty` is the identity of its concat. */
+export interface MonoidUnderTest<A> extends Omit<SemigroupUnderTest<A>, "semigroup"> {
+  /** The monoid to check. */
+  readonly monoid: Monoid<A>;
+}
+
+/**
+ * The semigroup laws, as checks: `concat` is associative. Each check is a `[description, check]`
+ * pair: `check` throws when its law fails, so any test framework can run it.
+ *
+ * @param semigroup The semigroup to check: its values, and its concat.
+ * @returns One `[description, check]` pair for associativity.
+ * @example
+ * ```ts
+ * import { test } from "vitest";
+ * import { semigroupLaws } from "@tinker/functional/testing";
+ *
+ * for (const [description, check] of semigroupLaws({ name: "Tags", samples, semigroup })) {
+ *   test(description, check);
+ * }
+ * ```
+ */
+export function semigroupLaws<A>(semigroup: SemigroupUnderTest<A>): LawCheck[] {
+  const { name, samples, semigroup: dictionary } = semigroup;
+  const equal = semigroup.equal ?? isEqual;
+  const triples = samples.flatMap((x) =>
+    samples.flatMap((y) => samples.map((z) => [x, y, z] as const)));
+  return [
+    [`${name}: concat is associative: concat(concat(x, y), z) is concat(x, concat(y, z))`, () =>
+      holdsForAll(
+        triples,
+        ([x, y, z]) => equal(
+          dictionary.concat(dictionary.concat(x, y), z),
+          dictionary.concat(x, dictionary.concat(y, z)),
+        ),
+        `${name}: concat is not associative`,
+      ),
+    ],
+  ];
+}
+
+/**
+ * The monoid laws, as checks: the semigroup laws, and `empty` is the identity of `concat` on both
+ * sides. Each check is a `[description, check]` pair: `check` throws when its law fails.
+ *
+ * @param monoid The monoid to check: its values, and the monoid itself.
+ * @returns The semigroup checks, then one left-identity and one right-identity check.
+ * @example
+ * ```ts
+ * import { test } from "vitest";
+ * import { monoidLaws } from "@tinker/functional/testing";
+ *
+ * for (const [description, check] of monoidLaws({ name: "sum", samples, monoid: sumMonoid })) {
+ *   test(description, check);
+ * }
+ * ```
+ */
+export function monoidLaws<A>(monoid: MonoidUnderTest<A>): LawCheck[] {
+  const { name, samples, monoid: dictionary } = monoid;
+  const equal = monoid.equal ?? isEqual;
+  return [
+    ...semigroupLaws({ name, samples, semigroup: dictionary, equal }),
+    [`${name}: empty is a left identity: concat(empty, x) is x`, () =>
+      holdsForAll(
+        samples,
+        (x) => equal(dictionary.concat(dictionary.empty, x), x),
+        `${name}: concat(empty, x) is not x`,
+      ),
+    ],
+    [`${name}: empty is a right identity: concat(x, empty) is x`, () =>
+      holdsForAll(
+        samples,
+        (x) => equal(dictionary.concat(x, dictionary.empty), x),
+        `${name}: concat(x, empty) is not x`,
+      ),
+    ],
+  ];
+}
