@@ -76,7 +76,16 @@ and `" "` (a space).
 | Form | Meaning | Status |
 |---|---|---|
 | `@let name = expression;` | declares a value for the bindings after it; its name may not be a field or method of the component, a built-in, or a name declared around it (shadowing is refused at build time) | done |
+| `@let pattern = expression;` | destructures the value with any `@case` pattern, and declares each name it binds: `@let { name, address: { city } } = user();`, `@let [first, ...rest] = items();`, `@let some(value) = maybeUser();`. When the value does not match the pattern, each name is `undefined` | done |
 | `@let name;` with no value | declares a name to be set later | not planned |
+
+A `@let` runs to its `;`, so its pattern's braces are not a block's. The `=` that ends the
+pattern is the first one outside brackets and strings that is not part of `<=`, `>=`, `!==`
+or `==`. A pattern must bind a name. The names follow the same rules as a plain `@let`'s
+(no shadowing). The type check types each name from the value's type, as a `@case`'s names
+are, and adds `undefined` when the pattern may not match a value of that type: after
+`@let some(value) = maybeUser();`, `value` is `User | undefined`; after
+`@let { name } = user();`, `name` is `string`.
 
 ## `@match`
 

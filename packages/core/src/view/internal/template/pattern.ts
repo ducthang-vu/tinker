@@ -115,6 +115,34 @@ export function splitGuard(header: string): { readonly pattern: string; readonly
   return { pattern: header.trim() };
 }
 
+/**
+ * A `@let` declaration's text split at its `=`: the pattern before it and the expression after
+ * it, or undefined when it has none. The `=` is the first one outside brackets, strings and regex
+ * literals that is not part of a relation (`<=`, `>=`, `!==`) or of `==`.
+ */
+export function splitAssignment(
+  text: string,
+): { readonly pattern: string; readonly expression: string } | undefined {
+  const scan = blankRegexes(text);
+  let depth = 0;
+  const quotes = new QuoteTracker();
+  for (let i = 0; i < scan.length; i++) {
+    const char = scan[i]!;
+    if (quotes.step(char)) {
+      // A character of a string is never structure.
+    } else if (char === "{" || char === "(" || char === "[") {
+      depth++;
+    } else if (char === "}" || char === ")" || char === "]") {
+      depth--;
+    } else if (depth === 0 && char === "=" && !"<>!=".includes(scan[i - 1] ?? "") && scan[i + 1] !== "=") {
+      return { pattern: text.slice(0, i)
+        .trim(), expression: text.slice(i + 1)
+        .trim() };
+    }
+  }
+  return undefined;
+}
+
 /** The pattern written as `text`, or the error explaining what is not supported. */
 /** A pattern that is not supported: what is wrong with it. */
 export class PatternError extends Error {

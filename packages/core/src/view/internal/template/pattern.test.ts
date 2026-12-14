@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { namesOf, parsePattern, splitGuard } from "./pattern.ts";
+import { namesOf, parsePattern, splitAssignment, splitGuard } from "./pattern.ts";
 import { match, Left, Right, valueOrThrow } from "@tinker/functional";
 
 describe("parsePattern", () => {
@@ -314,5 +314,36 @@ describe("parsePattern: nested quantifiers in a regex", () => {
       expect(refusal(text))
         .toBeUndefined();
     }
+  });
+});
+
+describe("splitAssignment", () => {
+  test("splits at the first = outside brackets, strings and regexes", () => {
+    expect(splitAssignment("{ name, a: { b } } = user()"))
+      .toEqual({ pattern: "{ name, a: { b } }", expression: "user()" });
+    expect(splitAssignment("x = a === b"))
+      .toEqual({ pattern: "x", expression: "a === b" });
+    expect(splitAssignment("{ k: \"=\" } = v"))
+      .toEqual({ pattern: "{ k: \"=\" }", expression: "v" });
+    expect(splitAssignment("/(?<id>=)/ = text"))
+      .toEqual({ pattern: "/(?<id>=)/", expression: "text" });
+    expect(splitAssignment("{ a: (1) } = v"))
+      .toEqual({ pattern: "{ a: (1) }", expression: "v" });
+  });
+
+  test("skips the = of a relation and of ==", () => {
+    expect(splitAssignment("<= 3 = n"))
+      .toEqual({ pattern: "<= 3", expression: "n" });
+    expect(splitAssignment(">= 3 = n"))
+      .toEqual({ pattern: ">= 3", expression: "n" });
+    expect(splitAssignment("!== 3 = n"))
+      .toEqual({ pattern: "!== 3", expression: "n" });
+  });
+
+  test("is undefined when there is no =", () => {
+    expect(splitAssignment("total"))
+      .toBeUndefined();
+    expect(splitAssignment("a == b"))
+      .toBeUndefined();
   });
 });

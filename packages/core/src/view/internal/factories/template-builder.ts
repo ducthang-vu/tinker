@@ -22,6 +22,7 @@ import type {
   DomFallback,
   TemplateReference,
   CompiledMap,
+  CompiledLet,
   CompiledMatch,
   CompiledNode,
   CompiledText,
@@ -42,7 +43,8 @@ import { listenWithModifiers } from "../runtime/event-listener.ts";
 import type { ComponentFactory } from "./component-factory.ts";
 import { DirectiveFactory, type ElementComponent } from "./directive-factory.ts";
 import type { View } from "../runtime/view.ts";
-import { MatchBinding } from "../runtime/match-binding.ts";
+import { MatchBinding, match as matchPattern } from "../runtime/match-binding.ts";
+import { namesOf } from "../template/pattern.ts";
 import { ClassMapBinding } from "../runtime/class-map-binding.ts";
 import { ContainerPlacement, ElementPlacement, type Placement } from "../runtime/placement.ts";
 import { MapBinding } from "../runtime/map-binding.ts";
@@ -601,20 +603,38 @@ export class TemplateBuilder {
       return [];
     }
     if (node.kind === "let") {
-      // The value is a computed signal: it sees only the `@let`s declared above
-      // it (a snapshot), and reading it makes the reader depend on what it reads.
-      const above = new Scope(this.component, new Map(this.scope.lets), this.scope.checks);
-      if (this.scope.checks !== undefined && node.name in this.component) {
-        this.scope.checks.warn(`@let ${node.name} hides the ${this.component.constructor.name} member of the same name: the template reads the @let`);
-      }
-      warnShadows(this.component, this.scope.checks, this.scope.lets, [node.name]);
-      this.scope.lets.set(node.name, computed(partial(evaluate, node.expression, above)));
+      this.declareLet(node);
       return [];
     }
     if (node.kind === "element" && node.container) {
       return this.buildContainer(node);
     }
     return [this.buildTextOrElement(node, sink)];
+  }
+
+  /**
+   * Declares the names a `@let`'s pattern binds. Its value is a computed signal: it sees only the
+   * `@let`s declared above it (a snapshot), and reading it makes the reader depend on what it
+   * reads. Each name is a computed signal of what the pattern binds it to, or `undefined` when the
+   * value does not match the pattern.
+   */
+  private declareLet(node: CompiledLet): void {
+    const above = new Scope(this.component, new Map(this.scope.lets), this.scope.checks);
+    const names = namesOf(node.pattern);
+    for (const name of names.filter((current) => current in this.component)) {
+      this.scope.checks?.warn(`@let ${name} hides the ${this.component.constructor.name} member of the same name: the template reads the @let`);
+    }
+    warnShadows(this.component, this.scope.checks, this.scope.lets, names);
+    const value = computed(partial(evaluate, node.expression, above));
+    if (node.pattern.kind === "bind") {
+      this.scope.lets.set(node.pattern.name, value);
+      return;
+    }
+    const bound = computed(() => matchPattern(node.pattern, value()));
+    for (const name of names) {
+      this.scope.lets.set(name, computed(() => bound()
+        ?.get(name)));
+    }
   }
 
   /**

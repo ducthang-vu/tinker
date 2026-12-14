@@ -10,7 +10,8 @@
 // to its `@browser`.
 // Compiling the blocks into matches is done by compile.ts.
 //
-// `{{ }}` is skipped when looking for braces, since interpolations contain them.
+// `{{ }}` is skipped when looking for braces, since interpolations contain them, and so is a
+// `@let` up to its `;`, since its pattern may (`@let { name } = user();`).
 
 import type { Span, TemplateNode, TextNode } from "./ast.ts";
 import { compileError, located, type Parsed } from "./compile-error.ts";
@@ -78,6 +79,12 @@ function itemsOfTokens(tokens: readonly Token[]): Parsed<readonly Item[]> {
 }
 
 /** The tokens of every node, in order: the first failure stops the rest. */
+/**
+ * A `@let` declaration, up to its `;`, starting at `lastIndex`: compile.ts reads it. Without a
+ * `;`, it is no declaration, and its text is read as any other.
+ */
+const LET_START = /@let\s[^;]*;/y;
+
 function tokensOf(nodes: readonly TemplateNode[]): Parsed<Token[]> {
   return map(sequence(nodes.map(tokenize)), (lists) => lists.flat());
 }
@@ -117,6 +124,13 @@ function tokenize(node: TemplateNode): Parsed<Token[]> {
       const stop = end === -1 ? node.value.length : end + 2;
       append(node.value.slice(i, stop), i);
       i = stop;
+      continue;
+    }
+    LET_START.lastIndex = i;
+    const declaration = LET_START.exec(node.value);
+    if (declaration) {
+      append(declaration[0], i);
+      i += declaration[0].length;
       continue;
     }
     BLOCK_START.lastIndex = i;

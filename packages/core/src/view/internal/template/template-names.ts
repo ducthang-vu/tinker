@@ -115,7 +115,7 @@ function visitScoped(
       return scope;
     case "let":
       readInto(node.expression, scope, known, unknown);
-      return new Set([...scope, node.name]);
+      return withNames(scope, namesIn(node.pattern).declared);
     case "map": {
       // The list is read outside the block; the item is visible to its `track` and its body.
       readInto(node.list, scope, known, unknown);
