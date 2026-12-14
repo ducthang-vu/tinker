@@ -36,7 +36,7 @@ function next<T>(values: readonly T[], current: T): T {
     @match score() {
       @case < 60 { <p i18n="@@demo.patterns.below">Below the pass mark</p> }
       @case 60..89 { <p i18n="@@demo.patterns.passed">Passed</p> }
-      @default { <p i18n="@@demo.patterns.excellent">Excellent</p> }
+      @case > 89 { <p i18n="@@demo.patterns.excellent">Excellent</p> }
     }
 
     <h3 i18n="@@demo.patterns.bound">Bound names, and an absent key</h3>

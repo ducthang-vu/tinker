@@ -30,6 +30,7 @@ import { posix } from "node:path";
 import type { CompiledNode, Expression } from "@tinker/core/compiler";
 import { namesIn } from "@tinker/core/compiler";
 import { match } from "@tinker/functional";
+import { coversNumbers } from "./number-cover.ts";
 
 /** A template function a component imports: what it is called by, and the class that makes it. */
 export interface CheckedFunction {
@@ -390,16 +391,20 @@ function emitNode(
 /**
  * The lines proving that a `@match` with no default matches every value of its subject's type:
  * what of the type each unguarded case leaves, in order, must be `never`. A guarded case may not
- * run, so it matches nothing here. A subject of type `any` is not checked.
+ * run, so it matches nothing here. The relations, ranges and number literals of the cases cover
+ * `number` when they leave no gap (`coversNumbers`). A subject of type `any` is not checked.
  *
  * @param cases The match's cases.
  * @returns The lines, which read `$subject`.
  */
 function exhaustiveOf(cases: readonly CompiledCase[]): string[] {
   const rests = new RestTypes();
-  const unmatched = cases
+  const patterns = cases
     .filter((current) => current.guard === undefined)
-    .reduce((type, current) => rests.of(current.pattern, type), "typeof $subject");
+    .map((current) => current.pattern);
+  const left = patterns.reduce((type, pattern) => rests.of(pattern, type), "typeof $subject");
+  // Relations and ranges leave no type a type can name; together, they may cover every number.
+  const unmatched = coversNumbers(patterns) ? `Exclude<${left}, number>` : left;
   return [
     `$exhaustive<0 extends 1 & typeof $subject ? never : ${unmatched}>();`,
     ...rests.declarations(),
@@ -433,7 +438,7 @@ class RestTypes {
       case "bind":
         return "never";
       case "value":
-        return `Exclude<${type}, ${pattern.value === undefined ? "undefined" : JSON.stringify(pattern.value)}>`;
+        return `Exclude<${type}, ${literalType(pattern.value)}>`;
       case "type":
         return pattern.type === "object"
           ? this.alias(type, "T extends (...args: never[]) => unknown ? T : T extends object ? never : T")
@@ -443,7 +448,12 @@ class RestTypes {
       case "truthy":
         return `$FalsyPart<${type}>`;
       case "falsy":
-        return `Exclude<${type}, ${FALSY}>`;
+        return `$TruthyPart<${type}>`;
+      case "not":
+        // What the inner pattern may match is all `not` leaves.
+        return narrowed(type, pattern.pattern);
+      case "compare":
+        return pattern.operator === "!==" ? `$Narrow<${type}, ${literalType(pattern.value)}>` : type;
       case "as":
         return this.of(pattern.pattern, type);
       case "alt":
@@ -461,7 +471,7 @@ class RestTypes {
       case "array":
         return this.arrayRest(type, pattern.items, pattern.rest !== undefined);
       default:
-        // A relation, a range, a regex or `not` matches part of a type no type can name.
+        // A range or a regex matches part of a type no type can name: `exhaustiveOf` counts ranges.
         return type;
     }
   }
@@ -490,8 +500,10 @@ class RestTypes {
   }
 
   /**
-   * The rest of an object pattern: a case that is a non-function object with every key read
-   * (none of them optional) and none of the absent keys, less what the fields match.
+   * The rest of an object pattern: a case that is a non-function object with every key read and
+   * none of the absent keys, less what the fields match. A case where a key the pattern names is
+   * optional is first split (with `$SplitKey`) into the case that has it and the case that does
+   * not, so `{ a }` and `{ a: absent }` cover `{ a?: number }`.
    */
   private objectRest(type: string, fields: Extract<Pattern, { kind: "object" }>["fields"]): string {
     const read = fields.filter((field) => field.pattern.kind !== "absent");
@@ -501,10 +513,9 @@ class RestTypes {
       .join(" | ");
     const rest = this.partsRest(read.map((field) => [field.key, field.pattern] as const));
     const withAbsent = absent.length === 0 ? rest : `[${absent.join(" | ")} & keyof T] extends [never] ? ${rest} : T`;
-    const withKeys = keys === ""
-      ? withAbsent
-      : `[${keys}] extends [keyof T] ? (Pick<T, ${keys}> extends Required<Pick<T, ${keys}>> ? ${withAbsent} : T) : T`;
-    return this.alias(type, `T extends (...args: never[]) => unknown ? T : T extends object ? ${withKeys} : T`);
+    const withKeys = keys === "" ? withAbsent : `[${keys}] extends [keyof T] ? ${withAbsent} : T`;
+    const split = fields.reduce((current, field) => `$SplitKey<${current}, ${JSON.stringify(field.key)}>`, type);
+    return this.alias(split, `T extends (...args: never[]) => unknown ? T : T extends object ? ${withKeys} : T`);
   }
 
   /**
@@ -532,6 +543,11 @@ class RestTypes {
     });
     return options.length === 0 ? "never" : options.join(" | ");
   }
+}
+
+/** The type of a literal a pattern compares with. */
+function literalType(value: string | number | boolean | null | undefined): string {
+  return value === undefined ? "undefined" : JSON.stringify(value);
 }
 
 /** `whole`, unless `rest` is `never`: then nothing is left. */
@@ -1138,18 +1154,30 @@ const DECLARED_HELPER: readonly string[] = [
 ];
 
 /**
- * What a check file declares when it proves a `@match` exhaustive: a part of a case, the falsy part
- * of a type, an array unrolled into the tuples of its first lengths (`C` counts them: `string[]`
- * with two is `[] | [string] | [string, string, ...string[]]`), and the call whose type argument
- * must be `never`. The
- * falsy part of `string` is `""`, of `number` `0`, and of `unknown` every falsy value; a literal
- * that is truthy has none.
+ * What a check file declares when it proves a `@match` exhaustive: a part of a case, the falsy
+ * part of a type and its truthy part, a case split on an optional key, an array unrolled into the
+ * tuples of its first lengths (`C` counts them: `string[]` with two is `[] | [string] | [string,
+ * string, ...string[]]`), and the call whose type argument must be `never`. The falsy part of
+ * `string` is `""`, of `number` `0`, and of `unknown` every falsy value; a literal that is truthy
+ * has none. A type cannot name the truthy part of `string`, `number`, `bigint` or `unknown`, so it
+ * is branded `$Truthy` (`string & $Truthy` is a non-empty string), which has no falsy part. A case
+ * split on key `K` is the case with `K` required, and the case without it.
  */
 const EXHAUSTIVE_HELPERS: readonly string[] = [
   "type $Field<T, K> = K extends keyof T ? T[K] : never;",
   `type $FalsyPart<T> = T extends ${FALSY} ? T : T extends true | symbol | object ? never`
   + " : T extends string ? (string extends T ? \"\" : never) : T extends number ? (number extends T ? 0 : never)"
   + ` : T extends bigint ? (bigint extends T ? 0n : never) : unknown extends T ? ${FALSY} : T;`,
+  `type $TruthyPart<T> = T extends ${FALSY} ? never : T extends string ? (string extends T ? string & $Truthy : T)`
+  + " : T extends number ? (number extends T ? number & $Truthy : T) : T extends bigint ? (bigint extends T ? bigint & $Truthy : T)"
+  + " : unknown extends T ? $Truthy : T;",
+  "declare const $truthy: unique symbol;",
+  "type $Truthy = { readonly [$truthy]: true };",
+  "type $OptionalKeys<T> = { [P in keyof T]-?: {} extends Pick<T, P> ? P : never }[keyof T];",
+  "type $SplitKey<T, K> = T extends unknown ? (K extends $OptionalKeys<T>"
+  + " ? { [P in keyof T as P extends K ? never : P]: T[P] }"
+  + " | ({ [P in keyof T as P extends K ? never : P]: T[P] } & { [P in K & keyof T]: T[P] })"
+  + " : T) : never;",
   "type $Unroll<T, C> = T extends readonly unknown[] ? (number extends T[\"length\"] ? (C extends readonly [unknown, ...infer D]"
   + " ? (T extends readonly [infer H, ...infer R] ? [H, ...$Unroll<R, D>] : [] | [T[number], ...$Unroll<T, D>]) : T) : T) : T;",
   "declare function $exhaustive<Unmatched extends never>(): void;",
