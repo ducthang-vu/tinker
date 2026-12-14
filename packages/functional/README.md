@@ -19,11 +19,15 @@ match(name, { Some: (n) => `Hello ${n}`, None: () => "Who are you?" });
 - [Testing](#testing)
 - [Known gaps](#known-gaps)
 
+Detailed docs:
+
+- [Functor: `map`, `flatMap`, `ap`, and custom functors and monads](docs/functor.md)
+
 ## What is in it
 
 | Area | Exports | Source |
 |---|---|---|
-| A value that may be missing | `Maybe`: `Some`, `None`, `fromNullable`, `getOrElse`, `filter`, … | [`src/lib/monad/maybe.ts`](src/lib/monad/maybe.ts) |
+| A value that may be missing | `Maybe`: `Some`, `None`, `fromNullable`, `getOrElse`, `orElse`, … | [`src/lib/monad/maybe.ts`](src/lib/monad/maybe.ts) |
 | A value or a failure | `Either`: `Right`, `Left`, `mapLeft`, `valueOrThrow`, … | [`src/lib/monad/either.ts`](src/lib/monad/either.ts) |
 | Reading a case | `match`, `use`, `isEqual` | [`src/lib/monad/monad.ts`](src/lib/monad/monad.ts) |
 | Steps on any of them | `map`, `flatMap`, `sequence` | [`src/lib/functor/functor.ts`](src/lib/functor/functor.ts) |

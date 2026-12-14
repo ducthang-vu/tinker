@@ -17,7 +17,7 @@
 // every value item. A failed item (a Left) passes through unchanged and the stream goes on. A
 // function that throws makes its item a failure. The end is the end of the stream `flatMap` and
 // `ap` are called on: the next stream's own end is not kept, but a failure that ends it ends the
-// result as a failed item. To map the end, convert the stream to a Task with `toTask` (task.ts).
+// result as a failed item. No function of the package maps the end.
 //
 // Streams are cold: nothing happens until `subscribe` (or `run`), and each subscriber starts its
 // own run. A hot source (values happen whether or not anyone listens) is `Stream.hot`.
