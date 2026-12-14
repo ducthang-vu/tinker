@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { None, Some } from "@tinker/functional";
 import { match as readBox, Left, Right, type Either } from "@tinker/functional";
+import { resource } from "../../../resource/index.ts";
 import { parsePattern } from "../template/pattern.ts";
 import { match } from "./match-binding.ts";
 
@@ -248,5 +249,71 @@ describe("match: regex patterns", () => {
       throw error;
     }, Right: (value) => value }), "a"))
       .toEqual(new Map<string, unknown>([["x", "a"], ["s", "a"]]));
+  });
+});
+
+describe("match: resources", () => {
+  /** A resource whose loader the test settles by hand. */
+  function pending(options: { lazy?: boolean } = {}) {
+    const settle: { resolve: (value: number) => void; reject: (error: Error) => void } = {
+      resolve: () => undefined,
+      reject: () => undefined,
+    };
+    const loaded = resource<number>(() => new Promise<number>((resolve, reject) => {
+      settle.resolve = resolve;
+      settle.reject = reject;
+    }), { default: 0, ...options });
+    return { loaded, settle };
+  }
+
+  test("loading matches while a load runs, and nothing else does", () => {
+    const { loaded } = pending();
+    expect(["loading", "failed", "empty", "ready"].filter((text) => matches(text, loaded)))
+      .toEqual(["loading"]);
+  });
+
+  test("empty matches a resource that nothing has supplied a value to", () => {
+    const { loaded } = pending({ lazy: true });
+    expect(["loading", "failed", "empty", "ready"].filter((text) => matches(text, loaded)))
+      .toEqual(["empty"]);
+  });
+
+  test("ready matches once a value is supplied, and binds it", async () => {
+    const { loaded, settle } = pending();
+    settle.resolve(7);
+    await Promise.resolve();
+    expect(match(readBox(parsePattern("ready(n)"), { Left: (error) => {
+      throw error;
+    }, Right: (value) => value }), loaded))
+      .toEqual(new Map([["n", 7]]));
+    expect(matches("ready(8)", loaded))
+      .toBe(false);
+    loaded.set(8);
+    expect(matches("ready(8)", loaded))
+      .toBe(true);
+  });
+
+  test("failed matches when not loading and an error is set, and binds the error", async () => {
+    const { loaded, settle } = pending();
+    const down = new Error("down");
+    settle.reject(down);
+    await Promise.resolve();
+    expect(match(readBox(parsePattern("failed(e)"), { Left: (error) => {
+      throw error;
+    }, Right: (value) => value }), loaded))
+      .toEqual(new Map([["e", down]]));
+    expect(matches("ready", loaded))
+      .toBe(false);
+    loaded.reload();
+    expect(["loading", "failed"].filter((text) => matches(text, loaded)))
+      .toEqual(["loading"]);
+  });
+
+  test("resource patterns match only resources", () => {
+    const fake = { state: () => "idle", value: () => 1, error: () => undefined };
+    for (const value of [1, null, Some.of(1), Right.of(1), fake]) {
+      expect(["loading", "failed", "empty", "ready"].filter((text) => matches(text, value)))
+        .toEqual([]);
+    }
   });
 });

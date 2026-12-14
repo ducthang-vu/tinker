@@ -495,6 +495,14 @@ class RestTypes {
         return pattern.options.reduce((rest, option) => this.of(option, rest), type);
       case "none":
         return `Exclude<${type}, $NoneCase>`;
+      case "loading":
+        return `Exclude<$ResourceCases<${type}>, $Loading>`;
+      case "empty":
+        return `Exclude<$ResourceCases<${type}>, $Empty>`;
+      case "ready":
+        return this.boxed(`$ResourceCases<${type}>`, "$Ready<infer V>", pattern.pattern, (rest) => `$Ready<${rest}>`);
+      case "failed":
+        return this.boxed(`$ResourceCases<${type}>`, "$Failed<infer V>", pattern.pattern, (rest) => `$Failed<${rest}>`);
       case "some":
         return this.boxed(type, "$SomeCase<infer V>", pattern.pattern, (rest) => `$SomeCase<${rest}>`);
       case "ok":
@@ -655,6 +663,10 @@ function typesOf(pattern: Pattern, type: string): (readonly [string, string])[] 
       return typesOf(pattern.pattern, `$Ok<${type}>`);
     case "error":
       return typesOf(pattern.pattern, `$Error<${type}>`);
+    case "ready":
+      return typesOf(pattern.pattern, `$ReadyValue<${type}>`);
+    case "failed":
+      return typesOf(pattern.pattern, `$FailedError<${type}>`);
     case "alt":
       return unionOf(
         namesIn(pattern).declared,
@@ -1226,11 +1238,30 @@ const EXHAUSTIVE_HELPERS: readonly string[] = [
   ...NUMBER_HELPERS,
 ];
 
+/**
+ * What a check file declares when its patterns read a resource: the value and the error of a
+ * `Resource` type, which `ready(v)` and `failed(e)` bind, and a resource as the union of its four
+ * cases, which the exhaustiveness check takes the matched cases out of. A type that is no
+ * resource is kept as it is.
+ */
+const RESOURCE_HELPERS: readonly string[] = [
+  "import type { Resource as $ResourceType } from \"@tinker/core\";",
+  "type $ReadyValue<T> = T extends $ResourceType<infer V, unknown> ? V : never;",
+  "type $FailedError<T> = T extends $ResourceType<unknown, infer E> ? E : never;",
+  "declare const $resource: unique symbol;",
+  "type $Loading = { readonly [$resource]: \"loading\" };",
+  "type $Empty = { readonly [$resource]: \"empty\" };",
+  "type $Failed<E> = { readonly [$resource]: \"failed\"; readonly error: E };",
+  "type $Ready<V> = { readonly [$resource]: \"ready\"; readonly value: V };",
+  "type $ResourceCases<T> = T extends $ResourceType<infer V, infer E> ? $Loading | $Failed<E> | $Empty | $Ready<V> : T;",
+];
+
 /** Each helper a check file declares, with what in the checks shows that they use it. */
 const HELPERS: readonly (readonly [string, readonly string[]])[] = [
   ["satisfies $Writable", [WRITABLE_HELPER]],
   ["$Narrow<", [NARROW_HELPER]],
   ["$Keys<", KEYS_HELPERS],
+  ...["$ReadyValue<", "$FailedError<", "$ResourceCases<"].map((used) => [used, RESOURCE_HELPERS] as const),
   // A `@let`'s pattern reads them without `$exhaustive`; the lines are declared once.
   ...["$exhaustive<", "$Field<", "$SplitKey<", "$FalsyPart<", "$TruthyPart<", "$Unroll<", "$NumberRest<"]
     .map((used) => [used, EXHAUSTIVE_HELPERS] as const),

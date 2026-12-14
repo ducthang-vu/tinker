@@ -9,6 +9,7 @@
 // case changes; while the same case stays chosen, its bound names are updated.
 
 import type { Injector } from "../../../di/index.ts";
+import type { Resource } from "../../../resource/index.ts";
 import { computed, type ReadonlySignal, signal, type Signal } from "../../../signals/index.ts";
 import type { CompiledMatch, CompiledNode } from "../template/compile.ts";
 import { evaluate } from "../template/evaluate.ts";
@@ -191,6 +192,17 @@ export function match(pattern: Pattern, value: unknown): ReadonlyMap<string, unk
       return isEither(value)
         ? readBox(value, { Left: (error) => match(pattern.pattern, error), Right: () => undefined })
         : undefined;
+    case "loading":
+    case "empty":
+      return resourceCaseOf(value) === pattern.kind ? new Map() : undefined;
+    case "failed":
+      return resourceCaseOf(value) === "failed"
+        ? match(pattern.pattern, (value as Resource<unknown>).error())
+        : undefined;
+    case "ready":
+      return resourceCaseOf(value) === "ready"
+        ? match(pattern.pattern, (value as Resource<unknown>).value())
+        : undefined;
     case "as": {
       const bound = match(pattern.pattern, value);
       return bound === undefined ? undefined : new Map([...bound, [pattern.name, value]]);
@@ -289,6 +301,31 @@ function compare(operator: RelationOperator, left: unknown, right: Literal): boo
 /** `typeof`, except that `null` is its own type, so that `object` does not match it. */
 function typeOf(value: unknown): string {
   return value === null ? "null" : typeof value;
+}
+
+/**
+ * The case of a resource, by its signals, or undefined for a value that is no resource: loading,
+ * whatever else it holds; then failed, when it has an error; then empty, while no load or write
+ * has supplied its value; and ready. Reading the signals makes the match follow them.
+ */
+function resourceCaseOf(value: unknown): "loading" | "failed" | "empty" | "ready" | undefined {
+  if (!isResource(value)) {
+    return undefined;
+  }
+  if (value.state() === "loading") {
+    return "loading";
+  }
+  if (value.error() !== undefined) {
+    return "failed";
+  }
+  return value.sourced() ? "ready" : "empty";
+}
+
+/** Whether a value is a resource: an object with a resource's signals and methods. */
+function isResource(value: unknown): value is Resource<unknown> {
+  return typeof value === "object" && value !== null
+    && ["state", "value", "error", "sourced", "set", "reload"]
+      .every((key) => typeof (value as Record<string, unknown>)[key] === "function");
 }
 
 /** Whether a value is an Either (of either case). */
