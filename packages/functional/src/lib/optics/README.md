@@ -18,7 +18,7 @@ const moved = city.set("Rome", ada);
 // ada is unchanged; moved.address is a new object, the rest is shared
 ```
 
-The source is in this folder: `optics.ts` (the three kinds and `compose`), `accessors.ts`
+The source is in this folder: `optics.ts` (the five kinds and `compose`), `accessors.ts`
 (the ready-made optics) and `path.ts` (paths). Known gaps are in the package's [IMPROVEMENTS.md](../../../IMPROVEMENTS.md).
 
 - [The three kinds](#the-three-kinds)
@@ -344,8 +344,8 @@ For an Optional, give samples both with the part and without, or half of the law
 
 ## What optics do not do
 
-- **No Prism or Traversal yet.** One case of a union, and every item of a list at once, have no
-  optic. See [IMPROVEMENTS.md](../../../IMPROVEMENTS.md).
+- **`focus` takes Isos, Lenses and Optionals.** A Prism or a Traversal is read with `preview` or
+  `toArray`, and written with `set`. Paths do not step into the items of a Traversal.
 - **No signals of their own.** Optics work on plain values; `focus`, in `@tinker/core`, applies
   them to a signal.
 - **No mutation.** An optic never changes the value it is given, so it works only on data treated
