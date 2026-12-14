@@ -16,6 +16,7 @@
 import type { Span, TemplateNode, TextNode } from "./ast.ts";
 import { compileError, located, type Parsed } from "./compile-error.ts";
 import { blankRegexes, QuoteTracker } from "./pattern.ts";
+import { bind, type Bounce, jump, land, trampoline } from "./bounce.ts";
 import { flatMap, Left, map, match, mapLeft, Right, sequence } from "@tinker/functional";
 
 export type BlockKeyword
@@ -300,46 +301,61 @@ function matchingBrace(value: string, open: number): number | undefined {
  * Read items until the end of the tokens, or, inside a block (`open` is its opening
  * token), its closing brace.
  */
+/**
+ * Read items until the end of the tokens, or, inside a block (`open` is its opening
+ * token), its closing brace. The items are read as a trampoline (see bounce.ts), so a block
+ * nested deep does not grow the call stack.
+ */
 function read(
   tokens: readonly Token[],
   state: ReadState,
   open: { readonly span: Span | undefined } | undefined,
 ): Parsed<Item[]> {
-  const items: Item[] = [];
-  while (state.position < tokens.length) {
-    const token = tokens[state.position++]!;
-    if (token.kind === "node") {
-      items.push(token.node);
-    } else if (token.kind === "open") {
-      const body = match<Item[], Error, { error: Error } | { inner: Item[] }>(
-        read(tokens, state, token),
-        {
-          Left: (error) => ({ error }),
-          Right: (inner) => ({ inner }),
-        },
-      );
-      if ("error" in body) {
-        return Left.of(body.error);
-      }
-      items.push({
-        kind: "block",
-        keyword: token.keyword,
-        header: token.header,
-        body: attachElses(body.inner),
-        span: blockSpan(token.span, state.closed),
-      });
-    } else {
-      if (open === undefined) {
-        return Left.of(compileError(`Unexpected "}" with no block to close`, token.span));
-      }
-      state.closed = token.span;
-      return Right.of(items);
-    }
+  return trampoline(readItems(tokens, state, open, []));
+}
+
+/** The items read so far, `items`, followed by the rest of the tokens up to the end of `open`. */
+function readItems(
+  tokens: readonly Token[],
+  state: ReadState,
+  open: { readonly span: Span | undefined } | undefined,
+  items: Item[],
+): Bounce<Parsed<Item[]>> {
+  if (state.position >= tokens.length) {
+    return land(open === undefined
+      ? Right.of(items)
+      : Left.of(compileError(`Missing "}" to close a block`, open.span)));
   }
-  if (open !== undefined) {
-    return Left.of(compileError(`Missing "}" to close a block`, open.span));
+  const token = tokens[state.position++]!;
+  if (token.kind === "node") {
+    items.push(token.node);
+    return jump(() => readItems(tokens, state, open, items));
   }
-  return Right.of(items);
+  if (token.kind === "open") {
+    // The block's body is read as a step of its own: it is not called here.
+    return bind(jump(() => readItems(tokens, state, token, [])), (inner) => match<
+      Item[],
+      Error,
+      Bounce<Parsed<Item[]>>
+    >(inner, {
+      Left: (error) => land(Left.of(error)),
+      Right: (body) => {
+        items.push({
+          kind: "block",
+          keyword: token.keyword,
+          header: token.header,
+          body: attachElses(body),
+          span: blockSpan(token.span, state.closed),
+        });
+        return jump(() => readItems(tokens, state, open, items));
+      },
+    }));
+  }
+  if (open === undefined) {
+    return land(Left.of(compileError(`Unexpected "}" with no block to close`, token.span)));
+  }
+  state.closed = token.span;
+  return land(Right.of(items));
 }
 
 /** From a block's keyword to its closing brace, when both are known. */
