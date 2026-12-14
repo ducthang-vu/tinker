@@ -1,9 +1,33 @@
 # Functor: map, flatMap and ap
 
-`map`, `flatMap` and `ap` are the three operations that change a value inside a box without
-leaving the box. They are free functions: one `map` works on every box of the library, and on any
-value that implements the protocol. Source: [`src/lib/algebra/functor.ts`](../src/lib/algebra/functor.ts).
+## What a functor is
 
+A functor is a box that holds values, and that can change the values inside it without changing
+its shape. An array of numbers, a value that may be missing, and a result that may be an error
+are all boxes. The one operation a functor needs is `map`: given a function from the value to a
+new value, it returns a box of the same kind, holding the new value.
+
+```ts
+import { map, None, Some } from "@tinker/functional";
+
+map([1, 2, 3], (n: number) => n * 2);          // [2, 4, 6]: same length, doubled values
+map(Some.of(2), (n: number) => n * 10);         // Some(20): still a Some
+map(None.of<number>(), (n: number) => n * 10);  // None: the function is skipped
+```
+
+Two laws say that `map` changes only the values and never the box:
+
+- **identity:** mapping with the function that returns its argument changes nothing;
+- **composition:** mapping with `f` and then with `g` is the same as mapping once with `g` after `f`.
+
+The laws are checked in [The laws](#the-laws). `map` needs only a functor, because its function
+returns a plain value. When the function itself returns a box, use `flatMap`, which needs a monad
+(described below).
+
+This page covers `map`, `flatMap` and `ap` in the library. Source:
+[`src/lib/algebra/functor.ts`](../src/lib/algebra/functor.ts).
+
+- [What a functor is](#what-a-functor-is)
 - [The three operations](#the-three-operations)
 - [The built-in boxes](#the-built-in-boxes)
 - [Native values: arrays, Maps and records](#native-values-arrays-maps-and-records)
