@@ -50,6 +50,8 @@ A monoid is a semigroup with an `empty` value `e`, which joins to nothing: `conc
 |---|---|---|---|
 | `sumMonoid` | `bigint` | `+` | `0n` |
 | `productMonoid` | `bigint` | `*` | `1n` |
+| `safeIntegerSumMonoid` | `number` (safe integers) | `+` | `0` |
+| `safeIntegerProductMonoid` | `number` (safe integers) | `*` | `1` |
 | `stringMonoid` | `string` | concatenation | `""` |
 | `arrayMonoid<A>()` | lists of `A` | appending | `[]` |
 | `allMonoid` | `boolean` | `&&` | `true` |
@@ -65,8 +67,9 @@ import { fold, sumMonoid } from "@tinker/functional";
 fold(sumMonoid, [1n, 2n, 3n]); // 6n
 ```
 
-`sumMonoid` uses `bigint`, so its addition is exact. The laws are checked by `monoidLaws` in
-`@tinker/functional/testing`.
+`sumMonoid` uses `bigint`, so its addition is exact. The `number` monoids, `safeIntegerSumMonoid` and
+`safeIntegerProductMonoid`, are lawful only while every partial result is a safe integer. The laws
+are checked by `monoidLaws` in `@tinker/functional/testing`.
 
 ## Functor
 

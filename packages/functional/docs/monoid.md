@@ -83,6 +83,8 @@ The library exports these monoids as dictionaries:
 |---|---|---|---|
 | `sumMonoid` | `bigint` | `+` | `0n` |
 | `productMonoid` | `bigint` | `*` | `1n` |
+| `safeIntegerSumMonoid` | `number` (safe integers) | `+` | `0` |
+| `safeIntegerProductMonoid` | `number` (safe integers) | `*` | `1` |
 | `stringMonoid` | `string` | concatenation | `""` |
 | `arrayMonoid<A>()` | lists of `A` | appending | `[]` |
 | `allMonoid` | `boolean` | `&&` | `true` |
@@ -91,8 +93,11 @@ The library exports these monoids as dictionaries:
 | `lastMonoid<A>()` | `Maybe<A>` | keeps the right `Some`, else the left | `None` |
 
 `sumMonoid` and `productMonoid` use `bigint`, so their arithmetic is exact and associative for any
-values. A `number` sum is not exact for large values, and a monoid over floats is not associative
-for every value.
+values. The `number` versions, `safeIntegerSumMonoid` and `safeIntegerProductMonoid`, are lawful
+only for safe integers: a partial result within `Number.MAX_SAFE_INTEGER` in absolute value. Past
+that the arithmetic rounds, and the grouping can change the result: `(2 ** 27 + 1) * (2 ** 27 + 1)`
+times `(2 ** 27 + 5)` gives a different number from `(2 ** 27 + 1)` times the product of the other
+two. A monoid over floats is not associative for every value, so there is no ready-made one.
 
 Each of the others gives an answer about the whole list:
 
@@ -163,8 +168,10 @@ both sides. Every triple of the samples is checked, so keep the list short.
 
 - **No `Semigroup` or `Monoid` method on the library's types.** `Maybe`, `Either` and the arrays do
   not have a `concat`. Use one of the dictionaries above.
-- **`sumMonoid` and `productMonoid` take `bigint` only.** For a `number` sum, write your own
-  dictionary, and accept that it is exact only up to `Number.MAX_SAFE_INTEGER`.
+- **The `number` monoids are lawful for safe integers only.** `safeIntegerSumMonoid` and
+  `safeIntegerProductMonoid` are associative only while every partial result stays within
+  `Number.MAX_SAFE_INTEGER`. `fold` over a long list can leave that range even when each step is
+  checked, so use the `bigint` monoids when the values or their count may be large.
 - **The library cannot check a monoid's laws for you.** `monoidLaws` checks the samples you give,
   not every value.
 - **No `combine` for records.** A record of monoids is joined by writing its `concat` by hand, as
