@@ -3,7 +3,7 @@
 // first one that returns a URL decides. A throw stops the navigation with a Failed.
 
 import { type Injector, runInInjectionContext } from "@tinker/core";
-import { Left, Right } from "@tinker/functional";
+import { fail, succeed, type Task } from "@tinker/functional";
 import type { AppPath } from "../destination/app-path.ts";
 import type { MatchedRequest } from "./request.ts";
 import type { RedirectStep } from "./steps.ts";
@@ -13,10 +13,11 @@ import { failed, Redirect, type Stop } from "./stop.ts";
  * The redirect step for a router with `injector`.
  *
  * @param injector The injector whose context the routes' redirects run in.
- * @returns A redirect step: a Redirect stop for the first route that redirects, or the request.
+ * @returns A redirect step: a task that stops with a Redirect for the first route that redirects,
+ *   or succeeds with the request.
  */
 export function createRedirectStep(injector: Injector): RedirectStep {
-  return (matched) => {
+  return (matched): Task<MatchedRequest, Stop | Error> => {
     try {
       const target = matched.chain.reduce<AppPath | undefined>(
         (found, level) =>
@@ -24,10 +25,10 @@ export function createRedirectStep(injector: Injector): RedirectStep {
         undefined,
       );
       return target === undefined
-        ? Right.of<MatchedRequest, Stop>(matched)
-        : Left.of<Stop, MatchedRequest>(Redirect.of(matched, target));
+        ? succeed(matched)
+        : fail(Redirect.of(matched, target));
     } catch (cause) {
-      return Left.of<Stop, MatchedRequest>(failed(matched, cause, "REDIRECT"));
+      return fail(failed(matched, cause, "REDIRECT"));
     }
   };
 }

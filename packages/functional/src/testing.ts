@@ -522,8 +522,14 @@ export function optionalLaws<S, A>(under: OptionalUnderTest<S, A>): LawCheck[] {
   const { name, optic, samples, values } = under;
   const equal = under.equal ?? isEqual;
   const { pairs, triples } = combinations(samples, values);
-  const holding = pairs.filter(([whole]) => isSome(optic.preview(whole)));
-  const empty = pairs.filter(([whole]) => !isSome(optic.preview(whole)));
+  const holding = pairs.filter(([whole]) => match(optic.preview(whole), {
+    Some: () => true,
+    None: () => false,
+  }));
+  const empty = pairs.filter(([whole]) => match(optic.preview(whole), {
+    Some: () => false,
+    None: () => true,
+  }));
   return [
     [`${name}: preview-set: setting the part s holds is the same s`, () =>
       holdsForAll(

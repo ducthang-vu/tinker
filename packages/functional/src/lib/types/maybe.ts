@@ -14,7 +14,6 @@
 //
 //   const none = map(None.of<User>(), (u) => u.name); // None: the step was skipped
 
-import { OUTCOME, type Outcome } from "./outcome.ts";
 import { EQUALS, equalCases, TYPE, type Equatable } from "../core/equality.ts";
 import { MATCHABLE, match, type Case, type Matchable } from "../core/match.ts";
 import { AP, CHAIN, MAP } from "../algebra/symbols.ts";
@@ -275,16 +274,4 @@ export function getOrElse<T, U>(self: Maybe<T>, fallback: U): T | U {
  */
 export function orElse<T, U>(self: Maybe<T>, other: () => Maybe<U>): Maybe<T | U> {
   return match<T, Maybe<T | U>>(self, { Some: () => self, None: () => other() });
-}
-
-/**
- * A Maybe from any outcome: a Continue becomes Some holding its value, and a Halt becomes None.
- * The reason of a Halt is lost, because None holds no value.
- *
- * @param outcome Any value that implements the outcome protocol.
- * @returns Some holding the value, or None.
- */
-export function createMaybe<T, E>(outcome: Outcome<T, E>): Maybe<T> {
-  const form = outcome[OUTCOME]();
-  return form.kind === "continue" ? Some.of(form.value) : None.of<T>();
 }

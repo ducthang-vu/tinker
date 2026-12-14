@@ -5,7 +5,7 @@
 // each element to its context, so "what is on this element?" is one lookup.
 
 import type { ComponentView } from "./component-view.ts";
-import { Some, None, isSome, isNone, type Maybe } from "@tinker/functional";
+import { Some, None, type Maybe, match } from "@tinker/functional";
 
 export class ElementContext {
   private readonly directiveInstances: object[] = [];
@@ -26,7 +26,10 @@ export class ElementContext {
 
   /** Whether nothing is on the element (no directives, no component). */
   get isEmpty(): boolean {
-    return this.directiveInstances.length === 0 && isNone(this.component);
+    return this.directiveInstances.length === 0 && match(this.component, {
+      Some: () => false,
+      None: () => true,
+    });
   }
 
   addDirective(directive: object): void {
@@ -43,7 +46,7 @@ export class ElementContext {
 
   /** Put a component on the element. An element can hold only one. */
   attachComponent(view: ComponentView<unknown>): void {
-    if (isSome(this.component)) {
+    if (match(this.component, { Some: () => true, None: () => false })) {
       throw new Error("The element already holds a component");
     }
     this.component = Some.of(view);

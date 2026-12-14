@@ -4,7 +4,7 @@
 // instead of handing on a value that is not of its type.
 
 import type { Task } from "@tinker/core";
-import { createTask, flatMap, map, mapLeft, Left, Right, run, Stream, subscribe, toError, type Either } from "@tinker/functional";
+import { fail, flatMap, map, match, Left, Right, run, Stream, subscribe, succeed, toError, type Either } from "@tinker/functional";
 import type { HttpError } from "./backend.ts";
 import type { HttpRequest, HttpResponse } from "./request.ts";
 
@@ -27,14 +27,13 @@ export function parsedResponse<T>(
   request: HttpRequest,
   parse: BodyParser<T> = (body) => Right.of(body as T),
 ): Task<HttpResponse<T>, HttpError | Error> {
-  return flatMap(sent, (response) =>
-    createTask(map(
-      mapLeft(parse(response.body), (cause) =>
-        new Error(`The body of ${request.method} ${request.urlWithParams} is not valid: ${cause.message}`, {
-          cause,
-        })),
-      (body) => ({ ...response, body }),
-    )));
+  return flatMap(sent, (response): Task<HttpResponse<T>, Error> =>
+    match<T, Error, Task<HttpResponse<T>, Error>>(parse(response.body), {
+      Left: (cause) => fail(new Error(`The body of ${request.method} ${request.urlWithParams} is not valid: ${cause.message}`, {
+        cause,
+      })),
+      Right: (body) => succeed({ ...response, body }),
+    }));
 }
 
 /**

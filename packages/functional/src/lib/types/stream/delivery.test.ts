@@ -44,12 +44,10 @@ describe("synchronous sources deliver before subscribe returns", () => {
       ]);
   });
 
-  test("end, fail and fromEither", () => {
+  test("end and fail", () => {
     expect(delivery(Stream.end(1)))
       .toEqual(["end before subscribe"]);
     expect(delivery(Stream.fail("bad")))
-      .toEqual(["end before subscribe"]);
-    expect(delivery(Stream.fromEither(Right.of(1))))
       .toEqual(["end before subscribe"]);
   });
 

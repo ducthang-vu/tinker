@@ -53,7 +53,7 @@ import { EmbeddedViewFactory } from "./embedded-view-factory.ts";
 import { TemplateRef } from "../runtime/template-ref.ts";
 import { ContentQueries, type ViewQueries } from "../runtime/view-queries.ts";
 import { type StyleScope, scopeOfComponent } from "../runtime/component-styles.ts";
-import { match, map, flatMap, getOrElse, valueOrThrow, Some, None, fromNullable, isSome, isNone, use, type Either, type Maybe, partial, run } from "@tinker/functional";
+import { match, map, flatMap, getOrElse, valueOrThrow, Some, None, fromNullable, use, type Either, type Maybe, partial, run } from "@tinker/functional";
 
 /** Creates the TemplateBuilder of each view, with the app's services. */
 @Injectable()
@@ -782,7 +782,12 @@ export class TemplateBuilder {
       this.bindings.push(this.bindingFactory.attribute(element, name, expression, this.scope));
     }
     const projected = new Map<string, Node[]>();
-    const content = isSome(node.component) ? new ContentQueries() : undefined;
+    const content = match(node.component, {
+      Some: () => true,
+      None: () => false,
+    })
+      ? new ContentQueries()
+      : undefined;
     const index = this.recordDirectives(new ElementPlacement(element), node, projected, pending, {
       sink,
       content,
@@ -838,8 +843,11 @@ export class TemplateBuilder {
     const hasEvents = node.outputBindings.length > 0;
     // A `[name]` on a plain element sets a DOM property, so the element needs its entry too.
     const hasInputs = node.inputBindings.length > 0;
-    if (node.directives.length === 0 && isNone(node.component) && !hasEvents && !hasInputs
-      && references.length === 0) {
+    if (node.directives.length === 0 && match(node.component, {
+      Some: () => false,
+      None: () => true,
+    }) && !hasEvents && !hasInputs
+    && references.length === 0) {
       return None.of();
     }
     const parent = fromNullable(this.enclosing.at(-1));

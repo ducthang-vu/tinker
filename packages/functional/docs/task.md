@@ -38,7 +38,6 @@ computation that throws becomes a failure, wrapped as an `Error`.
 | `fromComputation(computation)` | a task that runs `computation(ok, error)`, and returns how to cancel |
 | `fromPromise(start)` | a task that runs the promise `start` returns, with an `AbortSignal` that is aborted on cancel |
 | `delay(ms)` | a task that succeeds after `ms` milliseconds |
-| `createTask(outcome)` | a task from an outcome: `Continue` succeeds, `Halt` fails |
 
 `fromComputation` is the general one. The computation calls `ok` or `error` once, now or later, and
 returns a function that cancels the work, if there is any:

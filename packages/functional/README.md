@@ -25,7 +25,7 @@ Detailed docs:
 - [Functor: `map`, `flatMap`, `ap`, and custom functors and monads](docs/functor.md)
 - [Applicative and monad: the operations, the dictionaries and the laws](docs/applicative-and-monad.md)
 - [Monoid and semigroup: joining values, and `fold`](docs/monoid.md)
-- [Maybe, Either and Outcome: a value that may be missing, or a failure](docs/maybe-either-outcome.md)
+- [Maybe and Either: a value that may be missing, or a failure](docs/maybe-either-outcome.md)
 - [Protocols: `match`, `use` and equality](docs/protocols.md)
 - [Stream: the grammar, running, the operators and the runtime contract](docs/stream.md)
 - [Task: one value later, cancellable](docs/task.md)

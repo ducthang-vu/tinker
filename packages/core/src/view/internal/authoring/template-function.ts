@@ -29,7 +29,7 @@
 import { Injectable } from "../../../di/index.ts";
 import { defineMetadata, ownMetadata } from "../../../utils/metadata.ts";
 import type { AbstractClass, Class } from "../../../utils/types.ts";
-import { isSome, map, match, type Maybe } from "@tinker/functional";
+import { map, match, type Maybe } from "@tinker/functional";
 
 /** What a template function is: a `call()` method, with the types of its arguments and result. */
 export interface TemplateFunctionContract<A extends unknown[] = unknown[], R = unknown> {
@@ -124,5 +124,5 @@ export function templateFunctionMemoised(type: AbstractClass): boolean {
  * @returns True when the class is decorated with @TemplateFunction.
  */
 export function isTemplateFunction(type: AbstractClass): boolean {
-  return isSome(templateFunctionName(type));
+  return match(templateFunctionName(type), { Some: () => true, None: () => false });
 }
