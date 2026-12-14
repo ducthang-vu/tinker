@@ -21,7 +21,16 @@ match(name, { Some: (n) => `Hello ${n}`, None: () => "Who are you?" });
 
 Detailed docs:
 
+- [Algebra: semigroup, monoid, functor, applicative and monad, and how they relate](docs/algebra.md)
 - [Functor: `map`, `flatMap`, `ap`, and custom functors and monads](docs/functor.md)
+- [Applicative and monad: the operations, the dictionaries and the laws](docs/applicative-and-monad.md)
+- [Monoid and semigroup: joining values, and `fold`](docs/monoid.md)
+- [Maybe, Either and Outcome: a value that may be missing, or a failure](docs/maybe-either-outcome.md)
+- [Protocols: `match`, `use` and equality](docs/protocols.md)
+- [Stream: the grammar, running, the operators and the runtime contract](docs/stream.md)
+- [Task: one value later, cancellable](docs/task.md)
+- [Emitter: a hot stream with an owner](docs/emitter.md)
+- [Optics: reading and writing a part of a value](docs/optics.md)
 
 ## What is in it
 
