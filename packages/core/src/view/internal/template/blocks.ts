@@ -1,8 +1,13 @@
 // Blocks in templates: `@if`, `@else`, `@else if`, `@match`, `@case`, `@default`, `@map`,
-// `@browser` and `@placeholder`, written in text that the browser's parser keeps as text.
+// `@browser` and `@placeholder`, and `@with` with its `@loading`, `@error`, `@empty` and
+// `@ready`, written in text that the browser's parser keeps as text.
 //
 //   @if (user()) { <p>Hi</p> } @else if (guest()) { <p>Guest</p> } @else { ... }
 //   @match state { @case "loading" { ... } @default { ... } }
+//   @with (user) { @loading { ... } @error (e) { ... } @ready ({ name }) { ... } }
+//
+// The four words of a resource's states are common in text (`help@error.io`), so each is a
+// block only when its body follows, after at most one `( … )`; otherwise it is text.
 //
 // This module only finds the blocks: it splits the text into tokens (text,
 // elements, a block opening with its keyword and header, a closing brace),
@@ -19,7 +24,18 @@ import { blankRegexes, QuoteTracker } from "./pattern.ts";
 import { flatMap, Left, map, match, mapLeft, Right, sequence } from "@tinker/functional";
 
 export type BlockKeyword
-  = "if" | "elseif" | "else" | "match" | "case" | "default" | "map" | "browser" | "placeholder";
+  = | "if" | "elseif" | "else" | "match" | "case" | "default" | "map" | "browser" | "placeholder"
+    | "with" | ResourceKeyword;
+
+/** The blocks inside a `@with`, one for each state of a resource. */
+export type ResourceKeyword = "loading" | "error" | "empty" | "ready";
+
+const RESOURCE_KEYWORDS: readonly string[] = ["loading", "error", "empty", "ready"];
+
+/** Whether a block keyword is one of a resource's states. */
+export function isResourceKeyword(keyword: BlockKeyword): keyword is ResourceKeyword {
+  return RESOURCE_KEYWORDS.includes(keyword);
+}
 
 /** Anything in a template: a node, or a block with its body. */
 export type Item = TemplateNode | BlockItem;
@@ -44,7 +60,8 @@ type Token
     | { readonly kind: "open"; readonly keyword: BlockKeyword; readonly header: string; readonly span: Span | undefined }
     | { readonly kind: "close"; readonly span: Span | undefined };
 
-const BLOCK_START = /@(else\s+if|if|else|match|case|default|map|browser|placeholder)(?![\w$])/y;
+const BLOCK_START
+  = /@(else\s+if|if|else|match|case|default|map|browser|placeholder|with|loading|error|empty|ready)(?![\w$])/y;
 
 /**
  * Where the body of the block whose header starts at `at` in `source` opens: the `{` after
@@ -147,6 +164,11 @@ function tokenize(node: TemplateNode): Parsed<Token[]> {
       if ("error" in brace) {
         return Left.of(brace.error);
       }
+      if (brace.at === -1 && isResourceKeyword(keyword)) {
+        append(start[0], i);
+        i = BLOCK_START.lastIndex;
+        continue;
+      }
       if (brace.at === -1) {
         return Left.of(compileError(`Missing "{" after "${start[0]}"`, keywordSpan));
       }
@@ -191,7 +213,29 @@ function bodyBrace(value: string, from: number, keyword: BlockKeyword): Parsed<n
   if (keyword === "case") {
     return caseBodyBrace(value, from);
   }
+  if (isResourceKeyword(keyword)) {
+    return Right.of(stateBodyBrace(value, from));
+  }
   return Right.of(value.indexOf("{", from));
+}
+
+/**
+ * The body of a resource's state block: the `{` right after the keyword, or after one
+ * parenthesized pattern (`@ready ({ name }) {`). -1 when there is none, and the word is text.
+ */
+function stateBodyBrace(value: string, from: number): number {
+  const text = blankRegexes(value.slice(from));
+  const start = text.search(/\S/);
+  if (start === -1) {
+    return -1;
+  }
+  const close = text[start] === "(" ? matchingBrace(text, start) : start - 1;
+  if (close === undefined) {
+    return -1;
+  }
+  const brace = close + 1 + text.slice(close + 1)
+    .search(/\S/);
+  return brace > close && text[brace] === "{" ? from + brace : -1;
 }
 
 /**

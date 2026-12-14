@@ -31,7 +31,9 @@ user.reload();       // run the loader again
 
 A template matches a resource by its state with the patterns `loading`, `failed(e)`, `empty`
 and `ready(v)`: `@match user { @case loading {…} @case failed(e) {…} @case ready(v) {…} … }`.
-See [`control-flow.md`](control-flow.md#resources).
+The short form has a block for each state:
+`@with (user) { @loading {…} @error (e) {…} @empty {…} @ready (v) {…} }`, where a state with no
+block shows nothing. See [`control-flow.md`](control-flow.md#resources).
 
 `httpResource` is a resource whose loader is a read, in `@tinker/http`: a URL, sent as a GET,
 or a `GET` or `QUERY` request. See [`http.md`](http.md).

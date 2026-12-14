@@ -1299,6 +1299,15 @@ describe("the check of resource patterns, compiled by TypeScript", () => {
       .toEqual([]);
   });
 
+  test("@with binds the error and the value with their types, and needs no block for each state", () => {
+    expect(errorsOf("@with (user) { @ready ({ name }) { <p>{{ upper(name) }}</p> } @error (e) { <p>{{ e.message }}</p> } }"))
+      .toEqual([]);
+    expect(errorsOf("@with (user) { @ready ({ name }) { <p>{{ half(name) }}</p> } }"))
+      .toEqual([expect.stringContaining("'string' is not assignable to parameter of type 'number'")]);
+    expect(errorsOf("@with (user) { @ready ({ nope }) { <p>{{ nope }}</p> } }"))
+      .toEqual([expect.stringContaining("Property 'nope' does not exist")]);
+  });
+
   test("a @let of a ready resource may not match, so its name may be undefined", () => {
     expect(errorsOf("@let ready({ name }) = user; {{ upper(name) }}"))
       .toEqual([expect.stringContaining("'string | undefined' is not assignable to parameter of type 'string'")]);

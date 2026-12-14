@@ -461,3 +461,57 @@ describe("@browser and @placeholder", () => {
       .toThrow("@placeholder must follow a @browser");
   });
 });
+
+describe("@with and the blocks of a resource's states", () => {
+  test("@with is a match of its subject, with a case for each state block, and no default", () => {
+    const match = onlyMatch(
+      "@with (user) { @loading { <p>…</p> } @error (e) { <p>{{ e }}</p> } @empty { - } @ready ({ name }) { {{ name }} } }",
+    );
+    expect(match.subject)
+      .toEqual(expression("user"));
+    expect(match.cases.map((arm) => arm.pattern))
+      .toEqual([
+        { kind: "loading" },
+        { kind: "failed", pattern: { kind: "bind", name: "e" } },
+        { kind: "empty" },
+        { kind: "ready", pattern: { kind: "object", fields: [{ key: "name", pattern: { kind: "bind", name: "name" } }] } },
+      ]);
+    expect([match.default, match.exhaustive])
+      .toEqual([undefined, undefined]);
+  });
+
+  test("@error and @ready without a pattern match any error or value; states may be left out", () => {
+    expect(onlyMatch("@with (user) { @ready { r } @error { e } }").cases.map((arm) => arm.pattern))
+      .toEqual([{ kind: "ready", pattern: { kind: "any" } }, { kind: "failed", pattern: { kind: "any" } }]);
+  });
+
+  test("a state word with no body after it is text, as in an address", () => {
+    const textOf = (source: string) => compile(source)
+      .flatMap((node) => (node.kind === "element" ? node.children : []))
+      .map((node) => (node.kind === "text" ? node.interpolation.strings.join("") : `<${node.kind}>`))
+      .join("");
+    expect(textOf("<p>help@error.io, a@empty, b@ready (soon)</p>"))
+      .toBe("help@error.io, a@empty, b@ready (soon)");
+    expect(textOf("<p>a@loading</p>"))
+      .toBe("a@loading");
+    expect(textOf("<p>back @ready (soon</p>"))
+      .toBe("back @ready (soon");
+  });
+
+  test("the errors of @with and of its blocks", () => {
+    expect(() => compile("@loading { x }"))
+      .toThrow("@loading must be inside @with");
+    expect(() => compile("@with (user) { <p>x</p> }"))
+      .toThrow("Only @loading, @error, @empty and @ready blocks can be inside @with");
+    expect(() => compile("@with (user) { @case 1 { x } }"))
+      .toThrow("Only @loading, @error, @empty and @ready blocks can be inside @with");
+    expect(() => compile("@with (user) { @ready { a } @ready { b } }"))
+      .toThrow("A @with has one @ready");
+    expect(() => compile("@with (user) { @empty (x) { a } }"))
+      .toThrow("@empty takes no pattern: write @empty { … }");
+    expect(() => compile("@with (user) { @ready ({ a) { a } }"))
+      .toThrow(/in @ready/);
+    expect(() => compile("@with user { @ready { a } }"))
+      .toThrow("@with needs a condition in parentheses");
+  });
+});

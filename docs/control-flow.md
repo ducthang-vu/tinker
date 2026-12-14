@@ -161,8 +161,8 @@ surely matches:
 A case with a `when` guard matches nothing here, as its guard may fail. A regex matches
 nothing here either: what a regex matches is not analysed, so a regex case is followed by a
 `string` case, a name or `_`. A subject of type `any` is not checked. A `@match` with no
-subject, `@if` and `@browser` are not checked: with no `@default` or `@else`, they show
-nothing when nothing matches. Templates are checked only by the type check: a template compiled at run time
+subject, `@if`, `@with` and `@browser` are not checked: with no `@default`, `@else` or
+block for a state, they show nothing when nothing matches. Templates are checked only by the type check: a template compiled at run time
 shows nothing when no case matches.
 
 ### Patterns
@@ -238,6 +238,8 @@ wherever patterns do: `@case [ready(u), ready(s)]` waits for two resources,
 matches a resource in a field. An object counts as a resource when it has the
 signals and methods of one (`state`, `value`, `error`, `sourced`, `set`, `reload`).
 
+The short form for one resource is [`@with`](#with).
+
 Class checks (`instanceof`) are not planned: a class name is not in the
 template's scope. Our own types are matched by their `tag` instead.
 
@@ -259,6 +261,35 @@ exists.
 |---|---|---|
 | `@if (c) { A } @else { B }` | `@match c { @case truthy { A } @default { B } }` | done |
 | `@if (a) { A } @else if (b) { B } @else { C }` | `@match { @case _ when a { A } @case _ when b { B } @default { C } }` | done |
+
+## `@with`
+
+`@with` is `@match` on a resource's state, with a block for each state. **Done.**
+
+```html
+@with (user) {
+  @loading { <tk-spinner /> }
+  @error (e) { <p>{{ e.message }}</p> }
+  @empty { <p>Nobody yet</p> }
+  @ready ({ name }) { <p>Hi {{ name }}</p> }
+}
+```
+
+| Block | Desugars to |
+|---|---|
+| `@loading { A }` | `@case loading { A }` |
+| `@error (p) { A }`, `@error { A }` | `@case failed(p) { A }`, `@case failed(_) { A }` |
+| `@empty { A }` | `@case empty { A }` |
+| `@ready (p) { A }`, `@ready { A }` | `@case ready(p) { A }`, `@case ready(_) { A }` |
+
+Each block is optional, and a state with no block shows nothing, as an `@if` with no
+`@else`: `@with (user) { @loading { … } @error (e) { … } }` shows nothing once the
+resource is ready. The blocks can come in any order, since the states exclude each other,
+and each comes at most once. The pattern of `@error` and `@ready` is any `@case` pattern,
+in parentheses, and binds its names with their types, as `@case` does.
+
+`@loading`, `@error`, `@empty` and `@ready` are blocks only inside a `@with`, and only
+when a body follows them: in `help@error.io` the word is text.
 
 ## `@browser` and `@placeholder`
 

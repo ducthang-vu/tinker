@@ -183,6 +183,37 @@ describe("a template that matches a resource by its state", () => {
   });
 });
 
+describe("a @with block over a resource", () => {
+  const settle: { resolve: (name: string) => void } = { resolve: () => undefined };
+
+  @Component({
+    selector: "tk-greeting",
+    template: `<div>@with (user) { @loading { <p>loading</p> } @ready (name) { <p>Hi {{ name }}</p> } }</div>`,
+  })
+  class Greeting {
+    readonly user = resource<string>(() => new Promise<string>((resolve) => {
+      settle.resolve = resolve;
+    }), { default: "", lazy: true });
+  }
+
+  test("shows the block of the resource's state, and nothing for a state with no block", async () => {
+    const { app, el } = await mount(Greeting);
+    const text = () => el.querySelector("div")!.textContent!.trim();
+    expect(text())
+      .toBe("");
+    app.root.instance.user.reload();
+    await tick();
+    expect(text())
+      .toBe("loading");
+    settle.resolve("Ada");
+    await tick();
+    await tick();
+    expect(text())
+      .toBe("Hi Ada");
+    app.destroy();
+  });
+});
+
 describe("a template that reacts to several signals at once", () => {
   @Component({
     selector: "tk-status",

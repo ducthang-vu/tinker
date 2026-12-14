@@ -162,8 +162,9 @@ it is on purpose.
   simplest case of it. A `@match` without `@default` must be exhaustive: the type
   check reports the values no case matches. `@let` destructures with the same patterns
   (`@let { name, address: { city } } = user();`). A resource is matched by its state:
-  `@case loading`, `@case failed(e)`, `@case empty`, `@case ready(v)`. `@map` renders one row per item, keyed
-  by `track`. Angular's `@switch` only compares values. The design is in
+  `@case loading`, `@case failed(e)`, `@case empty`, `@case ready(v)`, or with the short
+  form `@with (user) { @loading { … } @error (e) { … } @ready (v) { … } }`.
+  `@map` renders one row per item, keyed by `track`. Angular's `@switch` only compares values. The design is in
   [docs/control-flow.md](docs/control-flow.md).
 - **Change detection is our own design.** Each view has its own watch, and a
   view is scheduled by the signals it reads, not by its parent's refresh. Angular

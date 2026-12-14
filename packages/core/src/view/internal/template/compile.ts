@@ -21,7 +21,7 @@ import { flatMap, Left, map, mapLeft, Right, sequence, fromNullable, isSome, isN
 import type { Class } from "../../../utils/types.ts";
 import { type Interpolation, parseInterpolation } from "./interpolation.ts";
 import type { Selector } from "./selector.ts";
-import { type BlockItem, type Item, itemsOf } from "./blocks.ts";
+import { type BlockItem, isResourceKeyword, type Item, itemsOf, type ResourceKeyword } from "./blocks.ts";
 import { namesOf, type Pattern, parsePattern, splitAssignment, splitGuard } from "./pattern.ts";
 import { refusalOf } from "../runtime/sanitization.ts";
 
@@ -383,7 +383,74 @@ function compileBlock(
       return browserMatch(block, candidates);
     case "placeholder":
       return Left.of(new Error("@placeholder must follow a @browser"));
+    case "with":
+      return flatMap(condition(block), (subject) => withMatch(subject, block, candidates));
+    case "loading":
+    case "error":
+    case "empty":
+    case "ready":
+      return Left.of(new Error(`@${block.keyword} must be inside @with`));
   }
+}
+
+/**
+ * A `@with`: a match of a resource by its state, one case for each of its `@loading`, `@error`,
+ * `@empty` and `@ready` blocks. A state with no block shows nothing, as an `@if` with no `@else`.
+ */
+function withMatch(
+  subject: Expression,
+  block: BlockItem,
+  candidates: readonly DirectiveCandidate[],
+): Parsed<CompiledMatch> {
+  const cases = block.body.reduce<Parsed<readonly (readonly [ResourceKeyword, CompiledCase])[]>>(
+    (arms, item) => flatMap(arms, (current) => stateArm(item, current, candidates)),
+    Right.of([]),
+  );
+  return map(cases, (arms): CompiledMatch => ({
+    kind: "match",
+    subject,
+    cases: arms.map(([, arm]) => arm),
+  }));
+}
+
+/** One item of a `@with`'s body added to its cases: a state's block, or whitespace. */
+function stateArm(
+  item: Item,
+  current: readonly (readonly [ResourceKeyword, CompiledCase])[],
+  candidates: readonly DirectiveCandidate[],
+): Parsed<readonly (readonly [ResourceKeyword, CompiledCase])[]> {
+  if (!("keyword" in item) && item.kind === "text" && item.value.trim() === "") {
+    return Right.of(current);
+  }
+  if (!("keyword" in item) || !isResourceKeyword(item.keyword)) {
+    return Left.of(new Error("Only @loading, @error, @empty and @ready blocks can be inside @with"));
+  }
+  const keyword = item.keyword;
+  if (current.some(([state]) => state === keyword)) {
+    return Left.of(new Error(`A @with has one @${keyword}`));
+  }
+  return flatMap(statePattern(item, keyword), (pattern) =>
+    map(compileItems(item.body, candidates), (body) =>
+      [...current, [keyword, { pattern, body }] as const]));
+}
+
+/**
+ * The pattern of a state's block: `@loading` and `@empty` bind nothing; `@error (p)` and
+ * `@ready (p)` match the error or the value with `p`, and anything without it.
+ */
+function statePattern(item: BlockItem, keyword: ResourceKeyword): Parsed<Pattern> {
+  if (keyword === "loading" || keyword === "empty") {
+    return item.header === ""
+      ? Right.of({ kind: keyword })
+      : Left.of(new Error(`@${keyword} takes no pattern: write @${keyword} { … }`));
+  }
+  const inner = item.header === ""
+    ? Right.of<Pattern, Error>({ kind: "any" })
+    : mapLeft(
+        parsePattern(item.header.slice(1, -1)),
+        (error) => new Error(`${error.message}, in @${keyword}`),
+      );
+  return map(inner, (pattern): Pattern => ({ kind: keyword === "error" ? "failed" : "ready", pattern }));
 }
 
 /** The compiled items of an optional body: none when there is no body. */
