@@ -1271,11 +1271,11 @@ describe("the check of resource patterns, compiled by TypeScript", () => {
     expect(errorsOf(`@match user { ${all} @case ready { <p>r</p> } }`))
       .toEqual([]);
     expect(errorsOf("@match user { @case failed { <p>f</p> } @case empty { <p>-</p> } @case ready { <p>r</p> } }"))
-      .toEqual([unmatched("$Loading")]);
+      .toEqual([unmatched("$Loading<Resource<{ name: string; }, TypeError>>")]);
     expect(errorsOf("@match user { @case loading { <p>…</p> } @case failed { <p>f</p> } @case ready { <p>r</p> } }"))
-      .toEqual([unmatched("$Empty")]);
+      .toEqual([unmatched("$Empty<Resource<{ name: string; }, TypeError>>")]);
     expect(errorsOf("@match settings { @case loading | empty | failed { <p>-</p> } @case ready(1) { <p>1</p> } }"))
-      .toEqual([unmatched("$Ready<$Numbers<\"(-inf, 1)\" | \"(1, inf)\">>")]);
+      .toEqual([unmatched("$Ready<Resource<number, Error>, $Numbers<\"(-inf, 1)\" | \"(1, inf)\">>")]);
   });
 
   test("resources are covered inside tuples and other patterns", () => {
@@ -1285,6 +1285,17 @@ describe("the check of resource patterns, compiled by TypeScript", () => {
     expect(errorsOf(`@match [user, settings] { ${cases} }`))
       .toEqual([expect.stringContaining("does not satisfy the constraint 'never'")]);
     expect(errorsOf("@match maybe { @case some(ready(n)) { <p>{{ half(n) }}</p> } @case some(loading | empty | failed) | none { <p>-</p> } }"))
+      .toEqual([]);
+  });
+
+  test("other patterns see a case as the resource it is, with its signals", () => {
+    // Every resource has an error signal, so { error: absent } matches none, and covers none.
+    expect(errorsOf("@match user { @case failed { <p>f</p> } @case { error: absent } { <p>x</p> } }"))
+      .toEqual([unmatched("$Loading<Resource<{ name: string; }, TypeError>> | $Empty<Resource<{ name: string; }, TypeError>> | $Ready<Resource<{ name: string; }, TypeError>, { ...; }>")]);
+    // Every resource has a value signal, so { value } covers what loading leaves, and binds it.
+    expect(errorsOf("@match user { @case loading { <p>l</p> } @case { value } { <p>{{ value().name }}</p> } }"))
+      .toEqual([]);
+    expect(errorsOf("@match user { @case ready({ name: \"Ada\" }) { <p>1</p> } @case object { <p>o</p> } }"))
       .toEqual([]);
   });
 

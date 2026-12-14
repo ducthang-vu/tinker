@@ -129,8 +129,12 @@ surely matches:
 - `some(p)`, `none`, `ok(p)` and `error(p)` match the cases of a `Maybe` or an `Either`
   whose value `p` covers, so `@case ok(n)` and `@case error(e)` cover an `Either`.
 - `loading`, `failed(p)`, `empty` and `ready(p)` are the four cases of a `Resource`, so
-  the four together cover one. A missing case is named in the error: `$Loading`, `$Empty`,
-  `$Failed<E>` or `$Ready<T>`, with what is left of its error or value.
+  the four together cover one. A missing case is named in the error: `$Loading<R>`,
+  `$Empty<R>`, `$Failed<R, E>` or `$Ready<R, T>`, where `R` is the resource's type, with
+  what is left of its error or value. Each case is the resource type itself, marked by
+  keys no pattern can name, so another pattern sees in a case what it sees at run time:
+  `{ value }` covers every case (each resource has a `value` signal), and
+  `{ error: absent }` covers none.
 - An object pattern matches the objects that have each key it reads and none of its
   `absent` keys, field by field. An optional key is split into the objects that have it and
   those that do not, so `{ a }` and `{ a: absent }` cover `{ a?: number }`. A union inside a
