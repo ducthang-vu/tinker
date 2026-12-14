@@ -86,7 +86,7 @@ export interface FocusedSignal<A> extends ReadonlySignal<Maybe<A>> {
  * @returns A signal on the new part, which is missing when the outer part is.
  * @example
  * ```ts
- * const line = focus(order, compose(prop<Order>()("lines"), byKey((l: Line) => l.id, 2)));
+ * const line = focus(order, compose(prop<Order>()("lines"), entry<number, Line>(2)));
  * const qty = focus(line, prop<Line>()("qty"));
  * qty();          // Some(5), or None once line 2 is removed
  * qty.set(6);     // changes line 2's qty, and does nothing once it is removed
@@ -113,7 +113,7 @@ export function focus<S, A>(
  * @returns A signal on the part, which may be missing.
  * @example
  * ```ts
- * const line = focus(order, compose(prop<Order>()("lines"), byKey((l: Line) => l.id, 2)));
+ * const line = focus(order, compose(prop<Order>()("lines"), entry<number, Line>(2)));
  * line();                                        // Some(line 2), or None once it is removed
  * line.update((l) => ({ ...l, qty: l.qty + 1 })); // nothing happens once it is removed
  * ```

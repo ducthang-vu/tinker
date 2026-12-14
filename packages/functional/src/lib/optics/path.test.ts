@@ -3,7 +3,7 @@ import { describe, expect, expectTypeOf, test } from "vitest";
 import { EDGE_VALUES, type LawCheck, lensLaws, optionalLaws } from "../../testing.ts";
 import { None, Some } from "../types/maybe.ts";
 import { isEqual } from "../core/equality.ts";
-import { at, byKey, prop } from "./accessors.ts";
+import { at, prop } from "./accessors.ts";
 import { Iso, Lens, Optional } from "./optics.ts";
 import { follow, optic, parentOf, path, type Path, present } from "./path.ts";
 
@@ -162,7 +162,7 @@ describe("path", () => {
       .toBe("path(address.city)");
     expect(inspect(p.address))
       .toBe("path(address)");
-    expect(String(follow(p.lines, byKey((line: Line) => line.id, 2)).qty))
+    expect(String(follow(p.lines, at<Line>(1)).qty))
       .toBe("path(lines[Optional].qty)");
     expect(String(present(p.spouse).name))
       .toBe("path(spouse?.name)");
@@ -187,7 +187,7 @@ describe("path", () => {
 });
 
 describe("follow", () => {
-  const line2 = byKey((line: Line) => line.id, 2);
+  const line2 = at<Line>(1);
 
   test("continues a path with an Optional, which makes the rest an Optional", () => {
     const qty = follow(p.lines, line2).qty;
@@ -209,7 +209,7 @@ describe("follow", () => {
 
   test("obeys the optional laws", () => {
     expectLawful(optionalLaws({
-      name: "path lines[id 2].qty",
+      name: "path lines[1].qty",
       optic: optic(follow(p.lines, line2).qty),
       samples: users,
       values: [0, 5, 9],
@@ -254,7 +254,7 @@ describe("follow", () => {
   test("the same optic object gives the same path, another one a new path", () => {
     expect(follow(p.lines, line2))
       .toBe(follow(p.lines, line2));
-    expect(follow(p.lines, byKey((line: Line) => line.id, 2)))
+    expect(follow(p.lines, at<Line>(1)))
       .not.toBe(follow(p.lines, line2));
   });
 });

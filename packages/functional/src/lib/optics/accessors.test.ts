@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 import { lensLaws, type LawCheck, optionalLaws, EDGE_VALUES } from "../../testing.ts";
 import { None, Some } from "../types/maybe.ts";
 import { isEqual } from "../core/equality.ts";
-import { at, byKey, prop } from "./accessors.ts";
+import { at, entry, prop } from "./accessors.ts";
 
 /** Runs every check of a law checker, and expects none to throw. */
 const expectLawful = (checks: readonly LawCheck[]): void => {
@@ -127,56 +127,59 @@ describe("at", () => {
   });
 });
 
-describe("byKey", () => {
-  interface Line {
-    readonly id: unknown;
-    readonly qty: unknown;
-  }
-  const line = (id: unknown, qty: unknown): Line => ({ id, qty });
-  const second = byKey((item: Line) => item.id, 2);
+describe("entry", () => {
+  const second = entry<number, { readonly qty: unknown }>(2);
+  const map = (
+    ...entries: [number, { readonly qty: unknown }][]
+  ): Map<number, { readonly qty: unknown }> => new Map(entries);
 
-  test("reads the item with the key, wherever it is", () => {
-    const lines = [line(1, "a"), line(2, "b")];
-    expect(isEqual(second.preview(lines), Some.of(lines[1])))
+  test("reads the value under the key", () => {
+    const byId = map([1, { qty: "a" }], [2, { qty: "b" }]);
+    expect(isEqual(second.preview(byId), Some.of({ qty: "b" })))
       .toBe(true);
-    expect(isEqual(second.preview(lines.slice()
-      .reverse()), Some.of(lines[1])))
+    expect(isEqual(entry<number, unknown>(3)
+      .preview(byId), None.of()))
       .toBe(true);
   });
 
-  test("reads nothing once the item is gone, and set leaves the list as it is", () => {
-    const lines = [line(1, "a")];
-    expect(isEqual(second.preview(lines), None.of()))
-      .toBe(true);
-    expect(second.set(line(2, "z"), lines))
-      .toBe(lines);
+  test("set on a missing key returns the same Map", () => {
+    const byId = map([1, { qty: "a" }]);
+    expect(second.set({ qty: "z" }, byId))
+      .toBe(byId);
   });
 
-  test("set replaces the first item with the key, and copies the list", () => {
-    const lines = [line(2, "a"), line(1, "b"), line(2, "c")];
-    expect(second.modify((item) => ({ ...item, qty: "z" }), lines))
-      .toEqual([line(2, "z"), line(1, "b"), line(2, "c")]);
+  test("set replaces the value, copies the Map, and keeps the order of the keys", () => {
+    const byId = map([2, { qty: "a" }], [1, { qty: "b" }]);
+    const next = second.set({ qty: "z" }, byId);
+    expect(next)
+      .not.toBe(byId);
+    expect([...next.keys()])
+      .toEqual([2, 1]);
+    expect(next.get(2))
+      .toEqual({ qty: "z" });
+    expect(byId.get(2))
+      .toEqual({ qty: "a" });
   });
 
-  test("compares keys with isEqual, so NaN finds NaN", () => {
-    const lines = [line(NaN, "a")];
-    expect(isEqual(byKey((item: Line) => item.id, NaN)
-      .preview(lines), Some.of(lines[0])))
-      .toBe(true);
+  test("finds NaN, as a Map does", () => {
+    const byNaN = new Map<number, string>([[NaN, "a"]]);
+    expect(entry<number, string>(NaN)
+      .preview(byNaN))
+      .toEqual(Some.of("a"));
   });
 
-  test("obeys the optional laws on every edge value, for items that keep their key", () => {
+  test("obeys the optional laws on every edge value, for keys that are kept", () => {
     const samples = [
-      [],
-      [line(1, 0)],
-      EDGE_VALUES.map((qty, index) => line(index, qty)),
-      [line(2, "first"), line(2, "second")],
+      new Map<number, unknown>(),
+      new Map<number, unknown>([[1, 0]]),
+      new Map<number, unknown>(EDGE_VALUES.map((qty, index) => [index, qty])),
+      new Map<number, unknown>([[2, "first"], [1, "second"]]),
     ];
     expectLawful(optionalLaws({
-      name: "byKey(2)",
-      optic: second,
+      name: "entry(2)",
+      optic: entry<number, unknown>(2),
       samples,
-      values: EDGE_VALUES.map((qty) => line(2, qty)),
+      values: EDGE_VALUES,
       equal: isDeepStrictEqual,
     }));
   });

@@ -92,7 +92,7 @@ second.set("c", ["a"]);        // ["a"]: no second item, nothing to replace
 |---|---|---|
 | `prop<S>()(key)` | Lens | one key of a record |
 | `at<T>(index)` | Optional | the item at a position of a list |
-| `byKey(keyOf, key)` | Optional | the first item of a list whose key is `key` |
+| `entry<K, V>(key)` | Optional | the value under `key` in a `Map` |
 
 ### `prop`
 
@@ -118,26 +118,25 @@ at<string>(0.5).preview(["a", "b"]);    // None
 at<string | undefined>(0).preview([, "b"]); // None: a hole is missing, and set does not fill it
 ```
 
-### `byKey`
+### `entry`
 
-`byKey` follows an item by its key, not by its position. When items are added, removed or moved, it
-still reads the same item, and it reads nothing once the item is gone. Keys compare with `isEqual`.
+`entry(key)` follows a key of a `Map`, so it reads the same value after other entries are added or
+removed. It reads nothing once the key is gone. `set` replaces the value under a key that is there,
+and it never changes a key: a Map without the key comes back as it was, the same Map. Keys compare as
+a `Map` compares them, so `NaN` finds `NaN`. Use `at` for a position in a list.
 
 ```ts
-import { byKey } from "@tinker/functional";
+import { entry } from "@tinker/functional";
 
 interface Line { readonly id: number; readonly qty: number }
-const lines: readonly Line[] = [{ id: 1, qty: 1 }, { id: 2, qty: 5 }];
+const lines = new Map<number, Line>([[1, { id: 1, qty: 1 }], [2, { id: 2, qty: 5 }]]);
 
-const line2 = byKey((line: Line) => line.id, 2);
+const line2 = entry<number, Line>(2);
 line2.modify((line) => ({ ...line, qty: 6 }), lines);
-// [{ id: 1, qty: 1 }, { id: 2, qty: 6 }]
-line2.preview(lines.slice().reverse());   // still the line with id 2
-line2.preview([lines[0]]);                // None: the line is gone
+// a new Map: key 1 is shared, key 2 holds { id: 2, qty: 6 }
+line2.preview(new Map([[2, lines.get(2)!]]));  // Some(the line with key 2)
+line2.preview(new Map([[1, lines.get(1)!]]));  // None: there is no key 2
 ```
-
-The item you set must keep its key. An item with another key is still written, and `byKey` then no
-longer finds it.
 
 ## Composing
 
@@ -151,17 +150,17 @@ kind of the two:
 | **outer: Optional** | Optional | Optional | Optional |
 
 ```ts
-interface Order { readonly lines: readonly Line[] }
+interface Order { readonly lines: ReadonlyMap<number, Line> }
 
 // Lens then Optional: an Optional
 const qtyOfLine2 = compose(
-  compose(prop<Order>()("lines"), byKey((line: Line) => line.id, 2)),
+  compose(prop<Order>()("lines"), entry<number, Line>(2)),
   prop<Line>()("qty"),
 );
 const order: Order = { lines };
-qtyOfLine2.preview(order);      // Some(5)
-qtyOfLine2.set(9, order);       // a new order, a new list, a new line 2; line 1 is shared
-qtyOfLine2.set(9, { lines: [] }); // { lines: [] }, the same order: there is no line 2
+qtyOfLine2.preview(order);          // Some(5)
+qtyOfLine2.set(9, order);           // a new order, a new Map, a new line 2; line 1 is shared
+qtyOfLine2.set(9, { lines: new Map() }); // a new order is not made: there is no line 2
 ```
 
 Composing more than two optics is composing in steps, as above. `compose` is associative: the
@@ -227,10 +226,10 @@ path as it takes an optic.
   ```
 
 - **Into a list,** TypeScript offers no key either. `follow(path, optic)` continues with any optic:
-  `at`, `byKey`, or your own. After an Optional, the rest of the path is an Optional:
+  `at`, or your own. After an Optional, the rest of the path is an Optional:
 
   ```ts
-  const qty2 = follow(p.lines, byKey((line: Line) => line.id, 2)).qty;  // an Optional path
+  const qty0 = follow(p.lines, at<Line>(0)).qty;  // an Optional path
   ```
 
 - **A leaf** (a string, a number, a `Date`, a `Map`, a function, …) has no keys on a path.
@@ -274,10 +273,10 @@ A Lens or an Iso gives a plain `Signal<A>`. An Optional gives a `FocusedSignal<A
 
 ```ts
 const source = signal(order);
-const line = focus(source, compose(prop<Order>()("lines"), byKey((l: Line) => l.id, 2)));
+const line = focus(source, compose(prop<Order>()("lines"), entry<number, Line>(2)));
 line();                                         // Some(line 2)
 line.update((l) => ({ ...l, qty: l.qty + 1 })); // the order holds a new line 2
-source.set({ lines: [] });
+source.set({ lines: new Map() });
 line();                                         // None
 line.set({ id: 2, qty: 1 });                    // nothing: there is no line 2 to replace
 ```
