@@ -2,7 +2,7 @@
 // until the task is run; that includes the pure steps, which run inside the task's first step. A
 // stop in any step ends the pipeline with that stop, and the steps after it do not run.
 
-import { createTask, flatMap, pipe, succeed, type Task } from "@tinker/functional";
+import { flatMap, pipe, succeed, type Task } from "@tinker/functional";
 import type { MatchedRequest, NavigationRequest } from "./request.ts";
 import type { PipelineSteps } from "./steps.ts";
 import type { Stop } from "./stop.ts";
@@ -20,7 +20,7 @@ export function createPipeline(
     pipe(
       succeed(request),
       flatMap(steps.match),
-      flatMap((m: MatchedRequest) => createTask(steps.redirect(m))),
+      flatMap(steps.redirect),
       flatMap(steps.deactivate),
       flatMap(steps.guards),
       flatMap(steps.commit),

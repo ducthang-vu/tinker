@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { type AppPath, type Segment, makeAppPath } from "../destination/app-path.ts";
 import { builderOver } from "../destination/test-builder.ts";
-import { createTask, Left, Right, run, fail, succeed, type Either, type Task } from "@tinker/functional";
+import { createTask, Right, run, fail, succeed, type Either, type Task } from "@tinker/functional";
 import type { MatchedRequest, NavigationRequest } from "./request.ts";
 import { createPipeline } from "./pipeline.ts";
 import { follow } from "./follow.ts";
@@ -51,7 +51,7 @@ function fakeSteps(log: string[], overrides: Partial<PipelineSteps> = {}): Pipel
     },
     redirect: (m) => {
       log.push("redirect");
-      return Right.of<MatchedRequest, Stop>(m);
+      return succeed(m);
     },
     deactivate: (matched) => succeed(matched),
     guards: (m) => {
@@ -133,7 +133,7 @@ describe("stops", () => {
   test("a redirect stops at redirect: guards and commit do not run", () => {
     const log: string[] = [];
     const steps = fakeSteps(log, {
-      redirect: () => Left.of<Stop, MatchedRequest>(Redirect.of(ref, to("login"))),
+      redirect: () => fail<Stop>(Redirect.of(ref, to("login"))),
     });
     const outcome = outcomeOf(createPipeline(steps)(request));
     expect(log)

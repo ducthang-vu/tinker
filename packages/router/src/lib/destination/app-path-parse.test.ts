@@ -1,8 +1,9 @@
 import { nested } from "./test-builder.ts";
 import { describe, expect, test } from "vitest";
-import { getOrElse, isNone } from "@tinker/functional";
-import { parseAppPath, parseOrNone, ParseError } from "./app-path-parse.ts";
+import { match, valueOrThrow } from "@tinker/functional";
+import { parseAppPath, ParseError } from "./app-path-parse.ts";
 import type { Route } from "../router/route.ts";
+import type { AppPath } from "./app-path.ts";
 
 class Page {}
 
@@ -18,9 +19,22 @@ const ROOT: Route = nested({
   { path: "home", component: Page },
 ]);
 
+/** The app path a URL names, which the test expects to parse. */
+function parsed(url: string) {
+  return valueOrThrow(parseAppPath(ROOT, url));
+}
+
+/** The ParseError of a URL the test expects to fail, or undefined when it parses. */
+function failureOf(url: string): ParseError | undefined {
+  return match<AppPath, ParseError, ParseError | undefined>(parseAppPath(ROOT, url), {
+    Left: (error) => error,
+    Right: () => undefined,
+  });
+}
+
 describe("parsing a URL from the root", () => {
   test("a URL that a route takes is an app path, with its segments as the route gives them", () => {
-    expect(parseAppPath(ROOT, "/todos/7").segments)
+    expect(parsed("/todos/7").segments)
       .toEqual([
         { kind: "segment", value: "todos" },
         { kind: "param", name: "id", value: "7" },
@@ -28,7 +42,7 @@ describe("parsing a URL from the root", () => {
   });
 
   test("the query and the fragment are read, and the fragment is decoded", () => {
-    const path = parseAppPath(ROOT, "/home?a=1#top%20half");
+    const path = parsed("/home?a=1#top%20half");
     expect(path.query)
       .toEqual({ a: "1" });
     expect(path.fragment)
@@ -36,35 +50,31 @@ describe("parsing a URL from the root", () => {
   });
 
   test("a URL with no fragment has none", () => {
-    expect(parseAppPath(ROOT, "/home").fragment)
+    expect(parsed("/home").fragment)
       .toBeUndefined();
   });
 
-  test("a URL no route takes throws a no-route ParseError, naming its last segment", () => {
-    expect(() => parseAppPath(ROOT, "/nowhere"))
-      .toThrow(ParseError);
-    try {
-      parseAppPath(ROOT, "/todos/7/extra");
-    } catch (error) {
-      expect((error as ParseError).at)
-        .toBe("extra");
-    }
+  test("a URL no route takes is a Left with a no-route ParseError, naming its last segment", () => {
+    expect(failureOf("/nowhere"))
+      .toBeInstanceOf(ParseError);
+    expect(failureOf("/todos/7/extra")?.at)
+      .toBe("extra");
   });
 
-  test("the root URL names the root, and throws when no route takes the root", () => {
-    expect(() => parseAppPath(ROOT, "/"))
-      .toThrow(ParseError);
+  test("the root URL names the root, and is a Left when no route takes the root", () => {
+    expect(failureOf("/"))
+      .toBeInstanceOf(ParseError);
   });
 
-  test("a malformed part throws a malformed ParseError", () => {
-    expect(() => parseAppPath(ROOT, "/home%E0%A4%A"))
-      .toThrow("MALFORMED");
+  test("a malformed part is a Left with a malformed ParseError", () => {
+    expect(failureOf("/home%E0%A4%A")?.reason)
+      .toBe("MALFORMED");
   });
 });
 
 describe("the same URL in the router is the same URL in the builder", () => {
   test("a path with an empty route takes the URL of its parent", () => {
-    expect(parseAppPath(ROOT, "/todos").segments)
+    expect(parsed("/todos").segments)
       .toEqual([{ kind: "segment", value: "todos" }]);
   });
 });
@@ -73,24 +83,10 @@ test("a URL under a lazy route whose children are not loaded is parsed as writte
   const root: Route = nested({
     path: "",
     component: Page }, [{ path: "lazy", loadChildren: () => new Promise(() => undefined) }]);
-  expect(parseAppPath(root, "/lazy/7/x").segments)
+  expect(valueOrThrow(parseAppPath(root, "/lazy/7/x")).segments)
     .toEqual([
       { kind: "segment", value: "lazy" },
       { kind: "segment", value: "7" },
       { kind: "segment", value: "x" },
     ]);
-});
-
-describe("parsing a URL into a Maybe", () => {
-  test("a URL a route takes is Some of its app path", () => {
-    expect(getOrElse(parseOrNone(ROOT, "/todos/7"), undefined))
-      .toEqual(parseAppPath(ROOT, "/todos/7"));
-  });
-
-  test("a URL no route takes is None, as is a malformed one", () => {
-    expect(isNone(parseOrNone(ROOT, "/nowhere")))
-      .toBe(true);
-    expect(isNone(parseOrNone(ROOT, "/%zz")))
-      .toBe(true);
-  });
 });

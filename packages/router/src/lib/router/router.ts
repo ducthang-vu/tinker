@@ -16,7 +16,7 @@ import { PLATFORM_LOCATION, type PlatformLocation, ServerPlatformLocation } from
 import { type LevelMatch, matchChain, matchOfChain, type RouteMatch, type RouteParams } from "./match.ts";
 import type { Route } from "./route.ts";
 import { seedChildren } from "./lazy-children.ts";
-import { parseAppPath, parseOrNone } from "../destination/app-path-parse.ts";
+import { parseAppPath } from "../destination/app-path-parse.ts";
 import { None, fromNullable, map, match, use, type Maybe, Emitter, filter, run, scan, switchMap, Superseded, type Switched, type Cancel, type Task } from "@tinker/functional";
 import { createPipeline } from "../pipeline/pipeline.ts";
 import { createMatchStep } from "../pipeline/match-step.ts";
@@ -244,9 +244,9 @@ export class Router {
    * @param state The state of the entry.
    */
   private rematch(url: string, state: unknown): void {
-    use(parseOrNone(this.root, url), {
-      Some: () => this.popped(url, state),
-      None: () => this.activate(undefined),
+    use(parseAppPath(this.root, url), {
+      Right: () => this.popped(url, state),
+      Left: () => this.activate(undefined),
     });
   }
 
@@ -296,11 +296,11 @@ export class Router {
       this.rematch(this.location.url(), this.location.state());
       return;
     }
-    use(parseOrNone(this.root, this.location.url()), {
-      Some: (destination) => {
+    use(parseAppPath(this.root, this.location.url()), {
+      Right: (destination) => {
         void this.navigate(destination, { state: this.location.state() });
       },
-      None: () => this.activate(undefined),
+      Left: () => this.activate(undefined),
     });
   }
 
@@ -379,28 +379,32 @@ export class Router {
     const id = this.nextId;
     this.nextId += 1;
     this.latestId = id;
-    try {
-      const destination = parseAppPath(this.routes(), url);
-      this.requests.emit({
-        id,
-        destination,
-        state,
-        arrival: "pop",
-        redirectFrom: [],
-        activatedRoutes: [],
-        trace: [],
-      });
-    } catch {
+    use(parseAppPath(this.routes(), url), {
+      Right: (destination) => {
+        this.requests.emit({
+          id,
+          destination,
+          state,
+          arrival: "pop",
+          redirectFrom: [],
+          activatedRoutes: [],
+          trace: [],
+        });
+      },
       // No route takes the URL. On a server, where this is the URL of the request, the answer is
       // 404; in a browser, it is a back or forward move, which is undone.
-      this.response?.setStatus(404);
-      this.restore();
-    }
-  }
-
-  /**
+      Left: () => {
+        this.response?.setStatus(404);
+        this.restore();
+      },
+    });
+  } /**
    * Puts the browser back on the last committed URL, replacing the entry, so the routes and the
    * browser agree again after a rejected back or forward move.
+   */
+
+  /**
+   *
    */
   private restore(): void {
     this.location.replace(this.committedState().destination.format(), this.committedState().state);

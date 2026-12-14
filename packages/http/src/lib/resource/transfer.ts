@@ -15,7 +15,7 @@
 // of the data, say) is not written into the page, and the browser sends the request itself.
 
 import { DEV_MODE, inject, TransferState, type Task } from "@tinker/core";
-import { flatMap, fromPromise, getOrElse, map, succeed } from "@tinker/functional";
+import { flatMap, fromComputation, getOrElse, map, succeed } from "@tinker/functional";
 import { type HttpError, isJson } from "../backend/backend.ts";
 import { type BodyParser, parsedBody } from "../backend/body.ts";
 import { HttpRequest, type HttpResponse, type HttpResponseType } from "../backend/request.ts";
@@ -64,7 +64,7 @@ export function serverRender(
  * @returns The task.
  */
 export function unsettled<T>(): Task<T, HttpError | Error> {
-  return fromPromise(() => new Promise<T>(() => undefined));
+  return fromComputation<T, HttpError>(() => undefined);
 }
 
 /**

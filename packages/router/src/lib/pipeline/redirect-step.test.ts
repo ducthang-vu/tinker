@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { Injector, InjectionToken, inject, provide } from "@tinker/core";
-import { type Either, match } from "@tinker/functional";
+import { run, type Task } from "@tinker/functional";
 import type { Route } from "../router/route.ts";
 import type { MatchedRequest } from "./request.ts";
 import { createRedirectStep } from "./redirect-step.ts";
@@ -28,12 +28,18 @@ function to(path: "login" | "home" | "elsewhere") {
     .build();
 }
 
-/** The stop of an outcome, or `undefined` when the navigation went on. */
-function stopOf(outcome: Either<MatchedRequest, Stop>): Stop | undefined {
-  return match<MatchedRequest, Stop, Stop | undefined>(outcome, {
-    Left: (stop) => stop,
-    Right: () => undefined,
+/** The stop of a step, or `undefined` when the navigation went on. The step runs synchronously. */
+function stopOf(step: Task<MatchedRequest, Stop | Error>): Stop | Error | undefined {
+  const stops: (Stop | Error | undefined)[] = [];
+  run(step, {
+    next: () => {
+      stops.push(undefined);
+    },
+    error: (stop) => {
+      stops.push(stop);
+    },
   });
+  return stops[0];
 }
 
 /** A matched request for `url`, over the levels of `routes` (root first). */
