@@ -17,8 +17,10 @@
 //   an optional key to `undefined` keeps the key, holding `undefined`, which TypeScript treats as
 //   the same value as a missing key (without `exactOptionalPropertyTypes`).
 // - A path stops at a list, and at a value that may be `undefined` or `null`: TypeScript offers no
-//   key there. `follow(path, optic)` continues with any optic (`at`, `entry`, your own), and
-//   `present(path)` continues when the value is there. Both make the rest of the path an Optional.
+//   key there. `follow(path, optic)` continues with any optic (`at`, `entry`, `each`, your own),
+//   and `present(path)` continues when the value is there. An Optional or a Prism makes the rest
+//   of the path an Optional; a Traversal (`each`, `values`) makes it a Traversal, so its keys then
+//   read the same key of every part.
 // - The same path is the same object: `p.address.city === p.address.city`, even from two calls of
 //   `path()`, since a path holds no type at run time. `follow` gives the same path for the same
 //   optic object, and `present` always does. So a path can be a key in a Map.
@@ -29,13 +31,16 @@
 
 import { None, Some } from "../types/maybe.ts";
 import { prop } from "./accessors.ts";
-import { compose, type Iso, Lens, type Optic, Optional } from "./optics.ts";
+import { compose, type Iso, Lens, type Optic, Optional, type Prism, Traversal } from "./optics.ts";
 
 /** The key of a path's state: its optic, and the paths that follow it. Never exported. */
 const PATH: unique symbol = Symbol("path");
 
-/** The kind of a path's optic: a Lens while every step is one, then an Optional. */
-export type PathKind = "Lens" | "Optional";
+/**
+ * The kind of a path's optic: a Lens while every step is one, then an Optional once a step may be
+ * missing, and a Traversal once a step visits many parts.
+ */
+export type PathKind = "Lens" | "Optional" | "Traversal";
 
 /**
  * The type-only brand of a path: the whole it starts from, the part it reads, and its kind.
@@ -78,8 +83,8 @@ type Steps<S, A, K extends PathKind> = null extends A
 
 /**
  * A path from a whole `S` to a part `A`: a handle whose properties are the keys of `A`. Its kind
- * `K` is `"Lens"` while every step is a key, and `"Optional"` after `follow` with an Optional or
- * after `present`.
+ * `K` is `"Lens"` while every step is a key, `"Optional"` after `follow` with an Optional or a
+ * Prism or after `present`, and `"Traversal"` after `follow` with a Traversal.
  */
 export type Path<S, A, K extends PathKind = PathKind>
   = {
@@ -107,19 +112,23 @@ const PRESENT = Optional.of<unknown, unknown>(
     : part),
 );
 
-/** The optic of a path: an Iso is kept as a Lens, so a path is only ever one of the two. */
-type PathOptic = Lens<unknown, unknown> | Optional<unknown, unknown>;
+/** The optic of a path: an Iso is kept as a Lens, so a path is never an Iso or a Prism. */
+type PathOptic = Lens<unknown, unknown> | Optional<unknown, unknown> | Traversal<unknown, unknown>;
 
 /**
- * The optic of `from` followed by `next`. Since `from` is never an Iso, neither is the result: a
- * Lens when `next` is a Lens or an Iso, an Optional otherwise.
+ * The optic of `from` followed by `next`. Since `from` is never an Iso or a Prism, neither is the
+ * result: a Lens when both are Lenses or Isos, an Optional when one is an Optional or a Prism, and
+ * a Traversal when either is one.
  *
  * @param from The optic so far.
  * @param next The optic to add.
  * @returns The composed optic.
  */
-function extend(from: PathOptic, next: Optic<unknown, unknown>): PathOptic {
-  return compose(from as Optic<unknown, unknown>, next) as PathOptic;
+function extend(
+  from: PathOptic,
+  next: Optic<unknown, unknown> | Traversal<unknown, unknown>,
+): PathOptic {
+  return compose(from, next) as PathOptic;
 }
 
 /** The key Node reads to print a value, as `util.inspect` and test runners do. */
@@ -194,31 +203,41 @@ function stateOf(from: Path<unknown, unknown>): PathState {
 
 /**
  * The path that continues `from` with `next`: an item of a list (`at`), a value of a Map
- * (`entry`), or any optic of your own. It is an Optional when either is. The same `next` object
- * gives the same path.
+ * (`entry`), or any optic of your own. It is an Optional when `next` is an Optional or a Prism,
+ * and a Traversal when `next` or `from` is one (`each`, `values`). The same `next` object gives
+ * the same path.
  *
  * @param from The path to continue.
  * @param next The optic from the part `from` reads to the next part.
  * @returns The longer path.
  * @example
  * ```ts
- * import { at, follow, path } from "@tinker/functional";
+ * import { at, each, follow, path } from "@tinker/functional";
  *
  * const second = at<Line>(1);
  * const qty = follow(path<Order>().lines, second).qty; // Path<Order, number, "Optional">
+ * const qties = follow(path<Order>().lines, each<Line>()).qty; // Path<Order, number, "Traversal">
  * ```
  */
+export function follow<S, A, B>(
+  from: Path<S, A, "Traversal">,
+  next: Optic<A, B> | Traversal<A, B>,
+): Path<S, B, "Traversal">;
+export function follow<S, A, B>(
+  from: Path<S, A>,
+  next: Traversal<A, B>,
+): Path<S, B, "Traversal">;
 export function follow<S, A, B, K extends PathKind>(
   from: Path<S, A, K>,
   next: Lens<A, B> | Iso<A, B>,
 ): Path<S, B, K>;
-export function follow<S, A, B, K extends PathKind>(
+export function follow<S, A, B, K extends "Lens" | "Optional">(
   from: Path<S, A, K>,
-  next: Optional<A, B>,
+  next: Optional<A, B> | Prism<A, B>,
 ): Path<S, B, "Optional">;
-export function follow<S, A, B, K extends PathKind>(
-  from: Path<S, A, K>,
-  next: Optic<A, B>,
+export function follow<S, A, B>(
+  from: Path<S, A>,
+  next: Optic<A, B> | Traversal<A, B>,
 ): Path<S, B> {
   const state = stateOf(from as Path<unknown, unknown>);
   let followed = state.followed.get(next);
@@ -268,13 +287,18 @@ export function parentOf<S, A, K extends PathKind>(
  */
 export function present<S, A, K extends PathKind>(
   from: Path<S, A, K>,
-): Path<S, NonNullable<A>, "Optional"> {
-  return follow(from, PRESENT as Optional<A, NonNullable<A>>);
+): Path<S, NonNullable<A>, K extends "Traversal" ? "Traversal" : "Optional"> {
+  return follow(from as Path<S, A, "Lens">, PRESENT as Optional<A, NonNullable<A>>) as Path<
+    S,
+    NonNullable<A>,
+    K extends "Traversal" ? "Traversal" : "Optional"
+  >;
 }
 
 /**
- * The optic of a path: a Lens while every step is one, an Optional otherwise. Given an optic, it
- * returns the optic itself, so code can take either.
+ * The optic of a path: a Lens while every step is one, an Optional once a step may be missing, and
+ * a Traversal once a step visits many parts. Given an optic, it returns the optic itself, so code
+ * can take either.
  *
  * @param from A path, or an optic.
  * @returns The optic from the root of the path to its part, or the optic given.
@@ -287,9 +311,12 @@ export function present<S, A, K extends PathKind>(
  */
 export function optic<S, A>(from: Path<S, A, "Lens">): Lens<S, A>;
 export function optic<S, A>(from: Path<S, A, "Optional">): Optional<S, A>;
+export function optic<S, A>(from: Path<S, A, "Traversal">): Traversal<S, A>;
 export function optic<S, A>(from: Lens<S, A>): Lens<S, A>;
-export function optic<S, A>(from: Optional<S, A>): Optional<S, A>;
 export function optic<S, A>(from: Iso<S, A>): Iso<S, A>;
+export function optic<S, A>(from: Prism<S, A>): Prism<S, A>;
+export function optic<S, A>(from: Optional<S, A>): Optional<S, A>;
+export function optic<S, A>(from: Traversal<S, A>): Traversal<S, A>;
 export function optic(from: object): object {
   return PATH in from ? stateOf(from as Path<unknown, unknown>).optic : from;
 }

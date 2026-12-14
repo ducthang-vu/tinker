@@ -226,10 +226,19 @@ path as it takes an optic.
   ```
 
 - **Into a list,** TypeScript offers no key either. `follow(path, optic)` continues with any optic:
-  `at`, or your own. After an Optional, the rest of the path is an Optional:
+  `at`, `entry`, a Prism such as `some`, or your own. After an Optional or a Prism, the rest of the
+  path is an Optional:
 
   ```ts
   const qty0 = follow(p.lines, at<Line>(0)).qty;  // an Optional path
+  ```
+
+- **Into every item,** `each` and `values` are Traversals. After one, the path is a Traversal, and a
+  key after it reads that key of every item. A Traversal path is focused as a `FocusedParts`:
+
+  ```ts
+  const qties = follow(p.lines, each<Line>()).qty;  // a Traversal path: Path<User, number, "Traversal">
+  focus(user, qties).update((q) => q + 1);          // every line's qty goes up by one
   ```
 
 - **A leaf** (a string, a number, a `Date`, a `Map`, a function, …) has no keys on a path.
@@ -243,7 +252,7 @@ state by path.
 
 Compare paths with `===` (or `toBe`). A path has no data of its own, so a deep equality that reads
 only keys, such as Vitest's `toEqual`, finds any two paths equal. A path prints as its route: `path(address.city)`,
-`path(lines[Optional].qty)`, `path(spouse?.name)`.
+`path(lines[Optional].qty)`, `path(lines[Traversal].qty)`, `path(spouse?.name)`.
 
 `parentOf(path)` is the path a path continues: `parentOf(p.address.city)` is `p.address`, and
 `undefined` for the root. Forms use it to make the nodes above a rule's node before the app reads them.
@@ -269,7 +278,14 @@ part already holds leaves the source as it is, and a write to another part leave
 the same object.
 
 A Lens or an Iso gives a plain `Signal<A>`. An Optional gives a `FocusedSignal<A>`: reading it gives
-`Some(part)` or `None`, and `set` and `update` do nothing while the part is missing.
+`Some(part)` or `None`, and `set` and `update` do nothing while the part is missing. A Prism gives a
+`FocusedSignal<A>` too: its part is there while the whole is that case, and a write never switches
+the case.
+
+A Traversal gives a `FocusedParts<A>`. Reading it lists the parts in order, `update` changes each
+part, and `set` sets every part to the same value. The parts are compared with `isEqual`, so a
+signal holding them notifies no one when the parts are the same. Over a focus that may be missing,
+the parts are `[]` while it is missing.
 
 ```ts
 const source = signal(order);
@@ -344,8 +360,7 @@ For an Optional, give samples both with the part and without, or half of the law
 
 ## What optics do not do
 
-- **`focus` takes Isos, Lenses and Optionals.** A Prism or a Traversal is read with `preview` or
-  `toArray`, and written with `set`. Paths do not step into the items of a Traversal.
+- **`focus` of a Traversal takes no `equal`.** Its parts are compared with `isEqual`.
 - **No signals of their own.** Optics work on plain values; `focus`, in `@tinker/core`, applies
   them to a signal.
 - **No mutation.** An optic never changes the value it is given, so it works only on data treated

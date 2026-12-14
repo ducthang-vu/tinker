@@ -180,7 +180,7 @@ const p = path<Person>();
 optic(p.address.city).get(ada);   // "Paris"
 ```
 
-A path is a handle, not an optic, and `optic(path)` gives the optic. Paths step into records only.
+A path is a handle, not an optic, and `optic(path)` gives the optic. Its keys step into records; `follow` and `present` step into the rest.
 They do not step into a list, nor past a value that may be missing. For a missing value, `present`
 continues as an Optional. For a list, `follow` continues with any optic, such as `at`:
 
@@ -241,12 +241,19 @@ source.set({ lines: new Map() });
 line2();                                  // None
 ```
 
+A Prism gives a `FocusedSignal` too, like an Optional: its part is there while the whole is that
+case, and a write never switches the case. A Traversal gives a `FocusedParts`: reading it lists the
+parts in order, and `update` changes each one. Its parts are compared with `isEqual`:
+
+```ts
+const lines = focus(source, compose(prop<Order>()("lines"), each<Line>()));
+lines();                                  // every line, in order
+lines.update((l) => ({ ...l, qty: 0 }));  // every line's qty becomes 0
+```
+
 ## Limits
 
-- **`focus` takes Isos, Lenses and Optionals.** A Prism or a Traversal is not yet a signal: read the
-  part with `preview` or `toArray`, and write it with a plain `set`.
-- **Traversals are not in paths.** A path steps into records and into Optionals (`at`, `entry`),
-  not into the items of a list at once.
+- **`focus` of a Traversal takes no `equal`.** Its parts are always compared with `isEqual`.
 - **`prop` copies a record with a spread.** An instance of a class comes back as a plain object,
   without its prototype. Use optics on records, not on class instances.
 - **A path does not step into symbol keys, or into the entries of a `Map`.**
