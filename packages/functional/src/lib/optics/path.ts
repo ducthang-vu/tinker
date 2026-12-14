@@ -27,7 +27,7 @@
 // instance, are not steps of a path (see `prop`). A path prints as its route, such as
 // `path(lines[Optional].qty)` or `path(spouse?.name)`.
 
-import { None, Some } from "../monad/maybe.ts";
+import { None, Some } from "../types/maybe.ts";
 import { prop } from "./accessors.ts";
 import { compose, type Iso, Lens, type Optic, Optional } from "./optics.ts";
 

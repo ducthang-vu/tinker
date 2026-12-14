@@ -1,20 +1,14 @@
 // The public API of the v1 functional library: import it as `@tinker/functional`.
 
-export {
-  MATCHABLE,
-  match,
-  use,
-  EQUALS,
-  isEqual,
-  equalCases,
-  defineEquality,
-} from "./lib/monad/monad.ts";
-export type { Case, Matchable, Equatable, EitherEffects, MaybeEffects } from "./lib/monad/monad.ts";
-export { Right, Left, mapLeft, toError, valueOrThrow } from "./lib/monad/either.ts";
-export type { Either, EitherCases } from "./lib/monad/either.ts";
-export { createEither } from "./lib/monad/either.ts";
-export { Continue, Halt, OUTCOME } from "./lib/monad/outcome.ts";
-export type { Outcome } from "./lib/monad/outcome.ts";
+export { EQUALS, isEqual, equalCases, defineEquality } from "./lib/core/equality.ts";
+export { MATCHABLE, match, use } from "./lib/core/match.ts";
+export type { Equatable } from "./lib/core/equality.ts";
+export type { Case, Matchable, EitherEffects, MaybeEffects } from "./lib/core/match.ts";
+export { Right, Left, mapLeft, toError, valueOrThrow } from "./lib/types/either.ts";
+export type { Either, EitherCases } from "./lib/types/either.ts";
+export { createEither, sequence } from "./lib/types/either.ts";
+export { Continue, Halt, OUTCOME } from "./lib/types/outcome.ts";
+export type { Outcome } from "./lib/types/outcome.ts";
 export {
   Some,
   None,
@@ -24,11 +18,11 @@ export {
   orElse,
   isSome,
   isNone,
-} from "./lib/monad/maybe.ts";
-export type { Maybe, MaybeCases } from "./lib/monad/maybe.ts";
-export { createMaybe } from "./lib/monad/maybe.ts";
-export { map, flatMap, ap, sequence, MAP, AP, CHAIN, KIND } from "./lib/functor/functor.ts";
-export type { Kind, Kind1, KindOf, MaybeK, EitherK, StreamK, TaskK, ArrayK } from "./lib/functor/kind.ts";
+} from "./lib/types/maybe.ts";
+export type { Maybe, MaybeCases } from "./lib/types/maybe.ts";
+export { createMaybe } from "./lib/types/maybe.ts";
+export { map, flatMap, ap, MAP, AP, CHAIN, KIND } from "./lib/algebra/functor.ts";
+export type { Kind, Kind1, KindOf, MaybeK, EitherK, StreamK, TaskK, ArrayK } from "./lib/algebra/kind.ts";
 export type {
   Functor,
   Apply,
@@ -38,21 +32,21 @@ export type {
   MapFn,
   EitherFlatMapFn,
   MaybeFlatMapFn,
-} from "./lib/functor/functor.ts";
+} from "./lib/algebra/functor.ts";
 export {
   Stream,
   run,
   subscribe,
-} from "./lib/stream/stream.ts";
+} from "./lib/types/stream/stream.ts";
 export type {
   Cancel,
   StreamComputation,
   StreamHandlers,
   StreamObserver,
   StreamSink,
-} from "./lib/stream/stream.ts";
+} from "./lib/types/stream/stream.ts";
 export { pipe, flow, partial, memoise } from "./lib/function.ts";
-export { Emitter } from "./lib/stream/emitter.ts";
+export { Emitter } from "./lib/types/stream/emitter.ts";
 export {
   type Task,
   type TaskComputation,
@@ -66,11 +60,11 @@ export {
   createTask,
   timeout,
   toPromise,
-} from "./lib/stream/task.ts";
-export { switchMap, Superseded } from "./lib/stream/switch-map.ts";
-export { scan } from "./lib/stream/scan.ts";
-export { filter } from "./lib/stream/filter.ts";
-export type { Switched } from "./lib/stream/switch-map.ts";
+} from "./lib/types/stream/task.ts";
+export { switchMap, Superseded } from "./lib/types/stream/switch-map.ts";
+export { scan } from "./lib/types/stream/scan.ts";
+export { filter } from "./lib/types/stream/filter.ts";
+export type { Switched } from "./lib/types/stream/switch-map.ts";
 export { Iso, Lens, Optional, compose } from "./lib/optics/optics.ts";
 export type { Optic } from "./lib/optics/optics.ts";
 export { prop, at, byKey } from "./lib/optics/accessors.ts";

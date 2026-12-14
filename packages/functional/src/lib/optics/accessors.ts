@@ -2,8 +2,8 @@
 // and `byKey` for the item of a list that has a given key. Each one copies only what it changes,
 // and returns the whole itself when the new part is the one it already holds (by `Object.is`).
 
-import { isEqual } from "../monad/monad.ts";
-import { None, Some } from "../monad/maybe.ts";
+import { isEqual } from "../core/equality.ts";
+import { None, Some } from "../types/maybe.ts";
 import { Lens, Optional } from "./optics.ts";
 
 /**

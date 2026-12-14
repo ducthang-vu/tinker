@@ -1,8 +1,8 @@
 import { isDeepStrictEqual } from "node:util";
 import { describe, expect, test } from "vitest";
 import { lensLaws, type LawCheck, optionalLaws, EDGE_VALUES } from "../../testing.ts";
-import { None, Some } from "../monad/maybe.ts";
-import { isEqual } from "../monad/monad.ts";
+import { None, Some } from "../types/maybe.ts";
+import { isEqual } from "../core/equality.ts";
 import { at, byKey, prop } from "./accessors.ts";
 
 /** Runs every check of a law checker, and expects none to throw. */
