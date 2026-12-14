@@ -22,6 +22,7 @@ match(name, { Some: (n) => `Hello ${n}`, None: () => "Who are you?" });
 Detailed docs:
 
 - [Functor: `map`, `flatMap`, `ap`, and custom functors and monads](docs/functor.md)
+- [Algebra: semigroup, monoid, functor, applicative and monad, and how they relate](docs/algebra.md)
 
 ## What is in it
 
