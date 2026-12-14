@@ -181,6 +181,11 @@ function wait(milliseconds: number): Task<void, Error> {
 /**
  * `task`, failing with a TimeoutError if it takes longer than `milliseconds` (and cancelled).
  *
+ * When the task and the limit finish at the same moment, the timeout wins: the limit's timer is
+ * started first, and timers due at the same time run in the order they were started. So the task's
+ * value is lost, and it is cancelled. A task that finishes even one millisecond before the limit
+ * wins.
+ *
  * @param task The task to limit.
  * @param milliseconds The limit, in milliseconds.
  * @returns A task with the outcome of `task`, or a TimeoutError when it runs past the limit.

@@ -83,6 +83,12 @@ run(slow, { error: (error) => console.log(error instanceof TimeoutError) }); // 
 run(timeout(succeed("fast"), 10), { next: (value) => console.log(value) }); // "fast" at once
 ```
 
+When the task and the limit finish at the same moment, the timeout wins. The limit's timer is
+started before the task's, and timers due at the same time run in the order they were started. The
+task's value is lost and the task is cancelled. A task that finishes even one millisecond before the
+limit wins. This rule is pinned by a fake-timer test, but it depends on the platform running
+equal-time timers in the order they were started, so do not build on a tie in real time.
+
 ## Promises: `fromPromise` and `toPromise`
 
 `fromPromise(start)` runs a promise. `start` receives an `AbortSignal`, which is aborted when the task
@@ -134,6 +140,6 @@ items, so the result is a `Stream`, not a `Task`.
 - **A failure is a value, not a throw.** It goes to `error`. Without an `error` handler, it is
   reported as unhandled.
 - **Cancelling after the task has finished does nothing.** There is no work left to stop.
-- **When a timeout and the task finish at the same moment, nothing decides which one wins.** The
-  timer for the limit starts first, so in practice it fires first. Do not rely on it.
+- **When a timeout and the task finish at the same moment, the timeout wins.** See
+  [Timers](#timers-delay-and-timeout) for why, and for the one caveat.
 - **`toPromise` runs the task at once.** Running it later means calling `toPromise` later.
