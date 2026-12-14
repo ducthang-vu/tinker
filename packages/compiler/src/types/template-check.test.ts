@@ -868,6 +868,8 @@ describe("the check that a @match is exhaustive, compiled by TypeScript", () => 
     point(): [number, string] { return [1, ""]; }
     list(): readonly string[] { return []; }
     optional(): { a?: number } { return {}; }
+    options(): { a?: number; b?: string } { return {}; }
+    letters(): "a" | "b" | "c" { return "a"; }
     outcome(): { value: number } | { error: string } { return { value: 1 }; }
     either(): { a: 1 } | string { return ""; }
   }`;
@@ -923,12 +925,16 @@ describe("the check that a @match is exhaustive, compiled by TypeScript", () => 
       .toEqual([]);
   });
 
-  test("truthy then falsy covers any type, and falsy then truthy its literals", () => {
-    for (const subject of ["text()", "flag()", "count()", "big()", "opaque()", "user()"]) {
+  test("truthy and falsy cover any type, in either order", () => {
+    for (const subject of ["text()", "flag()", "count()", "big()", "opaque()", "user()", "digit()"]) {
       expect(errorsOf(`@match ${subject} { @case truthy { <p>t</p> } @case falsy { <p>f</p> } }`))
         .toEqual([]);
+      expect(errorsOf(`@match ${subject} { @case falsy { <p>f</p> } @case truthy { <p>t</p> } }`))
+        .toEqual([]);
     }
-    expect(errorsOf("@match digit() { @case falsy { <p>f</p> } @case truthy { <p>t</p> } }"))
+    expect(errorsOf("@match text() { @case falsy { <p>f</p> } }"))
+      .toEqual([unmatched("string & $Truthy")]);
+    expect(errorsOf("@match text() { @case falsy { <p>f</p> } @case string { <p>s</p> } }"))
       .toEqual([]);
     expect(errorsOf("@match text() { @case truthy { <p>t</p> } }"))
       .toEqual([unmatched("\"\" | null")]);
@@ -943,13 +949,45 @@ describe("the check that a @match is exhaustive, compiled by TypeScript", () => 
       .toEqual([unmatched("null | undefined")]);
   });
 
-  test("a guarded case, a range, a regex and not cover nothing", () => {
+  test("a guarded case and a regex cover nothing", () => {
     expect(errorsOf("@match count() { @case n when n > 0 { <p>{{ n }}</p> } }"))
-      .toEqual([unmatched("number")]);
-    expect(errorsOf("@match count() { @case 0..10 { <p>n</p> } @case not 3 { <p>n</p> } }"))
       .toEqual([unmatched("number")]);
     expect(errorsOf("@match text() { @case /a/ { <p>a</p> } @case null { <p>-</p> } }"))
       .toEqual([unmatched("string")]);
+  });
+
+  test("relations, ranges and number literals cover number when they leave no gap", () => {
+    expect(errorsOf("@match count() { @case < 60 { <p>a</p> } @case 60..89 { <p>b</p> } @case > 89 { <p>c</p> } }"))
+      .toEqual([]);
+    expect(errorsOf("@match count() { @case < 0 { <p>a</p> } @case 0 | 1 { <p>b</p> } @case > 0 as n { <p>{{ n }}</p> } }"))
+      .toEqual([]);
+    expect(errorsOf("@match count() { @case ..0 { <p>a</p> } @case 0.. { <p>b</p> } }"))
+      .toEqual([]);
+    expect(errorsOf("@match count() { @case <= 0 { <p>a</p> } @case > 0 { <p>b</p> } }"))
+      .toEqual([]);
+    expect(errorsOf("@match count() { @case < 60 { <p>a</p> } @case 60..89 { <p>b</p> } @case >= 90 { <p>c</p> } }"))
+      .toEqual([unmatched("number")]);
+    expect(errorsOf("@match count() { @case < 0 { <p>a</p> } @case > 0 { <p>b</p> } }"))
+      .toEqual([unmatched("number")]);
+    expect(errorsOf("@match count() { @case 0.. { <p>a</p> } @case \"x\" { <p>b</p> } }"))
+      .toEqual([unmatched("number")]);
+    expect(errorsOf("@match count() { @case < \"x\" { <p>a</p> } @case >= 0 { <p>b</p> } }"))
+      .toEqual([unmatched("number")]);
+  });
+
+  test("not leaves what its pattern may match, and !== the literal", () => {
+    expect(errorsOf("@match letters() { @case not \"a\" { <p>x</p> } @case \"a\" { <p>a</p> } }"))
+      .toEqual([]);
+    expect(errorsOf("@match text() { @case not null { <p>x</p> } @case null { <p>-</p> } }"))
+      .toEqual([]);
+    expect(errorsOf("@match text() { @case null { <p>-</p> } @case not null { <p>x</p> } }"))
+      .toEqual([]);
+    expect(errorsOf("@match count() { @case !== 3 { <p>x</p> } @case 3 { <p>3</p> } }"))
+      .toEqual([]);
+    expect(errorsOf("@match letters() { @case !== \"a\" { <p>x</p> } }"))
+      .toEqual([unmatched("\"a\"")]);
+    expect(errorsOf("@match count() { @case not 0..3 { <p>x</p> } }"))
+      .toEqual([unmatched("number")]);
   });
 
   test("an array pattern covers the tuples of its length, item by item", () => {
@@ -971,9 +1009,17 @@ describe("the check that a @match is exhaustive, compiled by TypeScript", () => 
       .toEqual([unmatched("number")]);
   });
 
-  test("an object pattern covers the objects with its keys, none optional and none absent", () => {
+  test("an object pattern covers the objects with its keys and none of its absent keys", () => {
     expect(errorsOf("@match optional() { @case { a } { <p>{{ a }}</p> } }"))
-      .toEqual([unmatched("{ a?: number | undefined; }")]);
+      .toEqual([unmatched("{}")]);
+    expect(errorsOf("@match optional() { @case { a } { <p>{{ a }}</p> } @case { a: absent } { <p>-</p> } }"))
+      .toEqual([]);
+    expect(errorsOf("@match optional() { @case { a: absent } { <p>-</p> } @case { a: number } { <p>n</p> } }"))
+      .toEqual([unmatched("{ a: undefined; }")]);
+    expect(errorsOf(
+      "@match options() { @case { a, b } { <p>{{ a }}</p> } @case { a: absent } { <p>-</p> } @case { b: absent } { <p>-</p> } }",
+    ))
+      .toEqual([]);
     expect(errorsOf("@match outcome() { @case { error: absent } { <p>v</p> } @case { error } { <p>{{ error }}</p> } }"))
       .toEqual([]);
     expect(errorsOf("@match outcome() { @case { error: absent } { <p>v</p> } }"))
