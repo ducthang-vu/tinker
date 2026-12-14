@@ -99,19 +99,30 @@ const identityOnly: readonly (abstract new (...args: never[]) => object)[] = [
 ];
 
 /**
- * Whether two objects with the same prototype have the same own enumerable string keys, each with
- * an equal value. Symbol keys and #private fields are not compared.
+ * Whether two objects with the same prototype have the same own enumerable keys, strings and
+ * symbols alike, each with an equal value. #private fields are not compared.
  *
  * @param a The first object.
  * @param b The second object.
  * @returns `true` when the two objects are equal.
  */
 const keysEqual = (a: object, b: object): boolean => {
-  const keys = Object.keys(a);
-  return keys.length === Object.keys(b).length
+  const keys = enumerableKeys(a);
+  return keys.length === enumerableKeys(b).length
     && keys.every((key) => Object.prototype.propertyIsEnumerable.call(b, key)
       && isEqual(Reflect.get(a, key), Reflect.get(b, key)));
 };
+
+/**
+ * The own enumerable keys of an object, strings and symbols alike: a symbol-keyed field is part of
+ * the contents, so two objects that differ only in one are not equal.
+ *
+ * @param object The object whose keys to list.
+ * @returns Its own enumerable keys, in the order `Reflect.ownKeys` gives them.
+ */
+const enumerableKeys = (object: object): (string | symbol)[] =>
+  Reflect.ownKeys(object)
+    .filter((key) => Object.prototype.propertyIsEnumerable.call(object, key));
 
 /**
  * The comparison of two objects by their contents. Objects of different prototypes are never
@@ -149,10 +160,11 @@ const valueComparers: readonly Comparer[] = [
  * the order of the arguments. Otherwise a Date is equal to another with the same time; a Map to one
  * with the same keys (SameValueZero) and equal values; a Set to one with the same members
  * (SameValueZero). An array is equal to one of the same length with equal elements. Any other
- * object is equal to one with the same prototype and the same own enumerable string keys, each
- * with an equal value: the default is content, so a type that needs identity implements EQUALS and
- * answers with Object.is. Functions, RegExps, Errors, Promises, WeakMaps, WeakSets, WeakRefs,
- * buffers and boxed primitives have state outside their keys, so they are equal only to themselves.
+ * object is equal to one with the same prototype and the same own enumerable keys, strings and
+ * symbols alike, each with an equal value: the default is content, so a type that needs identity
+ * implements EQUALS and answers with Object.is. Functions, RegExps, Errors, Promises, WeakMaps,
+ * WeakSets, WeakRefs, buffers and boxed primitives have state outside their keys, so they are equal
+ * only to themselves.
  * #private fields are not compared. Any other value is equal only to itself, and 0 is equal to -0.
  *
  * Cyclic values terminate: a pair of values already being compared is assumed equal (bisimulation),

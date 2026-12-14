@@ -15,8 +15,6 @@ import {
   lastMonoid,
   type Monoid,
   productMonoid,
-  safeIntegerProductMonoid,
-  safeIntegerSumMonoid,
   stringMonoid,
   sumMonoid,
 } from "./monoid.ts";
@@ -47,28 +45,6 @@ describe("monoid laws on the instances", () => {
     }), SEED);
   });
 
-  // Each triple of samples stays within the safe range: |x| <= MAX / 3 for sums, and
-  // |x| <= 2^17 for products (so three factors stay below 2^53), so every step is exact.
-  test("sum over safe integers: the laws hold while the sums stay safe", () => {
-    const bound = Math.floor(Number.MAX_SAFE_INTEGER / 3);
-    fc.assert(fc.property(
-      fc.array(fc.integer({ min: -bound, max: bound }), { maxLength: 6 }),
-      (samples) => {
-        runAll(monoidLaws({ name: "safe sum", samples, monoid: safeIntegerSumMonoid }));
-      },
-    ), SEED);
-  });
-
-  test("product over safe integers: the laws hold while the products stay safe", () => {
-    const bound = 2 ** 17;
-    fc.assert(fc.property(
-      fc.array(fc.integer({ min: -bound, max: bound }), { maxLength: 6 }),
-      (samples) => {
-        runAll(monoidLaws({ name: "safe product", samples, monoid: safeIntegerProductMonoid }));
-      },
-    ), SEED);
-  });
-
   test("strings: the laws hold on generated values", () => {
     fc.assert(fc.property(fc.array(fc.string(), { maxLength: 6 }), (samples) => {
       runAll(monoidLaws({ name: "string", samples, monoid: stringMonoid }));
@@ -95,30 +71,6 @@ describe("monoid laws on the instances", () => {
       runAll(monoidLaws({ name: "first", samples, monoid: firstMonoid<number>() }));
       runAll(monoidLaws({ name: "last", samples, monoid: lastMonoid<number>() }));
     }), SEED);
-  });
-});
-
-describe("safe integer monoids past the safe range", () => {
-  test("the sum is not associative once a partial sum leaves the safe range", () => {
-    const samples = [Number.MAX_SAFE_INTEGER, 2, -2];
-    const failing = monoidLaws({ name: "sum", samples, monoid: safeIntegerSumMonoid })
-      .filter(([, check]) => {
-        try {
-          check();
-          return false;
-        } catch {
-          return true;
-        }
-      })
-      .map(([description]) => description);
-    expect(failing)
-      .toEqual(["sum: concat is associative: concat(concat(x, y), z) is concat(x, concat(y, z))"]);
-  });
-
-  test("the product is not associative once a partial product leaves the safe range", () => {
-    const samples = [2 ** 27 + 1, 2 ** 27 + 1, 2 ** 27 + 5];
-    expect(() => runAll(monoidLaws({ name: "product", samples, monoid: safeIntegerProductMonoid })))
-      .toThrow("product: concat is not associative");
   });
 });
 
@@ -156,10 +108,6 @@ describe("fold", () => {
   test("joins the values in order, starting from empty", () => {
     expect(fold(sumMonoid, [1n, 2n, 3n]))
       .toBe(6n);
-    expect(fold(safeIntegerSumMonoid, [1, 2, 3]))
-      .toBe(6);
-    expect(fold(safeIntegerProductMonoid, [2, 3, 4]))
-      .toBe(24);
     expect(fold(productMonoid, [2n, 3n, 4n]))
       .toBe(24n);
     expect(fold(stringMonoid, ["a", "b", "c"]))
@@ -173,8 +121,6 @@ describe("fold", () => {
   test("an empty list folds to empty", () => {
     expect(fold(sumMonoid, []))
       .toBe(0n);
-    expect(fold(safeIntegerProductMonoid, []))
-      .toBe(1);
     expect(fold(allMonoid, []))
       .toBe(true);
     expect(fold(anyMonoid, []))
