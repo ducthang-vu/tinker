@@ -1,8 +1,8 @@
 import { describe, expect, expectTypeOf, test } from "vitest";
 import {
   at,
-  byKey,
   compose,
+  entry,
   follow,
   Iso,
   isEqual,
@@ -47,7 +47,7 @@ const ada = (): User => ({ name: "Ada", address: { city: "Paris", zip: "75001" }
 const address = prop<User>()("address");
 const city = compose(address, prop<Address>()("city"));
 const zip = compose(address, prop<Address>()("zip"));
-const line2 = compose(prop<Order>()("lines"), byKey((line: Line) => line.id, 2));
+const line2 = compose(prop<Order>()("lines"), at<Line>(1));
 
 /** A computed that reads `read`, and counts how many times it ran. */
 const counted = <T>(read: () => T): { readonly value: ReadonlySignal<T>; runs(): number } => {
@@ -271,11 +271,11 @@ describe("focus on an Optional", () => {
     reader.value();
     expect(reader.runs())
       .toBe(2);
-    source.set({ lines: [{ id: 2, qty: 5 }] });
+    source.set({ lines: [{ id: 1, qty: 1 }, { id: 2, qty: 5 }] });
     reader.value();
     expect(reader.runs())
       .toBe(3);
-    source.set({ lines: [{ id: 2, qty: 5 }] });
+    source.set({ lines: [{ id: 1, qty: 1 }, { id: 2, qty: 5 }] });
     reader.value();
     expect(reader.runs())
       .toBe(3);
@@ -306,16 +306,6 @@ describe("focus on an Optional", () => {
       .toEqual({ id: 2, qty: 9 });
     expect(source().lines[0])
       .toBe(first);
-  });
-
-  test("follows its item by key when items move", () => {
-    const source = signal(order());
-    const line = focus(source, line2);
-    source.update((o) => ({ lines: o.lines.slice()
-      .reverse() }));
-    line.update((l) => ({ ...l, qty: 0 }));
-    expect(source().lines)
-      .toEqual([{ id: 2, qty: 0 }, { id: 1, qty: 1 }]);
   });
 
   test("reads None once the part is removed, and writing it does nothing", () => {
@@ -379,7 +369,7 @@ describe("focus on a path", () => {
 
   test("a path through an Optional gives a FocusedSignal, like its Optional", () => {
     const source = signal<Order>({ lines: [{ id: 2, qty: 5 }] });
-    const qty = focus(source, follow(path<Order>().lines, byKey((line: Line) => line.id, 2)).qty);
+    const qty = focus(source, follow(path<Order>().lines, at<Line>(0)).qty);
     expectTypeOf(qty)
       .toEqualTypeOf<FocusedSignal<number>>();
     qty.update((n) => n + 1);
@@ -443,15 +433,6 @@ describe("focus of a focus", () => {
       .toBe(before);
   });
 
-  test("follows the outer part by key when items move", () => {
-    const source = signal(order());
-    const count = focus(focus(source, line2), qty);
-    source.set({ lines: [{ id: 2, qty: 5 }, { id: 1, qty: 1 }] });
-    count.set(8);
-    expect(source().lines[0])
-      .toEqual({ id: 2, qty: 8 });
-  });
-
   test("takes a path as its optic", () => {
     const source = signal(order());
     const count = focus(focus(source, line2), path<Line>().qty);
@@ -471,5 +452,35 @@ describe("focus of a focus", () => {
     reader.value();
     expect(reader.runs())
       .toBe(1);
+  });
+});
+
+describe("focus on an entry of a Map", () => {
+  interface Basket {
+    readonly lines: ReadonlyMap<number, Line>;
+  }
+  const entryOf2 = compose(prop<Basket>()("lines"), entry<number, Line>(2));
+  const basket = (): Basket => ({
+    lines: new Map([[1, { id: 1, qty: 1 }], [2, { id: 2, qty: 5 }]]),
+  });
+
+  test("follows its key when the entries move", () => {
+    const source = signal(basket());
+    const line = focus(source, entryOf2);
+    source.set({ lines: new Map([[2, { id: 2, qty: 5 }], [1, { id: 1, qty: 1 }]]) });
+    line.update((l) => ({ ...l, qty: 0 }));
+    expect(source().lines.get(2))
+      .toEqual({ id: 2, qty: 0 });
+    expect(source().lines.get(1))
+      .toEqual({ id: 1, qty: 1 });
+  });
+
+  test("an outer focus follows the key too", () => {
+    const source = signal(basket());
+    const count = focus(focus(source, entryOf2), prop<Line>()("qty"));
+    source.set({ lines: new Map([[2, { id: 2, qty: 5 }], [1, { id: 1, qty: 1 }]]) });
+    count.set(8);
+    expect(source().lines.get(2))
+      .toEqual({ id: 2, qty: 8 });
   });
 });

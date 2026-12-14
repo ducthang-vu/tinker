@@ -31,6 +31,7 @@ Detailed docs:
 - [Task: one value later, cancellable](docs/task.md)
 - [Emitter: a hot stream with an owner](docs/emitter.md)
 - [Optics: reading and writing a part of a value](docs/optics.md)
+- [Testing: checking the laws of your own types](docs/testing.md)
 
 ## What is in it
 
@@ -43,7 +44,7 @@ Detailed docs:
 | One value later | `Task`: `succeed`, `fail`, `fromPromise`, `delay`, `timeout`, `toPromise` | [`src/lib/types/stream/task.ts`](src/lib/types/stream/task.ts) |
 | Many values later | `Stream`, `run`, `subscribe`, `Emitter`, `switchMap` | [`src/lib/types/stream/`](src/lib/types/stream/) |
 | Plain functions | `pipe`, `flow`, `partial`, `memoise` | [`src/lib/function.ts`](src/lib/function.ts) |
-| A part of a value | `Lens`, `Optional`, `Iso`, `compose`, `prop`, `at`, `byKey`, `path`, `follow`, `present`, `parentOf`, `optic` | [`src/lib/optics/`](src/lib/optics/README.md) |
+| A part of a value | `Lens`, `Optional`, `Iso`, `compose`, `prop`, `at`, `entry`, `path`, `follow`, `present`, `parentOf`, `optic` | [`src/lib/optics/`](src/lib/optics/README.md) |
 | Law checkers | `functorLaws`, `chainLaws`, `monadLaws`, `isoLaws`, `lensLaws`, `optionalLaws` | [`src/testing.ts`](src/testing.ts) |
 
 The public API is [`src/index.ts`](src/index.ts), imported as `@tinker/functional`. The law
@@ -115,7 +116,8 @@ ready-made optics, composition, paths, the laws and how to write your own optic 
 ## Testing
 
 `@tinker/functional/testing` checks the laws of a functor, a chain, a monad, an iso, a lens and an
-optional. Each checker returns `[description, check]` pairs, so any test framework can run them:
+optional, and the monoid and semigroup laws. Each checker returns `[description, check]` pairs, so
+any test framework can run them. [Testing your own types](docs/testing.md) has the details:
 
 ```ts
 import { test } from "vitest";

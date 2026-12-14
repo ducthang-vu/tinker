@@ -89,19 +89,19 @@ The `city` optic at the top is a composition of two Lenses, so it is a Lens. Rea
 through a Lens is an Optional:
 
 ```ts
-import { byKey, compose, prop } from "@tinker/functional";
+import { compose, entry, prop } from "@tinker/functional";
 
 interface Line { readonly id: number; readonly qty: number }
-interface Order { readonly lines: readonly Line[] }
+interface Order { readonly lines: ReadonlyMap<number, Line> }
 
 const qtyOfLine2 = compose(
-  compose(prop<Order>()("lines"), byKey((line: Line) => line.id, 2)),
+  compose(prop<Order>()("lines"), entry<number, Line>(2)),
   prop<Line>()("qty"),
 );
 
-const order: Order = { lines: [{ id: 1, qty: 1 }, { id: 2, qty: 5 }] };
-qtyOfLine2.preview(order);        // Some(5)
-qtyOfLine2.set(9, { lines: [] });  // { lines: [] }: there is no line 2, so nothing changes
+const order: Order = { lines: new Map([[1, { id: 1, qty: 1 }], [2, { id: 2, qty: 5 }]]) };
+qtyOfLine2.preview(order);                    // Some(5)
+qtyOfLine2.set(9, { lines: new Map() });      // the same empty Map: there is no line 2
 ```
 
 ## Ready-made optics
@@ -110,14 +110,16 @@ qtyOfLine2.set(9, { lines: [] });  // { lines: [] }: there is no line 2, so noth
 |---|---|---|
 | `prop<S>()(key)` | Lens | one key of a record |
 | `at<T>(index)` | Optional | the item at a position of a list |
-| `byKey(keyOf, key)` | Optional | the first item of a list whose key is `key` |
+| `entry<K, V>(key)` | Optional | the value under `key` in a `Map` |
 
 `prop` is curried, so TypeScript checks the key against the record type: `prop<Address>()("zip")` is
 a Lens, and `prop<Address>()("country")` is a type error.
 
-`byKey` follows an item by its key rather than its position, so it reads the same item after items
-are added, removed or moved. It reads nothing once the item is gone. The item you set must keep its
-key: an item with another key is still written, and `byKey` no longer finds it.
+`entry` follows a key rather than a position, so it reads the same value after other entries are
+added or removed. It reads nothing once the key is gone. `set` replaces the value under a key that is
+there, and it never changes a key: a Map without the key comes back as it was, the same Map. A
+list has no such optic, because an item's position changes when items move; use `at` for a position.
+Keys compare as a `Map` compares them, so `NaN` finds `NaN`.
 
 ## Paths
 
@@ -135,18 +137,18 @@ optic(p.address.city).get(ada);   // "Paris"
 
 A path is a handle, not an optic, and `optic(path)` gives the optic. Paths step into records only.
 They do not step into a list, nor past a value that may be missing. For a missing value, `present`
-continues as an Optional. For a list, `follow` continues with any optic, such as `byKey`:
+continues as an Optional. For a list, `follow` continues with any optic, such as `at`:
 
 ```ts
-import { byKey, follow, path, present, optic } from "@tinker/functional";
+import { at, follow, path, present, optic } from "@tinker/functional";
 
 interface Profile { readonly spouse: { readonly name: string } | null; readonly lines: readonly Line[] }
 
 const q = path<Profile>();
 const profile: Profile = { spouse: null, lines: [{ id: 2, qty: 5 }] };
 optic(present(q.spouse).name).preview(profile); // None: there is no spouse
-qty2.preview(profile);                          // Some(5)
-const qty2 = follow(q.lines, byKey((line: Line) => line.id, 2)).qty;
+const qty0 = follow(q.lines, at<Line>(0)).qty;
+qty0.preview(profile);                          // Some(5)
 ```
 
 `parentOf(path)` gives the path one step up, and `undefined` for the root.
@@ -188,9 +190,9 @@ nothing:
 
 ```ts
 const source = signal(order);
-const line2 = focus(source, compose(prop<Order>()("lines"), byKey((l: Line) => l.id, 2)));
+const line2 = focus(source, compose(prop<Order>()("lines"), entry<number, Line>(2)));
 line2();                                  // Some(line 2)
-source.set({ lines: [] });
+source.set({ lines: new Map() });
 line2();                                  // None
 ```
 

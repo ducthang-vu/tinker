@@ -1,8 +1,7 @@
 // Ready-made optics for plain data: `prop` for a key of a record, `at` for an index of a list,
-// and `byKey` for the item of a list that has a given key. Each one copies only what it changes,
+// and `entry` for the value under a key of a Map. Each one copies only what it changes,
 // and returns the whole itself when the new part is the one it already holds (by `Object.is`).
 
-import { isEqual } from "../core/equality.ts";
 import { None, Some } from "../types/maybe.ts";
 import { Lens, Optional } from "./optics.ts";
 
@@ -56,33 +55,30 @@ export function at<T>(index: number): Optional<readonly T[], T> {
 }
 
 /**
- * An Optional on the first item of a list whose key is `key`. It follows the item, not its
- * position: when items are added, removed or moved, it still reads the same item, and it reads
- * nothing once the item is gone. Keys compare with `isEqual`.
+ * An Optional on the value under `key` in a Map. It follows the key, so it reads the same value
+ * after other entries are added or removed. `set` replaces the value of a key that is there, and
+ * never changes a key: a Map whose key is missing is returned as it is. Keys compare as the Map
+ * compares them (SameValueZero, so `NaN` finds `NaN`).
  *
- * The item it sets must keep its key. An item with another key replaces the old one, and the
- * Optional no longer finds it.
- *
- * @param keyOf Reads the key of an item.
- * @param key The key of the item to read.
- * @returns The Optional on that item.
+ * @param key The key of the value.
+ * @returns The Optional on that value.
  * @example
  * ```ts
- * import { byKey } from "@tinker/functional";
+ * import { entry } from "@tinker/functional";
  *
- * const second = byKey((line: Line) => line.id, 2);
- * second.preview(lines);                                // Some(the line with id 2)
- * second.modify((line) => ({ ...line, qty: 3 }), lines); // a new list, one new line
+ * const byId = new Map([[1, "a"], [2, "b"]]);
+ * entry<number, string>(2).preview(byId);            // Some("b")
+ * entry<number, string>(2).set("c", byId).get(2);    // "c"
+ * entry<number, string>(3).set("c", byId) === byId;  // true: there is no key 3
  * ```
  */
-export function byKey<T, K>(keyOf: (item: T) => K, key: K): Optional<readonly T[], T> {
-  const indexIn = (list: readonly T[]): number =>
-    list.findIndex((item) => isEqual(keyOf(item), key));
+export function entry<K, V>(key: K): Optional<ReadonlyMap<K, V>, V> {
   return Optional.of(
-    (list) => at<T>(indexIn(list))
-      .preview(list),
-    (item, list) => at<T>(indexIn(list))
-      .set(item, list),
+    (map) => (map.has(key) ? Some.of(map.get(key) as V) : None.of<V>()),
+    (value, map) => (map.has(key) && !Object.is(map.get(key), value)
+      ? new Map(map)
+          .set(key, value)
+      : map),
   );
 }
 

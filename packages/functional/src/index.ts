@@ -79,6 +79,6 @@ export { filter } from "./lib/types/stream/filter.ts";
 export type { Switched } from "./lib/types/stream/switch-map.ts";
 export { Iso, Lens, Optional, compose } from "./lib/optics/optics.ts";
 export type { Optic } from "./lib/optics/optics.ts";
-export { prop, at, byKey } from "./lib/optics/accessors.ts";
+export { prop, at, entry } from "./lib/optics/accessors.ts";
 export { path, follow, parentOf, present, optic } from "./lib/optics/path.ts";
 export type { Path, PathBrand, PathKind } from "./lib/optics/path.ts";

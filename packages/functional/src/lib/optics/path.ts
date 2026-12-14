@@ -3,7 +3,7 @@
 //   const p = path<User>();
 //   p.address.city                              // the path to user.address.city
 //   optic(p.address.city)                       // Lens<User, string>
-//   follow(p.lines, byKey((l) => l.id, 2)).qty  // the path to line 2's qty: an Optional
+//   follow(p.lines, at(1)).qty                 // the path to the second line's qty: an Optional
 //   present(p.spouse).name                      // the spouse's name, when there is a spouse
 //
 // A path is a handle, not an optic: its properties are only the keys of the value it reads, so a
@@ -17,7 +17,7 @@
 //   an optional key to `undefined` keeps the key, holding `undefined`, which TypeScript treats as
 //   the same value as a missing key (without `exactOptionalPropertyTypes`).
 // - A path stops at a list, and at a value that may be `undefined` or `null`: TypeScript offers no
-//   key there. `follow(path, optic)` continues with any optic (`at`, `byKey`, your own), and
+//   key there. `follow(path, optic)` continues with any optic (`at`, `entry`, your own), and
 //   `present(path)` continues when the value is there. Both make the rest of the path an Optional.
 // - The same path is the same object: `p.address.city === p.address.city`, even from two calls of
 //   `path()`, since a path holds no type at run time. `follow` gives the same path for the same
@@ -193,18 +193,19 @@ function stateOf(from: Path<unknown, unknown>): PathState {
 }
 
 /**
- * The path that continues `from` with `next`: an item of a list (`at`, `byKey`), or any optic of
- * your own. It is an Optional when either is. The same `next` object gives the same path.
+ * The path that continues `from` with `next`: an item of a list (`at`), a value of a Map
+ * (`entry`), or any optic of your own. It is an Optional when either is. The same `next` object
+ * gives the same path.
  *
  * @param from The path to continue.
  * @param next The optic from the part `from` reads to the next part.
  * @returns The longer path.
  * @example
  * ```ts
- * import { byKey, follow, path } from "@tinker/functional";
+ * import { at, follow, path } from "@tinker/functional";
  *
- * const line2 = byKey((line: Line) => line.id, 2);
- * const qty = follow(path<Order>().lines, line2).qty; // Path<Order, number, "Optional">
+ * const second = at<Line>(1);
+ * const qty = follow(path<Order>().lines, second).qty; // Path<Order, number, "Optional">
  * ```
  */
 export function follow<S, A, B, K extends PathKind>(
