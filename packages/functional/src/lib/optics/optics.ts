@@ -21,8 +21,8 @@
 //
 // The guide, with the composition table, the laws and examples, is README.md in this folder.
 
-import { flatMap, map } from "../functor/functor.ts";
-import { getOrElse, type Maybe, Some } from "../monad/maybe.ts";
+import { flatMap, map } from "../algebra/functor.ts";
+import { getOrElse, type Maybe, Some } from "../types/maybe.ts";
 
 /**
  * An optic whose part is two-way convertible with the whole: `to` reads the part, `from` builds

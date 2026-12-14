@@ -3,9 +3,9 @@
 // [description, check] pairs, so any test framework can run them: see `functorLaws`, `chainLaws`,
 // `monadLaws`, `isoLaws`, `lensLaws` and `optionalLaws`.
 
-import { isEqual } from "./lib/monad/monad.ts";
-import { match } from "./lib/match/match.ts";
-import { isSome, type Maybe } from "./lib/monad/maybe.ts";
+import { isEqual } from "./lib/core/equality.ts";
+import { match } from "./lib/core/match.ts";
+import { isSome, type Maybe } from "./lib/types/maybe.ts";
 import type { Iso, Lens, Optional } from "./lib/optics/optics.ts";
 
 // Normal values and edge cases. Every interaction of a monad is tested on each one.

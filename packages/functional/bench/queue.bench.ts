@@ -13,9 +13,9 @@
 // build step and no test runner.
 
 import { parseArgs } from "node:util";
-import { flatMap } from "../src/lib/functor/functor.ts";
-import { Emitter } from "../src/lib/stream/emitter.ts";
-import { Stream, run } from "../src/lib/stream/stream.ts";
+import { flatMap } from "../src/lib/algebra/functor.ts";
+import { Emitter } from "../src/lib/types/stream/emitter.ts";
+import { Stream, run } from "../src/lib/types/stream/stream.ts";
 
 const SIZES = [1_000, 10_000, 100_000];
 

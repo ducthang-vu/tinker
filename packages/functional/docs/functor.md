@@ -2,7 +2,7 @@
 
 `map`, `flatMap` and `ap` are the three operations that change a value inside a box without
 leaving the box. They are free functions: one `map` works on every box of the library, and on any
-value that implements the protocol. Source: [`src/lib/functor/functor.ts`](../src/lib/functor/functor.ts).
+value that implements the protocol. Source: [`src/lib/algebra/functor.ts`](../src/lib/algebra/functor.ts).
 
 - [The three operations](#the-three-operations)
 - [The built-in boxes](#the-built-in-boxes)
@@ -51,7 +51,7 @@ can depend on the value of the first.
 
 Notes on each:
 
-- `Task` is a stream with one item, its outcome (see [`task.ts`](../src/lib/stream/task.ts)). So `map` on a task keeps one
+- `Task` is a stream with one item, its outcome (see [`task.ts`](../src/lib/types/stream/task.ts)). So `map` on a task keeps one
   item and the result stays a `Task`:
 
   ```ts
@@ -198,7 +198,7 @@ for (const [description, check] of functorLaws(maybeFunctor)) {
 
 `applicativeLaws` (identity, homomorphism, interchange, composition, and `map` as `ap` with `of`)
 and `monadLaws` check the other levels. Each law uses `isEqual` by default, so boxes compare by
-value (see [`match.ts`](../src/lib/match/match.ts) for `match` and `use`, and [`monad.ts`](../src/lib/monad/monad.ts) for `isEqual`).
+value (see [`match.ts`](../src/lib/core/match.ts) for `match` and `use`, and [`equality.ts`](../src/lib/core/equality.ts) for `isEqual`).
 
 ## Limits
 

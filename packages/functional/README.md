@@ -27,12 +27,12 @@ Detailed docs:
 
 | Area | Exports | Source |
 |---|---|---|
-| A value that may be missing | `Maybe`: `Some`, `None`, `fromNullable`, `getOrElse`, `orElse`, … | [`src/lib/monad/maybe.ts`](src/lib/monad/maybe.ts) |
-| A value or a failure | `Either`: `Right`, `Left`, `mapLeft`, `valueOrThrow`, … | [`src/lib/monad/either.ts`](src/lib/monad/either.ts) |
-| Reading a case | `match`, `use`, `isEqual` | [`src/lib/monad/monad.ts`](src/lib/monad/monad.ts) |
-| Steps on any of them | `map`, `flatMap`, `sequence` | [`src/lib/functor/functor.ts`](src/lib/functor/functor.ts) |
-| One value later | `Task`: `succeed`, `fail`, `fromPromise`, `delay`, `timeout`, `toPromise` | [`src/lib/stream/task.ts`](src/lib/stream/task.ts) |
-| Many values later | `Stream`, `run`, `subscribe`, `Emitter`, `switchMap` | [`src/lib/stream/`](src/lib/stream/) |
+| A value that may be missing | `Maybe`: `Some`, `None`, `fromNullable`, `getOrElse`, `orElse`, … | [`src/lib/types/maybe.ts`](src/lib/types/maybe.ts) |
+| A value or a failure | `Either`: `Right`, `Left`, `mapLeft`, `valueOrThrow`, … | [`src/lib/types/either.ts`](src/lib/types/either.ts) |
+| Reading a case | `match`, `use`, `isEqual` | [`src/lib/core/match.ts`](src/lib/core/match.ts), [`src/lib/core/equality.ts`](src/lib/core/equality.ts) |
+| Steps on any of them | `map`, `flatMap`, `ap`, `sequence` | [`src/lib/algebra/functor.ts`](src/lib/algebra/functor.ts), [`src/lib/types/either.ts`](src/lib/types/either.ts) |
+| One value later | `Task`: `succeed`, `fail`, `fromPromise`, `delay`, `timeout`, `toPromise` | [`src/lib/types/stream/task.ts`](src/lib/types/stream/task.ts) |
+| Many values later | `Stream`, `run`, `subscribe`, `Emitter`, `switchMap` | [`src/lib/types/stream/`](src/lib/types/stream/) |
 | Plain functions | `pipe`, `flow`, `partial`, `memoise` | [`src/lib/function.ts`](src/lib/function.ts) |
 | A part of a value | `Lens`, `Optional`, `Iso`, `compose`, `prop`, `at`, `byKey`, `path`, `follow`, `present`, `parentOf`, `optic` | [`src/lib/optics/`](src/lib/optics/README.md) |
 | Law checkers | `functorLaws`, `chainLaws`, `monadLaws`, `isoLaws`, `lensLaws`, `optionalLaws` | [`src/testing.ts`](src/testing.ts) |
