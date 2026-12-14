@@ -47,6 +47,8 @@ not check the types: TypeScript does that. They check the behaviour of the value
 | `isoLaws` | `to` and `from` undo each other, both ways | `name`, `optic`, `samples` (wholes), `values` (parts), and `equal` |
 | `lensLaws` | setting the part a whole holds returns that whole; reading after a set gives the part set; a second set replaces the first | the same as `isoLaws` |
 | `optionalLaws` | the lens laws, for a part that may be missing, plus: setting a part into a whole without one returns that whole | the same as `isoLaws`; include wholes with the part and without it |
+| `prismLaws` | `preview` of a built whole is the part; a whole holding a part rebuilds from it; the optional laws of its `toOptional` | the same as `optionalLaws`; include wholes with the case and without it |
+| `traversalLaws` | modifying with the identity returns the same whole; `set` writes every focus and keeps their number; setting the parts a whole holds returns that whole; a second set replaces the first | the same as `isoLaws`; wholes with zero, one and several foci |
 
 `monadLaws` needs the name of each case, and `applicativeLaws` needs the dictionary's `of`, `map` and
 `ap`. The library's own tests run both on `Maybe` and `Either`: see `src/lib/types/maybe.test.ts` and

@@ -7,7 +7,7 @@ value by hand. Sources: [`src/lib/optics/`](../src/lib/optics/), with the full r
 [the optics README](../src/lib/optics/README.md).
 
 - [An example](#an-example)
-- [The three kinds](#the-three-kinds)
+- [The kinds](#the-kinds)
 - [Composing](#composing)
 - [Ready-made optics](#ready-made-optics)
 - [Paths](#paths)
@@ -31,18 +31,22 @@ const moved = city.set("Rome", ada);
 // moved.address.city is "Rome"; ada is unchanged, and moved.name is the same as ada.name
 ```
 
-## The three kinds
+## The kinds
 
-The kind of an optic says what the part is:
+An optic is one of five kinds, and the kind says what the part is. Each kind is a class, built with
+`Iso.of`, `Lens.of`, `Prism.of`, `Optional.of` or `Traversal.of`. Every single-part kind also has
+`modify(fn, whole)`, which sets the part to `fn` of its current value.
 
 | Kind | The part | Read | Write |
 |---|---|---|---|
 | `Iso<S, A>` | is the same information as the whole, in another form | `to(whole)` | `from(part)` |
 | `Lens<S, A>` | is always there | `get(whole)` | `set(part, whole)` |
+| `Prism<S, A>` | is one case of a sum, and the whole can be built from it | `preview(whole)`, a `Maybe<A>` | `review(part)` |
 | `Optional<S, A>` | may be missing | `preview(whole)`, a `Maybe<A>` | `set(part, whole)` |
+| `Traversal<S, A>` | is any number of parts, possibly none | `toArray(whole)` | `modify(fn, whole)`, `set(part, whole)` |
 
-Each kind is a class with these members, built with `Iso.of`, `Lens.of` or `Optional.of`. Every kind
-also has `modify(fn, whole)`, which sets the part to `fn` of its current value.
+Weaker kinds are the ones with less to promise. An Iso is a Lens and a Prism; a Lens and a Prism are
+each an Optional; and an Optional is a Traversal.
 
 An Iso is for a conversion that undoes itself. An Euro amount in cents is one:
 
@@ -79,11 +83,47 @@ match(second.preview(["a", "b"]), { Some: (s) => s, None: () => "none" }); // "b
 second.set("c", ["a"]);                                                    // ["a"]
 ```
 
+A Prism is for a part that is one case of a sum, such as the value of a `Right`. Unlike an
+Optional, it can build its whole from the part: `review` makes a `Right` holding the value. `set`
+on a whole that is another case returns that whole unchanged, because it never switches the case;
+use `review` to make a new one:
+
+```ts
+import { Left, Right, right } from "@tinker/functional";
+
+const ok = right<number, string>();
+ok.preview(Right.of<number, string>(7));    // Some(7)
+ok.preview(Left.of<string, number>("no"));  // None
+ok.review(7);                               // Right(7)
+```
+
+A Traversal is for a whole with any number of parts, such as every item of a list. `toArray` lists
+the parts in order, and `modify` or `set` changes all of them at once. A list whose parts come back
+unchanged is returned as it is, so a signal holding it sees no change:
+
+```ts
+import { each, values } from "@tinker/functional";
+
+each<number>().toArray([1, 2, 3]);                 // [1, 2, 3]
+each<number>().modify((n) => n * 2, [1, 2, 3]);    // [2, 4, 6]
+values<string, number>().toArray(new Map([["a", 1], ["b", 2]])); // [1, 2]
+```
+
 ## Composing
 
 `compose(outer, inner)` reads `inner` inside the part `outer` reads. The result is the weaker of the
-two kinds: a Lens inside a Lens is a Lens, and any Optional makes the result an Optional. Composing
-is associative, so you may group the steps any way.
+two kinds:
+
+| `compose(outer, inner)` | inner: Iso | inner: Lens | inner: Prism | inner: Optional | inner: Traversal |
+|---|---|---|---|---|---|
+| **outer: Iso** | Iso | Lens | Prism | Optional | Traversal |
+| **outer: Lens** | Lens | Lens | Optional | Optional | Traversal |
+| **outer: Prism** | Prism | Optional | Prism | Optional | Traversal |
+| **outer: Optional** | Optional | Optional | Optional | Optional | Traversal |
+| **outer: Traversal** | Traversal | Traversal | Traversal | Traversal | Traversal |
+
+A Lens inside a Prism, or a Prism inside a Lens, gives an Optional: the part is there only when the
+Prism's case is. Composing is associative, so you may group the steps any way.
 
 The `city` optic at the top is a composition of two Lenses, so it is a Lens. Reading an Optional
 through a Lens is an Optional:
@@ -111,6 +151,11 @@ qtyOfLine2.set(9, { lines: new Map() });      // the same empty Map: there is no
 | `prop<S>()(key)` | Lens | one key of a record |
 | `at<T>(index)` | Optional | the item at a position of a list |
 | `entry<K, V>(key)` | Optional | the value under `key` in a `Map` |
+| `some<T>()` | Prism | the value of a `Some` |
+| `right<T, E>()` | Prism | the value of a `Right` |
+| `left<T, E>()` | Prism | the error of a `Left` |
+| `each<T>()` | Traversal | every item of a list, in order |
+| `values<K, V>()` | Traversal | every value of a `Map`, in its order |
 
 `prop` is curried, so TypeScript checks the key against the record type: `prop<Address>()("zip")` is
 a Lens, and `prop<Address>()("country")` is a type error.
@@ -198,8 +243,10 @@ line2();                                  // None
 
 ## Limits
 
-- **No Prism or Traversal yet.** A case of a union, and every item of a list at once, have no optic.
-  See [IMPROVEMENTS.md](../IMPROVEMENTS.md).
+- **`focus` takes Isos, Lenses and Optionals.** A Prism or a Traversal is not yet a signal: read the
+  part with `preview` or `toArray`, and write it with a plain `set`.
+- **Traversals are not in paths.** A path steps into records and into Optionals (`at`, `entry`),
+  not into the items of a list at once.
 - **`prop` copies a record with a spread.** An instance of a class comes back as a plain object,
   without its prototype. Use optics on records, not on class instances.
 - **A path does not step into symbol keys, or into the entries of a `Map`.**

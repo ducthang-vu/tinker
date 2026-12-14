@@ -1,12 +1,13 @@
 // The testing helpers for functors, chains, monads and optics, and the edge values they are run
 // on. Import them as `@tinker/functional/testing`. Each checker returns its law checks as
 // [description, check] pairs, so any test framework can run them: see `functorLaws`, `chainLaws`,
-// `monadLaws`, `semigroupLaws`, `monoidLaws`, `isoLaws`, `lensLaws` and `optionalLaws`.
+// `monadLaws`, `semigroupLaws`, `monoidLaws`, `isoLaws`, `lensLaws`, `optionalLaws`, `prismLaws`
+// and `traversalLaws`.
 
 import { isEqual } from "./lib/core/equality.ts";
 import { match } from "./lib/core/match.ts";
 import { isSome, type Maybe } from "./lib/types/maybe.ts";
-import type { Iso, Lens, Optional } from "./lib/optics/optics.ts";
+import type { Iso, Lens, Optional, Prism, Traversal } from "./lib/optics/optics.ts";
 import type { Monoid, Semigroup } from "./lib/algebra/monoid.ts";
 
 // Normal values and edge cases. Every interaction of a monad is tested on each one.
@@ -656,6 +657,120 @@ export function monoidLaws<A>(monoid: MonoidUnderTest<A>): LawCheck[] {
         samples,
         (x) => equal(dictionary.concat(x, dictionary.empty), x),
         `${name}: concat(x, empty) is not x`,
+      ),
+    ],
+  ];
+}
+
+/** A Prism to check. */
+export type PrismUnderTest<S, A> = OpticUnderTest<S, A, Prism<S, A>>;
+/** A Traversal to check. */
+export type TraversalUnderTest<S, A> = OpticUnderTest<S, A, Traversal<S, A>>;
+
+/**
+ * The prism laws, as checks: `preview` of a built whole is the part it was built from, and a whole
+ * that holds the part rebuilds from it. The prism's optional view (`toOptional`) must also obey the
+ * optional laws, so the optional laws are included: `samples` must hold wholes with the case and
+ * without it. Each check is a `[description, check]` pair: `check` throws when its law fails.
+ *
+ * @param under The Prism to check: the Prism, its wholes (with the case and without), and its
+ * parts.
+ * @returns One `[description, check]` pair per law.
+ * @example
+ * ```ts
+ * import { test } from "vitest";
+ * import { prismLaws } from "@tinker/functional/testing";
+ *
+ * for (const [description, check] of prismLaws({ name: "right", optic, samples, values })) {
+ *   test(description, check);
+ * }
+ * ```
+ */
+export function prismLaws<S, A>(under: PrismUnderTest<S, A>): LawCheck[] {
+  const { name, optic, samples, values } = under;
+  const equal = under.equal ?? isEqual;
+  const cased = samples.flatMap((whole) => match(optic.preview(whole), {
+    Some: (part) => [[whole, part] as const],
+    None: () => [],
+  }));
+  return [
+    [`${name}: review-preview: preview(review(a)) is Some(a)`, () =>
+      holdsForAll(
+        values,
+        (part) => isSameSome(optic.preview(optic.review(part)), part, equal),
+        `${name}: preview(review(a)) is not Some(a)`,
+      ),
+    ],
+    [`${name}: preview-review: review(a) is s, when s is the case holding a`, () =>
+      holdsForAll(
+        cased,
+        ([whole, part]) => equal(optic.review(part), whole),
+        `${name}: review of the part of s is not s`,
+      ),
+    ],
+    ...optionalLaws({ name, optic: optic.toOptional(), samples, values, equal }),
+  ];
+}
+
+/**
+ * The traversal laws, as checks. identity: modifying with the identity returns the same whole.
+ * set-get: setting a part writes every focus, and keeps their number. no change: setting the parts
+ * a whole already holds returns the same whole. set-set: a second set replaces the first. Each
+ * check
+ * is a `[description, check]` pair: `check` throws when its law fails.
+ *
+ * @param under The Traversal to check: the Traversal, its wholes (with any number of foci, zero
+ * included), and its parts.
+ * @returns One `[description, check]` pair per law.
+ * @example
+ * ```ts
+ * import { test } from "vitest";
+ * import { traversalLaws } from "@tinker/functional/testing";
+ *
+ * for (const [description, check] of traversalLaws({ name: "each", optic, samples, values })) {
+ *   test(description, check);
+ * }
+ * ```
+ */
+export function traversalLaws<S, A>(under: TraversalUnderTest<S, A>): LawCheck[] {
+  const { name, optic, samples, values } = under;
+  const equal = under.equal ?? isEqual;
+  const { pairs, triples } = combinations(samples, values);
+  const unchanged = pairs.filter(([whole, part]) =>
+    optic.toArray(whole)
+      .every((focus) => Object.is(focus, part)));
+  return [
+    [`${name}: identity: modify(x => x, s) is the same s`, () =>
+      holdsForAll(
+        samples,
+        (whole) => optic.modify((focus) => focus, whole) === whole,
+        `${name}: modify with the identity did not return the same whole`,
+      ),
+    ],
+    [`${name}: set-get: set(a, s) writes a into every focus, and keeps their number`, () =>
+      holdsForAll(
+        pairs,
+        ([whole, part]) => equal(
+          optic.toArray(optic.set(part, whole)),
+          optic.toArray(whole)
+            .map(() => part),
+        ),
+        `${name}: set(a, s) did not write a into every focus`,
+      ),
+    ],
+    [`${name}: no change: set(a, s) is the same s when every focus holds a`, () =>
+      holdsForAll(
+        unchanged,
+        ([whole, part]) => optic.set(part, whole) === whole,
+        `${name}: set(a, s) changed a whole whose foci already hold a`,
+      ),
+    ],
+    [`${name}: set-set: set(b, set(a, s)) is set(b, s)`, () =>
+      holdsForAll(
+        triples,
+        ([whole, first, second]) =>
+          equal(optic.set(second, optic.set(first, whole)), optic.set(second, whole)),
+        `${name}: set(b, set(a, s)) is not set(b, s)`,
       ),
     ],
   ];
