@@ -1243,3 +1243,53 @@ describe("the check of DOM property bindings, compiled by TypeScript", () => {
       .toEqual([expect.stringContaining("Type 'string' is not assignable to type")]);
   });
 });
+
+describe("the check of resource patterns, compiled by TypeScript", () => {
+  const component = `import type { Resource } from "@tinker/core";
+  import type { Maybe } from "@tinker/functional";
+  export class Page {
+    user!: Resource<{ name: string }, TypeError>;
+    settings!: Resource<number>;
+    maybe!: Maybe<Resource<number>>;
+    upper(text: string): string { return text; }
+    half(n: number): number { return n / 2; }
+  }`;
+  const errorsOf = (template: string) => typeErrorsOf(component, template);
+  const unmatched = (type: string) => expect.stringContaining(`Type '${type}' does not satisfy the constraint 'never'`);
+  const all = "@case loading { <p>…</p> } @case failed(e) { <p>{{ e.message }}</p> } @case empty { <p>-</p> }";
+
+  test("ready binds the value and failed the error, with their types", () => {
+    expect(errorsOf(`@match user { ${all} @case ready({ name }) { <p>{{ upper(name) }}</p> } }`))
+      .toEqual([]);
+    expect(errorsOf(`@match user { ${all} @case ready({ name }) { <p>{{ half(name) }}</p> } }`))
+      .toEqual([expect.stringContaining("'string' is not assignable to parameter of type 'number'")]);
+    expect(errorsOf("@match user { @case failed(e) { <p>{{ half(e) }}</p> } @default { <p>-</p> } }"))
+      .toEqual([expect.stringContaining("'TypeError' is not assignable to parameter of type 'number'")]);
+  });
+
+  test("the four cases cover a resource, and a missing one is named", () => {
+    expect(errorsOf(`@match user { ${all} @case ready { <p>r</p> } }`))
+      .toEqual([]);
+    expect(errorsOf("@match user { @case failed { <p>f</p> } @case empty { <p>-</p> } @case ready { <p>r</p> } }"))
+      .toEqual([unmatched("$Loading")]);
+    expect(errorsOf("@match user { @case loading { <p>…</p> } @case failed { <p>f</p> } @case ready { <p>r</p> } }"))
+      .toEqual([unmatched("$Empty")]);
+    expect(errorsOf("@match settings { @case loading | empty | failed { <p>-</p> } @case ready(1) { <p>1</p> } }"))
+      .toEqual([unmatched("$Ready<$Numbers<\"(-inf, 1)\" | \"(1, inf)\">>")]);
+  });
+
+  test("resources are covered inside tuples and other patterns", () => {
+    const cases = "@case [ready(u), ready(n)] { <p>{{ upper(u.name) }}{{ half(n) }}</p> } @case [failed(e), _] | [_, failed(e)] { <p>{{ e.message }}</p> }";
+    expect(errorsOf(`@match [user, settings] { ${cases} @case _ { <p>…</p> } }`))
+      .toEqual([]);
+    expect(errorsOf(`@match [user, settings] { ${cases} }`))
+      .toEqual([expect.stringContaining("does not satisfy the constraint 'never'")]);
+    expect(errorsOf("@match maybe { @case some(ready(n)) { <p>{{ half(n) }}</p> } @case some(loading | empty | failed) | none { <p>-</p> } }"))
+      .toEqual([]);
+  });
+
+  test("a @let of a ready resource may not match, so its name may be undefined", () => {
+    expect(errorsOf("@let ready({ name }) = user; {{ upper(name) }}"))
+      .toEqual([expect.stringContaining("'string | undefined' is not assignable to parameter of type 'string'")]);
+  });
+});

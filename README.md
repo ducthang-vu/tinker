@@ -161,7 +161,8 @@ it is on purpose.
   (literals, `truthy` and `falsy`, objects, arrays, guards), and `@if` is the
   simplest case of it. A `@match` without `@default` must be exhaustive: the type
   check reports the values no case matches. `@let` destructures with the same patterns
-  (`@let { name, address: { city } } = user();`). `@map` renders one row per item, keyed
+  (`@let { name, address: { city } } = user();`). A resource is matched by its state:
+  `@case loading`, `@case failed(e)`, `@case empty`, `@case ready(v)`. `@map` renders one row per item, keyed
   by `track`. Angular's `@switch` only compares values. The design is in
   [docs/control-flow.md](docs/control-flow.md).
 - **Change detection is our own design.** Each view has its own watch, and a

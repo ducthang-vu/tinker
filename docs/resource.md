@@ -29,6 +29,10 @@ user.reload();       // run the loader again
 - **`sourced`** is the fact that a load or a write has supplied a value. `state` is the last
   thing that happened, so the two answer different questions.
 
+A template matches a resource by its state with the patterns `loading`, `failed(e)`, `empty`
+and `ready(v)`: `@match user { @case loading {…} @case failed(e) {…} @case ready(v) {…} … }`.
+See [`control-flow.md`](control-flow.md#resources).
+
 `httpResource` is a resource whose loader is a read, in `@tinker/http`: a URL, sent as a GET,
 or a `GET` or `QUERY` request. See [`http.md`](http.md).
 

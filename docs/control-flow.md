@@ -128,6 +128,9 @@ surely matches:
   `unknown`).
 - `some(p)`, `none`, `ok(p)` and `error(p)` match the cases of a `Maybe` or an `Either`
   whose value `p` covers, so `@case ok(n)` and `@case error(e)` cover an `Either`.
+- `loading`, `failed(p)`, `empty` and `ready(p)` are the four cases of a `Resource`, so
+  the four together cover one. A missing case is named in the error: `$Loading`, `$Empty`,
+  `$Failed<E>` or `$Ready<T>`, with what is left of its error or value.
 - An object pattern matches the objects that have each key it reads and none of its
   `absent` keys, field by field. An optional key is split into the objects that have it and
   those that do not, so `{ a }` and `{ a: absent }` cover `{ a?: number }`. A union inside a
@@ -183,6 +186,10 @@ shows nothing when no case matches.
 | `none` | a `Maybe` with no value | `@case none` | done |
 | `ok(pattern)` | an `Either` that is a Right whose value matches the pattern | `@case ok(n)` | done |
 | `error(pattern)` | an `Either` that is a Left whose error matches the pattern | `@case error(message)` | done |
+| `loading` | a resource whose state is `"loading"`, whatever else it holds | `@case loading` | done |
+| `failed(pattern)` | a resource that is not loading and has an error matching the pattern. Bare `failed` is `failed(_)` | `@case failed(e)` | done |
+| `empty` | a resource that is not loading, has no error, and that no load or write has supplied a value to | `@case empty` | done |
+| `ready(pattern)` | a resource that is not loading, has no error, and has a supplied value matching the pattern. Bare `ready` is `ready(_)` | `@case ready({ name })` | done |
 | `not` | anything the inner pattern does not match (it binds no names) | `@case not "guest"` | done |
 | Regex, `/body/flags` | a string that the regex matches. Each named group `(?<name>…)` binds its text, or `undefined` when the group did not take part. Only strings match, and the `g` and `y` flags are refused | `@case /^\d+$/`, `@case /(?<id>\d+)/i` | done (named groups: see the issue tracker) |
 | `pattern as name` | the pattern matches; the whole value is also bound to `name` (in the branch and in the guard). The alias covers the whole pattern, alternatives included, and may not repeat a name the pattern binds | `@case { id, name } as user` | done |
@@ -202,8 +209,30 @@ An alias does not bind names inside `@map`'s `let` yet, and a `@case` without a
 subject takes only `_`, so `_ as x` is refused there. See the [issue tracker](https://github.com/ducthang-vu/tinker/issues).
 
 Type names (`number`, `string`, `boolean`, `object`, `function`, `undefined`)
-are reserved words in patterns, so a field named `number` cannot be bound by a
-bare name.
+and the resource cases (`loading`, `failed`, `empty`, `ready`) are reserved words
+in patterns, so a field named `number` or `loading` cannot be bound by a bare name:
+write `{ loading: l }` instead.
+
+### Resources
+
+A resource is matched by its state, in a fixed order: `loading` first, whatever the
+resource holds; then `failed(e)`, when it has an error; then `empty`, while nothing has
+supplied its value; then `ready(v)`. The subject is the resource itself, not a call:
+
+```html
+@match user {
+  @case loading { <tk-spinner /> }
+  @case failed(e) { <p>{{ e.message }}</p> }
+  @case empty { <p>Nobody yet</p> }
+  @case ready({ name }) { <p>Hi {{ name }}</p> }
+}
+```
+
+The patterns read the resource's signals, so the case follows its state. They work
+wherever patterns do: `@case [ready(u), ready(s)]` waits for two resources,
+`@let ready(u) = user;` binds the value or `undefined`, and `{ profile: ready(p) }`
+matches a resource in a field. An object counts as a resource when it has the
+signals and methods of one (`state`, `value`, `error`, `sourced`, `set`, `reload`).
 
 Class checks (`instanceof`) are not planned: a class name is not in the
 template's scope. Our own types are matched by their `tag` instead.

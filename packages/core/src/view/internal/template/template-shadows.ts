@@ -100,6 +100,8 @@ export function patternNames(pattern: Pattern): readonly string[] {
     case "some":
     case "ok":
     case "error":
+    case "failed":
+    case "ready":
       return patternNames(pattern.pattern);
     case "regex":
       return [...pattern.names];

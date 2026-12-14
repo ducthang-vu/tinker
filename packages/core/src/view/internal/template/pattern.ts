@@ -7,6 +7,8 @@
 //   status                      anything, bound to that name in the branch
 //   { status, index: number }   an object with those keys, each matching its pattern
 //   some(x)  none  ok(x)  error(e)   a Maybe or an Either: the payload matches x or e
+//   loading  failed(e)  empty  ready(v)   a resource's state, in that order: loading first, then
+//                                    a failure, then no value yet, then a value matching v
 //   { id, name } as user             a pattern, plus the whole value bound to `user`
 //   /^\d+$/  /(?<id>\d+)/i          a string matched by a regex; named groups bind names
 //
@@ -25,7 +27,7 @@ const LITERAL_WORDS: readonly string[] = ["true", "false", "null", "undefined"];
 const RELATION = /^(!==|<=|>=|<|>)\s*([\s\S]+)$/;
 const RANGE = /^(-?\d+(?:\.\d+)?)?\.\.(-?\d+(?:\.\d+)?)?$/;
 const NOT = /^not\s+([\s\S]+)$/;
-const WRAPPED = /^(some|ok|error)\s*\(([\s\S]*)\)$/;
+const WRAPPED = /^(some|ok|error|failed|ready)\s*\(([\s\S]*)\)$/;
 const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
 const FIELD = /^([A-Za-z_$][\w$]*)\s*(?::([\s\S]*))?$/;
 // ` as name` at the end of a pattern. Only one such suffix can match, since the name has no spaces.
@@ -49,6 +51,10 @@ export type Pattern
     | { readonly kind: "absent" }
     | { readonly kind: "some"; readonly pattern: Pattern }
     | { readonly kind: "none" }
+    | { readonly kind: "loading" }
+    | { readonly kind: "empty" }
+    | { readonly kind: "failed"; readonly pattern: Pattern }
+    | { readonly kind: "ready"; readonly pattern: Pattern }
     | { readonly kind: "ok"; readonly pattern: Pattern }
     | { readonly kind: "error"; readonly pattern: Pattern }
     | { readonly kind: "as"; readonly pattern: Pattern; readonly name: string }
@@ -216,6 +222,10 @@ function patternOf(text: string): Parsed<Pattern> {
           return { kind: "some", pattern };
         case "ok":
           return { kind: "ok", pattern };
+        case "failed":
+          return { kind: "failed", pattern };
+        case "ready":
+          return { kind: "ready", pattern };
         default:
           return { kind: "error", pattern };
       }
@@ -236,6 +246,15 @@ function patternOf(text: string): Parsed<Pattern> {
       return Right.of({ kind: "present" });
     case "none":
       return Right.of({ kind: "none" });
+    case "loading":
+      return Right.of({ kind: "loading" });
+    case "empty":
+      return Right.of({ kind: "empty" });
+    // Without a pattern, a failed or a ready resource matches whatever its error or value is.
+    case "failed":
+      return Right.of({ kind: "failed", pattern: { kind: "any" } });
+    case "ready":
+      return Right.of({ kind: "ready", pattern: { kind: "any" } });
     case "absent":
       return fail(`"absent" is the pattern of a key, as in { error: absent }`);
     default:
@@ -492,6 +511,8 @@ export function namesOf(pattern: Pattern): string[] {
     case "some":
     case "ok":
     case "error":
+    case "failed":
+    case "ready":
       return namesOf(pattern.pattern);
     case "as":
       return [...namesOf(pattern.pattern), pattern.name];

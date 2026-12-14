@@ -19,6 +19,17 @@ describe("parsePattern", () => {
     expect(valueOrThrow(parsePattern("[1,]")))
       .toEqual({ kind: "array", items: [{ kind: "value", value: 1 }] });
   });
+
+  test("the resource patterns are words, not names; failed and ready take an optional pattern", () => {
+    expect(["loading", "empty"].map((text) => valueOrThrow(parsePattern(text))))
+      .toEqual([{ kind: "loading" }, { kind: "empty" }]);
+    expect(valueOrThrow(parsePattern("ready")))
+      .toEqual({ kind: "ready", pattern: { kind: "any" } });
+    expect(valueOrThrow(parsePattern("failed")))
+      .toEqual({ kind: "failed", pattern: { kind: "any" } });
+    expect(namesOf(valueOrThrow(parsePattern("ready({ name }) | failed(name)"))))
+      .toEqual(["name"]);
+  });
 });
 
 describe("namesOf", () => {

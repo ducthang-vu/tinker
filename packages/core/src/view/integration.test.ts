@@ -19,6 +19,7 @@ import {
   model,
   query,
   queryAll,
+  resource,
   signal,
 } from "../index.ts";
 
@@ -134,6 +135,50 @@ describe("a parent and child linked by an input, an output and a model", () => {
     expect(app.root.instance.first()
       .value())
       .toBe(7);
+    app.destroy();
+  });
+});
+
+describe("a template that matches a resource by its state", () => {
+  const settle: { resolve: (name: string) => void; reject: (error: Error) => void } = {
+    resolve: () => undefined,
+    reject: () => undefined,
+  };
+
+  @Component({
+    selector: "tk-profile",
+    template: `@match user { @case loading { <p>loading</p> } @case failed(e) { <p>{{ e.message }}</p> }`
+      + ` @case empty { <p>nobody</p> } @case ready(name) { <p>Hi {{ name }}</p> } }`,
+  })
+  class Profile {
+    readonly user = resource<string>(() => new Promise<string>((resolve, reject) => {
+      settle.resolve = resolve;
+      settle.reject = reject;
+    }), { default: "", lazy: true });
+  }
+
+  test("the case follows the resource through its states", async () => {
+    const { app, el } = await mount(Profile);
+    const text = () => el.querySelector("p")!.textContent;
+    expect(text())
+      .toBe("nobody");
+    const { user } = app.root.instance;
+    user.reload();
+    await tick();
+    expect(text())
+      .toBe("loading");
+    settle.resolve("Ada");
+    // The promise settles, then the change detection it schedules runs.
+    await tick();
+    await tick();
+    expect(text())
+      .toBe("Hi Ada");
+    user.reload();
+    settle.reject(new Error("down"));
+    await tick();
+    await tick();
+    expect(text())
+      .toBe("down");
     app.destroy();
   });
 });
