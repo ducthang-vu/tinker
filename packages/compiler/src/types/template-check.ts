@@ -6,7 +6,8 @@
 // statement in it, and the template's blocks are blocks of the function, so a name is in scope
 // where the template makes it visible. Typed:
 // - the component's members (read as `$c["name"]`, so a private member still resolves), `@let`
-//   values, and imported template functions (through the class instance);
+//   values, and imported template functions (through the class instance); the names of a `@let`'s
+//   pattern are typed as a `@case`'s, with `undefined` when the pattern may not match;
 // - a `@map`'s items: the list must be an array, and each name its `let` binds is typed from the
 //   list's item type, as the run time binds it; its `$`-specials; its `track`, in the row's scope;
 // - a `@case`'s names: from the subject, narrowed by the case's pattern (a literal field, a
@@ -238,11 +239,13 @@ function emitNode(
           .map((expression) => statement(expression, scope, context.fns)),
         visible: scope,
       };
-    case "let":
+    case "let": {
+      const names = namesIn(node.pattern).declared;
       return {
-        lines: [`const ${node.name} = ${expressionOf(node.expression, scope, context.fns)};`],
-        visible: withNames(scope, [node.name]),
+        lines: letOf(node.pattern, names, expressionOf(node.expression, scope, context.fns)),
+        visible: withNames(scope, names),
       };
+    }
     case "match": {
       // Each case's names are typed from the subject, narrowed by the case's pattern.
       const subjectText = node.subject === undefined
@@ -389,6 +392,33 @@ function emitNode(
 }
 
 /**
+ * The lines declaring what a `@let` binds. A name is the value itself. A pattern's names are
+ * typed from the value's type as a `@case`'s are, each with `undefined` when the pattern may not
+ * match the type (what it leaves of the type, with `RestTypes`, is not `never`), as the run time
+ * binds `undefined` then. The value is a constant named after the names, which are unique where
+ * they are declared, as are the aliases of its rest.
+ *
+ * @param pattern The `@let`'s pattern.
+ * @param names The names it binds.
+ * @param value The value, as TypeScript.
+ * @returns The lines.
+ */
+function letOf(pattern: Pattern, names: readonly string[], value: string): string[] {
+  if (pattern.kind === "bind") {
+    return [`const ${pattern.name} = ${value};`];
+  }
+  const constant = `$let_${names.join("_")}`;
+  const rests = new RestTypes(`$R_${names.join("_")}_`);
+  const left = rests.of(pattern, `typeof ${constant}`);
+  return [
+    `const ${constant} = ${value};`,
+    ...declarationsOf(typesOf(pattern, `typeof ${constant}`)
+      .map(([name, type]) => [name, `[${left}] extends [never] ? ${type} : ${type} | undefined`] as const)),
+    ...rests.declarations(),
+  ];
+}
+
+/**
  * The lines proving that a `@match` with no default matches every value of its subject's type:
  * what of the type each unguarded case leaves, in order, must be `never`. A guarded case may not
  * run, so it matches nothing here. A subject of type `any` is not checked.
@@ -420,6 +450,9 @@ function exhaustiveOf(cases: readonly CompiledCase[]): string[] {
  */
 class RestTypes {
   private readonly aliases: string[] = [];
+
+  /** @param prefix What the names of the aliases start with, unique in their scope. */
+  constructor(private readonly prefix = "$R") {}
 
   /**
    * What of `type` `pattern` leaves unmatched.
@@ -485,7 +518,7 @@ class RestTypes {
 
   /** A new alias of `body`, which reads one case of the type as `T`, applied to `type`. */
   private alias(type: string, body: string): string {
-    const name = `$R${this.aliases.length}`;
+    const name = `${this.prefix}${this.aliases.length}`;
     this.aliases.push(`type ${name}<T> = T extends unknown ? (${body}) : never;`);
     return `${name}<${type}>`;
   }
@@ -1198,7 +1231,9 @@ const HELPERS: readonly (readonly [string, readonly string[]])[] = [
   ["satisfies $Writable", [WRITABLE_HELPER]],
   ["$Narrow<", [NARROW_HELPER]],
   ["$Keys<", KEYS_HELPERS],
-  ["$exhaustive<", EXHAUSTIVE_HELPERS],
+  // A `@let`'s pattern reads them without `$exhaustive`; the lines are declared once.
+  ...["$exhaustive<", "$Field<", "$SplitKey<", "$FalsyPart<", "$TruthyPart<", "$Unroll<", "$NumberRest<"]
+    .map((used) => [used, EXHAUSTIVE_HELPERS] as const),
   ["$Element<", [ELEMENT_HELPER]],
   ["$DomEvent<", [DOM_EVENT_HELPER]],
   ["$Or<", [OR_HELPER]],

@@ -22,7 +22,7 @@ import type { Class } from "../../../utils/types.ts";
 import { type Interpolation, parseInterpolation } from "./interpolation.ts";
 import type { Selector } from "./selector.ts";
 import { type BlockItem, type Item, itemsOf } from "./blocks.ts";
-import { namesOf, type Pattern, parsePattern, splitGuard } from "./pattern.ts";
+import { namesOf, type Pattern, parsePattern, splitAssignment, splitGuard } from "./pattern.ts";
 import { refusalOf } from "../runtime/sanitization.ts";
 
 /** A node of a compiled template. */
@@ -108,12 +108,14 @@ export interface CompiledCase {
  */
 
 /**
- * A `@let name = expression;` in a template: it declares `name` for the
- * template's later bindings, and produces no DOM.
+ * A `@let pattern = expression;` in a template: it declares the names its pattern binds for the
+ * template's later bindings, and produces no DOM. `@let name = expression;` binds the whole
+ * value; `@let { name } = user();` destructures it. When the value does not match the pattern,
+ * each name is `undefined`.
  */
 export interface CompiledLet {
   readonly kind: "let";
-  readonly name: string;
+  readonly pattern: Pattern;
   readonly expression: Expression;
 }
 
@@ -271,7 +273,7 @@ function declaredByNode(
     return declaredByElement(node, names);
   }
   if (node.kind === "let") {
-    return Right.of(new Set([...names, node.name]));
+    return Right.of(new Set([...names, ...namesOf(node.pattern)]));
   }
   if (node.kind === "declaration") {
     return flatMap(declare(node.name, names), (declared) => declaredWithin(node.body, declared));
@@ -562,8 +564,8 @@ function optionalGuard(
   return guard === undefined ? Right.of(undefined) : expressionOf({ ...block, header: guard });
 }
 
-/** A `@let` declaration in a text: `@let name = expression;`. */
-const LET_DECLARATION = /@let\s+([A-Za-z_$][\w$]*)\s*=\s*([^;]+);/g;
+/** A `@let` declaration in a text: `@let pattern = expression;`. */
+const LET_DECLARATION = /@let\s+([^;]+);/g;
 
 /**
  * Compile a text: its `{{ }}` interpolation, and any `@let` declarations in
@@ -578,7 +580,7 @@ function compileText(value: string): Parsed<readonly CompiledNode[]> {
   let rest = 0;
   for (const declaration of declarations) {
     parts.push(textBefore(value.slice(rest, declaration.index!)));
-    parts.push(map(compileLet(declaration[1]!, declaration[2]!), (node): CompiledNode[] => [node]));
+    parts.push(map(compileLet(declaration[1]!), (node): CompiledNode[] => [node]));
     rest = declaration.index! + declaration[0].length;
   }
   parts.push(textBefore(value.slice(rest)));
@@ -589,11 +591,20 @@ function textBefore(text: string): Parsed<readonly CompiledNode[]> {
   return text.trim() === "" ? Right.of([]) : compileText(text);
 }
 
-function compileLet(name: string, source: string): Parsed<CompiledLet> {
-  return map(
-    mapLeft(ExpressionParser.parse(source), (error) => new Error(`${error.message}, in @let ${name}`)),
-    (expression): CompiledLet => ({ kind: "let", name, expression }),
-  );
+/** A `@let`: its pattern, which must bind a name, and its expression. */
+function compileLet(text: string): Parsed<CompiledLet> {
+  const parts = splitAssignment(text);
+  if (parts === undefined || parts.pattern === "" || parts.expression === "") {
+    return Left.of(new Error(`@let needs a pattern and a value, e.g. @let total = count() * 2; got "@let ${text};"`));
+  }
+  const where = `in @let ${parts.pattern}`;
+  return flatMap(mapLeft(parsePattern(parts.pattern), (error) => new Error(`${error.message}, ${where}`)),
+    (pattern) => namesOf(pattern).length === 0
+      ? Left.of(new Error(`@let's pattern binds no name, ${where}`))
+      : map(
+          mapLeft(ExpressionParser.parse(parts.expression), (error) => new Error(`${error.message}, ${where}`)),
+          (expression): CompiledLet => ({ kind: "let", pattern, expression }),
+        ));
 }
 
 function compileNode(

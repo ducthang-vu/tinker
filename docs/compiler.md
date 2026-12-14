@@ -149,6 +149,9 @@ are git-ignored and rewritten each run.
   (`number`) its type, `present` drops `null` and `undefined`, and an object pattern keeps
   the cases that have every key it reads and none of its `absent` keys. The guard is
   checked with those names. A field the narrowed cases do not have is a type error.
+- `@let`: a name is typed as its value; the names of a pattern (`@let { name } = user();`) are
+  typed as a `@case`'s, from the value's type, with `undefined` added when the pattern may not
+  match it.
 - `@match` with a subject and no `@default`: its cases must cover the subject's type; what
   they leave is a type error, `Type '…' does not satisfy the constraint 'never'`, naming
   the values no case matches. The rules are in

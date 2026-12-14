@@ -846,6 +846,46 @@ describe("the check of @case bindings, compiled by TypeScript", () => {
   });
 });
 
+describe("the check of a @let pattern, compiled by TypeScript", () => {
+  const component = `import type { Either, Maybe } from "@tinker/functional";
+  export class Page {
+    user(): { name: string; address: { city: string } } { return null as never; }
+    maybeUser(): Maybe<{ name: string }> { return null as never; }
+    reply(): Either<number, string> { return null as never; }
+    upper(text: string): string { return text; }
+    half(n: number): number { return n / 2; }
+  }`;
+  const errorsOf = (template: string) => typeErrorsOf(component, template);
+
+  test("a pattern that matches every value of the type binds its names to their types", () => {
+    expect(errorsOf("@let { name, address: { city } } = user(); {{ upper(name) }}{{ upper(city) }}"))
+      .toEqual([]);
+    expect(errorsOf("@let { address: { city } } = user(); {{ half(city) }}"))
+      .toEqual([expect.stringContaining("'string' is not assignable to parameter of type 'number'")]);
+    expect(errorsOf("@let ok(n) | error(n) = reply(); {{ half(n) }}"))
+      .toEqual([expect.stringContaining("'string | number' is not assignable to parameter of type 'number'")]);
+  });
+
+  test("a pattern that may not match adds undefined to its names", () => {
+    expect(errorsOf("@let some({ name }) = maybeUser(); {{ upper(name) }}"))
+      .toEqual([expect.stringContaining("'string | undefined' is not assignable to parameter of type 'string'")]);
+    expect(errorsOf("@let some({ name }) = maybeUser(); {{ upper(name ?? \"nobody\") }}"))
+      .toEqual([]);
+  });
+
+  test("a key the value does not have is an error, and two patterns in one scope do not clash", () => {
+    expect(errorsOf("@let { nope } = user(); {{ nope }}"))
+      .toEqual([expect.stringContaining("Property 'nope' does not exist")]);
+    expect(errorsOf("@let some(a) = maybeUser(); @let some(b) = maybeUser(); {{ a?.name }}{{ b?.name }}"))
+      .toEqual([]);
+  });
+
+  test("a @let of a name declares the value itself", () => {
+    expect(checkFileOf([page("@let total = 2; {{ total }}")], outputFile))
+      .toContain("const total = 2;");
+  });
+});
+
 describe("the check that a @match is exhaustive, compiled by TypeScript", () => {
   const component = `import type { Either, Maybe } from "@tinker/functional";
   type User = { role: "admin"; name: string } | { role: "user"; name: string };

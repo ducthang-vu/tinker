@@ -52,8 +52,9 @@ function visit(
   };
   for (const node of nodes) {
     if (node.kind === "let") {
-      declare([node.name]);
-      visible.add(node.name);
+      const names = patternNames(node.pattern);
+      declare(names);
+      names.forEach((name) => visible.add(name));
     } else if (node.kind === "map") {
       const names = patternNames(node.item);
       declare(names);

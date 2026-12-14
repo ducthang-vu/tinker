@@ -1,4 +1,4 @@
-import { valueOrThrow } from "@tinker/functional";
+import { Left, None, Right, Some, valueOrThrow, type Either, type Maybe } from "@tinker/functional";
 import { describe, expect, test } from "vitest";
 import { Engine } from "../engine.ts";
 import { tick } from "../test-support.ts";
@@ -137,5 +137,81 @@ describe("@let template variables", () => {
     await tick();
     expect(host.textContent!.trim())
       .toBe("field");
+  });
+
+  test("a pattern destructures the value, and its names follow the signals it reads", async () => {
+    @Component({
+      selector: "tk-address",
+      template: "@let { name, address: { city } } = user(); {{ name }} lives in {{ city }}",
+    })
+    class Address {
+      readonly user = signal({ name: "Ana", address: { city: "Rome" } });
+    }
+    const host = document.createElement("section");
+    const app = bootstrap(Address, { host });
+    await tick();
+    expect(host.textContent!.trim())
+      .toBe("Ana lives in Rome");
+    app.root.instance.user.set({ name: "Bo", address: { city: "Oslo" } });
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(host.textContent!.trim())
+      .toBe("Bo lives in Oslo");
+    app.destroy();
+  });
+
+  test("a name is undefined while the value does not match the pattern", async () => {
+    @Component({
+      selector: "tk-found",
+      template: "@let some(value) = found(); @let ok(n) | error(n) = reply(); {{ value ?? \"nobody\" }}, {{ n }}",
+    })
+    class Found {
+      readonly found = signal<Maybe<string>>(Some.of("Ana"));
+      readonly reply = signal<Either<number, string>>(Right.of(2));
+    }
+    const host = document.createElement("section");
+    const app = bootstrap(Found, { host });
+    await tick();
+    expect(host.textContent!.trim())
+      .toBe("Ana, 2");
+    app.root.instance.found.set(None.of());
+    app.root.instance.reply.set(Left.of("down"));
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(host.textContent!.trim())
+      .toBe("nobody, down");
+    app.destroy();
+  });
+
+  test("an array pattern binds the items and the rest, and as the whole value", async () => {
+    @Component({
+      selector: "tk-list",
+      template: "@let [first, ...rest] as all = items(); {{ first }} and {{ rest.length }} of {{ all.length }}",
+    })
+    class List {
+      readonly items = signal(["a", "b", "c"]);
+    }
+    const host = document.createElement("section");
+    bootstrap(List, { host });
+    await tick();
+    expect(host.textContent!.trim())
+      .toBe("a and 2 of 3");
+  });
+
+  test("a @let with no =, a pattern that binds no name, or a bad pattern is a compile error", () => {
+    const engine = Engine.create();
+    const compiled = (template: string) => {
+      @Component({ selector: "tk-wrong", template })
+      class Wrong {}
+      return () => valueOrThrow(engine.bootstrap(Wrong, document.createElement("div")));
+    };
+    expect(compiled("@let total;"))
+      .toThrow("@let needs a pattern and a value");
+    expect(compiled("@let = 2;"))
+      .toThrow("@let needs a pattern and a value");
+    expect(compiled("@let x = ;"))
+      .toThrow("@let needs a pattern and a value");
+    expect(compiled("@let 5 = count();"))
+      .toThrow("@let's pattern binds no name, in @let 5");
+    expect(compiled("@let a b = 1;"))
+      .toThrow("in @let a b");
   });
 });

@@ -61,6 +61,21 @@ describe("@if and @else", () => {
       .toEqual(["let", "text"]);
   });
 
+  test("the braces of a @let's pattern are not a block's", () => {
+    const match = onlyMatch("@if (a()) { @let { name, address: { city } } = b(); {{ city }} }");
+    expect(match.cases[0]!.body)
+      .toMatchObject([
+        { kind: "let", pattern: { kind: "object", fields: [{ key: "name" }, { key: "address" }] } },
+        { kind: "text" },
+      ]);
+  });
+
+  test("a @let with no ; is text, and the blocks after it are read", () => {
+    const match = onlyMatch("@let x = 1 @if (a()) { <p>a</p> }");
+    expect(match.cases[0]!.body.map((node) => node.kind))
+      .toEqual(["text", "element", "text"]);
+  });
+
   test("the condition must be in parentheses", () => {
     expect(() => compile("@if user() { x }"))
       .toThrow("@if needs a condition in parentheses");
