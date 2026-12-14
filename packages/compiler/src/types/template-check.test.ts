@@ -870,6 +870,10 @@ describe("the check that a @match is exhaustive, compiled by TypeScript", () => 
     optional(): { a?: number } { return {}; }
     options(): { a?: number; b?: string } { return {}; }
     letters(): "a" | "b" | "c" { return "a"; }
+    grade(): { score: number } { return { score: 0 }; }
+    pairOfNumbers(): [number, number] { return [0, 0]; }
+    maybeCount(): Maybe<number> { return null as never; }
+    small(): 1 | 2 | 3 { return 1; }
     outcome(): { value: number } | { error: string } { return { value: 1 }; }
     either(): { a: 1 } | string { return ""; }
   }`;
@@ -966,13 +970,55 @@ describe("the check that a @match is exhaustive, compiled by TypeScript", () => 
     expect(errorsOf("@match count() { @case <= 0 { <p>a</p> } @case > 0 { <p>b</p> } }"))
       .toEqual([]);
     expect(errorsOf("@match count() { @case < 60 { <p>a</p> } @case 60..89 { <p>b</p> } @case >= 90 { <p>c</p> } }"))
-      .toEqual([unmatched("number")]);
+      .toEqual([unmatched("$Numbers<\"(89, 90)\">")]);
     expect(errorsOf("@match count() { @case < 0 { <p>a</p> } @case > 0 { <p>b</p> } }"))
-      .toEqual([unmatched("number")]);
+      .toEqual([unmatched("$Numbers<\"[0, 0]\">")]);
     expect(errorsOf("@match count() { @case 0.. { <p>a</p> } @case \"x\" { <p>b</p> } }"))
-      .toEqual([unmatched("number")]);
+      .toEqual([unmatched("$Numbers<\"(-inf, 0)\">")]);
     expect(errorsOf("@match count() { @case < \"x\" { <p>a</p> } @case >= 0 { <p>b</p> } }"))
-      .toEqual([unmatched("number")]);
+      .toEqual([unmatched("$Numbers<\"(-inf, 0)\">")]);
+    expect(errorsOf("@match count() { @case -2.5..-0.25 { <p>a</p> } @case ..-2.5 { <p>b</p> } @case -0.25.. { <p>c</p> } }"))
+      .toEqual([]);
+    expect(errorsOf("@match count() { @case -2.5..-0.25 { <p>a</p> } @case ..-2.75 { <p>b</p> } @case > 0 { <p>c</p> } }"))
+      .toEqual([unmatched("$Numbers<\"(-2.75, -2.5)\" | \"(-0.25, 0]\">")]);
+    // A bound TypeScript writes with an exponent (1e+21) makes no interval: it covers nothing.
+    expect(errorsOf("@match count() { @case < 1 { <p>a</p> } @case 1..1000000000000000000000 { <p>b</p> } @case > 5 { <p>c</p> } }"))
+      .toEqual([unmatched("$Numbers<\"[1, 5]\">")]);
+  });
+
+  test("ranges and relations cover number inside a field or an item", () => {
+    expect(errorsOf("@match grade() { @case { score: < 60 } { <p>a</p> } @case { score: >= 60 } { <p>b</p> } }"))
+      .toEqual([]);
+    expect(errorsOf("@match grade() { @case { score: < 60 } { <p>a</p> } @case { score: > 60 } { <p>b</p> } }"))
+      .toEqual([unmatched("{ score: $Numbers<\"[60, 60]\">; }")]);
+    expect(errorsOf("@match pairOfNumbers() { @case [< 0, _] { <p>a</p> } @case [_, 0..] { <p>b</p> } @case [>= 0, < 0] { <p>c</p> } }"))
+      .toEqual([]);
+    expect(errorsOf("@match maybeCount() { @case some(< 0) { <p>a</p> } @case some(0..) { <p>b</p> } @case none { <p>-</p> } }"))
+      .toEqual([]);
+  });
+
+  test("ranges and relations take the literals they match out of a union of number literals", () => {
+    expect(errorsOf("@match small() { @case ..2 { <p>a</p> } @case 3 { <p>b</p> } }"))
+      .toEqual([]);
+    expect(errorsOf("@match small() { @case < 2 { <p>a</p> } @case >= 2 { <p>b</p> } }"))
+      .toEqual([]);
+    expect(errorsOf("@match small() { @case 1..2 { <p>a</p> } }"))
+      .toEqual([unmatched("3")]);
+    expect(errorsOf("@match small() { @case > 1 { <p>a</p> } @case 0..0.5 { <p>b</p> } }"))
+      .toEqual([unmatched("1")]);
+  });
+
+  test("a set of numbers is no object, and may be falsy", () => {
+    expect(errorsOf("@match count() { @case > 0 { <p>a</p> } @case object { <p>o</p> } }"))
+      .toEqual([unmatched("$Numbers<\"(-inf, 0]\">")]);
+    expect(errorsOf("@match count() { @case > 0 { <p>a</p> } @case {} { <p>o</p> } }"))
+      .toEqual([unmatched("$Numbers<\"(-inf, 0]\">")]);
+    expect(errorsOf("@match count() { @case > 0 { <p>a</p> } @case truthy { <p>t</p> } }"))
+      .toEqual([unmatched("0")]);
+    expect(errorsOf("@match count() { @case > 0 { <p>a</p> } @case truthy { <p>t</p> } @case falsy { <p>f</p> } }"))
+      .toEqual([]);
+    expect(errorsOf("@match text() { @case falsy { <p>f</p> } @case object { <p>o</p> } }"))
+      .toEqual([unmatched("string & $Truthy")]);
   });
 
   test("not leaves what its pattern may match, and !== the literal", () => {

@@ -121,8 +121,9 @@ surely matches:
   whose value `p` covers, so `@case ok(n)` and `@case error(e)` cover an `Either`.
 - An object pattern matches the objects that have each key it reads and none of its
   `absent` keys, field by field. An optional key is split into the objects that have it and
-  those that do not, so `{ a }` and `{ a: absent }` cover `{ a?: number }`. A union inside a field is split by the
-  cases: `{ role: "admin" | "user" }` is covered by `{ role: "admin" }` and `{ role: "user" }`.
+  those that do not, so `{ a }` and `{ a: absent }` cover `{ a?: number }`. A union inside a
+  field is split by the cases: `{ role: "admin" | "user" }` is covered by
+  `{ role: "admin" }` and `{ role: "user" }`.
 - An array pattern does the same item by item, on tuples of its length. A tuple of several
   values is split the same way, so `[ok(a), ok(b)]`, `[error(e), _]` and `[_, error(e)]`
   cover a pair of `Either`s. An array of any length is split by length: `[]` and
@@ -131,20 +132,21 @@ surely matches:
 - `not p` leaves only what `p` may match, so `not "a"` then `"a"` covers a string, and
   `!== 3` then `3` a number. The other order covers a union (`null` then `not null`), but
   not `string` or `number`, which a type cannot name less one value.
-- Relations (`< 60`), ranges (`60..89`) and number literals cover `number` together when
-  they leave no gap: `< 60`, `60..89` and `> 89` do, but `>= 90` leaves the numbers between
-  89 and 90. This is read from the cases' own patterns, not from patterns inside a field or
-  an item, and covers `number` only: a union of number literals is not checked against
-  ranges. `NaN`, which no relation and no range matches, is not counted, as TypeScript's
-  `number` does not tell it apart: a `NaN` subject shows nothing. Ranges inside a field or an
-  item, and ranges against a union of number literals, are in the
-  [issue tracker](https://github.com/ducthang-vu/tinker/issues).
+- Relations (`< 60`), ranges (`60..89`) and number literals take their interval out of the
+  numbers, anywhere a number is: the subject, a field (`{ score: < 60 }`), an item, or the
+  value of a `Maybe` or an `Either`. What is left of `number` is shown as a set of
+  intervals: after `< 60`, `60..89` and `>= 90`, the error names `$Numbers<"(89, 90)">`,
+  the numbers between 89 and 90 (`> 89` covers them). A union of number literals loses each
+  literal an interval holds, so `..2` and `3` cover `1 | 2 | 3`. A bound that TypeScript
+  writes with an exponent (`1e+21`, for a bound of 22 digits) makes no interval: that case
+  covers no number. `NaN`, which no relation and no range matches, is in no interval, as
+  TypeScript's `number` does not tell it apart: a `NaN` subject shows nothing.
 
 A case with a `when` guard matches nothing here, as its guard may fail. A regex matches
 nothing here either: what a regex matches is not analysed, so a regex case is followed by a
-`string` case, a name or `_`. A subject of type `any` is not checked. A `@match` with no subject, `@if` and
-`@browser` are not checked: with no `@default` or `@else`, they show nothing when nothing
-matches. Templates are checked only by the type check: a template compiled at run time
+`string` case, a name or `_`. A subject of type `any` is not checked. A `@match` with no
+subject, `@if` and `@browser` are not checked: with no `@default` or `@else`, they show
+nothing when nothing matches. Templates are checked only by the type check: a template compiled at run time
 shows nothing when no case matches.
 
 ### Patterns
