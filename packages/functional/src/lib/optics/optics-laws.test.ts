@@ -5,10 +5,11 @@
  */
 import fc from "fast-check";
 import { describe, test } from "vitest";
-import { type LawCheck, prismLaws, traversalLaws } from "../../testing.ts";
+import { type LawCheck, optionalLaws, prismLaws, traversalLaws } from "../../testing.ts";
 import { Left, type Either, Right } from "../types/either.ts";
 import { type Maybe, None, Some } from "../types/maybe.ts";
 import { each, left, prop, right, some, values } from "./accessors.ts";
+import { follow, optic, path } from "./path.ts";
 import { compose } from "./optics.ts";
 
 const SEED = { seed: 2026, numRuns: 200 };
@@ -122,6 +123,48 @@ describe("Traversal laws, property-based", () => {
         (lists, parts) => {
           const samples = lists.map((items) => ({ items }));
           runAll(traversalLaws({ name: "items.each", optic, samples, values: parts }));
+        }),
+      SEED,
+    );
+  });
+});
+
+interface Item {
+  readonly id: number;
+  readonly qty: number;
+}
+interface Bag {
+  readonly items: readonly Item[];
+}
+interface Box {
+  readonly value: Maybe<number>;
+}
+
+const arbItem: fc.Arbitrary<Item> = fc.record({ id: fc.integer(), qty: fc.integer() });
+const arbBag: fc.Arbitrary<Bag> = fc.record({ items: fc.array(arbItem, { maxLength: 5 }) });
+
+describe("Paths into Traversals and Prisms, property-based", () => {
+  test("a path through each to a field: the traversal laws hold for any list of items", () => {
+    const qtyOfItems = optic(follow(path<Bag>().items, each<Item>()).qty);
+    fc.assert(
+      fc.property(
+        fc.array(arbBag, { maxLength: 6 }),
+        fc.array(fc.integer(), { maxLength: 3 }),
+        (samples, parts) => {
+          runAll(traversalLaws({ name: "items.each.qty", optic: qtyOfItems, samples, values: parts }));
+        }),
+      SEED,
+    );
+  });
+
+  test("a path through some: the optional laws hold for any Maybe", () => {
+    const valueOfBox = optic(follow(path<Box>().value, some<number>()));
+    fc.assert(
+      fc.property(
+        fc.array(arbMaybe.map((value) => ({ value })), { maxLength: 8 }),
+        fc.array(fc.integer(), { maxLength: 4 }),
+        (samples, parts) => {
+          runAll(optionalLaws({ name: "value.some", optic: valueOfBox, samples, values: parts }));
         }),
       SEED,
     );
