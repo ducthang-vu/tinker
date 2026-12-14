@@ -51,28 +51,35 @@ export class FormField {
         fromUi(() => this.field()().value.set(value));
       }
     });
-    if (host.setDisabled !== undefined) {
+    this.mirror(host.setDisabled !== undefined, () => {
+      host.setDisabled?.(this.field()()
+        .disabled());
+    });
+    this.mirror(host.setTouched !== undefined, () => {
+      host.setTouched?.(this.field()()
+        .touched());
+    });
+    this.mirror(host.setPristine !== undefined, () => {
+      host.setPristine?.(this.field()()
+        .pristine());
+    });
+    this.mirror(host.setErrors !== undefined, () => {
+      host.setErrors?.(this.field()()
+        .errors());
+    });
+  }
+
+  /**
+   * Keeps one of the host's flags in step with the field: when the host has the setter, `set` runs
+   * in an effect, so it runs again each time the flag it reads changes.
+   *
+   * @param has Whether the host has the setter. Checked once, when the element is made.
+   * @param set Calls the host's setter with the field's current flag.
+   */
+  private mirror(has: boolean, set: () => void): void {
+    if (has) {
       this.effects.create(() => {
-        host.setDisabled?.(this.field()()
-          .disabled());
-      });
-    }
-    if (host.setTouched !== undefined) {
-      this.effects.create(() => {
-        host.setTouched?.(this.field()()
-          .touched());
-      });
-    }
-    if (host.setPristine !== undefined) {
-      this.effects.create(() => {
-        host.setPristine?.(this.field()()
-          .pristine());
-      });
-    }
-    if (host.setErrors !== undefined) {
-      this.effects.create(() => {
-        host.setErrors?.(this.field()()
-          .errors());
+        set();
       });
     }
   }

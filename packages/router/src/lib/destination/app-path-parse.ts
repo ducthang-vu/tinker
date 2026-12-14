@@ -2,6 +2,7 @@
 // back or forward move, and the builder uses the same pieces for its own steps. It has no
 // dependency on the builder, so the router can import it without a cycle.
 
+import { None, Some, type Maybe } from "@tinker/functional";
 import { levelsOf } from "../router/match.ts";
 import type { Route } from "../router/route.ts";
 import { type AppPath, makeAppPath, type Segment } from "./app-path.ts";
@@ -107,6 +108,22 @@ export function decodeOrThrow(input: string, raw: string): string {
 export function splitOnce(text: string, separator: string): [string, string | undefined] {
   const at = text.indexOf(separator);
   return at === -1 ? [text, undefined] : [text.slice(0, at), text.slice(at + 1)];
+}
+
+/**
+ * The AppPath a URL names, or None when the URL does not parse into one: the same as
+ * `parseAppPath`, for a caller that handles a URL no route takes as a value.
+ *
+ * @param root The root route of the tree.
+ * @param url The URL, such as `"/todos/7?tab=done#top"`.
+ * @returns Some of the app path the URL names, or None when `parseAppPath` throws for it.
+ */
+export function parseOrNone(root: Route, url: string): Maybe<AppPath> {
+  try {
+    return Some.of(parseAppPath(root, url));
+  } catch {
+    return None.of<AppPath>();
+  }
 }
 
 /**

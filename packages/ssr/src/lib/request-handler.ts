@@ -19,7 +19,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { originOf, requestPage } from "./request-page.ts";
-import { Left, Right, type Either, use } from "@tinker/functional";
+import { Left, Right, type Either, memoise, use } from "@tinker/functional";
 import { readManifest, type ServerLocale } from "./manifest.ts";
 import { sendFile, staticFile } from "./static-files.ts";
 import type { ServerEntry } from "./server-entry.ts";
@@ -180,17 +180,10 @@ function ofLocale(path: string, localePath: string): boolean {
  * @returns The locale, loaded lazily.
  */
 function loaded(root: string, client: string, locale: ServerLocale): LoadedLocale {
-  let entry: Promise<ServerEntry> | undefined;
-  let page: string | undefined;
   return {
     path: locale.path,
-    entry: () => {
-      entry ??= import(pathToFileURL(join(root, locale.entry)).href) as Promise<ServerEntry>;
-      return entry;
-    },
-    page: () => {
-      page ??= readFileSync(join(client, locale.path, "index.html"), "utf8");
-      return page;
-    },
+    entry: memoise(() =>
+      import(pathToFileURL(join(root, locale.entry)).href) as Promise<ServerEntry>),
+    page: memoise(() => readFileSync(join(client, locale.path, "index.html"), "utf8")),
   };
 }

@@ -37,6 +37,8 @@ import {
 } from "@tinker/core";
 import {
   Emitter,
+  fromNullable,
+  getOrThrow,
   isEqual as sameValue,
   optic,
   parentOf,
@@ -682,6 +684,32 @@ export function fromUi<T>(fn: () => T): T {
 }
 
 /**
+ * The node a field of a form's tree is.
+ *
+ * @param field The field, as the form's API gives it.
+ * @param caller The name of the function that was given the field, for the error.
+ * @returns The node.
+ * @throws {Error} When `field` is not a node of a form's tree.
+ */
+const nodeFor = (field: object, caller: string): Node =>
+  getOrThrow(fromNullable(nodeOf.get(field)), () =>
+    new Error(`${caller}: the value is not a node of a form's tree`));
+
+/**
+ * The node, then each node above it, up to the root of its form.
+ *
+ * @param node A node of the form.
+ * @returns The nodes, from `node` to the root.
+ */
+const pathUp = (node: Node): readonly Node[] => {
+  const chain: Node[] = [];
+  for (let current: Node | undefined = node; current !== undefined; current = current.parent) {
+    chain.push(current);
+  }
+  return chain;
+};
+
+/**
  * Emits an event from `node`: it reaches the stream of `node`, and of every node above it, so a
  * parent hears its children.
  *
@@ -689,9 +717,8 @@ export function fromUi<T>(fn: () => T): T {
  * @param event The event.
  */
 const emitFrom = (node: Node, event: FormEvent<unknown>): void => {
-  for (let current: Node | undefined = node; current !== undefined; current = current.parent) {
-    current.emitter.emit(event);
-  }
+  pathUp(node)
+    .forEach((current) => current.emitter.emit(event));
 };
 
 /**
@@ -939,14 +966,10 @@ export function form<S>(model: Signal<S>, rules: readonly FormRule<S>[] = []): F
  * @throws {Error} When `field` is not a node of a form's tree.
  */
 export function markTouched<S, A>(field: FieldTree<S, A>): void {
-  const node = nodeOf.get(field);
-  if (node === undefined) {
-    throw new Error("markTouched: the value is not a node of a form's tree");
-  }
+  const node = nodeFor(field, "markTouched");
   const wasTouched = node.touched();
-  for (let current: Node | undefined = node; current !== undefined; current = current.parent) {
-    current.touched.set(true);
-  }
+  pathUp(node)
+    .forEach((current) => current.touched.set(true));
   if (!wasTouched) {
     emitFrom(node, { kind: "touched", field: node.tree, source, payload: undefined });
   }
@@ -961,13 +984,9 @@ export function markTouched<S, A>(field: FieldTree<S, A>): void {
  * @throws {Error} When `field` is not a node of a form's tree.
  */
 export function markChanged<S, A>(field: FieldTree<S, A>): void {
-  const node = nodeOf.get(field);
-  if (node === undefined) {
-    throw new Error("markChanged: the value is not a node of a form's tree");
-  }
-  for (let current: Node | undefined = node; current !== undefined; current = current.parent) {
-    current.pristine.set(false);
-  }
+  const node = nodeFor(field, "markChanged");
+  pathUp(node)
+    .forEach((current) => current.pristine.set(false));
 }
 
 /**
@@ -979,10 +998,7 @@ export function markChanged<S, A>(field: FieldTree<S, A>): void {
  * @throws {Error} When `field` is not a node of a form's tree.
  */
 export function submit<S, A>(field: FieldTree<S, A>): void {
-  const node = nodeOf.get(field);
-  if (node === undefined) {
-    throw new Error("submit: the value is not a node of a form's tree");
-  }
+  const node = nodeFor(field, "submit");
   node.submitForm();
   const top = rootOf(node);
   emitFrom(top, { kind: "submitted", source, payload: { value: top.state()
@@ -997,10 +1013,7 @@ export function submit<S, A>(field: FieldTree<S, A>): void {
  * @throws {Error} When `field` is not a node of a form's tree.
  */
 export function resetValues<S, A>(field: FieldTree<S, A>): void {
-  const node = nodeOf.get(field);
-  if (node === undefined) {
-    throw new Error("resetValues: the value is not a node of a form's tree");
-  }
+  const node = nodeFor(field, "resetValues");
   node.resetValue();
   emitReset(node);
 }
@@ -1013,10 +1026,7 @@ export function resetValues<S, A>(field: FieldTree<S, A>): void {
  * @throws {Error} When `field` is not a node of a form's tree.
  */
 export function resetState<S, A>(field: FieldTree<S, A>): void {
-  const node = nodeOf.get(field);
-  if (node === undefined) {
-    throw new Error("resetState: the value is not a node of a form's tree");
-  }
+  const node = nodeFor(field, "resetState");
   node.resetFlags();
   emitReset(node);
 }
@@ -1029,10 +1039,7 @@ export function resetState<S, A>(field: FieldTree<S, A>): void {
  * @throws {Error} When `field` is not a node of a form's tree.
  */
 export function reset<S, A>(field: FieldTree<S, A>): void {
-  const node = nodeOf.get(field);
-  if (node === undefined) {
-    throw new Error("reset: the value is not a node of a form's tree");
-  }
+  const node = nodeFor(field, "reset");
   node.resetValue();
   node.resetFlags();
   emitReset(node);

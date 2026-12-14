@@ -113,36 +113,64 @@ export async function run(args: readonly string[], output: Output): Promise<numb
     output.log(HELP);
     return 0;
   }
-  if (command === "new") {
-    return newApp(rest, output);
-  }
-  if (command === "dev") {
-    return appCommand(rest, output, { ...PORT_OPTION, ...BASE_OPTION }, (options) =>
-      serveApp(process.cwd(), options));
-  }
-  if (command === "generate") {
-    return generateCommand(rest, output);
-  }
-  if (command === "extract-i18n") {
-    return extractCommand(rest, output);
-  }
-  if (command === "i18n-status") {
-    return i18nStatusCommand(rest, output);
-  }
-  if (command === "preview") {
-    return appCommand(rest, output, { ...PORT_OPTION, ...BASE_OPTION, ...SSR_OPTION }, (options) =>
-      previewApp(process.cwd(), options));
-  }
-  if (command === "build") {
-    const options = { ...BASE_OPTION, ...LOCALE_OPTION, ...SSR_OPTION };
-    return appCommand(rest, output, options, (parsed) => buildApp(process.cwd(), parsed));
-  }
-  output.error(`Unknown command "${command}". ${USAGE}`);
-  return 2;
+  const handler = COMMANDS.get(command) ?? unknownCommand(command);
+  return handler(rest, output);
 }
 
-async function newApp(args: readonly string[], output: Output): Promise<number> {
+/** A command: runs with its arguments (without the command name), and resolves to its exit code. */
+type Command = (args: readonly string[], output: Output) => number | Promise<number>;
+
+/** The commands by name. */
+const COMMANDS: ReadonlyMap<string, Command> = new Map<string, Command>([
+  ["new", newApp],
+  ["dev", (rest, output) => appCommand(rest, output, { ...PORT_OPTION, ...BASE_OPTION }, (options) =>
+    serveApp(process.cwd(), options))],
+  ["generate", generateCommand],
+  ["extract-i18n", extractCommand],
+  ["i18n-status", i18nStatusCommand],
+  ["preview", (rest, output) => appCommand(rest, output, { ...PORT_OPTION, ...BASE_OPTION, ...SSR_OPTION }, (options) =>
+    previewApp(process.cwd(), options))],
+  ["build", (rest, output) => appCommand(rest, output, { ...BASE_OPTION, ...LOCALE_OPTION, ...SSR_OPTION }, (parsed) =>
+    buildApp(process.cwd(), parsed))],
+]);
+
+/**
+ * The command for a name that no command has: it reports the name and the usage, and exits with 2.
+ *
+ * @param name The name the user typed.
+ * @returns The command, which reports the name when it runs.
+ */
+function unknownCommand(name: string): Command {
+  return (_args, output) => {
+    output.error(`Unknown command "${name}". ${USAGE}`);
+    return 2;
+  };
+}
+
+/**
+ * Runs `action`, and resolves to its exit code. When it throws, the message is written and the
+ * exit code is `code`.
+ *
+ * @param output Where the message goes.
+ * @param code The exit code for a throw.
+ * @param action The command's work.
+ * @returns The exit code of `action`, or `code` when it throws.
+ */
+async function failsWith(
+  output: Output,
+  code: number,
+  action: () => number | Promise<number>,
+): Promise<number> {
   try {
+    return await action();
+  } catch (error) {
+    output.error((error as Error).message);
+    return code;
+  }
+}
+
+function newApp(args: readonly string[], output: Output): Promise<number> {
+  return failsWith(output, 2, () => {
     const { values, positionals } = parseArgs({
       args,
       options: {
@@ -177,10 +205,7 @@ async function newApp(args: readonly string[], output: Output): Promise<number> 
     }
     output.log(`Created ${folder}. Run \`npm install\` there, then \`npm run dev\`.`);
     return 0;
-  } catch (error) {
-    output.error((error as Error).message);
-    return 2;
-  }
+  });
 }
 
 /**
@@ -207,7 +232,7 @@ async function extractCommand(args: readonly string[], output: Output): Promise<
     output.error((error as Error).message);
     return 2;
   }
-  try {
+  return failsWith(output, 1, async () => {
     if (check) {
       const drift = await catalogDrift(process.cwd(), () => extractApp(process.cwd(), version));
       if (drift.length > 0) {
@@ -220,10 +245,7 @@ async function extractCommand(args: readonly string[], output: Output): Promise<
     await extractApp(process.cwd(), version);
     output.log("Wrote the source catalog to i18n/messages.xlf");
     return 0;
-  } catch (error) {
-    output.error((error as Error).message);
-    return 1;
-  }
+  });
 }
 
 /**
@@ -248,7 +270,7 @@ async function i18nStatusCommand(args: readonly string[], output: Output): Promi
     output.error((error as Error).message);
     return 2;
   }
-  try {
+  return failsWith(output, 1, () => {
     const settings = readI18n(process.cwd());
     if (settings === undefined) {
       output.error("i18n-status needs i18n settings in tinker.json");
@@ -263,10 +285,7 @@ async function i18nStatusCommand(args: readonly string[], output: Output): Promi
       return 1;
     }
     return 0;
-  } catch (error) {
-    output.error((error as Error).message);
-    return 1;
-  }
+  });
 }
 
 /** The XLIFF version a `--xliff` value names: 2.0 by default, or 1.2. */
@@ -285,8 +304,8 @@ function parseXliff(value: string | undefined): "1.2" | "2.0" {
  * the command runs (a failure exits with 1). Nothing else may follow the options.
  */
 /** `tinker generate <kind> <name> [--dry-run]`: writes the item and registers it, or plans it. */
-function generateCommand(args: readonly string[], output: Output): number {
-  try {
+function generateCommand(args: readonly string[], output: Output): Promise<number> {
+  return failsWith(output, 2, () => {
     const { values, positionals } = parseArgs({
       args,
       options: { "dry-run": { type: "boolean" } },
@@ -313,10 +332,7 @@ function generateCommand(args: readonly string[], output: Output): number {
       output.log(`Registered it in ${planned.app.path}.`);
     }
     return 0;
-  } catch (error) {
-    output.error((error as Error).message);
-    return 2;
-  }
+  });
 }
 
 async function appCommand(
@@ -348,13 +364,10 @@ async function appCommand(
     output.error((error as Error).message);
     return 2;
   }
-  try {
+  return failsWith(output, 1, async () => {
     await command(parsed);
     return 0;
-  } catch (error) {
-    output.error((error as Error).message);
-    return 1;
-  }
+  });
 }
 
 /** A port number: digits only, from 1 to 65535. */

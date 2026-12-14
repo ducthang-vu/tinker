@@ -13,6 +13,7 @@
 // A loader that returns `undefined` skips the load: nothing runs, and the state is "idle".
 
 import { signal, untracked, watch, type ReadonlySignal, type Runnable, type Watch } from "../signals/index.ts";
+import { asError, callOrFail } from "./call.ts";
 import { type Cancel, Left, Right, Stream, subscribe, type Task, type Either, use } from "@tinker/functional";
 
 /** What the resource is doing, or what it last did. */
@@ -51,11 +52,6 @@ export interface Resource<T, E = Error> {
   set(value: T): void;
   /** Run the loader again, aborting the run in progress. */
   reload(): void;
-}
-
-/** A failure as an Error: an Error is kept, anything else is wrapped. */
-function asError(value: unknown): Error {
-  return value instanceof Error ? value : new Error(String(value));
 }
 
 /** Runs a watch's work at once: the resource's re-runs are synchronous, as its writes are. */
@@ -219,21 +215,14 @@ function fromLoader<T, E>(
     });
   };
 
-  /** Start run `id`: the loader's reads are tracked by the watch that calls this. */
-  const start = (): void => {
-    const id = ++current;
-    abortRun?.abort();
-    cancelTask?.();
-    const controller = new AbortController();
-    abortRun = controller;
-    untracked(() => state.set("loading"));
-    let pending: PromiseLike<T> | Task<T, E | Error> | Stream<T, unknown, E | Error> | undefined;
-    try {
-      pending = loader(controller.signal);
-    } catch (thrown) {
-      settle(id, Left.of(asError(thrown)));
-      return;
-    }
+  /**
+   * Settles run `id` with what its loader returned: nothing (the resource is idle), a stream whose
+   * items are kept until it ends or the run is cancelled, or a promise or task of the value.
+   */
+  const begin = (
+    id: number,
+    pending: PromiseLike<T> | Task<T, E | Error> | Stream<T, unknown, E | Error> | undefined,
+  ): void => {
     if (pending === undefined) {
       cancelTask = undefined;
       untracked(() => state.set("idle"));
@@ -247,6 +236,20 @@ function fromLoader<T, E>(
       (loaded) => settle(id, Right.of(loaded)),
       (reason) => settle(id, Left.of(asError(reason))),
     );
+  };
+
+  /** Start run `id`: the loader's reads are tracked by the watch that calls this. */
+  const start = (): void => {
+    const id = ++current;
+    abortRun?.abort();
+    cancelTask?.();
+    const controller = new AbortController();
+    abortRun = controller;
+    untracked(() => state.set("loading"));
+    use(callOrFail(() => loader(controller.signal)), {
+      Left: (failure) => settle(id, Left.of(failure)),
+      Right: (pending) => begin(id, pending),
+    });
   };
 
   const ensureRunning = (): void => {

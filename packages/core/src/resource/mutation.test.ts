@@ -65,6 +65,17 @@ describe("mutation", () => {
       .toBe("boom");
   });
 
+  test("a synchronous throw is settled before mutate returns, and leaves nothing pending", () => {
+    const save = mutation(() => {
+      throw new Error("boom");
+    });
+    save.mutate(undefined);
+    expect(save.pending())
+      .toBe(0);
+    expect(save.result())
+      .toBeUndefined();
+  });
+
   test("a promise that rejects with a non-error is wrapped as an error", async () => {
     const call = deferred<string>();
     const save = mutation(() => call.promise);
