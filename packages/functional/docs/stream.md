@@ -39,7 +39,6 @@ A stream of numbers that can fail, which ends with a count, is `Stream<number, n
 | `Stream.hot(subscribe)` | a stream over a source that delivers whether or not anyone listens (see [Emitter](emitter.md)) |
 | `Stream.end(result)` | no items, then the end `result` |
 | `Stream.fail(error)` | no items, then a failed end |
-| `Stream.fromEither(either)` | no items, then the end `either` |
 
 `Stream.from` is the general one. The computation gets a `sink`: `sink.next(item)` delivers an
 item, and `sink.end(result)` ends the stream, once. It may return a function that cleans up:
@@ -118,7 +117,7 @@ A stream delivers synchronously exactly when its source does. The library adds n
 
 | Source | Delivery |
 |---|---|
-| `fromIterable`, `end`, `fail`, `fromEither`, `succeed` | synchronous: everything before `run` returns |
+| `fromIterable`, `end`, `fail`, `succeed` | synchronous: everything before `run` returns |
 | `Stream.from`, a computation that sends at once | synchronous |
 | `Stream.from`, a computation that uses a timer | asynchronous: after `run` returns |
 | `delay`, `fromPromise` | asynchronous |

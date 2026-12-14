@@ -1,7 +1,6 @@
 # Protocols: match, use and equality
 
-A value of the library is a box with a case: a `Right` or a `Left`, a `Some` or a `None`, a
-`Continue` or a `Halt`. Two protocols say how a program reads that case, and how it decides that
+A value of the library is a box with a case: a `Right` or a `Left`, or a `Some` or a `None`. Two protocols say how a program reads that case, and how it decides that
 two values are the same. The first is **matching**: `match` reads a case and returns a value, and
 `use` runs an effect. The second is **equality**: `isEqual` compares two values by their contents,
 and a type can give its own rule. Sources: [`src/lib/core/match.ts`](../src/lib/core/match.ts) and

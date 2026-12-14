@@ -28,7 +28,6 @@
 
 import { flatMap } from "../../algebra/functor.ts";
 import { type Either, Left, Right, toError } from "../either.ts";
-import { OUTCOME, type Outcome } from "../outcome.ts";
 import { type Cancel, run as runStream, Stream } from "./stream.ts";
 
 /**
@@ -248,15 +247,4 @@ export function toPromise<T, E>(
       cancel();
     }
   });
-}
-
-/**
- * A task from any outcome: a Continue succeeds with its value, and a Halt fails with its reason.
- *
- * @param outcome Any value that implements the outcome protocol.
- * @returns A task that succeeds with the value, or fails with the reason.
- */
-export function createTask<T, E>(outcome: Outcome<T, E>): Task<T, E> {
-  const form = outcome[OUTCOME]();
-  return form.kind === "continue" ? succeed(form.value) : fail(form.reason);
 }

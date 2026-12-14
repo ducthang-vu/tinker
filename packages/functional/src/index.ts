@@ -6,9 +6,7 @@ export type { Equatable } from "./lib/core/equality.ts";
 export type { Case, Matchable, EitherEffects, MaybeEffects } from "./lib/core/match.ts";
 export { Right, Left, mapLeft, toError, valueOrThrow } from "./lib/types/either.ts";
 export type { Either, EitherCases } from "./lib/types/either.ts";
-export { createEither, sequence } from "./lib/types/either.ts";
-export { Continue, Halt, OUTCOME } from "./lib/types/outcome.ts";
-export type { Outcome } from "./lib/types/outcome.ts";
+export { sequence } from "./lib/types/either.ts";
 export {
   Some,
   None,
@@ -20,7 +18,6 @@ export {
   isNone,
 } from "./lib/types/maybe.ts";
 export type { Maybe, MaybeCases } from "./lib/types/maybe.ts";
-export { createMaybe } from "./lib/types/maybe.ts";
 export { map, flatMap, ap, MAP, AP, CHAIN, KIND } from "./lib/algebra/functor.ts";
 export type { Kind, Kind1, KindOf, MaybeK, EitherK, StreamK, TaskK, ArrayK } from "./lib/algebra/kind.ts";
 export type {
@@ -71,7 +68,6 @@ export {
   fromComputation,
   fromPromise,
   succeed,
-  createTask,
   timeout,
   toPromise,
 } from "./lib/types/stream/task.ts";

@@ -34,7 +34,7 @@
 // Timing. A stream delivers synchronously exactly when its source does. The library adds no delay.
 //
 //   source                                            delivery
-//   fromIterable, end, fail, fromEither, succeed      synchronous: all before `subscribe` returns
+//   fromIterable, end, fail, succeed                  synchronous: all before `subscribe` returns
 //   Stream.from, computation that sends at once       synchronous
 //   Stream.from, computation that uses a timer        asynchronous: after `subscribe` returns
 //   delay, fromPromise                                asynchronous
@@ -136,7 +136,7 @@ let planOf: (stream: Stream<unknown, unknown, unknown>) => Plan;
 let streamOfPlan: (plan: Plan) => Stream<unknown, unknown, unknown>;
 
 /**
- * A cold stream, of items and an end. Build one with `from`, `hot`, `end`, `fail`, `fromEither` or
+ * A cold stream, of items and an end. Build one with `from`, `hot`, `end`, `fail` or
  * `fromIterable`; read it with `subscribe` or `run`.
  *
  * @example
@@ -248,7 +248,7 @@ export class Stream<T, R = void, E = Error> implements Functor<T>, Chain<T> {
    * @returns A stream with no items that ends successfully with `result`.
    */
   static end<R>(result: R): Stream<never, R, never> {
-    return Stream.fromEither(Right.of(result));
+    return Stream.make((sink) => sink.end(Right.of<R, never>(result)));
   }
 
   /**
@@ -258,17 +258,7 @@ export class Stream<T, R = void, E = Error> implements Functor<T>, Chain<T> {
    * @returns A stream with no items that ends with the failure `error`.
    */
   static fail<E>(error: E): Stream<never, never, E> {
-    return Stream.fromEither(Left.of(error));
-  }
-
-  /**
-   * No items, ends with `end`: a Right succeeds, a Left fails.
-   *
-   * @param end The Either the stream ends with.
-   * @returns A stream with no items that ends with `end`.
-   */
-  static fromEither<R, E>(end: Either<R, E>): Stream<never, R, E> {
-    return Stream.make((sink) => sink.end(end));
+    return Stream.make((sink) => sink.end(Left.of<E, never>(error)));
   }
 
   /**
@@ -350,7 +340,7 @@ export class Stream<T, R = void, E = Error> implements Functor<T>, Chain<T> {
           reportUnhandled(reason);
         } else {
           // `Error` is in E here: every computation that can throw is typed with `| Error` (see
-          // `from`), and `fromEither` cannot throw.
+          // `from`), and `end` cannot throw.
           sink.end(Left.of(toError(reason)) as Either<R, E>);
         }
       }
