@@ -15,7 +15,7 @@
 // of the data, say) is not written into the page, and the browser sends the request itself.
 
 import { DEV_MODE, inject, TransferState, type Task } from "@tinker/core";
-import { flatMap, fromComputation, getOrElse, map, succeed } from "@tinker/functional";
+import { flatMap, fromComputation, map, match, succeed } from "@tinker/functional";
 import { type HttpError, isJson } from "../backend/backend.ts";
 import { type BodyParser, parsedBody } from "../backend/body.ts";
 import { HttpRequest, type HttpResponse, type HttpResponseType } from "../backend/request.ts";
@@ -93,11 +93,11 @@ export function viaTransfer<T>(
         }
         return value;
       }));
-  return getOrElse(
-    map(store.get(key), (body): Task<T, HttpError | Error> =>
-      parsedBody(succeed({ status: 200, headers: {}, body }), request, parse)),
-    undefined,
-  ) ?? sent();
+  return match(store.get(key), {
+    Some: (body): Task<T, HttpError | Error> =>
+      parsedBody(succeed({ status: 200, headers: {}, body }), request, parse),
+    None: () => sent(),
+  });
 }
 
 /**

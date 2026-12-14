@@ -3,7 +3,7 @@
 // array patterns. Each button moves the value to the next one in its list.
 
 import { signal } from "@tinker/core";
-import { Left, match, None, Right, Some, type Either, isSome, type Maybe } from "@tinker/functional";
+import { Left, match, None, Right, Some, type Either, type Maybe } from "@tinker/functional";
 import { Component } from "@tinker/core";
 
 type Status = "idle" | "loading" | "saving" | "failed";
@@ -84,7 +84,12 @@ export class Patterns {
   readonly reply = signal<Either<number, string>>(Right.of(3));
 
   toggleFound(): void {
-    this.found.update((found) => (isSome(found) ? None.of() : Some.of("Grace")));
+    this.found.update((found) => (match(found, {
+      Some: () => true,
+      None: () => false,
+    })
+      ? None.of()
+      : Some.of("Grace")));
   }
 
   toggleReply(): void {

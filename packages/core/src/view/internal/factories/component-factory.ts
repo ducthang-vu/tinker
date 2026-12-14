@@ -50,7 +50,7 @@ import {
 } from "../../../di/index.ts";
 import type { ViewNode } from "../runtime/schedulers/view-scheduler.ts";
 import { guard, ViewBoundary } from "../runtime/view-boundary.ts";
-import { flatMap, type Either, Left, map, mapLeft, match, Right, sequence, valueOrThrow, Some, None, isSome, use, run, partial, toError } from "@tinker/functional";
+import { flatMap, type Either, Left, map, mapLeft, match, Right, sequence, valueOrThrow, Some, None, use, run, partial, toError } from "@tinker/functional";
 import { watch } from "../../../signals/index.ts";
 import { resolveForwardRef } from "../../../utils/forward-ref.ts";
 import type { Class } from "../../../utils/types.ts";
@@ -370,7 +370,10 @@ export class ComponentFactory {
     host: Element,
     prepared: Prepared,
   ): Either<Prepared, Error> {
-    const holds = isSome(flatMap(this.contexts.get(host), (existing) => existing.componentView));
+    const holds = match(flatMap(this.contexts.get(host), (existing) => existing.componentView), {
+      Some: () => true,
+      None: () => false,
+    });
     return holds
       ? Left.of(new Error(`The host element of ${type.name} already holds a component`))
       : Right.of(prepared);
@@ -746,7 +749,10 @@ export class ComponentFactory {
         return {
           type: imported,
           selector: valueOrThrow(mapLeft(Selector.parse(metadata.selector), (error) => new Error(`${imported.name}, imported by ${type.name}: ${error.message}`))),
-          isComponent: isSome(getComponentMetadata(imported)),
+          isComponent: match(getComponentMetadata(imported), {
+            Some: () => true,
+            None: () => false,
+          }),
           exportAs: metadata.exportAs,
         };
       });

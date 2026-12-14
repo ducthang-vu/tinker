@@ -5,7 +5,7 @@
 import { inputsOf, outputsOf } from "@tinker/core/testing";
 import type { Engine } from "@tinker/core/testing";
 import type { TestingElement } from "../api/api.ts";
-import { getOrElse, map } from "@tinker/functional";
+import { match } from "@tinker/functional";
 
 /** What a query looks for: a CSS selector, or a component or directive class. */
 export type QueryTarget = string | (new () => object);
@@ -100,17 +100,13 @@ function queryAll(
   // A replaced class is found as its replacement: the one that is on the page.
   const wanted = scope.replacements.get(target) ?? target;
   return Array.from(root.querySelectorAll("*"))
-    .flatMap((element) => {
-      const context = getOrElse(scope.engine.getContext(element), undefined);
-      if (!context) {
-        return [];
-      }
-      const component = getOrElse(map(context.componentView, (view) => view.component), null);
-      const instances: readonly unknown[] = component === null
-        ? context.directives
-        : [...context.directives, component];
-      return instances
-        .filter((instance): instance is object => instance instanceof wanted)
-        .map((instance) => testingElementOf(instance, element, scope));
-    });
+    .flatMap((element) => match(scope.engine.getContext(element), {
+      None: (): readonly unknown[] => [],
+      Some: (context) => match(context.componentView, {
+        Some: (view): readonly unknown[] => [...context.directives, view.component],
+        None: (): readonly unknown[] => context.directives,
+      }),
+    })
+      .filter((instance): instance is object => instance instanceof wanted)
+      .map((instance) => testingElementOf(instance, element, scope)));
 }
