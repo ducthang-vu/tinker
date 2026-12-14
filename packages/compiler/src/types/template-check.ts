@@ -496,13 +496,13 @@ class RestTypes {
       case "none":
         return `Exclude<${type}, $NoneCase>`;
       case "loading":
-        return `Exclude<$ResourceCases<${type}>, $Loading>`;
+        return `Exclude<$ResourceCases<${type}>, { readonly [$resource]: "loading" }>`;
       case "empty":
-        return `Exclude<$ResourceCases<${type}>, $Empty>`;
+        return `Exclude<$ResourceCases<${type}>, { readonly [$resource]: "empty" }>`;
       case "ready":
-        return this.boxed(`$ResourceCases<${type}>`, "$Ready<infer V>", pattern.pattern, (rest) => `$Ready<${rest}>`);
+        return this.boxed(`$ResourceCases<${type}>`, "$Ready<infer R, infer V>", pattern.pattern, (rest) => `$Ready<R, ${rest}>`);
       case "failed":
-        return this.boxed(`$ResourceCases<${type}>`, "$Failed<infer V>", pattern.pattern, (rest) => `$Failed<${rest}>`);
+        return this.boxed(`$ResourceCases<${type}>`, "$Failed<infer R, infer V>", pattern.pattern, (rest) => `$Failed<R, ${rest}>`);
       case "some":
         return this.boxed(type, "$SomeCase<infer V>", pattern.pattern, (rest) => `$SomeCase<${rest}>`);
       case "ok":
@@ -1242,18 +1242,23 @@ const EXHAUSTIVE_HELPERS: readonly string[] = [
  * What a check file declares when its patterns read a resource: the value and the error of a
  * `Resource` type, which `ready(v)` and `failed(e)` bind, and a resource as the union of its four
  * cases, which the exhaustiveness check takes the matched cases out of. A type that is no
- * resource is kept as it is.
+ * resource is kept as it is. Each case is the resource type itself, marked by symbol keys no
+ * pattern can name, so any other pattern sees in a case what it sees at run time: the resource
+ * with its signals. (`{ error: absent }` covers no case, as it matches no resource.)
  */
 const RESOURCE_HELPERS: readonly string[] = [
   "import type { Resource as $ResourceType } from \"@tinker/core\";",
   "type $ReadyValue<T> = T extends $ResourceType<infer V, unknown> ? V : never;",
   "type $FailedError<T> = T extends $ResourceType<unknown, infer E> ? E : never;",
   "declare const $resource: unique symbol;",
-  "type $Loading = { readonly [$resource]: \"loading\" };",
-  "type $Empty = { readonly [$resource]: \"empty\" };",
-  "type $Failed<E> = { readonly [$resource]: \"failed\"; readonly error: E };",
-  "type $Ready<V> = { readonly [$resource]: \"ready\"; readonly value: V };",
-  "type $ResourceCases<T> = T extends $ResourceType<infer V, infer E> ? $Loading | $Failed<E> | $Empty | $Ready<V> : T;",
+  "declare const $payload: unique symbol;",
+  "type $Loading<R> = R & { readonly [$resource]: \"loading\" };",
+  "type $Empty<R> = R & { readonly [$resource]: \"empty\" };",
+  "type $Failed<R, E> = R & { readonly [$resource]: \"failed\"; readonly [$payload]: E };",
+  "type $Ready<R, V> = R & { readonly [$resource]: \"ready\"; readonly [$payload]: V };",
+  // A case already split is kept: it is a resource still, and splitting it again would nest.
+  "type $ResourceCases<T> = T extends { readonly [$resource]: unknown } ? T"
+  + " : T extends $ResourceType<infer V, infer E> ? $Loading<T> | $Failed<T, E> | $Empty<T> | $Ready<T, V> : T;",
 ];
 
 /** Each helper a check file declares, with what in the checks shows that they use it. */
