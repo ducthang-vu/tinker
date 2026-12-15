@@ -19,7 +19,7 @@ import {
   type LawCheck,
   monadLaws,
   type MonadUnderTest,
-} from "../../testing.ts";
+} from "../testing/laws.ts";
 import { AP, CHAIN, flatMap, map, MAP } from "./functor.ts";
 
 const SEED = { seed: 2026 };

@@ -3,7 +3,8 @@ import { Component } from "@tinker/core";
 import { TestBed } from "@tinker/testing";
 import { RouterLink } from "./router-link.ts";
 import { RouterLinkActive } from "./router-link-active.ts";
-import { nested, provideTestRoutes } from "../../testing.ts";
+import { nested } from "../destination/test-builder.ts";
+import { provideTestRoutes } from "../testing/harness.ts";
 import { Router } from "../router/router.ts";
 import { AppPathBuilder } from "../destination/app-path-builder.ts";
 

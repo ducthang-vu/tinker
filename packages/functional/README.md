@@ -45,10 +45,11 @@ Detailed docs:
 | Many values later | `Stream`, `run`, `subscribe`, `Emitter`, `switchMap` | [`src/lib/types/stream/`](src/lib/types/stream/) |
 | Plain functions | `pipe`, `flow`, `partial`, `memoise` | [`src/lib/function.ts`](src/lib/function.ts) |
 | A part of a value | `Lens`, `Optional`, `Iso`, `compose`, `prop`, `at`, `entry`, `path`, `follow`, `present`, `parentOf`, `optic` | [`src/lib/optics/`](src/lib/optics/README.md) |
-| Law checkers | `functorLaws`, `chainLaws`, `monadLaws`, `isoLaws`, `lensLaws`, `optionalLaws` | [`src/testing.ts`](src/testing.ts) |
+| Law checkers | `functorLaws`, `chainLaws`, `monadLaws`, `isoLaws`, `lensLaws`, `optionalLaws` | [`src/lib/testing/laws.ts`](src/lib/testing/laws.ts) |
 
-The public API is [`src/index.ts`](src/index.ts), imported as `@tinker/functional`. The law
-checkers are [`src/testing.ts`](src/testing.ts), imported as `@tinker/functional/testing`. Each
+The public API is listed in [`src/public_api.ts`](src/public_api.ts), imported as
+`@tinker/functional`. The law checkers are listed in
+[`src/testing/public_api.ts`](src/testing/public_api.ts), imported as `@tinker/functional/testing`. Each
 source file opens with a comment on what it is for and the rules it follows, and every export has
 a doc comment with an example.
 

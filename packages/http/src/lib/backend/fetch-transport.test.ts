@@ -2,7 +2,9 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { parseHTML } from "linkedom";
 import { DOCUMENT, inject, Injector, provide, runInInjectionContext } from "@tinker/core";
 import { run } from "@tinker/functional";
-import { HttpClient, HTTP_INTERCEPTORS, HTTP_PROVIDERS, type HttpInterceptor } from "../../index.ts";
+import { HttpClient } from "../client/client.ts";
+import { HTTP_PROVIDERS } from "../providers.ts";
+import { HTTP_INTERCEPTORS, type HttpInterceptor } from "./interceptors.ts";
 
 afterEach(() => {
   vi.unstubAllGlobals();

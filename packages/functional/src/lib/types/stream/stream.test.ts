@@ -4,7 +4,7 @@ import { describe, expect, test } from "vitest";
 import { Left, Right, type Either } from "../either.ts";
 import { ap, flatMap, map } from "../../algebra/functor.ts";
 import { match, use } from "../../core/match.ts";
-import { EDGE_VALUES, type MonadUnderTest, monadLaws } from "../../../testing.ts";
+import { EDGE_VALUES, type MonadUnderTest, monadLaws } from "../../testing/laws.ts";
 import { later, run, Stream, type StreamObserver, type StreamSink, subscribe } from "./stream.ts";
 import { withUnhandledReporter } from "./unhandled.ts";
 import { Emitter } from "./emitter.ts";

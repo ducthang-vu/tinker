@@ -11,7 +11,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         tinker: "bin/tinker.ts",
-        cli: "src/cli.ts",
+        cli: "src/index.ts",
       },
       output: {
         format: "es",

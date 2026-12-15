@@ -23,7 +23,7 @@ import {
   applicativeLaws,
   EDGE_VALUES,
   type LawCheck,
-} from "../../testing.ts";
+} from "../testing/laws.ts";
 import { AP, ap, map, MAP } from "./functor.ts";
 
 const SEED = { seed: 2026 };

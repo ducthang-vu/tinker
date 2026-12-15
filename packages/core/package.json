@@ -11,19 +11,19 @@
       "default": "./dist/index.js"
     },
     "./compiler": {
-      "development": "./src/view/compiler/index.ts",
-      "types": "./dist/view/compiler/index.d.ts",
-      "default": "./dist/view/compiler/index.js"
+      "development": "./src/compiler/index.ts",
+      "types": "./dist/compiler/index.d.ts",
+      "default": "./dist/compiler/index.js"
     },
     "./hot": {
-      "development": "./src/view/internal/hot.ts",
-      "types": "./dist/view/internal/hot.d.ts",
-      "default": "./dist/view/internal/hot.js"
+      "development": "./src/hot/index.ts",
+      "types": "./dist/hot/index.d.ts",
+      "default": "./dist/hot/index.js"
     },
     "./testing": {
-      "development": "./src/view/testing.ts",
-      "types": "./dist/view/testing.d.ts",
-      "default": "./dist/view/testing.js"
+      "development": "./src/testing/index.ts",
+      "types": "./dist/testing/index.d.ts",
+      "default": "./dist/testing/index.js"
     }
   },
   "dependencies": {

@@ -10,7 +10,7 @@
 import fc from "fast-check";
 import { isDeepStrictEqual } from "node:util";
 import { describe, expect, test } from "vitest";
-import { functorLaws, type LawCheck } from "../../testing.ts";
+import { functorLaws, type LawCheck } from "../testing/laws.ts";
 import { type Matchable } from "../core/match.ts";
 import { MAP, map } from "./functor.ts";
 

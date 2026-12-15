@@ -7,20 +7,18 @@
 import { afterEach, describe, expect, test } from "vitest";
 import { tick } from "./internal/test-support.ts";
 import { match, map, type Either, pipe, toError, Left, Right, Some, None, fromNullable, getOrElse, flatMap } from "@tinker/functional";
+import { computed, signal } from "../signals/index.ts";
+import { inject, Injectable } from "../di/index.ts";
 import {
   bootstrap,
   Component,
-  computed,
   Directive,
   Effects,
-  inject,
-  Injectable,
   input,
   model,
   query,
   queryAll,
-  signal,
-} from "../index.ts";
+} from "./index.ts";
 
 /** Lets scheduled work (change detection, effects) run. */
 

@@ -1,19 +1,12 @@
 import { describe, expect, expectTypeOf, test } from "vitest";
 import { inject, Injector, provide, runInInjectionContext, type Provider, type Task } from "@tinker/core";
 import { type Cancel, Left, Right, run, Stream, toPromise, type Either } from "@tinker/functional";
-import {
-  HTTP_INTERCEPTORS,
-  HTTP_PROVIDERS,
-  HTTP_TRANSPORT,
-  HttpClient,
-  HttpContext,
-  HttpContextToken,
-  HttpError,
-  type HttpInterceptor,
-  type HttpResponse,
-  type HttpResponseType,
-  type HttpTransport,
-} from "../../index.ts";
+import { HTTP_TRANSPORT, HttpError, type HttpTransport } from "../backend/backend.ts";
+import { HttpContext, HttpContextToken } from "../backend/context.ts";
+import { HTTP_INTERCEPTORS, type HttpInterceptor } from "../backend/interceptors.ts";
+import type { HttpResponse, HttpResponseType } from "../backend/request.ts";
+import { HTTP_PROVIDERS } from "../providers.ts";
+import { HttpClient } from "./client.ts";
 
 /** What the transport got: the URL and what fetch takes. */
 interface Sent {

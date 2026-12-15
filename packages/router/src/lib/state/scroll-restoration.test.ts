@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { Injector, inject, provide, runInInjectionContext } from "@tinker/core";
 import { Location } from "../location/location.ts";
 import { PLATFORM_LOCATION } from "../location/platform-location.ts";
-import { memoryLocation } from "../../testing.ts";
+import { memoryLocation } from "../testing/harness.ts";
 import { fakeNextRenderHooks } from "./next-render-hooks.fake.ts";
 import { NEXT_RENDER_HOOKS, ScrollRestoration } from "./scroll-restoration.ts";
 import { VIEWPORT, type Viewport } from "./viewport.ts";

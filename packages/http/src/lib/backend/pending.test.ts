@@ -9,7 +9,10 @@ import {
   runInInjectionContext,
 } from "@tinker/core";
 import { toPromise } from "@tinker/functional";
-import { HTTP_PROVIDERS, HTTP_TRANSPORT, HttpClient, httpResource, type HttpTransport } from "../../index.ts";
+import { HttpClient } from "../client/client.ts";
+import { HTTP_PROVIDERS } from "../providers.ts";
+import { httpResource } from "../resource/resource.ts";
+import { HTTP_TRANSPORT, type HttpTransport } from "./backend.ts";
 
 /** A transport that answers `body` as JSON after `ms` milliseconds. */
 function slowTransport(body: unknown, ms: number): HttpTransport {

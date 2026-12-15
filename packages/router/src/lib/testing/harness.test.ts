@@ -2,11 +2,12 @@ import { expect, test } from "vitest";
 import { Component } from "@tinker/core";
 import { TestBed } from "@tinker/testing";
 import { getOrThrow, isNone } from "@tinker/functional";
-import { AppPathBuilder } from "./lib/destination/app-path-builder.ts";
-import { RouterOutlet } from "./lib/directives/router-outlet.ts";
-import { nested, provideTestRoutes, RouterTestingHarness, type MemoryLocation } from "./testing.ts";
-import { PLATFORM_LOCATION } from "./lib/location/platform-location.ts";
-import { VIEWPORT } from "./lib/state/viewport.ts";
+import { AppPathBuilder } from "../destination/app-path-builder.ts";
+import { RouterOutlet } from "../directives/router-outlet.ts";
+import { nested } from "../destination/test-builder.ts";
+import { provideTestRoutes, RouterTestingHarness, type MemoryLocation } from "./harness.ts";
+import { PLATFORM_LOCATION } from "../location/platform-location.ts";
+import { VIEWPORT } from "../state/viewport.ts";
 
 @Component({ selector: "tk-list", template: "<p>Todos</p>" })
 class TodoList {}

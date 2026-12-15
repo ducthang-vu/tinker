@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 import { describe, expect, test } from "vitest";
 import { Left, Right, type Either } from "../either.ts";
 import { match } from "../../core/match.ts";
-import { EDGE_VALUES } from "../../../testing.ts";
+import { EDGE_VALUES } from "../../testing/laws.ts";
 import { Emitter } from "./emitter.ts";
 import { subscribe, run } from "./stream.ts";
 import { withUnhandledReporter } from "./unhandled.ts";

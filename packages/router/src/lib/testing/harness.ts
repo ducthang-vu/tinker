@@ -3,19 +3,17 @@
 // harness drives a fixture from `@tinker/testing`: it navigates, waits, and reads what is shown.
 
 import type { Fixture, TestingElement } from "@tinker/testing";
-import { PLATFORM_LOCATION } from "./lib/location/platform-location.ts";
+import { PLATFORM_LOCATION } from "../location/platform-location.ts";
 import { fromNullable, None, type Maybe } from "@tinker/functional";
 import { provide, type Provider } from "@tinker/core";
-import type { PlatformLocation } from "./lib/location/platform-location.ts";
-import { provideRouter, type ProvideRouterOptions } from "./lib/router/provide-router.ts";
-import type { Route } from "./lib/router/route.ts";
-import { Router, type NavigateOptions } from "./lib/router/router.ts";
-import type { AppPath } from "./lib/destination/app-path.ts";
-import type { NavigationOutcome } from "./lib/pipeline/navigation-outcome.ts";
-import { Title } from "./lib/state/title.ts";
-import { VIEWPORT, type Viewport } from "./lib/state/viewport.ts";
-
-export { nested } from "./lib/destination/test-builder.ts";
+import type { PlatformLocation } from "../location/platform-location.ts";
+import { provideRouter, type ProvideRouterOptions } from "../router/provide-router.ts";
+import type { Route } from "../router/route.ts";
+import { Router, type NavigateOptions } from "../router/router.ts";
+import type { AppPath } from "../destination/app-path.ts";
+import type { NavigationOutcome } from "../pipeline/navigation-outcome.ts";
+import { Title } from "../state/title.ts";
+import { VIEWPORT, type Viewport } from "../state/viewport.ts";
 
 /** An in-memory location with a history, so a test can go back and forward as the user does. */
 export interface MemoryLocation extends PlatformLocation {

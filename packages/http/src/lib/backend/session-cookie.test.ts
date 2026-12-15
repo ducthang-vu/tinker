@@ -1,15 +1,12 @@
 import { describe, expect, test } from "vitest";
 import { DOCUMENT, inject, Injector, provide, runInInjectionContext, type Provider } from "@tinker/core";
 import { toPromise } from "@tinker/functional";
-import {
-  cookieInterceptor,
-  HTTP_INTERCEPTORS,
-  HTTP_PROVIDERS,
-  HTTP_TRANSPORT,
-  HttpClient,
-  type HttpTransport,
-  PAGE_COOKIES,
-} from "../../index.ts";
+import { HttpClient } from "../client/client.ts";
+import { HTTP_PROVIDERS } from "../providers.ts";
+import { HTTP_TRANSPORT, type HttpTransport } from "./backend.ts";
+import { HTTP_INTERCEPTORS } from "./interceptors.ts";
+import { PAGE_COOKIES } from "./page-cookies.ts";
+import { cookieInterceptor } from "./session-cookie.ts";
 
 /** A transport that answers 204, and records the headers of each call. */
 function recorder() {

@@ -3,7 +3,7 @@ import { Left, Right, type Either } from "../types/either.ts";
 import { defineEquality, EQUALS, type Equatable, isEqual } from "./equality.ts";
 import { MATCHABLE, match, use } from "./match.ts";
 import { None, Some } from "../types/maybe.ts";
-import { EDGE_VALUES } from "../../testing.ts";
+import { EDGE_VALUES } from "../testing/laws.ts";
 
 describe("isEqual", () => {
   test("boxes are equal only with the same case and equal arguments", () => {
