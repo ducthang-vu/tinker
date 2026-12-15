@@ -30,7 +30,7 @@
 import { posix } from "node:path";
 import type { CompiledNode, Expression } from "@tinker/core/compiler";
 import { namesIn } from "@tinker/core/compiler";
-import { match } from "@tinker/functional";
+import { isSome, match } from "@tinker/functional";
 import { intervalOf, NUMBER_HELPERS } from "./number-sets.ts";
 
 /** A template function a component imports: what it is called by, and the class that makes it. */
@@ -62,6 +62,8 @@ export interface CheckedDirective {
   readonly allMembers: boolean;
   /** Its inputs, by the name templates give them: the property that holds each. */
   readonly inputs: Readonly<Record<string, string>>;
+  /** The names templates give its required inputs, which each element it is on must bind. */
+  readonly requiredInputs: readonly string[];
 }
 
 /** A component's compiled template, with what it imports: what the check needs. */
@@ -360,8 +362,7 @@ function emitNode(
         if (outlet !== undefined && binding === contextOf(node)) {
           lines.push(`var ${outlet} = ${read};`);
         } else if (properties.has(binding)) {
-          const type = `$Property<${JSON.stringify(node.name)}, ${JSON.stringify(binding.name)}>`;
-          lines.push(...blockOf([`const $property: ${type} | $Trusted = ${read};`]));
+          lines.push(...blockOf(propertyCheckOf(node, binding.name, read)));
         } else {
           // An input takes a value of its type, so the value is read as that type.
           const types = inputTypesOf(binding, owned);
@@ -370,6 +371,7 @@ function emitNode(
             : types.flatMap((type) => blockOf([`const $input: ${type} = ${read};`]))));
         }
       }
+      lines.push(...unboundInputsOf(node, owned));
       if (outlet !== undefined && contextOf(node) === undefined) {
         lines.push(`var ${outlet} = {};`);
       }
@@ -379,7 +381,7 @@ function emitNode(
       }
       for (const output of node.outputBindings) {
         lines.push(...blockOf([
-          ...eventOf(output, owned),
+          ...eventOf(output, owned, node.name),
           statement(output.handler.call, withNames(visible, ["$event"]), context.fns),
         ]));
       }
@@ -780,6 +782,7 @@ function unionOf(
 const ELEMENT_HELPER = "type $Element<N> = N extends keyof HTMLElementTagNameMap ? HTMLElementTagNameMap[N] : N extends keyof SVGElementTagNameMap ? SVGElementTagNameMap[N] : HTMLElement;";
 const DOM_EVENT_HELPER = "type $DomEvent<N> = N extends keyof HTMLElementEventMap ? HTMLElementEventMap[N] : Event;";
 const OR_HELPER = "type $Or<A, B> = [A] extends [never] ? B : A;";
+const KNOWN_EVENT_HELPER = "type $KnownEvent<E extends string, N extends string> = E extends keyof HTMLElementEventMap ? E : `<${N}> has no output '${E}', and '${E}' is not a DOM event`;";
 
 /**
  * What a check file declares for a DOM property binding: the type of the property of a tag the
@@ -788,7 +791,9 @@ const OR_HELPER = "type $Or<A, B> = [A] extends [never] ? B : A;";
  */
 const PROPERTY_HELPERS: readonly string[] = [
   "type $PropertyOf<E, P extends string> = { [K in keyof E & string]: Lowercase<K> extends Lowercase<P> ? E[K] : never }[keyof E & string];",
-  "type $Property<N, P extends string> = N extends keyof HTMLElementTagNameMap ? $PropertyOf<HTMLElementTagNameMap[N], P> : N extends keyof SVGElementTagNameMap ? $PropertyOf<SVGElementTagNameMap[N], P> : any;",
+  "type $Property<N, P extends string, F> = N extends keyof HTMLElementTagNameMap ? $PropertyOf<HTMLElementTagNameMap[N], P> : N extends keyof SVGElementTagNameMap ? $PropertyOf<SVGElementTagNameMap[N], P> : F;",
+  "type $Known<T, P extends string, N extends string> = [T] extends [never] ? `<${N}> has no input or property '${P}'` : P;",
+  "type $OrAny<T> = [T] extends [never] ? any : T;",
   "import type { TrustedHtml as $TrustedHtml, TrustedStyle as $TrustedStyle, TrustedUrl as $TrustedUrl } from \"@tinker/core\";",
   "type $Trusted = $TrustedHtml | $TrustedStyle | $TrustedUrl;",
 ];
@@ -908,6 +913,7 @@ function referenceType(
 function eventOf(
   output: ElementNode["outputBindings"][number],
   owned: readonly (TypedDirective | undefined)[],
+  tag: string,
 ): string[] {
   if (owned.includes(undefined)) {
     return ["const $event: any = undefined;"];
@@ -938,10 +944,68 @@ function eventOf(
     dom = `$DomEvent<${JSON.stringify(domFallback.event)}>`;
   }
   const values = reads.map((_read, index) => `typeof $output_${index}`);
+  // On an element with directives or a component, a name that is none of their outputs must be a
+  // DOM event: a misspelt output would otherwise never run. A bare element may get custom events.
+  const known = owner === undefined && reads.length === 0 && owned.length > 0
+    ? [`const $known: $KnownEvent<${JSON.stringify(name)}, ${JSON.stringify(tag)}> = ${JSON.stringify(name)};`]
+    : [];
   return [
+    ...known,
     ...reads.map((read, index) => `const $output_${index} = ${read};`),
     `const $event = null as never as ${values.length === 0 ? dom : `$Or<${values.join(" | ")}, ${dom}>`};`,
   ];
+}
+
+/**
+ * The lines checking a DOM property binding: that the element has the property, and that the value
+ * fits it. A tag the DOM types gives its element's properties; a component's host element, a
+ * custom element, those of `HTMLElement`; another custom element (one Tinker does not render) any.
+ *
+ * @param node The element.
+ * @param name The binding's name.
+ * @param read The value, as TypeScript.
+ * @returns The lines, for a block.
+ */
+function propertyCheckOf(node: ElementNode, name: string, read: string): string[] {
+  const fallback = isSome(node.component) ? `$PropertyOf<HTMLElement, ${JSON.stringify(name)}>` : "any";
+  const type = `$Property<${JSON.stringify(node.name)}, ${JSON.stringify(name)}, ${fallback}>`;
+  return [
+    `const $name: $Known<${type}, ${JSON.stringify(name)}, ${JSON.stringify(node.name)}> = ${JSON.stringify(name)};`,
+    `const $property: $OrAny<${type}> | $Trusted = ${read};`,
+  ];
+}
+
+/**
+ * The lines that fail for each required input of the element's typed directives and component
+ * that nothing on the element binds: an input binding (with no owner, or that one's; a two-way
+ * binding is one too), or a plain attribute, of the input's name as the run time finds it
+ * (ignoring case).
+ *
+ * @param node The element.
+ * @param owned The directives and component on the element.
+ * @returns A block per required input left unbound.
+ */
+function unboundInputsOf(
+  node: ElementNode,
+  owned: readonly (TypedDirective | undefined)[],
+): string[] {
+  const named = (owner: string | undefined, selector: string) =>
+    owner === undefined || [owner, `[${owner}]`].includes(selector);
+  return owned.flatMap((directive) => (directive === undefined
+    ? []
+    : directive.info.requiredInputs
+        .filter((input) => {
+          const lower = input.toLowerCase();
+          const same = (name: string) => name.toLowerCase() === lower;
+          return !node.inputBindings.some((binding) =>
+            same(binding.name) && named(binding.owner, directive.info.selector))
+          && !node.attributes.some((attribute) => same(attribute.name));
+        })
+        .map((input) => {
+          const message = `<${node.name}>: the required input '${input}' of ${directive.info.className} is not bound`;
+          return blockOf([`const $required: ${JSON.stringify(message)} = "unbound";`]);
+        })
+        .flat()));
 }
 
 /**
@@ -1237,6 +1301,7 @@ const HELPERS: readonly (readonly [string, readonly string[]])[] = [
   ["$Element<", [ELEMENT_HELPER]],
   ["$DomEvent<", [DOM_EVENT_HELPER]],
   ["$Or<", [OR_HELPER]],
+  ["$KnownEvent<", [KNOWN_EVENT_HELPER]],
   ["$Property<", PROPERTY_HELPERS],
   ["$InputValue<", [INPUT_VALUE_HELPER]],
   ["$Context<", [CONTEXT_HELPER]],

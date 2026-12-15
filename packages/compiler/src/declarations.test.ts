@@ -23,6 +23,7 @@ describe("readSource", () => {
 
         inputNames: {},
         inputs: {},
+        requiredInputs: [],
         statementEnd: expect.any(Number),
       }]);
   });
@@ -36,6 +37,7 @@ describe("readSource", () => {
 
         inputNames: {},
         inputs: {},
+        requiredInputs: [],
         statementEnd: expect.any(Number),
       }]);
   });
@@ -204,6 +206,19 @@ describe("readSource", () => {
     `).declarations;
     expect(declaration!.inputs)
       .toEqual({ size: "size", title: "label" });
+  });
+
+  test("lists the required inputs by template name: input(…), not input.optional(…)", () => {
+    const [declaration] = read(`
+      @Component({ selector: "tk-a", template: "" })
+      class A {
+        readonly size = input<number>();
+        readonly named = input<string>({ name: "title" });
+        readonly label = input.optional("");
+      }
+    `).declarations;
+    expect(declaration!.requiredInputs)
+      .toEqual(["size", "title"]);
   });
 
   test("reads the input names of a class: input(options), or input.optional(default, options)", () => {

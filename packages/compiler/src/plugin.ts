@@ -752,6 +752,7 @@ async function checkedDirectivesOf(
       members: [...declaration.members, ...inheritedNames],
       allMembers: match(inherited, { Right: () => true, Left: () => false }),
       inputs: declaration.inputs,
+      requiredInputs: declaration.requiredInputs,
     });
   }
   return directives;
