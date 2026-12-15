@@ -4,11 +4,11 @@
 // `monadLaws`, `semigroupLaws`, `monoidLaws`, `isoLaws`, `lensLaws`, `optionalLaws`, `prismLaws`
 // and `traversalLaws`.
 
-import { isEqual } from "./lib/core/equality.ts";
-import { match } from "./lib/core/match.ts";
-import { isSome, type Maybe } from "./lib/types/maybe.ts";
-import type { Iso, Lens, Optional, Prism, Traversal } from "./lib/optics/optics.ts";
-import type { Monoid, Semigroup } from "./lib/algebra/monoid.ts";
+import { isEqual } from "../core/equality.ts";
+import { match } from "../core/match.ts";
+import { isSome, type Maybe } from "../types/maybe.ts";
+import type { Iso, Lens, Optional, Prism, Traversal } from "../optics/optics.ts";
+import type { Monoid, Semigroup } from "../algebra/monoid.ts";
 
 // Normal values and edge cases. Every interaction of a monad is tested on each one.
 export const EDGE_VALUES: readonly unknown[] = [

@@ -1,7 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { Injector, runInInjectionContext } from "@tinker/core";
 import { run as runTask, TimeoutError, type Task } from "@tinker/functional";
-import { HTTP_TRANSPORT, FetchHttpBackend, HttpError, HttpRequest, type HttpTransport } from "../../index.ts";
+import { HTTP_TRANSPORT, FetchHttpBackend, HttpError, type HttpTransport } from "./backend.ts";
+import { HttpRequest } from "./request.ts";
 
 /** A fetch that answers with `response` and records each call. */
 function fakeFetch(response: () => Response | Promise<Response>) {

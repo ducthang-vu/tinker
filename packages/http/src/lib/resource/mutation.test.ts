@@ -5,17 +5,12 @@ import { Left, Right, succeed } from "@tinker/functional";
 import {
   FetchHttpBackend,
   HTTP_BACKEND,
-  HTTP_INTERCEPTORS,
   HTTP_TRANSPORT,
-  HttpContext,
-  HttpContextToken,
-  httpDelete,
-  httpPatch,
-  httpPost,
-  httpPut,
-  type HttpInterceptor,
   type HttpTransport,
-} from "../../index.ts";
+} from "../backend/backend.ts";
+import { HttpContext, HttpContextToken } from "../backend/context.ts";
+import { HTTP_INTERCEPTORS, type HttpInterceptor } from "../backend/interceptors.ts";
+import { httpDelete, httpPatch, httpPost, httpPut } from "./mutation.ts";
 
 /** A transport that answers each call with `respond`, and records the requests it got. */
 type Sent = { url: string; init: RequestInit };

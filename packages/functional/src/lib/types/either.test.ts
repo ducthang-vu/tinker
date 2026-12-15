@@ -1,7 +1,7 @@
 import { inspect, isDeepStrictEqual } from "node:util";
 import fc from "fast-check";
 import { describe, expect, test } from "vitest";
-import { EDGE_VALUES, monadLaws, type MonadUnderTest } from "../../testing.ts";
+import { EDGE_VALUES, monadLaws, type MonadUnderTest } from "../testing/laws.ts";
 import { attempt, Left, mapLeft, Right, toError, type Either, valueOrThrow } from "./either.ts";
 import { ap, flatMap, map } from "../algebra/functor.ts";
 import { isEqual } from "../core/equality.ts";

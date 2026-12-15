@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { ap, flatMap, map } from "../../algebra/functor.ts";
 import { Left, Right } from "../either.ts";
 import { match, use } from "../../core/match.ts";
-import { EDGE_VALUES, type MonadUnderTest, monadLaws } from "../../../testing.ts";
+import { EDGE_VALUES, type MonadUnderTest, monadLaws } from "../../testing/laws.ts";
 import { type Cancel, run, Stream, subscribe } from "./stream.ts";
 import { withUnhandledReporter } from "./unhandled.ts";
 import {

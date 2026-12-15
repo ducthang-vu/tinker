@@ -8,7 +8,7 @@ import {
   optionalLaws,
   prismLaws,
   traversalLaws,
-} from "../../testing.ts";
+} from "../testing/laws.ts";
 import { Left, type Either, Right } from "../types/either.ts";
 import { type Maybe, None, Some } from "../types/maybe.ts";
 import { isEqual } from "../core/equality.ts";

@@ -1,6 +1,6 @@
 import { inspect, isDeepStrictEqual } from "node:util";
 import { describe, expect, expectTypeOf, test } from "vitest";
-import { EDGE_VALUES, type LawCheck, lensLaws, optionalLaws } from "../../testing.ts";
+import { EDGE_VALUES, type LawCheck, lensLaws, optionalLaws } from "../testing/laws.ts";
 import { type Maybe, None, Some } from "../types/maybe.ts";
 import { isEqual } from "../core/equality.ts";
 import { at, each, prop, some } from "./accessors.ts";

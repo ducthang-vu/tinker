@@ -4,7 +4,7 @@ import { Left, Right } from "../types/either.ts";
 import { CHAIN, type Chain, type Functor, flatMap, MAP, map } from "./functor.ts";
 import { sequence } from "../types/either.ts";
 import { type Case, MATCHABLE, type Matchable } from "../core/match.ts";
-import { chainLaws, type ChainUnderTest, EDGE_VALUES } from "../../testing.ts";
+import { chainLaws, type ChainUnderTest, EDGE_VALUES } from "../testing/laws.ts";
 
 /** A functor that is not matchable: it maps itself under the MAP protocol. */
 class Tagged<T> implements Functor<T> {

@@ -5,7 +5,7 @@
  */
 import fc from "fast-check";
 import { describe, test } from "vitest";
-import { type LawCheck, optionalLaws, prismLaws, traversalLaws } from "../../testing.ts";
+import { type LawCheck, optionalLaws, prismLaws, traversalLaws } from "../testing/laws.ts";
 import { Left, type Either, Right } from "../types/either.ts";
 import { type Maybe, None, Some } from "../types/maybe.ts";
 import { each, left, prop, right, some, values } from "./accessors.ts";

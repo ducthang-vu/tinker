@@ -4,7 +4,7 @@ import { Left, Right, type Either } from "../types/either.ts";
 import { None, Some, type Maybe } from "../types/maybe.ts";
 import { run, Stream } from "../types/stream/stream.ts";
 import { fail, succeed, type Task } from "../types/stream/task.ts";
-import { EDGE_VALUES, applicativeLaws, type LawCheck, type ApplicativeUnderTest } from "../../testing.ts";
+import { EDGE_VALUES, applicativeLaws, type LawCheck, type ApplicativeUnderTest } from "../testing/laws.ts";
 import { ap, flatMap, map } from "./functor.ts";
 
 /** Functions the laws apply. They return plain results, so each law compares values, not boxes. */

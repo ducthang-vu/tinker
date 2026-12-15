@@ -9,9 +9,9 @@
 
 import type { Fixture } from "@tinker/testing";
 import { provide, type Provider } from "@tinker/core";
-import { HTTP_PROVIDERS } from "./index.ts";
-import { HTTP_TRANSPORT, isBodyInit, type HttpTransport } from "./lib/backend/backend.ts";
-import { HttpRequest, type HttpParams } from "./lib/backend/request.ts";
+import { HTTP_PROVIDERS } from "../providers.ts";
+import { HTTP_TRANSPORT, isBodyInit, type HttpTransport } from "../backend/backend.ts";
+import { HttpRequest, type HttpParams } from "../backend/request.ts";
 
 /** What a test answers a request with: the status (200 by default) and the headers. */
 export interface TestResponseInit {

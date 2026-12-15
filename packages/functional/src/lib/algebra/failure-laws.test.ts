@@ -13,7 +13,7 @@ import { Left, Right, type Either } from "../types/either.ts";
 import { isNone, None, Some, type Maybe } from "../types/maybe.ts";
 import { Stream, subscribe } from "../types/stream/stream.ts";
 import { fail, succeed, type Task } from "../types/stream/task.ts";
-import { type ApplicativeUnderTest, applicativeLaws, type LawCheck } from "../../testing.ts";
+import { type ApplicativeUnderTest, applicativeLaws, type LawCheck } from "../testing/laws.ts";
 import { ap, flatMap, map } from "./functor.ts";
 
 const SEED = { seed: 2026 };

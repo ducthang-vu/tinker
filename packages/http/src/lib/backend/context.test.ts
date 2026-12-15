@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { HttpContext, HttpContextToken } from "../../index.ts";
+import { HttpContext, HttpContextToken } from "./context.ts";
 
 const SKIP_AUTH = new HttpContextToken("SKIP_AUTH", () => false);
 const TAGS = new HttpContextToken<string[]>("TAGS", () => []);

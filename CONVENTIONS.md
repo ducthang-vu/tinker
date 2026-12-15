@@ -42,6 +42,29 @@ of `signals`, `di` and `functional`. Tests may always use `new`.
   folder, with the component: `notice/notice.ts`, `notice/notice.html`, `notice/notice.css`.
 - Tests live next to the file they test: `component-view.ts` → `component-view.test.ts`.
 
+## Entry points
+
+An entry point is a file a package's `exports` names: the main one (`@tinker/http`) and the
+secondary ones (`@tinker/http/testing`). Each is a folder with two files, as in Angular:
+
+- `index.ts`, with one statement: `export * from "./public_api.ts";`. The package's `exports`
+  and the `@tinker/*` paths of `tsconfig.json` point at it.
+- `public_api.ts`, the list of the entry's public names: only re-exports (`export … from`) and
+  comments.
+
+The main entry point is `src/`, and a secondary entry point `x` is `src/x/`. The code is
+elsewhere in the package: in `src/lib/`, or in core's modules.
+
+- Code, tests included, never imports an entry point's `index.ts` or `public_api.ts` by a
+  relative path: it imports the file that declares the name. The `index.test.ts` beside an entry
+  point, which pins its exports, is the one file that imports `./index.ts`.
+- An entry point reaches another one by its package specifier (`@tinker/http`), never by a path.
+- Core's modules (`signals`, `di`, `view`, …) keep their own `index.ts`: they are boundaries
+  inside core, not entry points.
+
+`npm run entry-points:check` (part of `npm test`, and a step of the checks) fails when an entry
+point breaks this layout, or a file imports one by a relative path.
+
 ## Code style
 
 - Standard TC39 decorators (not TypeScript's experimental ones).

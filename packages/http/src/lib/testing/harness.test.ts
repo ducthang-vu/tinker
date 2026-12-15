@@ -2,9 +2,13 @@ import { describe, expect, test } from "vitest";
 import { Component, computed, inject, Injector, provide, runInInjectionContext, type Provider } from "@tinker/core";
 import { TestBed } from "@tinker/testing";
 import { flatMap, fromPromise, run } from "@tinker/functional";
-import { HTTP_BACKEND, HTTP_INTERCEPTORS, HTTP_TRANSPORT, HttpError, HttpRequest, httpResource } from "./index.ts";
-import type { HttpInterceptor, HttpTransport } from "./index.ts";
-import { HttpTestingHarness, memoryTransport, provideHttpTesting, type MemoryTransport } from "./testing.ts";
+import { HTTP_BACKEND, HTTP_TRANSPORT, HttpError } from "../backend/backend.ts";
+import { HTTP_INTERCEPTORS } from "../backend/interceptors.ts";
+import { HttpRequest } from "../backend/request.ts";
+import { httpResource } from "../resource/resource.ts";
+import type { HttpTransport } from "../backend/backend.ts";
+import type { HttpInterceptor } from "../backend/interceptors.ts";
+import { HttpTestingHarness, memoryTransport, provideHttpTesting, type MemoryTransport } from "./harness.ts";
 
 /** A list of todos, loaded while the component is created. */
 @Component({ selector: "tk-todos", template: "<p>{{ shown() }}</p>" })

@@ -5,16 +5,12 @@ import {
   HTTP_TRANSPORT,
   FetchHttpBackend,
   HTTP_BACKEND,
-  HTTP_INTERCEPTORS,
   HttpError,
   type HttpTransport,
-
-  type HttpInterceptor,
-  type HttpResponse,
-  HttpContext,
-  HttpContextToken,
-  HttpRequest,
-} from "../../index.ts";
+} from "./backend.ts";
+import { HttpContext, HttpContextToken } from "./context.ts";
+import { HTTP_INTERCEPTORS, type HttpInterceptor } from "./interceptors.ts";
+import { type HttpResponse, HttpRequest } from "./request.ts";
 
 /** A fetch that answers with `body` as JSON, and records each call. */
 function fakeFetch(body: unknown = "ok", status = 200) {

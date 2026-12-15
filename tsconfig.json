@@ -20,10 +20,10 @@
     "noEmit": true,
     "paths": {
       "@tinker/core/compiler": [
-        "./packages/core/src/view/compiler/index.ts"
+        "./packages/core/src/compiler/index.ts"
       ],
       "@tinker/core/testing": [
-        "./packages/core/src/view/testing.ts"
+        "./packages/core/src/testing/index.ts"
       ],
       "@tinker/testing": [
         "./packages/testing/src/index.ts"

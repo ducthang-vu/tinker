@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { HttpContext, HttpContextToken, HttpRequest } from "../../index.ts";
+import { HttpContext, HttpContextToken } from "./context.ts";
+import { HttpRequest } from "./request.ts";
 
 const TAG = new HttpContextToken("TAG", () => "none");
 
