@@ -19,7 +19,7 @@ import type { Binding } from "./text-binding.ts";
 import type { View } from "./view.ts";
 import {
   Left,
-  match as readBox,
+  match,
   None,
   Right,
   Some,
@@ -101,7 +101,7 @@ export class MatchBinding implements Binding {
   /** The first case whose pattern and guard match the value, or the default. */
   private choose(value: unknown): Choice {
     for (const [key, { pattern, guard, body }] of this.node.cases.entries()) {
-      const bindings = match(pattern, value);
+      const bindings = matchPattern(pattern, value);
       if (bindings === undefined) {
         continue;
       }
@@ -133,7 +133,10 @@ export class MatchBinding implements Binding {
  * The names a pattern binds to the value, if the value matches it; undefined if it
  * does not. A match of several parts (an object) binds the names of all its parts.
  */
-export function match(pattern: Pattern, value: unknown): ReadonlyMap<string, unknown> | undefined {
+export function matchPattern(
+  pattern: Pattern,
+  value: unknown,
+): ReadonlyMap<string, unknown> | undefined {
   switch (pattern.kind) {
     case "truthy":
       return Boolean(value) ? new Map() : undefined;
@@ -158,14 +161,14 @@ export function match(pattern: Pattern, value: unknown): ReadonlyMap<string, unk
     case "alt":
       // The first option that matches gives the names: every option binds the same ones.
       for (const option of pattern.options) {
-        const bound = match(option, value);
+        const bound = matchPattern(option, value);
         if (bound !== undefined) {
           return bound;
         }
       }
       return undefined;
     case "not":
-      return match(pattern.pattern, value) === undefined ? new Map() : undefined;
+      return matchPattern(pattern.pattern, value) === undefined ? new Map() : undefined;
     case "range":
       return typeof value === "number"
         && (pattern.min === undefined || value >= pattern.min)
@@ -177,22 +180,31 @@ export function match(pattern: Pattern, value: unknown): ReadonlyMap<string, unk
       return undefined;
     case "some":
       return isMaybe(value)
-        ? readBox(value, { Some: (inner) => match(pattern.pattern, inner), None: () => undefined })
+        ? match(value, {
+            Some: (inner) => matchPattern(pattern.pattern, inner),
+            None: () => undefined,
+          })
         : undefined;
     case "none":
       return isMaybe(value)
-        ? readBox(value, { Some: () => undefined, None: () => new Map() })
+        ? match(value, { Some: () => undefined, None: () => new Map() })
         : undefined;
     case "ok":
       return isEither(value)
-        ? readBox(value, { Left: () => undefined, Right: (inner) => match(pattern.pattern, inner) })
+        ? match(value, {
+            Left: () => undefined,
+            Right: (inner) => matchPattern(pattern.pattern, inner),
+          })
         : undefined;
     case "error":
       return isEither(value)
-        ? readBox(value, { Left: (error) => match(pattern.pattern, error), Right: () => undefined })
+        ? match(value, {
+            Left: (error) => matchPattern(pattern.pattern, error),
+            Right: () => undefined,
+          })
         : undefined;
     case "as": {
-      const bound = match(pattern.pattern, value);
+      const bound = matchPattern(pattern.pattern, value);
       return bound === undefined ? undefined : new Map([...bound, [pattern.name, value]]);
     }
     case "regex": {
@@ -227,7 +239,7 @@ function matchArray(
   }
   const bindings = new Map<string, unknown>();
   for (const [index, pattern] of items.entries()) {
-    const bound = match(pattern, value[index]);
+    const bound = matchPattern(pattern, value[index]);
     if (!bound) {
       return undefined;
     }
@@ -259,7 +271,7 @@ function matchObject(
     if (!(key in value)) {
       return undefined;
     }
-    const bound = match(pattern, (value as Record<string, unknown>)[key]);
+    const bound = matchPattern(pattern, (value as Record<string, unknown>)[key]);
     if (!bound) {
       return undefined;
     }

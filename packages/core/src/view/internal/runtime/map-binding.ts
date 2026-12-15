@@ -17,7 +17,7 @@ import type { CompiledMap, CompiledNode } from "../template/compile.ts";
 import { evaluate } from "../template/evaluate.ts";
 import { Scope, warnShadows } from "../template/scope.ts";
 import { type Context, scopeWith } from "./context.ts";
-import { match } from "./match-binding.ts";
+import { matchPattern } from "./match-binding.ts";
 import { KeyMap } from "./key-map.ts";
 import type { EmbeddedView } from "./embedded-view.ts";
 import type { Binding } from "./text-binding.ts";
@@ -158,7 +158,7 @@ export class MapBinding implements Binding {
 
   /** What the item's pattern binds, or an error if the item does not match it. */
   private bindingsOf(value: unknown): ReadonlyMap<string, unknown> {
-    const bound = match(this.node.item, value);
+    const bound = matchPattern(this.node.item, value);
     if (bound === undefined) {
       throw new Error("An item of @map does not match its let pattern");
     }
