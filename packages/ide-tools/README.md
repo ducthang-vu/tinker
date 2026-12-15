@@ -24,7 +24,7 @@ or `tinker-check <file.ts>` from `@tinker/compiler`.
 From a checkout of this repository:
 
 ```bash
-cd editors/vscode
+cd packages/ide-tools
 npm install
 npm test                      # checks the grammar on sample templates
 npx --yes @vscode/vsce package --no-dependencies   # writes tinker-vscode-<version>.vsix

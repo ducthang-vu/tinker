@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { createRequire } from "node:module";
 import oniguruma from "vscode-oniguruma";
 import textmate from "vscode-textmate";
 
@@ -17,7 +18,9 @@ const { Registry, parseRawGrammar } = textmate;
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
 
-const wasm = await readFile(join(root, "node_modules/vscode-oniguruma/release/onig.wasm"));
+const wasmPath = createRequire(import.meta.url)
+  .resolve("vscode-oniguruma/release/onig.wasm");
+const wasm = await readFile(wasmPath);
 await loadWASM(wasm.buffer.slice(wasm.byteOffset, wasm.byteOffset + wasm.byteLength));
 
 const grammarText = await readFile(join(root, "syntaxes/tinker.tmLanguage.json"), "utf8");
