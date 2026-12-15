@@ -1,0 +1,39 @@
+{
+  "name": "tinker-vscode",
+  "displayName": "Tinker templates",
+  "description": "Syntax highlighting for Tinker templates: {{ }}, [bindings], (events), #refs and @if / @match / @map / @let blocks, in .html files and in template strings.",
+  "version": "0.0.1",
+  "publisher": "ducthang-vu",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ducthang-vu/tinker",
+    "directory": "packages/ide-tools"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "contributes": {
+    "grammars": [
+      {
+        "scopeName": "tinker.template.injection",
+        "path": "./syntaxes/tinker.tmLanguage.json",
+        "injectTo": [
+          "text.html.basic",
+          "source.ts",
+          "source.js"
+        ]
+      }
+    ]
+  },
+  "scripts": {
+    "test": "node --test test/grammar.test.mjs"
+  },
+  "devDependencies": {
+    "vscode-oniguruma": "^2.0.1",
+    "vscode-textmate": "^9.1.0"
+  }
+}

@@ -1,0 +1,93 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Tinker template",
+  "scopeName": "tinker.template.injection",
+  "comment": "Injected into HTML (outside comments and <script>/<style>) and into template literals of TypeScript and JavaScript. It colours only Tinker's own syntax; the HTML grammar still colours the tags.",
+  "injectionSelector": "L:text.html.basic -comment -meta.embedded, L:string.template.ts -meta.template.expression, L:string.template.js -meta.template.expression",
+  "patterns": [
+    { "include": "#interpolation" },
+    { "include": "#block-keyword" },
+    { "include": "#let" },
+    { "include": "#binding-double" },
+    { "include": "#binding-single" },
+    { "include": "#reference" }
+  ],
+  "repository": {
+    "interpolation": {
+      "name": "meta.interpolation.tinker",
+      "begin": "\\{\\{",
+      "end": "\\}\\}",
+      "beginCaptures": { "0": { "name": "punctuation.definition.interpolation.begin.tinker" } },
+      "endCaptures": { "0": { "name": "punctuation.definition.interpolation.end.tinker" } },
+      "patterns": [ { "include": "#expression" } ]
+    },
+    "block-keyword": {
+      "comment": "@if, @else if, @else, @match, @case, @default, @map, @browser and @placeholder. An @ inside a word (an email address) is not a block.",
+      "match": "(?<![\\w.])(@)(else\\s+if|else|if|match|case|default|map|browser|placeholder)(?![\\w$-])",
+      "captures": {
+        "1": { "name": "punctuation.definition.keyword.tinker" },
+        "2": { "name": "keyword.control.block.tinker" }
+      }
+    },
+    "let": {
+      "comment": "@let name = expression; The declaration ends at its semicolon, or at the end of the line.",
+      "name": "meta.let.tinker",
+      "begin": "(?<![\\w.])(@let)(?![\\w$-])",
+      "end": ";|$",
+      "beginCaptures": { "1": { "name": "keyword.control.block.tinker" } },
+      "patterns": [ { "include": "#expression" } ]
+    },
+    "binding-double": {
+      "comment": "[input]=\"expr\", [(two-way)]=\"signal\" and (output)=\"handler()\", in double quotes.",
+      "name": "meta.binding.tinker",
+      "begin": "(?<=[\\s\"'])(\\[\\(|\\[|\\()([\\w.$:-]+)(\\)\\]|\\]|\\))\\s*(=)\\s*(\")",
+      "end": "\"",
+      "beginCaptures": {
+        "1": { "name": "punctuation.definition.binding.tinker" },
+        "2": { "name": "entity.other.attribute-name.tinker" },
+        "3": { "name": "punctuation.definition.binding.tinker" },
+        "4": { "name": "punctuation.separator.key-value.html" },
+        "5": { "name": "punctuation.definition.string.begin.html" }
+      },
+      "endCaptures": { "0": { "name": "punctuation.definition.string.end.html" } },
+      "patterns": [ { "include": "#expression" } ]
+    },
+    "binding-single": {
+      "comment": "The same bindings in single quotes.",
+      "name": "meta.binding.tinker",
+      "begin": "(?<=[\\s\"'])(\\[\\(|\\[|\\()([\\w.$:-]+)(\\)\\]|\\]|\\))\\s*(=)\\s*(')",
+      "end": "'",
+      "beginCaptures": {
+        "1": { "name": "punctuation.definition.binding.tinker" },
+        "2": { "name": "entity.other.attribute-name.tinker" },
+        "3": { "name": "punctuation.definition.binding.tinker" },
+        "4": { "name": "punctuation.separator.key-value.html" },
+        "5": { "name": "punctuation.definition.string.begin.html" }
+      },
+      "endCaptures": { "0": { "name": "punctuation.definition.string.end.html" } },
+      "patterns": [ { "include": "#expression" } ]
+    },
+    "reference": {
+      "comment": "#name on an element or a component, as a template reference.",
+      "match": "(?<=\\s)#[A-Za-z_][\\w$-]*(?=[\\s/>])",
+      "name": "entity.other.attribute-name.tinker"
+    },
+    "expression": {
+      "patterns": [
+        { "include": "#string" },
+        { "match": "\\b\\d+(\\.\\d+)?\\b", "name": "constant.numeric.tinker" },
+        { "match": "(?<![\\w$])(true|false|null|undefined)(?![\\w$])", "name": "constant.language.tinker" },
+        { "match": "\\$[A-Za-z_][\\w$]*", "name": "variable.language.tinker" },
+        { "match": "(?<![\\w$])(let|track)(?![\\w$])", "name": "keyword.control.tinker" },
+        { "match": "[A-Za-z_$][\\w$]*(?=\\s*\\()", "name": "entity.name.function.tinker" },
+        { "match": "\\?\\?|\\?\\.|===|!==|==|!=|<=|>=|=>|&&|\\|\\||\\*\\*|[-+*/%<>!?:|]", "name": "keyword.operator.tinker" }
+      ]
+    },
+    "string": {
+      "patterns": [
+        { "match": "\"(?:[^\"\\\\]|\\\\.)*\"", "name": "string.quoted.double.tinker" },
+        { "match": "'(?:[^'\\\\]|\\\\.)*'", "name": "string.quoted.single.tinker" }
+      ]
+    }
+  }
+}
