@@ -3,9 +3,9 @@
 // through unchanged. Nothing is emitted until the source emits, so the initial value is no item.
 // If `step` throws, the stream ends with that Error, and the source is cancelled.
 
-import { Left, Right } from "../either.ts";
+import { attempt, Left, Right } from "../either.ts";
 import { match } from "../../core/match.ts";
-import { attemptAsError, type Cancel, Stream, subscribe } from "./stream.ts";
+import { type Cancel, Stream, subscribe } from "./stream.ts";
 
 /**
  * The accumulated stream of `source`: each value gives the next accumulated value, emitted here.
@@ -42,7 +42,7 @@ export function scan<T, A, R, E>(
         }
         match<T, E, void>(item, {
           Right: (value) => {
-            match<A, Error, void>(attemptAsError(() => step(accumulated, value)), {
+            match<A, Error, void>(attempt(step)(accumulated, value), {
               Right: (next) => {
                 accumulated = next;
                 sink.next(Right.of<A, E | Error>(accumulated));

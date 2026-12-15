@@ -49,7 +49,7 @@
 //   const upload = Stream.from<number, Response>((sink) => { ... });
 //   run(upload, { next: showProgress, ok: showResult, error: showError });
 
-import { Left, Right, toError, type Either } from "../either.ts";
+import { attempt, Left, Right, toError, type Either } from "../either.ts";
 import { type Chain, CHAIN, flatMap, type Functor, MAP, AP } from "../../algebra/functor.ts";
 import { match, use } from "../../core/match.ts";
 import { Queue } from "./queue.ts";
@@ -366,7 +366,7 @@ export class Stream<T, R = void, E = Error> implements Functor<T>, Chain<T> {
   [MAP]<U>(f: (value: T) => U): Stream<U, R, E | Error> {
     const { start, items } = this.#plan;
     const step: Step = (item) => match<unknown, unknown, Either<unknown, unknown>>(item, {
-      Right: (value) => attemptAsError(() => f(value as T)),
+      Right: (value) => attempt(f)(value as T),
       Left: (error) => Left.of(error),
     });
     return streamOfPlan({ start, items: { step, before: items } }) as Stream<U, R, E | Error>;
@@ -424,7 +424,7 @@ export class Stream<T, R = void, E = Error> implements Functor<T>, Chain<T> {
             sink.next(Left.of<E | F | Error, U>(error));
             later(pump);
           },
-          Right: (value) => use(attemptAsError(() => f(value)), {
+          Right: (value) => use(attempt(f)(value), {
             Left: (error) => {
               sink.next(Left.of<E | F | Error, U>(error));
               later(pump);
@@ -494,20 +494,6 @@ export function later(work: () => void): void {
       // A throw (an observer's bug) abandons the work still waiting, as it would unwind the stack.
       waiting.clear();
     }
-  }
-}
-
-/**
- * `f()` as an Either: a Right of its result, or a Left of what it threw, as an Error.
- *
- * @param f The function to call.
- * @returns A Right of `f`'s result, or a Left of what it threw, as an Error.
- */
-export function attemptAsError<U>(f: () => U): Either<U, Error> {
-  try {
-    return Right.of<U, Error>(f());
-  } catch (error) {
-    return Left.of<Error, U>(toError(error));
   }
 }
 
