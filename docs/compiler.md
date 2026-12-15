@@ -160,10 +160,18 @@ are git-ignored and rewritten each run.
   against the property (`string` for an `<input>`'s `value`), found ignoring case as the
   run time finds it; a trusted value (`TrustedHtml`, `TrustedStyle`, `TrustedUrl`) is taken
   for any property, as the sanitizer takes it. A property the element does not have is a
-  type error. A custom element's properties are not typed.
+  type error: `<input> has no input or property 'nope'`. On a component's element, a binding
+  that is none of its inputs is checked as a property of `HTMLElement`, so `[hidden]` compiles
+  and `[sizze]` is an error. A custom element that no imported component renders keeps its
+  properties untyped.
 - Input bindings: `[size]="n()"` on a directive's or component's input checks the value
   against the input's type (`InputValue` of the input, read through the instance). A plain
-  attribute (`size="3"`) is a string and is not checked. The value is narrowed in the
+  attribute (`size="3"`) is a string and is not checked.
+- Required inputs: each `input()` of a directive or component on an element (not
+  `input.optional`) must be bound there, by `[size]`, `[(size)]`, `[owner.size]` with its own
+  selector, or a plain `size="…"` attribute. One left unbound is a type error naming the element,
+  the class and the input, as the run time would throw when the input is read. A required
+  `model()` is not checked. The value is narrowed in the
   branch of an `@if`, and of a `@match` case with a `truthy`, `falsy`, or `present` pattern,
   so `@if (name === undefined) { … } @else { [size]="name" }` checks the else branch against
   the narrowed type. A `when` guard narrows too: its case's body is an `if` on the guard, so
@@ -177,7 +185,10 @@ are git-ignored and rewritten each run.
 - Handlers are checked as calls, with `$event` typed. When a directive or the component on
   the element has an output of that name (or a model whose `<name>Change` it is), `$event`
   is its value; otherwise it is the DOM event (`PointerEvent` for `click`, `Event` for one
-  the DOM does not type). `(owner.name)` reads only that owner's output, or the DOM event
+  the DOM does not type). On an element with directives or a component, a name that is none
+  of their outputs (or members) and no DOM event of `HTMLElementEventMap` is a type error, such
+  as a misspelt output: `<tk-child> has no output 'pickedd', and 'pickedd' is not a DOM event`.
+  An element with neither takes any name, since code may dispatch custom events on it. `(owner.name)` reads only that owner's output, or the DOM event
   it falls back to. At run time both the output and a DOM event of that name call the
   handler; the check takes the output's value.
 - A directive declared in the component's file and not exported cannot be imported by the
