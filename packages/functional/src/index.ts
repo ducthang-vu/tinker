@@ -4,7 +4,7 @@ export { EQUALS, isEqual, equalCases, defineEquality } from "./lib/core/equality
 export { MATCHABLE, match, use } from "./lib/core/match.ts";
 export type { Equatable } from "./lib/core/equality.ts";
 export type { Case, Matchable, EitherEffects, MaybeEffects } from "./lib/core/match.ts";
-export { Right, Left, mapLeft, toError, valueOrThrow } from "./lib/types/either.ts";
+export { Right, Left, attempt, mapLeft, toError, valueOrThrow } from "./lib/types/either.ts";
 export type { Either, EitherCases } from "./lib/types/either.ts";
 export { sequence } from "./lib/types/either.ts";
 export {

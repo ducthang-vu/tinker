@@ -285,6 +285,37 @@ export function valueOrThrow<T, E>(either: Either<T, E>): T {
 }
 
 /**
+ * Lifts a function that may throw into one that returns an Either: a Right of its result, or a
+ * Left of what it threw. Write the throwing function as a private `_f` and export
+ * `f = attempt(_f)`, so callers never see a throw. Without `onError`, the Left is an Error (see
+ * `toError`); with it, the Left is whatever `onError` makes of the thrown value, so it can keep a
+ * typed error.
+ *
+ * @param f The function that may throw.
+ * @param onError Turns the thrown value into the Left's error. Defaults to `toError`.
+ * @returns A function of the same arguments that returns a Right of the result or a Left.
+ */
+export function attempt<A extends readonly unknown[], T>(
+  f: (...args: A) => T,
+): (...args: A) => Either<T, Error>;
+export function attempt<A extends readonly unknown[], T, E>(
+  f: (...args: A) => T,
+  onError: (thrown: unknown) => E,
+): (...args: A) => Either<T, E>;
+export function attempt(
+  f: (...args: readonly unknown[]) => unknown,
+  onError: (thrown: unknown) => unknown = toError,
+): (...args: readonly unknown[]) => Either<unknown, unknown> {
+  return (...args) => {
+    try {
+      return Right.of<unknown, unknown>(f(...args));
+    } catch (thrown) {
+      return Left.of<unknown, unknown>(onError(thrown));
+    }
+  };
+}
+
+/**
  * The values of a list of Eithers, in order: a Right of all of them, or the first Left. The
  * Eithers are values already, so reading them runs no effect; after the first Left, nothing more
  * is read.
