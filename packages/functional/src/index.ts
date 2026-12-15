@@ -47,8 +47,6 @@ export {
   fold,
   sumMonoid,
   productMonoid,
-  safeIntegerSumMonoid,
-  safeIntegerProductMonoid,
   stringMonoid,
   arrayMonoid,
   allMonoid,

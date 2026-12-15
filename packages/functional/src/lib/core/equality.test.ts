@@ -211,6 +211,21 @@ describe("isEqual on Date, Map and Set (#461)", () => {
       .toBe(true);
   });
 
+  test("a symbol-keyed enumerable field counts, so objects differing only there are not equal", () => {
+    const key = Symbol("key");
+    expect(isEqual({ [key]: 1 }, { [key]: 2 }))
+      .toBe(false);
+    expect(isEqual({ [key]: 1 }, { [key]: 1 }))
+      .toBe(true);
+  });
+
+  test("a non-enumerable symbol-keyed field does not count", () => {
+    const key = Symbol("hidden");
+    const hidden = Object.defineProperty({}, key, { value: 1, enumerable: false });
+    expect(isEqual(hidden, {}))
+      .toBe(true);
+  });
+
   test("two arrays are equal when they have equal elements in order", () => {
     expect(isEqual([1, { a: 2 }], [1, { a: 2 }]))
       .toBe(true);

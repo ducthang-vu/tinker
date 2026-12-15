@@ -56,26 +56,6 @@ export const productMonoid: Monoid<bigint> = {
   empty: 1n,
 };
 
-/**
- * Sums of numbers, lawful only for safe integers: the sum is associative while every partial sum is
- * a safe integer, that is within `Number.MAX_SAFE_INTEGER` in absolute value. Past that, a partial
- * sum rounds, and the grouping can change the result. Use `sumMonoid` for larger values.
- */
-export const safeIntegerSumMonoid: Monoid<number> = {
-  concat: (x, y) => x + y,
-  empty: 0,
-};
-
-/**
- * Products of numbers, lawful only for safe integers: the product is associative while every
- * partial product is a safe integer. Past that, a partial product rounds, and the grouping can
- * change the result. Use `productMonoid` for larger values.
- */
-export const safeIntegerProductMonoid: Monoid<number> = {
-  concat: (x, y) => x * y,
-  empty: 1,
-};
-
 /** Strings, joined end to end. */
 export const stringMonoid: Monoid<string> = {
   concat: (x, y) => x + y,

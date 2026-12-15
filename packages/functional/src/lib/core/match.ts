@@ -70,20 +70,42 @@ function readCase(
   return handler(...(kase.args as never[]));
 }
 
+/**
+ * What a synchronous effect handler may return: nothing, or a value that is not a promise. A
+ * promise is refused here, so an async handler cannot sit in the synchronous overload of `use`,
+ * where its promise would be dropped.
+ */
+export type SyncEffectResult
+  = | void
+    | undefined
+    | null
+    | boolean
+    | number
+    | string
+    | bigint
+    | symbol
+    | NotThenable;
+
+/** An object that is not a promise: a promise has a `then` method, which this type rules out. */
+type NotThenable = object & {
+  /** Never present: a promise has a `then` method, so it is not a synchronous result. */
+  readonly then?: undefined;
+};
+
 /** The effect handlers of an Either, one per case. */
 export interface EitherEffects<T, E> {
   /** The handler `match` calls for a Right. */
-  readonly Right: (value: T) => void;
+  readonly Right: (value: T) => SyncEffectResult;
   /** The handler `match` calls for a Left. */
-  readonly Left: (error: E) => void;
+  readonly Left: (error: E) => SyncEffectResult;
 }
 
 /** The effect handlers of a Maybe, one per case. */
 export interface MaybeEffects<T> {
   /** The handler `match` calls for a Some. */
-  readonly Some: (value: T) => void;
+  readonly Some: (value: T) => SyncEffectResult;
   /** The handler `match` calls for a None. */
-  readonly None: () => void;
+  readonly None: () => SyncEffectResult;
 }
 
 /**

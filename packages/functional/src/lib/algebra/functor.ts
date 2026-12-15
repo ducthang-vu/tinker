@@ -246,6 +246,7 @@ export type MaybeFlatMapFn<T, U> = (self: Maybe<T>) => Maybe<U>;
  * @param f The function applied to the value inside the box.
  * @returns A box of the same case holding the result, or, for the data-last form, a function of
  * the box.
+ * @throws The error `f` throws, from an Either or a Maybe: it is not caught (see the Either type).
  * @example
  * ```ts
  * import { map, Some } from "@tinker/functional";
@@ -358,13 +359,15 @@ function hasMethod(value: unknown, key: symbol): boolean {
 
 /**
  * Chain a box through `f`: `f` takes the value inside the box and returns a box, and that box is
- * the result. A case with no value is returned unchanged. Data-first `flatMap(box, f)`, or
- * data-last `flatMap(f)`, which returns a function of the box.
+ * the result. A case with no value is returned unchanged. A throw from `f` propagates to the caller
+ * for an Either or a Maybe, which do not catch it; a Stream ends with a failure instead. Data-first
+ * `flatMap(box, f)`, or data-last `flatMap(f)`, which returns a function of the box.
  *
  * @param self The box to chain through.
  * @param f The function that takes the value inside the box and returns the next box.
  * @returns The box `f` returned, or the box itself for a case with no value; for the data-last
  * form, a function of the box.
+ * @throws The error `f` throws, from an Either or a Maybe: it is not caught (see the Either type).
  * @example
  * ```ts
  * import { flatMap, None, Some } from "@tinker/functional";
