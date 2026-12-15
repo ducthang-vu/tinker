@@ -2,7 +2,7 @@ import { inspect, isDeepStrictEqual } from "node:util";
 import fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { EDGE_VALUES, monadLaws, type MonadUnderTest } from "../../testing.ts";
-import { Left, mapLeft, Right, toError, type Either, valueOrThrow } from "./either.ts";
+import { attempt, Left, mapLeft, Right, toError, type Either, valueOrThrow } from "./either.ts";
 import { ap, flatMap, map } from "../algebra/functor.ts";
 import { isEqual } from "../core/equality.ts";
 import { match } from "../core/match.ts";
@@ -249,5 +249,53 @@ describe("a throwing step", () => {
       throw new Error("never runs");
     }))
       .toEqual(Left.of("no"));
+  });
+});
+
+describe("attempt", () => {
+  test("returns a Right of the result when the function does not throw", () => {
+    const parse = attempt((text: string) => Number(text));
+    expect(valueOrThrow(parse("42")))
+      .toBe(42);
+  });
+
+  test("returns a Left of the thrown Error itself", () => {
+    const cause = new SyntaxError("bad");
+    const parse = attempt((): number => {
+      throw cause;
+    });
+    const result = parse();
+    expect(result)
+      .toEqual(Left.of(cause));
+    expect(() => valueOrThrow(result))
+      .toThrow(cause);
+  });
+
+  test("wraps a thrown non-Error as an Error, keeping the value as its cause", () => {
+    const parse = attempt((): number => {
+      throw "text";
+    });
+    expect(() => valueOrThrow(parse()))
+      .toThrow(expect.objectContaining({ message: "text", cause: "text" }));
+  });
+
+  test("turns the thrown value into the Left's error with onError", () => {
+    class Malformed {
+      public constructor(public readonly input: string) {}
+    }
+    const decode = attempt(
+      (raw: string) => decodeURIComponent(raw),
+      (thrown) => new Malformed(String(thrown)),
+    );
+    expect(() => valueOrThrow(decode("%E0%A4%A")))
+      .toThrow(Malformed);
+    expect(valueOrThrow(decode("a%20b")))
+      .toBe("a b");
+  });
+
+  test("passes every argument on to the function", () => {
+    const add = attempt((left: number, right: number) => left + right);
+    expect(valueOrThrow(add(2, 3)))
+      .toBe(5);
   });
 });

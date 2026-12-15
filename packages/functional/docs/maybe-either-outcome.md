@@ -73,6 +73,7 @@ The helpers:
 | `mapLeft(e, f)` | Changes what a `Left` holds, and leaves a `Right` alone. Data-last form: `mapLeft(f)`. |
 | `valueOrThrow(e)` | The value of a `Right`. A `Left` throws its error. Use it only where no error can be returned. |
 | `toError(value)` | Any thrown value, as an `Error`. |
+| `attempt(f, onError?)` | Lifts a function that may throw: a `Right` of its result, or a `Left` of what it threw (an `Error`, or `onError(thrown)`). |
 
 ## Steps: `map` and `flatMap`
 
@@ -87,18 +88,23 @@ const label = map(profile, (user) => user.name);
 ```
 
 A step that throws is not caught. The exception goes out of `map` or `flatMap`, as it would from any
-function. Catch it inside the step when a failure is expected, and return a `Left`:
+function. When a failure is expected, lift the throwing function with `attempt`: write it as a
+private `_f`, and export `f = attempt(_f)`. Callers then get an `Either` and never see a throw:
 
 ```ts
-import { Left, Right, toError, type Either } from "@tinker/functional";
+import { attempt, flatMap } from "@tinker/functional";
 
-const parseJson = (text: string): Either<unknown, Error> => {
-  try {
-    return Right.of(JSON.parse(text));
-  } catch (error) {
-    return Left.of(toError(error));
-  }
-};
+const _parseJson = (text: string): unknown => JSON.parse(text);
+export const parseJson = attempt(_parseJson);  // (text) => Either<unknown, Error>
+
+const value = flatMap(readText(), parseJson);
+```
+
+`attempt` takes an optional `onError` that turns the thrown value into the `Left`'s error, so the
+`Left` can keep a typed error:
+
+```ts
+const parseId = attempt(_parseId, (thrown) => new InvalidId(String(thrown)));  // Either<Id, InvalidId>
 ```
 
 `Task` and `Stream` differ here: a throw in their steps ends them with a failure instead of

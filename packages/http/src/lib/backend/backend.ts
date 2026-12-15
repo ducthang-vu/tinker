@@ -6,7 +6,7 @@
 import { inject, Injectable, InjectionToken, PendingTasks, type Task } from "@tinker/core";
 import { HTTP_INTERCEPTORS, type HttpOutcome } from "./interceptors.ts";
 import type { HttpRequest, HttpResponse, HttpResponseType } from "./request.ts";
-import { flatMap, fromPromise, succeed, fail, timeout, Left, Right, match, toError, type Either } from "@tinker/functional";
+import { attempt, flatMap, fromPromise, succeed, fail, timeout, Left, Right, match, toError, type Either } from "@tinker/functional";
 
 /** The transport: what sends one request. Native fetch is the one instance. */
 export type HttpTransport = (url: string, init: RequestInit) => Promise<Response>;
@@ -192,13 +192,9 @@ async function readAuto(response: Response, request: HttpRequest): Promise<unkno
  * @param text The text of a body.
  * @returns The value as a Right, or the SyntaxError the parse threw as a Left.
  */
-function parseJson(text: string): Either<unknown, Error> {
-  try {
-    return Right.of(JSON.parse(text));
-  } catch (error) {
-    return Left.of(toError(error));
-  }
-}
+const parseJson: (text: string) => Either<unknown, Error> = attempt(
+  (text: string): unknown => JSON.parse(text),
+);
 
 /** How each response type reads a body. */
 const READERS: Readonly<

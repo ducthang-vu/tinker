@@ -3,6 +3,7 @@
 // dependency on the builder, so the router can import it without a cycle.
 
 import {
+  attempt,
   flatMap,
   Left,
   map,
@@ -115,11 +116,7 @@ export function parseQuery(input: string, queryRaw: string | undefined): Record<
  * @returns A Right of the decoded part, or a Left when it is not valid percent-encoding.
  */
 export function decodePart(input: string, raw: string): Either<string, ParseError> {
-  try {
-    return Right.of<string, ParseError>(decodeURIComponent(raw));
-  } catch {
-    return Left.of<ParseError, string>(new ParseError("MALFORMED", input, raw));
-  }
+  return attempt(decodeURIComponent, () => new ParseError("MALFORMED", input, raw))(raw);
 }
 
 /**
