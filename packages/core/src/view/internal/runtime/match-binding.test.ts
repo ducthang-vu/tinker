@@ -1,12 +1,12 @@
 import { describe, expect, test } from "vitest";
 import { None, Some } from "@tinker/functional";
-import { match as readBox, Left, Right, type Either } from "@tinker/functional";
+import { match, Left, Right, type Either } from "@tinker/functional";
 import { parsePattern } from "../template/pattern.ts";
-import { match } from "./match-binding.ts";
+import { matchPattern } from "./match-binding.ts";
 
 /** Whether `text` as a pattern matches `value`. */
 function matches(text: string, value: unknown): boolean {
-  return match(readBox(parsePattern(text), { Left: (error) => {
+  return matchPattern(match(parsePattern(text), { Left: (error) => {
     throw error;
   }, Right: (value) => value }), value) !== undefined;
 }
@@ -59,7 +59,7 @@ describe("match", () => {
   });
 
   test("alternatives that bind the same names bind them from the option that matched", () => {
-    const ok = match(readBox(parsePattern(`{ status: "ok", value } | { status: "cached", value }`), { Left: (error) => {
+    const ok = matchPattern(match(parsePattern(`{ status: "ok", value } | { status: "cached", value }`), { Left: (error) => {
       throw error;
     }, Right: (value) => value }), { status: "cached", value: 3 });
     expect(ok)
@@ -69,7 +69,7 @@ describe("match", () => {
   });
 
   test("an alias over alternatives binds the whole value, and the shared names", () => {
-    const bound = match(readBox(parsePattern(`{ id } | { key: id } as item`), { Left: (error) => {
+    const bound = matchPattern(match(parsePattern(`{ id } | { key: id } as item`), { Left: (error) => {
       throw error;
     }, Right: (value) => value }), { key: 9 });
     expect(bound)
@@ -84,7 +84,7 @@ describe("match", () => {
   });
 
   test("absent alone never matches, since a value is not absent by itself", () => {
-    expect(match({ kind: "absent" }, undefined))
+    expect(matchPattern({ kind: "absent" }, undefined))
       .toBeUndefined();
   });
 
@@ -109,7 +109,7 @@ describe("match", () => {
 
 describe("match: Maybe and Either", () => {
   test("some matches a Maybe with a value, and binds its payload", () => {
-    const bound = match(readBox(parsePattern("some(name)"), { Left: (error) => {
+    const bound = matchPattern(match(parsePattern("some(name)"), { Left: (error) => {
       throw error;
     }, Right: (value) => value }), Some.of("Ada"));
     expect(bound)
@@ -135,11 +135,11 @@ describe("match: Maybe and Either", () => {
   });
 
   test("ok matches a Right and binds its value; error matches a Left and binds its error", () => {
-    expect(match(readBox(parsePattern("ok(n)"), { Left: (error) => {
+    expect(matchPattern(match(parsePattern("ok(n)"), { Left: (error) => {
       throw error;
     }, Right: (value) => value }), Right.of(3)))
       .toEqual(new Map([["n", 3]]));
-    expect(match(readBox(parsePattern("error(e)"), { Left: (error) => {
+    expect(matchPattern(match(parsePattern("error(e)"), { Left: (error) => {
       throw error;
     }, Right: (value) => value }), Left.of("down")))
       .toEqual(new Map([["e", "down"]]));
@@ -161,15 +161,15 @@ describe("match: Maybe and Either", () => {
   });
 
   test("alternatives must bind the same names, or none", () => {
-    expect(() => readBox(parsePattern("some(a) | none"), { Left: (error) => {
+    expect(() => match(parsePattern("some(a) | none"), { Left: (error) => {
       throw error;
     }, Right: (value) => value }))
       .toThrow("Alternatives must bind the same names, or none");
-    expect(() => readBox(parsePattern("{ a } | { b }"), { Left: (error) => {
+    expect(() => match(parsePattern("{ a } | { b }"), { Left: (error) => {
       throw error;
     }, Right: (value) => value }))
       .toThrow("Alternatives must bind the same names, or none");
-    expect(() => readBox(parsePattern("not ok(a)"), { Left: (error) => {
+    expect(() => match(parsePattern("not ok(a)"), { Left: (error) => {
       throw error;
     }, Right: (value) => value }))
       .toThrow("\"not\" cannot bind names");
@@ -179,7 +179,7 @@ describe("match: Maybe and Either", () => {
 describe("match: as-patterns", () => {
   test("an alias binds the whole value, and the pattern's names too", () => {
     const user = { id: 7, name: "Ada" };
-    expect(match(readBox(parsePattern("{ id, name } as user"), { Left: (error) => {
+    expect(matchPattern(match(parsePattern("{ id, name } as user"), { Left: (error) => {
       throw error;
     }, Right: (value) => value }), user))
       .toEqual(new Map<string, unknown>([["id", 7], ["name", "Ada"], ["user", user]]));
@@ -195,11 +195,11 @@ describe("match: as-patterns", () => {
   });
 
   test("an alias binds the value of an alias that matches nothing else", () => {
-    expect(match(readBox(parsePattern("_ as any"), { Left: (error) => {
+    expect(matchPattern(match(parsePattern("_ as any"), { Left: (error) => {
       throw error;
     }, Right: (value) => value }), 5))
       .toEqual(new Map([["any", 5]]));
-    expect(match(readBox(parsePattern("some(x) as m"), { Left: (error) => {
+    expect(matchPattern(match(parsePattern("some(x) as m"), { Left: (error) => {
       throw error;
     }, Right: (value) => value }), Some.of(3)))
       .toEqual(new Map<string, unknown>([["x", 3], ["m", Some.of(3)]]));
@@ -230,21 +230,21 @@ describe("match: regex patterns", () => {
   });
 
   test("named groups bind the group's text, or undefined when it did not take part", () => {
-    const pattern = readBox(parsePattern(String.raw`/(?<id>\d+)-(?<tag>\w+)?/`), { Left: (error) => {
+    const pattern = match(parsePattern(String.raw`/(?<id>\d+)-(?<tag>\w+)?/`), { Left: (error) => {
       throw error;
     }, Right: (value) => value });
-    expect(match(pattern, "12-"))
+    expect(matchPattern(pattern, "12-"))
       .toEqual(new Map<string, unknown>([["id", "12"], ["tag", undefined]]));
-    expect(match(pattern, "12-ok"))
+    expect(matchPattern(pattern, "12-ok"))
       .toEqual(new Map<string, unknown>([["id", "12"], ["tag", "ok"]]));
   });
 
   test("a regex without groups binds nothing, and an alias binds the string", () => {
-    expect(match(readBox(parsePattern("/a/"), { Left: (error) => {
+    expect(matchPattern(match(parsePattern("/a/"), { Left: (error) => {
       throw error;
     }, Right: (value) => value }), "a"))
       .toEqual(new Map());
-    expect(match(readBox(parsePattern("/(?<x>a)/ as s"), { Left: (error) => {
+    expect(matchPattern(match(parsePattern("/(?<x>a)/ as s"), { Left: (error) => {
       throw error;
     }, Right: (value) => value }), "a"))
       .toEqual(new Map<string, unknown>([["x", "a"], ["s", "a"]]));

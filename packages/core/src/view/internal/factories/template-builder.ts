@@ -43,7 +43,7 @@ import { listenWithModifiers } from "../runtime/event-listener.ts";
 import type { ComponentFactory } from "./component-factory.ts";
 import { DirectiveFactory, type ElementComponent } from "./directive-factory.ts";
 import type { View } from "../runtime/view.ts";
-import { MatchBinding, match as matchPattern } from "../runtime/match-binding.ts";
+import { MatchBinding, matchPattern } from "../runtime/match-binding.ts";
 import { namesOf } from "../template/pattern.ts";
 import { ClassMapBinding } from "../runtime/class-map-binding.ts";
 import { ContainerPlacement, ElementPlacement, type Placement } from "../runtime/placement.ts";
