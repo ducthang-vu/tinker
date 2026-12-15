@@ -598,7 +598,8 @@ describe("TinkerTemplateParser", () => {
     });
   });
 
-  describe("deep nesting", () => {
+  // About 1.5 s alone, and over 5 s on a busy CI runner: past the default timeout.
+  describe("deep nesting", { timeout: 30_000 }, () => {
     test("a template nested 50,000 elements deep parses, with no error", () => {
       const depth = 50000;
       const { nodes, errors } = parser.parseAll("<b>".repeat(depth) + "x" + "</b>".repeat(depth));
