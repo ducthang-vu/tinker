@@ -1,4 +1,5 @@
-// Patterns of `@case`: what a case tests the subject against.
+// Patterns of `@case`: what a case tests the subject against. They extend functional `match`:
+// `some`, `none`, `ok` and `error` read a box through it, the others test any value.
 //
 //   truthy  falsy  _            truthy or falsy values, or anything
 //   "loading"  0  true  null    a literal, compared with ===

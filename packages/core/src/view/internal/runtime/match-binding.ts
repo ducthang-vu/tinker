@@ -1,5 +1,7 @@
 // A match binding: shows the branch its subject picks, in the place of a match
-// node's anchor. The subject is evaluated by the view's watch, so a signal it
+// node's anchor. Its patterns extend functional `match`: the box cases (`some`, `none`,
+// `ok`, `error`) read a Maybe or an Either through it, and the other patterns test any value.
+// The subject is evaluated by the view's watch, so a signal it
 // reads changes the branch. The cases are tried in order: a case matches when
 // its pattern matches and its guard, if it has one, is truthy. Without a match,
 // the default is shown.
