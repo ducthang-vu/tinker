@@ -80,7 +80,8 @@ describe("compile errors and their place", () => {
   });
 });
 
-describe("compileSource: deep nesting", () => {
+// Each test takes about a second alone, and over 4 s on a busy CI runner: past the default 5 s.
+describe("compileSource: deep nesting", { timeout: 30_000 }, () => {
   // A nesting this deep overflowed the call stack before the passes were trampolined.
   const depth = 30000;
 
