@@ -10,9 +10,9 @@
 // So the rules are in one pure function over events, and the calls (sink, tasks, cancels) are in
 // one place.
 
-import { type Either, Left, Right } from "../either.ts";
+import { attempt, type Either, Left, Right } from "../either.ts";
 import { match, use } from "../../core/match.ts";
-import { attemptAsError, type Cancel, run, Stream, subscribe } from "./stream.ts";
+import { type Cancel, run, Stream, subscribe } from "./stream.ts";
 import type { Task } from "./task.ts";
 
 /** Why a value has no outcome of its own: a newer value replaced it before it settled. */
@@ -237,7 +237,7 @@ export function switchMap<T, R, E, U, F>(
             return;
           }
           const id = effect.id;
-          use(attemptAsError(() => f(effect.value)), {
+          use(attempt(f)(effect.value), {
             Left: (error) => {
               dispatch({ kind: "thrown", error });
             },
