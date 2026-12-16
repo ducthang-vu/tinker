@@ -30,3 +30,15 @@ Vitest's `toEqual`, finds any two paths equal. `===` tells them apart.
 
 **To do.** Nothing in the library: compare paths with `===`. If tests trip on it, give each path
 an own, non-enumerable description that deep equalities read.
+
+## Testing (`src/testing/`)
+
+### 4. No virtual time for tests
+
+**Problem.** `@tinker/functional/testing` provides the law checkers, but nothing like RxJS's
+`TestScheduler`. Code that depends on time (`delay`, `timeout`, a `Stream` that waits) is tested
+with real timers, or with Vitest's fake timers, which only test runners that have them provide.
+
+**To do.** Read time through a scheduler that `delay` and `timeout` take, and add a virtual one
+to `@tinker/functional/testing` that a test advances by hand, so a test of timed code runs
+instantly and the same way in any test runner.
