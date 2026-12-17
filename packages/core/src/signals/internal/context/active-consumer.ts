@@ -4,6 +4,7 @@
 // consumer. Every producer read during that time links itself to it.
 
 import { Context } from "../../../utils/context.ts";
+import { UntrackedInComputedError } from "../errors.ts";
 import type { Consumer } from "../types.ts";
 
 /** The consumer that is reading right now, or `null`. */
@@ -13,8 +14,14 @@ export const activeConsumer = new Context<Consumer | null>(null);
  * Run `fn` with no active consumer, and return its result. Nothing read
  * inside becomes a dependency of the surrounding consumer. The previous
  * active consumer is restored afterwards, even if `fn` throws.
+ *
+ * Not allowed inside a computed (a consumer that forbids writes): a computed must depend on
+ * every signal it reads, or its cached value goes stale. Throws `UntrackedInComputedError`.
  */
 export function untracked<T>(fn: () => T): T {
+  if (activeConsumer.get()?.allowWrites === false) {
+    throw new UntrackedInComputedError();
+  }
   return activeConsumer.run(null, fn);
 }
 

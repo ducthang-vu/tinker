@@ -11,4 +11,4 @@ export { computed, isSignal, SIGNAL, signal, tagSignal, watch } from "./signals.
 export { untracked } from "./internal/context/active-consumer.ts";
 
 // Errors
-export { SignalCycleError, SignalWriteError, WatchLoopError } from "./internal/errors.ts";
+export { SignalCycleError, SignalWriteError, UntrackedInComputedError, WatchLoopError } from "./internal/errors.ts";
