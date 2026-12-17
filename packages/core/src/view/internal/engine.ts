@@ -28,10 +28,10 @@ import { DomRenderer } from "./renderer.ts";
 import { PendingTasks } from "../pending-tasks.ts";
 import { TransferState } from "../transfer-state.ts";
 import { TinkerTemplateParser } from "./template/tinker-parser.ts";
-import { BUILD_DEV_MODE, CLASS_REPLACEMENTS, DEV_MODE, DEV_WARNING, DOCUMENT, RENDERER, TEMPLATE_PARSER, TICK_SCHEDULER, WINDOW } from "./tokens.ts";
+import { BUILD_DEV_MODE, CLASS_REPLACEMENTS, DEV_MODE, DEV_WARNING, DOCUMENT, RENDERER, TEMPLATE_PARSER, TICK_SCHEDULER, TIMER_SCHEDULER, WINDOW } from "./tokens.ts";
 import { type ComponentView, ComponentViewFactory } from "./runtime/component-view.ts";
 import { ComponentRef, refOf } from "./component-ref.ts";
-import { type Either, flatMap, Left, map, Right, Some, None, fromNullable, match, use, type Maybe } from "@tinker/functional";
+import { defaultTimerScheduler, type Either, flatMap, Left, map, Right, Some, None, fromNullable, match, use, type Maybe } from "@tinker/functional";
 import { ViewContainerRefFactory } from "./runtime/view-container-ref.ts";
 import { BindingFactory } from "./runtime/text-binding.ts";
 import { Effects } from "./authoring/effects.ts";
@@ -58,6 +58,7 @@ const DEFAULT_PROVIDERS: readonly Provider[] = [
   provide(TEMPLATE_PARSER, { useFactory: () => new TinkerTemplateParser() }),
   provide(CLASS_REPLACEMENTS, { useFactory: () => new Map() }),
   provide(TICK_SCHEDULER, { useClass: FrameTickScheduler }),
+  provide(TIMER_SCHEDULER, { useValue: defaultTimerScheduler }),
   provide(DEV_MODE, { useValue: BUILD_DEV_MODE }),
   provide(DEV_WARNING, { useValue: (message: string) => console.warn(message) }),
   ElementContexts,

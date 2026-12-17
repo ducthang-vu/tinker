@@ -36,9 +36,9 @@ function changeDetection(): ChangeDetection {
 }
 import { ComponentRef } from "./component-ref.ts";
 import type { ComponentView } from "./runtime/component-view.ts";
-import { valueOrThrow, isNone, getOrElse, map, flatMap } from "@tinker/functional";
+import { valueOrThrow, isNone, getOrElse, map, flatMap, defaultTimerScheduler, type TimerScheduler } from "@tinker/functional";
 import { containerAt, renderComponent } from "./test-support.ts";
-import { TICK_SCHEDULER } from "./tokens.ts";
+import { TICK_SCHEDULER, TIMER_SCHEDULER } from "./tokens.ts";
 import { FrameTickScheduler } from "./runtime/tick-scheduler.ts";
 
 afterEach(() => {
@@ -456,6 +456,18 @@ describe("Engine.get", () => {
     await tick();
     expect(engine.get(GREETING))
       .toBe("given");
+  });
+});
+
+describe("TIMER_SCHEDULER", () => {
+  test("is setTimeout's scheduler by default, and a provider replaces it", () => {
+    const own: TimerScheduler = { schedule: () => () => undefined };
+    expect(Engine.create()
+      .get(TIMER_SCHEDULER))
+      .toBe(defaultTimerScheduler);
+    expect(Engine.create({ providers: [provide(TIMER_SCHEDULER, { useValue: own })] })
+      .get(TIMER_SCHEDULER))
+      .toBe(own);
   });
 });
 

@@ -3,10 +3,10 @@
 // under HTTP_TRANSPORT. A test replaces the transport, and the interceptors still run.
 // A request always has a context (see request.ts), and the context is never sent.
 
-import { inject, Injectable, InjectionToken, PendingTasks, type Task } from "@tinker/core";
+import { inject, Injectable, InjectionToken, PendingTasks, TIMER_SCHEDULER, type Task } from "@tinker/core";
 import { HTTP_INTERCEPTORS, type HttpOutcome } from "./interceptors.ts";
 import type { HttpRequest, HttpResponse, HttpResponseType } from "./request.ts";
-import { attempt, flatMap, fromPromise, succeed, fail, timeout, Left, Right, match, toError, type Either } from "@tinker/functional";
+import { attempt, defaultTimerScheduler, flatMap, fromPromise, succeed, fail, timeout, Left, Right, match, toError, type Either } from "@tinker/functional";
 
 /** The transport: what sends one request. Native fetch is the one instance. */
 export type HttpTransport = (url: string, init: RequestInit) => Promise<Response>;
@@ -47,6 +47,9 @@ export class FetchHttpBackend {
   private readonly interceptors = inject(HTTP_INTERCEPTORS);
   // A request is pending work while it runs, so a server waits for it before it reads the page.
   private readonly pending = inject(PendingTasks, { optional: true });
+  // What a request's timeout waits with: the app's TIMER_SCHEDULER, or setTimeout in an injector
+  // that has none (one made without the engine).
+  private readonly timers = inject(TIMER_SCHEDULER, { optional: true }) ?? defaultTimerScheduler;
 
   /** Send `request` through the interceptors. Cancelling the task aborts the transport. */
   handle(request: HttpRequest): HttpOutcome {
@@ -89,7 +92,7 @@ export class FetchHttpBackend {
           ? succeed(response)
           : fail(new HttpError(response, request)),
     );
-    return request.timeout === undefined ? sent : timeout(sent, request.timeout);
+    return request.timeout === undefined ? sent : timeout(sent, request.timeout, this.timers);
   }
 }
 

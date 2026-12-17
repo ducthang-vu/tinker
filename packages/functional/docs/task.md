@@ -97,7 +97,8 @@ they use `defaultTimerScheduler`, which waits with `setTimeout` and splits a wai
 `setTimeout` supports. A scheduler runs actions due at the same time in the order they were
 scheduled, which the rule above relies on.
 
-Code that waits takes a scheduler, and passes it on, so a test can give it a virtual one:
+Code that waits takes a scheduler, and passes it on, so a test can give it a virtual one. In a
+Tinker app, it injects `TIMER_SCHEDULER` from `@tinker/core`. A test gives it
 `virtualTimers()` from `@tinker/functional/testing`, described in
 [testing](testing.md#virtual-time-for-timed-code).
 
