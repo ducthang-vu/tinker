@@ -17,13 +17,14 @@ import { located, type Parsed } from "./compile-error.ts";
 import { type Expression, ExpressionParser } from "./expression.ts";
 import { type Handler, parseHandler } from "./handler.ts";
 import { type EventModifier, expandModifier, isModifier, parseEventName } from "./event-modifiers.ts";
-import { flatMap, Left, map, mapLeft, Right, sequence, fromNullable, isSome, isNone, match, use, type Maybe } from "@tinker/functional";
+import { flatMap, Left, map, mapLeft, Right, sequence, fromNullable, match, use, type Maybe } from "@tinker/functional";
 import type { Class } from "../../../utils/types.ts";
 import { type Interpolation, parseInterpolation } from "./interpolation.ts";
 import type { Selector } from "./selector.ts";
 import { type BlockItem, isResourceKeyword, type Item, itemsOf, type ResourceKeyword } from "./blocks.ts";
 import { namesOf, type Pattern, parsePattern, splitAssignment, splitGuard } from "./pattern.ts";
 import { refusalOf } from "../runtime/sanitization.ts";
+import { bind, jump, land, trampoline, type Bounce } from "./bounce.ts";
 
 /** A node of a compiled template. */
 export type CompiledNode
@@ -233,6 +234,53 @@ export interface CompiledText {
 }
 
 /**
+ * A step of compiling a template's tree, as a Bounce that lands on the Parsed result. The steps
+ * that compile a node's children run as deferred Bounces (see bounce.ts), so a deeply nested
+ * template does not grow the call stack.
+ */
+type Work<A> = Bounce<Parsed<A>>;
+
+/** A step that is already done, with its result: Right or Left. */
+const ready = <A>(parsed: Parsed<A>): Work<A> => land(parsed);
+
+/** A step that runs `next` only when it is reached, so no call nests in the one before it. */
+const later = <A>(next: () => Work<A>): Work<A> => jump(next);
+
+/** The step after `work`, run on its Right value; a Left is the result. */
+function chain<A, B>(work: Work<A>, next: (value: A) => Work<B>): Work<B> {
+  return bind(work, (parsed) => match<A, Error, Work<B>>(parsed, {
+    Left: (error) => ready<B>(Left.of(error)),
+    Right: next,
+  }));
+}
+
+/** `work`, with its Right value changed by `f`. */
+function mapWork<A, B>(work: Work<A>, f: (value: A) => B): Work<B> {
+  return chain(work, (value) => ready<B>(Right.of(f(value))));
+}
+
+/** `work`, with its Left error changed by `f`. */
+function mapLeftWork<A>(work: Work<A>, f: (error: Error) => Error): Work<A> {
+  return bind(work, (parsed) => land(mapLeft(parsed, f)));
+}
+
+/**
+ * The results of `works` in order. The first failure is the result, and the later works do not
+ * run.
+ */
+function sequenceWork<A>(works: readonly Work<A>[]): Work<A[]> {
+  // Each work runs once, so the results collect in one array, without copying it at each step.
+  const values: A[] = [];
+  const collect = (index: number): Work<A[]> => index === works.length
+    ? ready<A[]>(Right.of(values))
+    : chain(works[index]!, (value) => {
+        values.push(value);
+        return later(() => collect(index + 1));
+      });
+  return collect(0);
+}
+
+/**
  * Compile parsed nodes, matching their elements against `candidates`. The first invalid `{{ }}`,
  * an element matching two components, or another error of a node is the error.
  */
@@ -240,20 +288,25 @@ export function compileTemplate(
   nodes: readonly TemplateNode[],
   candidates: readonly DirectiveCandidate[] = [],
 ): Parsed<readonly CompiledNode[]> {
-  return flatMap(itemsOf(nodes), (items) => compiledOnce(items, candidates));
+  return trampoline(chain(templateWork(nodes, candidates), (compiled) => uniqueNames(compiled)));
+}
+
+/**
+ * The compiled nodes of a template's body. Only the whole template checks that each name is
+ * declared once: its pass covers every body beneath it, so the bodies of nested templates do not
+ * check again, which would make a deep template quadratic.
+ */
+function templateWork(
+  nodes: readonly TemplateNode[],
+  candidates: readonly DirectiveCandidate[],
+): Work<readonly CompiledNode[]> {
+  return chain(ready(itemsOf(nodes)), (items) => compileItems(items, candidates));
 }
 
 /** The compiled items, if each name is declared once where it is seen. */
-function compiledOnce(
-  items: readonly Item[],
-  candidates: readonly DirectiveCandidate[],
-): Parsed<readonly CompiledNode[]> {
-  return flatMap(compileItems(items, candidates), (compiled) => uniqueNames(compiled));
-}
-
 /** `compiled`, if its names are each declared once. */
-function uniqueNames(compiled: readonly CompiledNode[]): Parsed<readonly CompiledNode[]> {
-  return map(declaredOnce(compiled, new Set()), () => compiled);
+function uniqueNames(compiled: readonly CompiledNode[]): Work<readonly CompiledNode[]> {
+  return mapWork(declaredOnce(compiled, new Set()), () => compiled);
 }
 
 /**
@@ -265,44 +318,46 @@ function uniqueNames(compiled: readonly CompiledNode[]): Parsed<readonly Compile
 function declaredOnce(
   nodes: readonly CompiledNode[],
   visible: ReadonlySet<string>,
-): Parsed<ReadonlySet<string>> {
-  return nodes.reduce<Parsed<ReadonlySet<string>>>((done, node) =>
-    flatMap(done, (names) => declaredByNode(node, names)), Right.of(visible));
+): Work<ReadonlySet<string>> {
+  return nodes.reduce<Work<ReadonlySet<string>>>((done, node) =>
+    chain(done, (names) => later(() => declaredByNode(node, names))), ready(Right.of(visible)));
 }
 
 function declaredByNode(
   node: CompiledNode,
   names: ReadonlySet<string>,
-): Parsed<ReadonlySet<string>> {
+): Work<ReadonlySet<string>> {
   if (node.kind === "element") {
     return declaredByElement(node, names);
   }
   if (node.kind === "let") {
-    return Right.of(new Set([...names, ...namesOf(node.pattern)]));
+    return ready(Right.of(new Set([...names, ...namesOf(node.pattern)])));
   }
   if (node.kind === "declaration") {
-    return flatMap(declare(node.name, names), (declared) => declaredWithin(node.body, declared));
+    return chain(ready(declare(node.name, names)), (declared) =>
+      later(() => declaredWithin(node.body, declared)));
   }
   if (node.kind === "match") {
     const branches = [
       ...node.cases.map((branch) => branch.body),
       ...(node.default ? [node.default] : []),
     ];
-    return map(sequence(branches.map((body) => copyOf(body, names))), () => names);
+    const copies = branches.map((body) => later(() => copyOf(body, names)));
+    return mapWork(sequenceWork(copies), () => names);
   }
   if (node.kind === "map") {
-    return map(copyOf(node.body, names), () => names);
+    return mapWork(later(() => copyOf(node.body, names)), () => names);
   }
-  return Right.of(names);
+  return ready(Right.of(names));
 }
 
 /** The names an element declares, then those its children declare after them, in its scope. */
 function declaredByElement(
   node: CompiledElement,
   names: ReadonlySet<string>,
-): Parsed<ReadonlySet<string>> {
-  return flatMap(declaredByReferences(node.references, names), (declared) =>
-    declaredOnce(node.children, declared));
+): Work<ReadonlySet<string>> {
+  return chain(ready(declaredByReferences(node.references, names)), (declared) =>
+    later(() => declaredOnce(node.children, declared)));
 }
 
 function declaredByReferences(
@@ -324,21 +379,24 @@ function declare(name: string, names: ReadonlySet<string>): Parsed<ReadonlySet<s
 function declaredWithin(
   body: readonly CompiledNode[],
   declared: ReadonlySet<string>,
-): Parsed<ReadonlySet<string>> {
-  return map(declaredOnce(body, declared), () => declared);
+): Work<ReadonlySet<string>> {
+  return mapWork(later(() => declaredOnce(body, declared)), () => declared);
 }
 
 /** The names a copy of the scope declares in `body`: nothing is left behind. */
-function copyOf(body: readonly CompiledNode[], names: ReadonlySet<string>): Parsed<void> {
-  return map(declaredOnce(body, names), () => undefined);
+function copyOf(body: readonly CompiledNode[], names: ReadonlySet<string>): Work<void> {
+  return mapWork(later(() => declaredOnce(body, names)), () => undefined);
 }
 
 /** Concatenates the nodes of each item, in order: the first failure is the result. */
 function compileItems(
   items: readonly Item[],
   candidates: readonly DirectiveCandidate[],
-): Parsed<CompiledNode[]> {
-  return concatAll(items.map((item) => compileItem(item, candidates)));
+): Work<CompiledNode[]> {
+  return mapWork(
+    sequenceWork(items.map((item) => later(() => compileItem(item, candidates)))),
+    (lists) => lists.flat(),
+  );
 }
 
 /** The nodes of a list of results, in order: the first failure is the result. */
@@ -350,13 +408,13 @@ function concatAll(results: readonly Parsed<readonly CompiledNode[]>[]): Parsed<
 function compileItem(
   item: Item,
   candidates: readonly DirectiveCandidate[],
-): Parsed<readonly CompiledNode[]> {
-  const compiled: Parsed<readonly CompiledNode[]> = "keyword" in item
-    ? map(compileBlock(item, candidates), (block): readonly CompiledNode[] => [block])
+): Work<readonly CompiledNode[]> {
+  const compiled: Work<readonly CompiledNode[]> = "keyword" in item
+    ? mapWork(compileBlock(item, candidates), (block): readonly CompiledNode[] => [block])
     : item.kind === "text"
-      ? compileText(item.value)
-      : map(compileNode(item, candidates), (node): readonly CompiledNode[] => [node]);
-  return mapLeft(compiled, (error) => located(error, spanOf(item)));
+      ? ready(compileText(item.value))
+      : mapWork(compileNode(item, candidates), (node): readonly CompiledNode[] => [node]);
+  return mapLeftWork(compiled, (error) => located(error, spanOf(item)));
 }
 
 /** The span of a text or element; a block has none. */
@@ -368,35 +426,35 @@ function spanOf(item: Item): Span | undefined {
 function compileBlock(
   block: BlockItem,
   candidates: readonly DirectiveCandidate[],
-): Parsed<CompiledMatch | CompiledMap> {
+): Work<CompiledMatch | CompiledMap> {
   switch (block.keyword) {
     case "map":
       return compileMap(block, candidates);
     case "elseif":
-      return Left.of(new Error("@else if must follow an @if"));
+      return ready(Left.of(new Error("@else if must follow an @if")));
     case "if":
-      return flatMap(condition(block), (subject) => truthyMatch(subject, block, candidates));
+      return chain(ready(condition(block)), (subject) => truthyMatch(subject, block, candidates));
     case "match":
-      return flatMap(armsOf(block, candidates), (arms) => matchOf(arms, block));
+      return chain(armsOf(block, candidates), (arms) => ready(matchOf(arms, block)));
     case "case":
-      return Left.of(new Error("@case must be inside @match"));
+      return ready(Left.of(new Error("@case must be inside @match")));
     case "default":
-      return Left.of(new Error("@default must be inside @match"));
+      return ready(Left.of(new Error("@default must be inside @match")));
     case "else":
-      return Left.of(new Error("@else must follow an @if"));
+      return ready(Left.of(new Error("@else must follow an @if")));
     case "browser":
       return browserMatch(block, candidates);
     case "placeholder":
-      return Left.of(new Error("@placeholder must follow a @browser"));
+      return ready(Left.of(new Error("@placeholder must follow a @browser")));
     case "with":
-      return flatMap(condition(block), (subject) => withMatch(subject, block, candidates));
+      return chain(ready(condition(block)), (subject) => withMatch(subject, block, candidates));
     case "loading":
     case "error":
     case "empty":
     case "ready":
     case "fetched":
     case "written":
-      return Left.of(new Error(`@${block.keyword} must be inside @with`));
+      return ready(Left.of(new Error(`@${block.keyword} must be inside @with`)));
   }
 }
 
@@ -409,12 +467,12 @@ function withMatch(
   subject: Expression,
   block: BlockItem,
   candidates: readonly DirectiveCandidate[],
-): Parsed<CompiledMatch> {
-  const cases = block.body.reduce<Parsed<readonly (readonly [ResourceKeyword, CompiledCase])[]>>(
-    (arms, item) => flatMap(arms, (current) => stateArm(item, current, candidates)),
-    Right.of([]),
+): Work<CompiledMatch> {
+  const cases = block.body.reduce<Work<readonly (readonly [ResourceKeyword, CompiledCase])[]>>(
+    (arms, item) => chain(arms, (current) => stateArm(item, current, candidates)),
+    ready(Right.of([])),
   );
-  return map(cases, (arms): CompiledMatch => ({
+  return mapWork(cases, (arms): CompiledMatch => ({
     kind: "match",
     subject,
     resource: true,
@@ -427,29 +485,29 @@ function stateArm(
   item: Item,
   current: readonly (readonly [ResourceKeyword, CompiledCase])[],
   candidates: readonly DirectiveCandidate[],
-): Parsed<readonly (readonly [ResourceKeyword, CompiledCase])[]> {
+): Work<readonly (readonly [ResourceKeyword, CompiledCase])[]> {
   if (!("keyword" in item) && item.kind === "text" && item.value.trim() === "") {
-    return Right.of(current);
+    return ready(Right.of(current));
   }
   if (!("keyword" in item) || !isResourceKeyword(item.keyword)) {
-    return Left.of(new Error(
+    return ready(Left.of(new Error(
       "Only @loading, @error, @empty, @ready, @fetched and @written blocks can be inside @with",
-    ));
+    )));
   }
   const keyword = item.keyword;
   if (current.some(([state]) => state === keyword)) {
-    return Left.of(new Error(`A @with has one @${keyword}`));
+    return ready(Left.of(new Error(`A @with has one @${keyword}`)));
   }
   // @ready shows a resource with a value however it got it, so it excludes the two that split it.
-  const ready = (state: ResourceKeyword) => state === "ready";
+  const whole = (state: ResourceKeyword) => state === "ready";
   const split = (state: ResourceKeyword) => state === "fetched" || state === "written";
   const clashes = (state: ResourceKeyword) =>
-    (ready(keyword) && split(state)) || (split(keyword) && ready(state));
+    (whole(keyword) && split(state)) || (split(keyword) && whole(state));
   if (current.some(([state]) => clashes(state))) {
-    return Left.of(new Error("A @with has @ready, or @fetched and @written, not both"));
+    return ready(Left.of(new Error("A @with has @ready, or @fetched and @written, not both")));
   }
-  return flatMap(statePattern(item, keyword), (pattern) =>
-    map(compileItems(item.body, candidates), (body) =>
+  return chain(ready(statePattern(item, keyword)), (pattern) =>
+    mapWork(compileItems(item.body, candidates), (body) =>
       [...current, [keyword, { pattern, body }] as const]));
 }
 
@@ -487,8 +545,11 @@ function statePattern(item: BlockItem, keyword: ResourceKeyword): Parsed<Pattern
 function optionalItems(
   items: readonly Item[] | undefined,
   candidates: readonly DirectiveCandidate[],
-): Parsed<readonly CompiledNode[] | undefined> {
-  return items === undefined ? Right.of(undefined) : compileItems(items, candidates);
+): Work<readonly CompiledNode[] | undefined> {
+  return items === undefined
+    ? ready(Right.of<readonly CompiledNode[] | undefined, Error>(undefined))
+    : mapWork(compileItems(items, candidates), (compiled): readonly CompiledNode[] | undefined =>
+        compiled);
 }
 
 /** The subject of a `@match`: none for a match of guards (`@match { … }`). */
@@ -502,10 +563,10 @@ interface Arms {
   readonly fallback?: readonly CompiledNode[];
 }
 
-function armsOf(block: BlockItem, candidates: readonly DirectiveCandidate[]): Parsed<Arms> {
-  return block.body.reduce<Parsed<Arms>>(
-    (arms, item) => flatMap(arms, (current) => armOf(item, current, block, candidates)),
-    Right.of<Arms, Error>({ cases: [] }),
+function armsOf(block: BlockItem, candidates: readonly DirectiveCandidate[]): Work<Arms> {
+  return block.body.reduce<Work<Arms>>(
+    (arms, item) => chain(arms, (current) => armOf(item, current, block, candidates)),
+    ready(Right.of<Arms, Error>({ cases: [] })),
   );
 }
 
@@ -515,27 +576,27 @@ function armOf(
   current: Arms,
   block: BlockItem,
   candidates: readonly DirectiveCandidate[],
-): Parsed<Arms> {
+): Work<Arms> {
   if (!("keyword" in item)) {
     if (item.kind === "text" && item.value.trim() === "") {
-      return Right.of(current);
+      return ready(Right.of(current));
     }
-    return Left.of(new Error("Only @case and @default blocks can be inside @match"));
+    return ready(Left.of(new Error("Only @case and @default blocks can be inside @match")));
   }
   if (item.keyword === "case") {
-    return flatMap(caseHeader(item, block.header === ""), (header) =>
+    return chain(ready(caseHeader(item, block.header === "")), (header) =>
       caseArm(header, item, current, candidates));
   }
   if (item.keyword === "default") {
     if (current.fallback) {
-      return Left.of(new Error("A @match has one @default"));
+      return ready(Left.of(new Error("A @match has one @default")));
     }
-    return map(compileItems(item.body, candidates), (body): Arms => ({
+    return mapWork(compileItems(item.body, candidates), (body): Arms => ({
       ...current,
       fallback: body,
     }));
   }
-  return Left.of(new Error("Only @case and @default blocks can be inside @match"));
+  return ready(Left.of(new Error("Only @case and @default blocks can be inside @match")));
 }
 
 /**
@@ -545,15 +606,15 @@ function armOf(
 function compileMap(
   block: BlockItem,
   candidates: readonly DirectiveCandidate[],
-): Parsed<CompiledMap> {
+): Work<CompiledMap> {
   const parts = block.header.split(";")
     .map((part) => part.trim());
   const [source, declaration, tracking] = parts;
   const declared = /^let\s+([\s\S]+)$/.exec(declaration ?? "");
   if (parts.length > 3 || source === undefined || !declared) {
-    return Left.of(new Error(`@map needs a list and a name, e.g. @map todos; let todo`));
+    return ready(Left.of(new Error(`@map needs a list and a name, e.g. @map todos; let todo`)));
   }
-  return flatMap(expressionOf({ ...block, header: source }), (list) =>
+  return chain(ready(expressionOf({ ...block, header: source })), (list) =>
     mapOfList(list, block, declared[1]!.trim(), tracking, candidates));
 }
 
@@ -707,12 +768,12 @@ function compileLet(text: string): Parsed<CompiledLet> {
 function compileNode(
   node: ElementNode,
   candidates: readonly DirectiveCandidate[],
-): Parsed<CompiledNode> {
+): Work<CompiledNode> {
   if (node.name === "slot") {
     const name = node.attributes.find((attribute) => attribute.name === "name")?.value ?? "";
-    return Right.of<CompiledNode, Error>({ kind: "slot", name });
+    return ready(Right.of<CompiledNode, Error>({ kind: "slot", name }));
   }
-  return flatMap(classifyAttributes(node), (classified) =>
+  return chain(ready(classifyAttributes(node)), (classified) =>
     compileElement(node, classified, candidates));
 }
 
@@ -721,7 +782,7 @@ function compileElement(
   node: ElementNode,
   classified: Classified,
   candidates: readonly DirectiveCandidate[],
-): Parsed<CompiledNode> {
+): Work<CompiledNode> {
   const {
     attributes,
     classBindings,
@@ -738,7 +799,7 @@ function compileElement(
     .some((list) => list.length > 0);
   if (node.name === "template" && !bound && references.length === 1
     && references[0]!.target.kind === "element") {
-    return map(
+    return mapWork(
       declarationOf(node, references[0]!.name, candidates),
       (declaration): CompiledNode => declaration,
     );
@@ -754,7 +815,7 @@ function compileElement(
   if (components.length > 1) {
     const names = components.map(({ type }) => type.name)
       .join(", ");
-    return Left.of(new Error(`<${node.name}> matches several components: ${names}`));
+    return ready(Left.of(new Error(`<${node.name}> matches several components: ${names}`)));
   }
   const component = fromNullable(components[0]?.type);
   const directives = matched.filter(({ isComponent }) => !isComponent)
@@ -787,7 +848,7 @@ function compileElement(
     component,
     container,
   };
-  return flatMap(checked, () => elementAfterChecks(node, parts, candidates));
+  return chain(ready(checked), () => elementAfterChecks(node, parts, candidates));
 }
 
 /**
@@ -812,7 +873,7 @@ function referenceChecked(
   component: Maybe<Class<object>>,
 ): Parsed<void> {
   const { name, target } = reference;
-  if (target.kind === "component" && isNone(component)) {
+  if (target.kind === "component" && match(component, { Some: () => false, None: () => true })) {
     return Left.of(new Error(`##${name}: <${node.name}> has no component`));
   }
   if (target.kind === "export" && !matched.some((candidate) => candidate.exportAs === target.exportAs)) {
@@ -849,7 +910,7 @@ function checkContainer(
   if (bound !== undefined) {
     return Left.of(new Error(`${bound} on <${node.name}>: a container has no element, so only inputs and directives can be on it`));
   }
-  if (isSome(on.component)) {
+  if (match(on.component, { Some: () => true, None: () => false })) {
     return Left.of(new Error(`<${node.name}> cannot hold a component: it has no element`));
   }
   const named = on.references.find(({ target }) => target.kind === "element");
@@ -864,19 +925,19 @@ function declarationOf(
   node: ElementNode,
   name: string,
   candidates: readonly DirectiveCandidate[],
-): Parsed<CompiledDeclaration> {
+): Work<CompiledDeclaration> {
   const names = node.attributes
     .filter((attribute) => attribute.name.startsWith("let-"))
     .map((attribute) => attribute.name.slice("let-".length));
   const reserved = names.find((letName) => letName.startsWith("$"));
   if (reserved !== undefined) {
-    return Left.of(new Error(`"let-${reserved}" on <template #${name}>: names starting with $ are the framework's`));
+    return ready(Left.of(new Error(`"let-${reserved}" on <template #${name}>: names starting with $ are the framework's`)));
   }
   const invalid = names.find((letName) => !/^[A-Za-z_][\w$]*$/.test(letName));
   if (invalid !== undefined) {
-    return Left.of(new Error(`"let-${invalid}" on <template #${name}> is not a name`));
+    return ready(Left.of(new Error(`"let-${invalid}" on <template #${name}> is not a name`)));
   }
-  return map(compileTemplate(node.children, candidates), (body): CompiledDeclaration => ({
+  return mapWork(later(() => templateWork(node.children, candidates)), (body) => ({
     kind: "declaration",
     name,
     names,
@@ -1123,8 +1184,8 @@ function truthyMatch(
   subject: Expression,
   block: BlockItem,
   candidates: readonly DirectiveCandidate[],
-): Parsed<CompiledMatch> {
-  return flatMap(compileItems(block.body, candidates), (body) =>
+): Work<CompiledMatch> {
+  return chain(compileItems(block.body, candidates), (body) =>
     elseOf(subject, body, block, candidates));
 }
 
@@ -1133,8 +1194,8 @@ function elseOf(
   body: readonly CompiledNode[],
   block: BlockItem,
   candidates: readonly DirectiveCandidate[],
-): Parsed<CompiledMatch> {
-  return map(optionalItems(block.otherwise, candidates), (otherwise): CompiledMatch => ({
+): Work<CompiledMatch> {
+  return mapWork(optionalItems(block.otherwise, candidates), (otherwise): CompiledMatch => ({
     kind: "match",
     subject,
     cases: [{ pattern: { kind: "truthy" }, body }],
@@ -1146,12 +1207,12 @@ function elseOf(
 function browserMatch(
   block: BlockItem,
   candidates: readonly DirectiveCandidate[],
-): Parsed<CompiledMatch> {
+): Work<CompiledMatch> {
   if (block.header !== "") {
-    return Left.of(new Error("@browser takes no condition: write @browser { … }"));
+    return ready(Left.of(new Error("@browser takes no condition: write @browser { … }")));
   }
-  return flatMap(compileItems(block.body, candidates), (body) =>
-    map(optionalItems(block.otherwise, candidates), (otherwise): CompiledMatch => ({
+  return chain(compileItems(block.body, candidates), (body) =>
+    mapWork(optionalItems(block.otherwise, candidates), (otherwise): CompiledMatch => ({
       kind: "match",
       browser: true,
       subject: { kind: "literal", value: true },
@@ -1177,8 +1238,8 @@ function caseArm(
   item: BlockItem,
   current: Arms,
   candidates: readonly DirectiveCandidate[],
-): Parsed<Arms> {
-  return map(compileItems(item.body, candidates), (body): Arms => ({
+): Work<Arms> {
+  return mapWork(compileItems(item.body, candidates), (body): Arms => ({
     ...current,
     cases: [...current.cases, { ...header, body }],
   }));
@@ -1191,8 +1252,9 @@ function mapOfList(
   itemText: string,
   tracking: string | undefined,
   candidates: readonly DirectiveCandidate[],
-): Parsed<CompiledMap> {
-  return flatMap(itemOf(itemText), (item) => mapOfItem(list, item, block, tracking, candidates));
+): Work<CompiledMap> {
+  return chain(ready(itemOf(itemText)), (item) =>
+    mapOfItem(list, item, block, tracking, candidates));
 }
 
 function mapOfItem(
@@ -1201,8 +1263,8 @@ function mapOfItem(
   block: BlockItem,
   tracking: string | undefined,
   candidates: readonly DirectiveCandidate[],
-): Parsed<CompiledMap> {
-  return flatMap(trackOf(block, tracking), (track) =>
+): Work<CompiledMap> {
+  return chain(ready(trackOf(block, tracking)), (track) =>
     mapOfTrack(list, item, track, block, candidates));
 }
 
@@ -1212,8 +1274,8 @@ function mapOfTrack(
   track: CompiledTrack | undefined,
   block: BlockItem,
   candidates: readonly DirectiveCandidate[],
-): Parsed<CompiledMap> {
-  return map(compileItems(block.body, candidates), (body): CompiledMap => ({
+): Work<CompiledMap> {
+  return mapWork(compileItems(block.body, candidates), (body): CompiledMap => ({
     kind: "map",
     list,
     item,
@@ -1240,11 +1302,11 @@ function elementAfterChecks(
   node: ElementNode,
   parts: ElementParts,
   candidates: readonly DirectiveCandidate[],
-): Parsed<CompiledNode> {
+): Work<CompiledNode> {
   // A `[name]` that no input matches is a DOM property, if the element has one: whether
   // it has one is known only when the element is built (see TemplateBuilder).
   // A component's element has content too: the component shows it in its `<slot>`s.
-  return map(compileTemplate(node.children, candidates), (children): CompiledNode => ({
+  return mapWork(later(() => templateWork(node.children, candidates)), (children) => ({
     kind: "element",
     name: node.name,
     children,

@@ -34,7 +34,7 @@
 // Timing. A stream delivers synchronously exactly when its source does. The library adds no delay.
 //
 //   source                                            delivery
-//   fromIterable, end, fail, fromEither, succeed      synchronous: all before `subscribe` returns
+//   fromIterable, end, fail, succeed                  synchronous: all before `subscribe` returns
 //   Stream.from, computation that sends at once       synchronous
 //   Stream.from, computation that uses a timer        asynchronous: after `subscribe` returns
 //   delay, fromPromise                                asynchronous
@@ -49,7 +49,7 @@
 //   const upload = Stream.from<number, Response>((sink) => { ... });
 //   run(upload, { next: showProgress, ok: showResult, error: showError });
 
-import { Left, Right, toError, type Either } from "../either.ts";
+import { attempt, Left, Right, toError, type Either } from "../either.ts";
 import { type Chain, CHAIN, flatMap, type Functor, MAP, AP } from "../../algebra/functor.ts";
 import { match, use } from "../../core/match.ts";
 import { Queue } from "./queue.ts";
@@ -136,7 +136,7 @@ let planOf: (stream: Stream<unknown, unknown, unknown>) => Plan;
 let streamOfPlan: (plan: Plan) => Stream<unknown, unknown, unknown>;
 
 /**
- * A cold stream, of items and an end. Build one with `from`, `hot`, `end`, `fail`, `fromEither` or
+ * A cold stream, of items and an end. Build one with `from`, `hot`, `end`, `fail` or
  * `fromIterable`; read it with `subscribe` or `run`.
  *
  * @example
@@ -248,7 +248,7 @@ export class Stream<T, R = void, E = Error> implements Functor<T>, Chain<T> {
    * @returns A stream with no items that ends successfully with `result`.
    */
   static end<R>(result: R): Stream<never, R, never> {
-    return Stream.fromEither(Right.of(result));
+    return Stream.make((sink) => sink.end(Right.of<R, never>(result)));
   }
 
   /**
@@ -258,17 +258,7 @@ export class Stream<T, R = void, E = Error> implements Functor<T>, Chain<T> {
    * @returns A stream with no items that ends with the failure `error`.
    */
   static fail<E>(error: E): Stream<never, never, E> {
-    return Stream.fromEither(Left.of(error));
-  }
-
-  /**
-   * No items, ends with `end`: a Right succeeds, a Left fails.
-   *
-   * @param end The Either the stream ends with.
-   * @returns A stream with no items that ends with `end`.
-   */
-  static fromEither<R, E>(end: Either<R, E>): Stream<never, R, E> {
-    return Stream.make((sink) => sink.end(end));
+    return Stream.make((sink) => sink.end(Left.of<E, never>(error)));
   }
 
   /**
@@ -350,7 +340,7 @@ export class Stream<T, R = void, E = Error> implements Functor<T>, Chain<T> {
           reportUnhandled(reason);
         } else {
           // `Error` is in E here: every computation that can throw is typed with `| Error` (see
-          // `from`), and `fromEither` cannot throw.
+          // `from`), and `end` cannot throw.
           sink.end(Left.of(toError(reason)) as Either<R, E>);
         }
       }
@@ -376,7 +366,7 @@ export class Stream<T, R = void, E = Error> implements Functor<T>, Chain<T> {
   [MAP]<U>(f: (value: T) => U): Stream<U, R, E | Error> {
     const { start, items } = this.#plan;
     const step: Step = (item) => match<unknown, unknown, Either<unknown, unknown>>(item, {
-      Right: (value) => attemptAsError(() => f(value as T)),
+      Right: (value) => attempt(f)(value as T),
       Left: (error) => Left.of(error),
     });
     return streamOfPlan({ start, items: { step, before: items } }) as Stream<U, R, E | Error>;
@@ -434,7 +424,7 @@ export class Stream<T, R = void, E = Error> implements Functor<T>, Chain<T> {
             sink.next(Left.of<E | F | Error, U>(error));
             later(pump);
           },
-          Right: (value) => use(attemptAsError(() => f(value)), {
+          Right: (value) => use(attempt(f)(value), {
             Left: (error) => {
               sink.next(Left.of<E | F | Error, U>(error));
               later(pump);
@@ -504,20 +494,6 @@ export function later(work: () => void): void {
       // A throw (an observer's bug) abandons the work still waiting, as it would unwind the stack.
       waiting.clear();
     }
-  }
-}
-
-/**
- * `f()` as an Either: a Right of its result, or a Left of what it threw, as an Error.
- *
- * @param f The function to call.
- * @returns A Right of `f`'s result, or a Left of what it threw, as an Error.
- */
-export function attemptAsError<U>(f: () => U): Either<U, Error> {
-  try {
-    return Right.of<U, Error>(f());
-  } catch (error) {
-    return Left.of<Error, U>(toError(error));
   }
 }
 

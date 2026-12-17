@@ -510,20 +510,6 @@ async function replacementFor(
 ): Promise<Replacement | undefined> {
   const where = `${basename(filename)}: <${declaration.name}>`;
   const imports = await importedSelectors(declaration.imports, source, filename, host);
-  if (!imports.isRead) {
-    skip(host, where, imports.reason);
-    return undefined;
-  }
-  checkTemplateFunctions(imports.functions, declaration, where, host);
-  // Each import gets a placeholder class named as the file names it, so the emitted
-  // expression can refer to it by that name.
-  const classes = new Map<Class<object>, string>();
-  const list: ImportedSelector[] = imports.selectors.map((imported) => {
-    const type = placeholderFor(imported.name);
-    classes.set(type, imported.name);
-    return { selector: imported.selector, isComponent: imported.isComponent, type,
-      ...(imported.exportAs === undefined ? {} : { exportAs: imported.exportAs }) };
-  });
   // A decorated class is always one of the file's classes.
   const own = source.classes.find((cls) => cls.name === declaration.name)!;
   const inherited = await inheritedMembers(
@@ -533,27 +519,46 @@ async function replacementFor(
     host,
     new Set([declaration.name]),
   );
-  use(inherited, {
-    Left: (reason) => unchecked(host, where, reason),
-    Right: () => undefined,
-  });
-  const allMembers = map(inherited, (members) => [...declaration.members, ...members]);
-  const marked = markedTemplate(template.text, mode, where, host);
-  return match(compileSource(marked.template, list), {
-    Left: (error) => host.error(`${where}: ${describe(error, marked.template)}`),
-    Right: (nodes) => {
-      for (const name of forbiddenMembersIn(nodes)) {
-        host.error(`${where}: the template reads "${name}", which a template may not do`);
-      }
-      use(allMembers, {
-        Left: () => undefined,
-        Right: (members) => checkNames(nodes, declaration, members, imports.functions, where, host),
+  return match(imports, {
+    Left: (reason) => {
+      skip(host, where, reason);
+      return undefined;
+    },
+    Right: (read) => {
+      checkTemplateFunctions(read.functions, declaration, where, host);
+      // Each import gets a placeholder class named as the file names it, so the emitted
+      // expression can refer to it by that name.
+      const classes = new Map<Class<object>, string>();
+      const list: ImportedSelector[] = read.selectors.map((imported) => {
+        const type = placeholderFor(imported.name);
+        classes.set(type, imported.name);
+        return { selector: imported.selector, isComponent: imported.isComponent, type,
+          ...(imported.exportAs === undefined ? {} : { exportAs: imported.exportAs }) };
       });
-      // A template with i18n markers is always emitted: its markers are gone from the output only
-      // in the emitted tree, so the component never sees them.
-      return mode.emit || marked.marked
-        ? emitted(template, emitCompiled(nodes, classes, HELPERS), where, host)
-        : undefined;
+      use(inherited, {
+        Left: (reason) => unchecked(host, where, reason),
+        Right: () => undefined,
+      });
+      const allMembers = map(inherited, (members) => [...declaration.members, ...members]);
+      const marked = markedTemplate(template.text, mode, where, host);
+      return match(compileSource(marked.template, list), {
+        Left: (error) => host.error(`${where}: ${describe(error, marked.template)}`),
+        Right: (nodes) => {
+          for (const name of forbiddenMembersIn(nodes)) {
+            host.error(`${where}: the template reads "${name}", which a template may not do`);
+          }
+          use(allMembers, {
+            Left: () => undefined,
+            Right: (members) =>
+              checkNames(nodes, declaration, members, read.functions, where, host),
+          });
+          // A template with i18n markers is always emitted: its markers are gone from the output
+          // only in the emitted tree, so the component never sees them.
+          return mode.emit || marked.marked
+            ? emitted(template, emitCompiled(nodes, classes, HELPERS), where, host)
+            : undefined;
+        },
+      });
     },
   });
 }
@@ -669,16 +674,17 @@ export async function checkedTemplatesOf(
     }
     const template = await templateOf(declaration, source, filename, host);
     const imports = await importedSelectors(declaration.imports, source, filename, host);
-    if (template === undefined || !imports.isRead) {
+    const read = match(imports, { Left: () => undefined, Right: (value) => value });
+    if (template === undefined || read === undefined) {
       continue;
     }
-    const list: ImportedSelector[] = imports.selectors.map((imported) => ({
+    const list: ImportedSelector[] = read.selectors.map((imported) => ({
       selector: imported.selector,
       isComponent: imported.isComponent,
       type: placeholderFor(imported.name),
       ...(imported.exportAs === undefined ? {} : { exportAs: imported.exportAs }),
     }));
-    const directives = await checkedDirectivesOf(imports.selectors, code, source, filename, host);
+    const directives = await checkedDirectivesOf(read.selectors, code, source, filename, host);
     use(compileSource(template.text, list), {
       Left: () => undefined,
       Right: (nodes) => {
@@ -686,7 +692,7 @@ export async function checkedTemplatesOf(
           name: declaration.name,
           file: filename,
           nodes,
-          functions: imports.functions.map((fn) => ({
+          functions: read.functions.map((fn) => ({
             name: fn.templateName,
             className: fn.className,
             file: fn.file,
@@ -746,6 +752,7 @@ async function checkedDirectivesOf(
       members: [...declaration.members, ...inheritedNames],
       allMembers: match(inherited, { Right: () => true, Left: () => false }),
       inputs: declaration.inputs,
+      requiredInputs: declaration.requiredInputs,
     });
   }
   return directives;
@@ -793,23 +800,24 @@ export interface ImportedFunction {
   readonly file: string;
 }
 
-/** The directives and template functions a component imports, or why they cannot be read. */
-type ImportsRead
-  = | {
-    readonly isRead: true;
-    readonly selectors: NamedSelector[];
-    readonly functions: ImportedFunction[];
-  }
-  | { readonly isRead: false; readonly reason: string };
+/** The directives and template functions a component imports. */
+interface ImportsRead {
+  readonly selectors: NamedSelector[];
+  readonly functions: ImportedFunction[];
+}
 
+/**
+ * The directives and template functions a component imports: Right with them, or Left with why
+ * they cannot be read.
+ */
 async function importedSelectors(
   names: readonly string[] | undefined,
   source: SourceInfo,
   filename: string,
   host: CheckHost,
-): Promise<ImportsRead> {
+): Promise<Either<ImportsRead, string>> {
   if (names === undefined) {
-    return { isRead: false, reason: "its imports are not a list of names" };
+    return Left.of("its imports are not a list of names");
   }
   const selectors: NamedSelector[] = [];
   const functions: ImportedFunction[] = [];
@@ -818,7 +826,7 @@ async function importedSelectors(
     if (found?.value.kind === "templateFunction") {
       const templateName = found.value.templateFunctionName;
       if (templateName === undefined) {
-        return { isRead: false, reason: `${name} has no literal name` };
+        return Left.of(`${name} has no literal name`);
       }
       functions.push({
         name,
@@ -830,11 +838,11 @@ async function importedSelectors(
     }
     const selector = await selectorOf(name, source, filename, host);
     if (selector === undefined) {
-      return { isRead: false, reason: `${name} has no literal selector, or is not found` };
+      return Left.of(`${name} has no literal selector, or is not found`);
     }
     selectors.push({ name, ...selector });
   }
-  return { isRead: true, selectors, functions };
+  return Right.of({ selectors, functions });
 }
 
 /**

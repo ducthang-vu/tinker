@@ -4,13 +4,13 @@
 //   match     Task    Does a route match the URL? Loads the children of lazy routes on the way,
 //                     so it is a Task. Stops with NoRoute, or Failed when redirectFrom is past the
 //                     cap or a load fails.
-//   redirect  Either  Does a route send the navigation elsewhere? Stops with Redirect.
+//   redirect  Task    Does a route send the navigation elsewhere? Stops with Redirect.
 //   guards    Task    Do the guards of the matched routes allow it? Stops with Rejected,
 //                     Redirect, or Failed. A guard may wait, so the step is a Task.
 //   commit    Task    Commit the navigation: change the browser when the URL needs it, then
 //                     activate the routes. Stops with Failed when the browser refuses.
 
-import type { Either, Task } from "@tinker/functional";
+import type { Task } from "@tinker/functional";
 import type { MatchedRequest, NavigationRequest } from "./request.ts";
 import type { Stop } from "./stop.ts";
 
@@ -20,8 +20,11 @@ import type { Stop } from "./stop.ts";
  */
 export type MatchStep = (request: NavigationRequest) => Task<MatchedRequest, Stop | Error>;
 
-/** Asks the matched routes whether to redirect. Pure. */
-export type RedirectStep = (matched: MatchedRequest) => Either<MatchedRequest, Stop>;
+/**
+ * Asks the matched routes whether to redirect. A route's redirect is user code that runs in the
+ * injection context, so the step is a Task: it stops with a Redirect, or fails when a route throws.
+ */
+export type RedirectStep = (matched: MatchedRequest) => Task<MatchedRequest, Stop | Error>;
 
 /** Runs the matched routes' guards. Allows the navigation by succeeding with it. */
 /** Runs the deactivate guards of the routes the navigation leaves, from the last to the first. */

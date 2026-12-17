@@ -8,7 +8,7 @@ import {
   functorLaws,
   monadLaws,
   type MonadUnderTest,
-} from "../../testing.ts";
+} from "../testing/laws.ts";
 import {
   fromNullable,
   getOrElse,

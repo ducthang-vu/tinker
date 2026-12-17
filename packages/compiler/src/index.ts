@@ -1,8 +1,3 @@
-// The Tinker template compiler's Vite plugin: checks the templates of an app's
-// components at build time. Add it to the app's Vite config, listed before any
-// decorator transform: the transform rewrites the decorators the check reads.
-// It only checks by default; `emit: true` also replaces templates with their trees.
+// The entry point of @tinker/compiler. Its public API is listed in public_api.ts.
 
-export { tinkerCompiler } from "./plugin.ts";
-export { type TinkerAlias, type TinkerConfig, tinkerConfig } from "./vite.ts";
-export { type CatalogProgress, catalogProgress } from "./i18n/progress.ts";
+export * from "./public_api.ts";

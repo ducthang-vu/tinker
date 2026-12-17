@@ -91,8 +91,9 @@ The library exports these monoids as dictionaries:
 | `lastMonoid<A>()` | `Maybe<A>` | keeps the right `Some`, else the left | `None` |
 
 `sumMonoid` and `productMonoid` use `bigint`, so their arithmetic is exact and associative for any
-values. A `number` sum is not exact for large values, and a monoid over floats is not associative
-for every value.
+values. There is no `number` sum or product: floating-point addition is not associative (`0.1 + 0.2 + 0.3`
+gives two different results), so a `Monoid<number>` could hold unlawful values. A monoid over floats is
+not associative for every value, so there is no ready-made one.
 
 Each of the others gives an answer about the whole list:
 
@@ -163,8 +164,6 @@ both sides. Every triple of the samples is checked, so keep the list short.
 
 - **No `Semigroup` or `Monoid` method on the library's types.** `Maybe`, `Either` and the arrays do
   not have a `concat`. Use one of the dictionaries above.
-- **`sumMonoid` and `productMonoid` take `bigint` only.** For a `number` sum, write your own
-  dictionary, and accept that it is exact only up to `Number.MAX_SAFE_INTEGER`.
 - **The library cannot check a monoid's laws for you.** `monoidLaws` checks the samples you give,
   not every value.
 - **No `combine` for records.** A record of monoids is joined by writing its `concat` by hand, as

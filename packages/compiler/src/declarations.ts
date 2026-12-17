@@ -62,6 +62,8 @@ export interface Declaration {
   readonly inputNames: Readonly<Record<string, string>>;
   /** Every input of the class, by template name (its `name` option, or the property's name). */
   readonly inputs: Readonly<Record<string, string>>;
+  /** The template names of its required inputs: each `input(…)`, not `input.optional(…)`. */
+  readonly requiredInputs: readonly string[];
   /** Where the class statement ends: the registration of its input names goes after it. */
   readonly statementEnd: number;
 }
@@ -205,7 +207,11 @@ function declarationOf(
     ...decorator,
     members: membersOf(declared),
     inputNames: inputNamesOf(declared, constants),
-    inputs: inputsOf(declared, constants),
+    inputs: Object.fromEntries(inputsOf(declared, constants)
+      .map(({ template, property }) => [template, property])),
+    requiredInputs: inputsOf(declared, constants)
+      .filter((input) => input.required)
+      .map((input) => input.template),
     statementEnd: statement.end as number,
   }];
 }
@@ -241,7 +247,7 @@ function membersOf(declared: t.ClassDeclaration): readonly string[] {
 function templateFunctionInfo(
   decorator: t.Decorator,
   constants: ReadonlyMap<string, string>,
-): Omit<Declaration, "name" | "members" | "inputNames" | "inputs" | "statementEnd"> | undefined {
+): Omit<Declaration, "name" | "members" | "inputNames" | "inputs" | "requiredInputs" | "statementEnd"> | undefined {
   const call = decorator.expression;
   if (!t.isCallExpression(call) || !t.isIdentifier(call.callee)
     || call.callee.name !== "TemplateFunction") {
@@ -280,17 +286,24 @@ function inputNamesOf(
   return names;
 }
 
+/** An input of a class: its template name, its property, and whether it is required. */
+interface InputInfo {
+  readonly template: string;
+  readonly property: string;
+  readonly required: boolean;
+}
+
 /**
- * Every input of a class, by its template name: the `name` option of each `x = input(…)` or
- * `x = input.optional(…)` when it is a literal (or a constant of the file), else the property's
- * name.
+ * Every input of a class: its template name (the `name` option of each `x = input(…)` or
+ * `x = input.optional(…)` when it is a literal, or a constant of the file, else the property's
+ * name), its property, and whether it is required (`input(…)`, not `input.optional(…)`).
  * An input whose options cannot be read is not listed.
  */
 function inputsOf(
   declared: t.ClassDeclaration,
   constants: ReadonlyMap<string, string>,
-): Readonly<Record<string, string>> {
-  const inputs: Record<string, string> = {};
+): readonly InputInfo[] {
+  const inputs: InputInfo[] = [];
   for (const member of declared.body.body) {
     if (!t.isClassProperty(member) || member.computed || !t.isIdentifier(member.key)
       || !isInputCall(member.value)) {
@@ -303,7 +316,11 @@ function inputsOf(
     const nameNode = options === undefined ? undefined : propertyOf(options, "name");
     const template = nameNode === undefined ? member.key.name : literalOf(nameNode, constants);
     if (template !== undefined) {
-      inputs[template] = member.key.name;
+      inputs.push({
+        template,
+        property: member.key.name,
+        required: t.isIdentifier(member.value.callee, { name: "input" }),
+      });
     }
   }
   return inputs;
@@ -354,7 +371,7 @@ function optionsArgumentOf(call: t.CallExpression): t.Node | undefined {
 function decoratorInfo(
   decorator: t.Decorator,
   constants: ReadonlyMap<string, string>,
-): Omit<Declaration, "name" | "members" | "inputNames" | "inputs" | "statementEnd"> | undefined {
+): Omit<Declaration, "name" | "members" | "inputNames" | "inputs" | "requiredInputs" | "statementEnd"> | undefined {
   const call = decorator.expression;
   if (!t.isCallExpression(call) || !t.isIdentifier(call.callee)) {
     return undefined;

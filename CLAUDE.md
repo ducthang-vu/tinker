@@ -18,10 +18,10 @@ package changes only its map.
 ## Layout
 
 - `packages/core` (`@tinker/core`): signals, di, view and utils, each module with a public
-  `index.ts`. `packages/core/src/index.ts` re-exports them as `tinker`.
+  `index.ts`. `packages/core/src/public_api.ts` re-exports them as `tinker`.
 - `packages/functional` (`@tinker/functional`): the functional library (Maybe, Either, Task,
-  Stream, Emitter). Its public API is `src/index.ts`; its law checkers for monads are
-  `@tinker/functional/testing` (`src/testing.ts`).
+  Stream, Emitter). Its public API is `src/public_api.ts`; its law checkers for monads are
+  `@tinker/functional/testing` (`src/testing/public_api.ts`).
 - `packages/testing` (`@tinker/testing`): helpers for testing Tinker apps. It has no API yet, and the core package's own tests do not use it.
 - `packages/http` (`@tinker/http`): HTTP. Apps inject `HttpClient` (one method per verb, each giving a `Task`), which sends through `HTTP_BACKEND` (`FetchHttpBackend`); the backend runs the interceptors around `HTTP_TRANSPORT` (native `fetch`).
 - `packages/router` (`@tinker/router`): routing. `provideRouter(routes)` provides a `Router` (the URL and the matched route as signals, and `navigate`), over `Location` (the URL and history state), which reads the browser through `PlatformLocation`.
@@ -29,6 +29,9 @@ package changes only its map.
   holding the model: each node's value is a `focus` of it, and `disabled` rules disable nodes.
 - `examples/basics` (`@tinker/example-basics`): the example app, its own package. It imports from `@tinker/core`, and `npm run dev` opens it.
 - `scripts/`: the repo-map generator and its tests.
+
+Each entry point of a package is an `index.ts` over a `public_api.ts` that only re-exports
+(see CONVENTIONS.md, "Entry points"): code never imports an entry point by a relative path.
 
 ## Commands
 

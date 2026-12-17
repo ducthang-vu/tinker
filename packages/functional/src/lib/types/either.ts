@@ -23,7 +23,6 @@ import { EQUALS, equalCases, TYPE, type Equatable } from "../core/equality.ts";
 import { MATCHABLE, match, type Case, type Matchable } from "../core/match.ts";
 import { AP, CHAIN, MAP } from "../algebra/symbols.ts";
 import { flatMap, map } from "../algebra/functor.ts";
-import { Continue, Halt, OUTCOME, type Outcome } from "./outcome.ts";
 import type { EitherK } from "../algebra/kind.ts";
 import { KIND } from "../algebra/symbols.ts";
 
@@ -42,7 +41,7 @@ import { KIND } from "../algebra/symbols.ts";
  * `E` is the error type of the Either this Right belongs to. A Right holds no error, so `E`
  * only reaches the types: through the witness under KIND, which is how a dictionary keeps it.
  */
-export class Right<T, E = never> implements Matchable<"Right", readonly [T]>, Equatable, Outcome<T, never> {
+export class Right<T, E = never> implements Matchable<"Right", readonly [T]>, Equatable {
   /** The witness of this box, for the types only: a declaration with no runtime value. */
   declare readonly [KIND]: EitherK<E>;
 
@@ -112,15 +111,6 @@ export class Right<T, E = never> implements Matchable<"Right", readonly [T]>, Eq
   static of<T, E = never>(value: T): Either<T, E> {
     return new Right<T, E>(value);
   }
-
-  /**
-   * The protocol form: a Right continues with the value it holds.
-   *
-   * @returns A Continue holding this Right's value.
-   */
-  [OUTCOME](): Continue<T> {
-    return Continue.of(this[MATCHABLE].args[0]);
-  }
 }
 
 /**
@@ -135,7 +125,7 @@ export class Right<T, E = never> implements Matchable<"Right", readonly [T]>, Eq
  * map(Right.of<number, string>(7), (n) => n * 2); // Right(14): the Right is the one that runs
  * ```
  */
-export class Left<E> implements Matchable<"Left", readonly [E]>, Equatable, Outcome<never, E> {
+export class Left<E> implements Matchable<"Left", readonly [E]>, Equatable {
   /** The witness of this box, for the types only: a declaration with no runtime value. */
   declare readonly [KIND]: EitherK<E>;
 
@@ -200,15 +190,6 @@ export class Left<E> implements Matchable<"Left", readonly [E]>, Equatable, Outc
    */
   static of<E, T = never>(error: E): Either<T, E> {
     return new Left<E>(error);
-  }
-
-  /**
-   * The protocol form: a Left halts with the error it holds.
-   *
-   * @returns A Halt holding this Left's error.
-   */
-  [OUTCOME](): Halt<E> {
-    return Halt.of(this[MATCHABLE].args[0]);
   }
 }
 
@@ -304,15 +285,34 @@ export function valueOrThrow<T, E>(either: Either<T, E>): T {
 }
 
 /**
- * An Either from any outcome: a Continue becomes a Right holding its value, and a Halt becomes a
- * Left holding its reason.
+ * Lifts a function that may throw into one that returns an Either: a Right of its result, or a
+ * Left of what it threw. Write the throwing function as a private `_f` and export
+ * `f = attempt(_f)`, so callers never see a throw. Without `onError`, the Left is an Error (see
+ * `toError`); with it, the Left is whatever `onError` makes of the thrown value, so it can keep a
+ * typed error.
  *
- * @param outcome Any value that implements the outcome protocol.
- * @returns A Right holding the value, or a Left holding the reason.
+ * @param f The function that may throw.
+ * @param onError Turns the thrown value into the Left's error. Defaults to `toError`.
+ * @returns A function of the same arguments that returns a Right of the result or a Left.
  */
-export function createEither<T, E>(outcome: Outcome<T, E>): Either<T, E> {
-  const form = outcome[OUTCOME]();
-  return form.kind === "continue" ? Right.of<T, E>(form.value) : Left.of<E, T>(form.reason);
+export function attempt<A extends readonly unknown[], T>(
+  f: (...args: A) => T,
+): (...args: A) => Either<T, Error>;
+export function attempt<A extends readonly unknown[], T, E>(
+  f: (...args: A) => T,
+  onError: (thrown: unknown) => E,
+): (...args: A) => Either<T, E>;
+export function attempt(
+  f: (...args: readonly unknown[]) => unknown,
+  onError: (thrown: unknown) => unknown = toError,
+): (...args: readonly unknown[]) => Either<unknown, unknown> {
+  return (...args) => {
+    try {
+      return Right.of<unknown, unknown>(f(...args));
+    } catch (thrown) {
+      return Left.of<unknown, unknown>(onError(thrown));
+    }
+  };
 }
 
 /**

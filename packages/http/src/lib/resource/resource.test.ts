@@ -5,13 +5,12 @@ import { tick } from "../../../../core/src/view/internal/test-support.ts";
 import {
   FetchHttpBackend,
   HTTP_BACKEND,
-  HTTP_INTERCEPTORS,
   HTTP_TRANSPORT,
-  HttpContext,
-  HttpContextToken,
-  httpResource,
-  type HttpInterceptor,
-  type HttpResourceSource, type HttpTransport } from "../../index.ts";
+  type HttpTransport,
+} from "../backend/backend.ts";
+import { HttpContext, HttpContextToken } from "../backend/context.ts";
+import { HTTP_INTERCEPTORS, type HttpInterceptor } from "../backend/interceptors.ts";
+import { httpResource, type HttpResourceSource } from "./resource.ts";
 
 /** A transport that answers each call with `respond(url)`, and records the URLs and inits. */
 function transportWith(respond: (url: string) => Response) {

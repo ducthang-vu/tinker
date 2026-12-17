@@ -89,6 +89,8 @@ are, and adds `undefined` when the pattern may not match a value of that type: a
 
 ## `@match`
 
+A pattern is the template form of `match` from `@tinker/functional`. The box cases, `some`, `none`, `ok` and `error`, read a `Maybe` or an `Either` through it, and the other patterns extend it to any value: literals, types, objects, arrays, regexes and guards. A `@match` is one `match` with patterns for its cases.
+
 ```html
 @match subject {
   @case pattern { ... }

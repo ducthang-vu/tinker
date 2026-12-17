@@ -2,9 +2,9 @@
 // An error and the end of the source pass through unchanged. If the predicate throws, the stream
 // ends with that Error, and the source is cancelled.
 
-import { Left, Right } from "../either.ts";
+import { attempt, Left, Right } from "../either.ts";
 import { match } from "../../core/match.ts";
-import { attemptAsError, type Cancel, Stream, subscribe } from "./stream.ts";
+import { type Cancel, Stream, subscribe } from "./stream.ts";
 
 /**
  * The values of `source` that `keep` accepts. A type guard narrows the values of the result.
@@ -46,7 +46,7 @@ export function filter<T, R, E>(
         }
         match<T, E, void>(item, {
           Right: (value) => {
-            match<boolean, Error, void>(attemptAsError(() => keep(value)), {
+            match<boolean, Error, void>(attempt(keep)(value), {
               Right: (kept) => {
                 if (kept) {
                   sink.next(Right.of<T, E | Error>(value));

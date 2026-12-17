@@ -14,12 +14,12 @@ import { tick } from "../../../../core/src/view/internal/test-support.ts";
 import {
   FetchHttpBackend,
   HTTP_BACKEND,
-  HTTP_PROVIDERS,
   HTTP_TRANSPORT,
-  HttpRequest,
-  httpResource,
   type HttpTransport,
-} from "../../index.ts";
+} from "../backend/backend.ts";
+import { HttpRequest } from "../backend/request.ts";
+import { HTTP_PROVIDERS } from "../providers.ts";
+import { httpResource } from "./resource.ts";
 import { transferKey } from "./transfer.ts";
 
 /** A transport that answers `body` as JSON, and records the URLs it was sent. */

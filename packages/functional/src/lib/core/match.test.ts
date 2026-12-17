@@ -42,6 +42,21 @@ describe("use", () => {
       .toEqual([1]);
   });
 
+  test("a mix of async and sync handlers is a type error, so no promise is dropped", () => {
+    const seen: string[] = [];
+    // @ts-expect-error an async handler is not allowed beside a sync one: its promise would drop
+    use(Right.of<number, string>(1), {
+      Right: async () => {
+        seen.push("right");
+      },
+      Left: () => {},
+    });
+    // @ts-expect-error a handler returning a promise is not a synchronous effect
+    use(Right.of<number, string>(1), { Right: () => Promise.resolve(), Left: () => {} });
+    expect(seen)
+      .toEqual(["right"]);
+  });
+
   test("runs only the handler of the box's case", () => {
     const seen: string[] = [];
     use(Left.of("bad"), { Right: () => seen.push("right"), Left: () => seen.push("left") });

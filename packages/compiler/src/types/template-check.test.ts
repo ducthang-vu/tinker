@@ -31,6 +31,7 @@ const directive = (
     isComponent?: boolean;
     allMembers?: boolean;
     inputs?: Readonly<Record<string, string>>;
+    requiredInputs?: readonly string[];
   } = {},
 ) => ({ className, selector, members, ...options });
 
@@ -59,6 +60,7 @@ function pageWith(
       members: info.members,
       allMembers: info.allMembers ?? true,
       inputs: info.inputs ?? {},
+      requiredInputs: info.requiredInputs ?? [],
       ...(info.exportAs === undefined ? {} : { exportAs: info.exportAs }),
     })),
   };
@@ -548,9 +550,11 @@ describe("checkFileOf", () => {
       [directive("Pick", "[pick]", ["label"], { inputs: { alias: "alias" } })],
     )], outputFile);
     expect(text)
-      .toContain("const $property: $Property<\"input\", \"value\"> | $Trusted = $c[\"name\"];");
+      .toContain("const $property: $OrAny<$Property<\"input\", \"value\", any>> | $Trusted = $c[\"name\"];");
     expect(text)
-      .toContain("const $property: $Property<\"b\", \"title\"> | $Trusted = 2;");
+      .toContain("const $name: $Known<$Property<\"input\", \"value\", any>, \"value\", \"input\"> = \"value\";");
+    expect(text)
+      .toContain("const $property: $OrAny<$Property<\"b\", \"title\", any>> | $Trusted = 2;");
     expect(text)
       .toContain("void (1);");
     expect(text)
@@ -1240,7 +1244,87 @@ describe("the check of DOM property bindings, compiled by TypeScript", () => {
     expect(typeErrorsOf(component, "<input [disabled]=\"name()\">"))
       .toEqual([expect.stringContaining("Type 'string' is not assignable to type")]);
     expect(typeErrorsOf(component, "<input [nope]=\"name()\">"))
-      .toEqual([expect.stringContaining("Type 'string' is not assignable to type")]);
+      .toEqual([expect.stringContaining("<input> has no input or property 'nope'")]);
+  });
+});
+
+describe("the check of a component's element, compiled by TypeScript", () => {
+  const component = `export class Page {
+    count(): number { return 1; }
+    pick(value: string): void { void value; }
+    done(): void {}
+  }`;
+  const dirs = {
+    "/app/dirs.ts": `import { input, output } from "@tinker/core";
+    export class Child {
+      readonly size = input<number>();
+      readonly label = input.optional("x");
+      readonly picked = output<string>();
+    }
+    export class Tip {
+      readonly tip = input<string>();
+    }`,
+  };
+  const child = directive("Child", "tk-child", ["size", "label", "picked"], {
+    isComponent: true,
+    inputs: { size: "size", label: "label" },
+    requiredInputs: ["size"],
+  });
+  const tip = directive("Tip", "[tip]", ["tip"], { inputs: { tip: "tip" }, requiredInputs: ["tip"] });
+
+  test("a required input bound by a binding, a two-way binding or an attribute compiles", () => {
+    expect(typeErrorsOf(
+      component,
+      pageWith("<tk-child [size]=\"count()\"></tk-child><b tip=\"hi\"></b><b [tip]=\"'hi'\"></b><b [TIP]=\"'hi'\"></b>", [child, tip]),
+      dirs,
+    ))
+      .toEqual([]);
+  });
+
+  test("a required input that nothing binds is an error naming the element, the class and the input", () => {
+    expect(typeErrorsOf(component, pageWith("<tk-child></tk-child>", [child]), dirs))
+      .toEqual([expect.stringContaining("<tk-child>: the required input 'size' of Child is not bound")]);
+    expect(typeErrorsOf(component, pageWith("<tk-child></tk-child><tk-child></tk-child>", [child]), dirs))
+      .toEqual([
+        expect.stringContaining("the required input 'size' of Child is not bound"),
+        expect.stringContaining("the required input 'size' of Child is not bound"),
+      ]);
+    expect(typeErrorsOf(component, pageWith("<tk-child [size]=\"1\" [tip.size]=\"2\"></tk-child>", [child]), dirs))
+      .toEqual([]);
+    expect(checkFileOf([pageWith("<tk-child [(size)]=\"n\"></tk-child>", [child])], outputFile))
+      .not
+      .toContain("$required");
+    expect(typeErrorsOf(component, pageWith("<tk-child [label]=\"'a'\"></tk-child>", [child]), dirs))
+      .toEqual([expect.stringContaining("the required input 'size' of Child is not bound")]);
+  });
+
+  test("a binding that names another directive does not bind a required input", () => {
+    const text = checkFileOf([pageWith("<b tip [other.tip]=\"'a'\"></b>", [tip])], outputFile);
+    expect(text)
+      .not
+      .toContain("$required");
+    const unbound = checkFileOf([pageWith("<tk-child [x.size]=\"1\"></tk-child>", [child])], outputFile);
+    expect(unbound)
+      .toContain("the required input 'size' of Child is not bound");
+  });
+
+  test("on a component's element, an HTMLElement property compiles, and an unknown name is an error", () => {
+    expect(typeErrorsOf(component, pageWith("<tk-child [size]=\"1\" [hidden]=\"true\" [title]=\"'t'\"></tk-child>", [child]), dirs))
+      .toEqual([]);
+    expect(typeErrorsOf(component, pageWith("<tk-child [size]=\"1\" [sizze]=\"3\"></tk-child>", [child]), dirs))
+      .toEqual([expect.stringContaining("<tk-child> has no input or property 'sizze'")]);
+  });
+
+  test("an event that is an output, or a DOM event, compiles; another name is an error", () => {
+    expect(typeErrorsOf(component, pageWith("<tk-child [size]=\"1\" (picked)=\"pick($event)\" (click)=\"done()\"></tk-child>", [child]), dirs))
+      .toEqual([]);
+    expect(typeErrorsOf(component, pageWith("<tk-child [size]=\"1\" (pickedd)=\"done()\"></tk-child>", [child]), dirs))
+      .toEqual([expect.stringContaining("<tk-child> has no output 'pickedd', and 'pickedd' is not a DOM event")]);
+  });
+
+  test("an element with no directive or component takes any event name", () => {
+    expect(typeErrorsOf(component, "<div (custom-thing)=\"done()\"></div>"))
+      .toEqual([]);
   });
 });
 

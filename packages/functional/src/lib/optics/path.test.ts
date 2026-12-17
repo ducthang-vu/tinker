@@ -1,10 +1,10 @@
 import { inspect, isDeepStrictEqual } from "node:util";
 import { describe, expect, expectTypeOf, test } from "vitest";
-import { EDGE_VALUES, type LawCheck, lensLaws, optionalLaws } from "../../testing.ts";
-import { None, Some } from "../types/maybe.ts";
+import { EDGE_VALUES, type LawCheck, lensLaws, optionalLaws } from "../testing/laws.ts";
+import { type Maybe, None, Some } from "../types/maybe.ts";
 import { isEqual } from "../core/equality.ts";
-import { at, byKey, prop } from "./accessors.ts";
-import { Iso, Lens, Optional } from "./optics.ts";
+import { at, each, prop, some } from "./accessors.ts";
+import { Iso, Lens, Optional, Traversal } from "./optics.ts";
 import { follow, optic, parentOf, path, type Path, present } from "./path.ts";
 
 interface Address {
@@ -162,7 +162,7 @@ describe("path", () => {
       .toBe("path(address.city)");
     expect(inspect(p.address))
       .toBe("path(address)");
-    expect(String(follow(p.lines, byKey((line: Line) => line.id, 2)).qty))
+    expect(String(follow(p.lines, at<Line>(1)).qty))
       .toBe("path(lines[Optional].qty)");
     expect(String(present(p.spouse).name))
       .toBe("path(spouse?.name)");
@@ -187,7 +187,7 @@ describe("path", () => {
 });
 
 describe("follow", () => {
-  const line2 = byKey((line: Line) => line.id, 2);
+  const line2 = at<Line>(1);
 
   test("continues a path with an Optional, which makes the rest an Optional", () => {
     const qty = follow(p.lines, line2).qty;
@@ -209,7 +209,7 @@ describe("follow", () => {
 
   test("obeys the optional laws", () => {
     expectLawful(optionalLaws({
-      name: "path lines[id 2].qty",
+      name: "path lines[1].qty",
       optic: optic(follow(p.lines, line2).qty),
       samples: users,
       values: [0, 5, 9],
@@ -254,7 +254,7 @@ describe("follow", () => {
   test("the same optic object gives the same path, another one a new path", () => {
     expect(follow(p.lines, line2))
       .toBe(follow(p.lines, line2));
-    expect(follow(p.lines, byKey((line: Line) => line.id, 2)))
+    expect(follow(p.lines, at<Line>(1)))
       .not.toBe(follow(p.lines, line2));
   });
 });
@@ -334,5 +334,89 @@ describe("optic", () => {
     const optional = at<string>(0);
     expect(optic(optional))
       .toBe(optional);
+  });
+});
+
+describe("follow into a Traversal", () => {
+  test("each makes the path a Traversal, which visits every item in order", () => {
+    const items = optic(follow(p.lines, each<Line>()));
+    expectTypeOf(items)
+      .toEqualTypeOf<Traversal<User, Line>>();
+    expect(items)
+      .toBeInstanceOf(Traversal);
+    expect(items.toArray(user))
+      .toEqual(user.lines);
+    expect(items.modify((l) => ({ ...l, qty: l.qty + 1 }), user).lines)
+      .toEqual([{ id: 1, qty: 2 }, { id: 2, qty: 6 }]);
+  });
+
+  test("a key after each reads that key of every item", () => {
+    const qty = optic(follow(p.lines, each<Line>()).qty);
+    expectTypeOf(qty)
+      .toEqualTypeOf<Traversal<User, number>>();
+    expect(qty.toArray(user))
+      .toEqual([1, 5]);
+    expect(qty.set(0, user).lines)
+      .toEqual([{ id: 1, qty: 0 }, { id: 2, qty: 0 }]);
+  });
+
+  test("setting the value every item already holds returns the same whole", () => {
+    const qty = optic(follow(p.lines, each<Line>()).qty);
+    const same = { ...user, lines: [{ id: 1, qty: 1 }, { id: 2, qty: 1 }] };
+    expect(qty.set(1, same))
+      .toBe(same);
+  });
+
+  test("a Traversal stays one after an Optional, and a Prism inside it gives its present parts", () => {
+    interface Bag {
+      readonly items: readonly Maybe<number>[];
+    }
+    const present = optic(follow(follow(path<Bag>().items, each<Maybe<number>>()), some<number>()));
+    expectTypeOf(present)
+      .toEqualTypeOf<Traversal<Bag, number>>();
+    const bag: Bag = { items: [Some.of(1), None.of(), Some.of(3)] };
+    expect(present.toArray(bag))
+      .toEqual([1, 3]);
+    expect(present.set(0, bag).items)
+      .toEqual([Some.of(0), None.of(), Some.of(0)]);
+  });
+
+  test("present keeps a Traversal, and reads only the items that are there", () => {
+    interface Slot {
+      readonly item: Line | null;
+    }
+    interface Slots {
+      readonly slots: readonly Slot[];
+    }
+    const items = optic(present(follow(path<Slots>().slots, each<Slot>()).item));
+    expectTypeOf(items)
+      .toEqualTypeOf<Traversal<Slots, Line>>();
+    const slots: Slots = { slots: [{ item: { id: 1, qty: 1 } }, { item: null }] };
+    expect(items.toArray(slots))
+      .toEqual([{ id: 1, qty: 1 }]);
+    expect(items.modify((l) => ({ ...l, qty: 9 }), slots).slots)
+      .toEqual([{ item: { id: 1, qty: 9 } }, { item: null }]);
+  });
+
+  test("a Prism makes the path an Optional, which writes only its own case", () => {
+    interface Box {
+      readonly value: Maybe<number>;
+    }
+    const value = optic(follow(path<Box>().value, some<number>()));
+    expectTypeOf(value)
+      .toEqualTypeOf<Optional<Box, number>>();
+    const box: Box = { value: Some.of(3) };
+    expect(value.preview(box))
+      .toEqual(Some.of(3));
+    expect(value.set(4, box).value)
+      .toEqual(Some.of(4));
+    const empty: Box = { value: None.of() };
+    expect(value.set(4, empty))
+      .toBe(empty);
+  });
+
+  test("prints a Traversal step as its kind", () => {
+    expect(String(follow(p.lines, each<Line>()).qty))
+      .toBe("path(lines[Traversal].qty)");
   });
 });

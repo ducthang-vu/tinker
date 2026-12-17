@@ -2,4 +2,4 @@
 // through an optic of @tinker/functional.
 
 export { focus } from "./focus.ts";
-export type { FocusedSignal } from "./focus.ts";
+export type { FocusedParts, FocusedSignal } from "./focus.ts";

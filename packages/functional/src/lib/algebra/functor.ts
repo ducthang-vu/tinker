@@ -127,6 +127,14 @@ export interface Chain<T> {
 export type ChainFn<T, U> = <B extends Chain<T>>(self: B) => Chained<B, U>;
 
 /**
+ * A data-last `ap` over an apply: the box holding the function is the argument, so it keeps its
+ * own type, as the data-first `ap` does (see SameKind).
+ */
+export type ApplyFn<A> = <B, W extends Apply<unknown>>(
+  ff: W & Apply<(value: A) => B>,
+) => SameKind<W, B, Apply<B>>;
+
+/**
  * Apply the function a box holds to the value in another box: the ap of the box holding the
  * function. The Eithers and Maybes apply in order and stop at the first failure, a None or a Left,
  * so `ap` is the chain of `flatMap` and `map`. An array applies each function to each value, in
@@ -163,7 +171,7 @@ export function ap<A, B, E, F>(
 export function ap<A, F>(
   fa: Stream<A, unknown, F>,
 ): <B, R, E>(ff: Stream<(value: A) => B, R, E>) => Stream<B, R, E | F | Error>;
-export function ap<A>(fa: Apply<A>): <B>(ff: Apply<(value: A) => B>) => Apply<B>;
+export function ap<A>(fa: Apply<A>): ApplyFn<A>;
 export function ap<A, B, E, F>(
   ff: Either<(value: A) => B, E>,
   fa: Either<A, F>,
@@ -238,6 +246,7 @@ export type MaybeFlatMapFn<T, U> = (self: Maybe<T>) => Maybe<U>;
  * @param f The function applied to the value inside the box.
  * @returns A box of the same case holding the result, or, for the data-last form, a function of
  * the box.
+ * @throws The error `f` throws, from an Either or a Maybe: it is not caught (see the Either type).
  * @example
  * ```ts
  * import { map, Some } from "@tinker/functional";
@@ -350,13 +359,15 @@ function hasMethod(value: unknown, key: symbol): boolean {
 
 /**
  * Chain a box through `f`: `f` takes the value inside the box and returns a box, and that box is
- * the result. A case with no value is returned unchanged. Data-first `flatMap(box, f)`, or
- * data-last `flatMap(f)`, which returns a function of the box.
+ * the result. A case with no value is returned unchanged. A throw from `f` propagates to the caller
+ * for an Either or a Maybe, which do not catch it; a Stream ends with a failure instead. Data-first
+ * `flatMap(box, f)`, or data-last `flatMap(f)`, which returns a function of the box.
  *
  * @param self The box to chain through.
  * @param f The function that takes the value inside the box and returns the next box.
  * @returns The box `f` returned, or the box itself for a case with no value; for the data-last
  * form, a function of the box.
+ * @throws The error `f` throws, from an Either or a Maybe: it is not caught (see the Either type).
  * @example
  * ```ts
  * import { flatMap, None, Some } from "@tinker/functional";

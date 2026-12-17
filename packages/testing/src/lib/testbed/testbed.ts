@@ -2,7 +2,7 @@
 // Each builder is immutable: a configuration method returns a new builder, so a chain
 // reads in any order, and a builder can be reused.
 
-import { valueOrThrow, isSome, getOrThrow, use } from "@tinker/functional";
+import { valueOrThrow, getOrThrow, use, match } from "@tinker/functional";
 import {
   Component,
   Directive,
@@ -409,7 +409,7 @@ export class MockDirectiveBuilder<F extends object> {
     private readonly type: new () => F,
     private readonly members: MockMembers = NO_MEMBERS,
   ) {
-    if (isSome(getComponentMetadata(type))) {
+    if (match(getComponentMetadata(type), { Some: () => true, None: () => false })) {
       throw new Error(`${type.name} is a component: use MockComponentBuilder`);
     }
     const metadata = getOrThrow(getDirectiveMetadata(type), () => new Error(`${type.name} is not a directive: nothing to mock`));

@@ -3,7 +3,7 @@ import { Left, Right, type Either } from "../types/either.ts";
 import { defineEquality, EQUALS, type Equatable, isEqual } from "./equality.ts";
 import { MATCHABLE, match, use } from "./match.ts";
 import { None, Some } from "../types/maybe.ts";
-import { EDGE_VALUES } from "../../testing.ts";
+import { EDGE_VALUES } from "../testing/laws.ts";
 
 describe("isEqual", () => {
   test("boxes are equal only with the same case and equal arguments", () => {
@@ -207,6 +207,21 @@ describe("isEqual on Date, Map and Set (#461)", () => {
 
   test("a record's non-enumerable keys do not count", () => {
     const hidden = Object.defineProperty({}, "secret", { value: 1, enumerable: false });
+    expect(isEqual(hidden, {}))
+      .toBe(true);
+  });
+
+  test("a symbol-keyed enumerable field counts, so objects differing only there are not equal", () => {
+    const key = Symbol("key");
+    expect(isEqual({ [key]: 1 }, { [key]: 2 }))
+      .toBe(false);
+    expect(isEqual({ [key]: 1 }, { [key]: 1 }))
+      .toBe(true);
+  });
+
+  test("a non-enumerable symbol-keyed field does not count", () => {
+    const key = Symbol("hidden");
+    const hidden = Object.defineProperty({}, key, { value: 1, enumerable: false });
     expect(isEqual(hidden, {}))
       .toBe(true);
   });

@@ -1,8 +1,9 @@
 import { describe, expect, expectTypeOf, test } from "vitest";
 import {
   at,
-  byKey,
   compose,
+  each,
+  entry,
   follow,
   Iso,
   isEqual,
@@ -12,7 +13,10 @@ import {
   present,
   prop,
   Some,
+  some,
+  type Traversal,
 } from "@tinker/functional";
+import fc from "fast-check";
 import {
   computed,
   isSignal,
@@ -25,7 +29,7 @@ import {
   watch,
   type WatchScheduler,
 } from "../signals/index.ts";
-import { focus, type FocusedSignal } from "./focus.ts";
+import { focus, type FocusedParts, type FocusedSignal } from "./focus.ts";
 
 interface Address {
   readonly city: string;
@@ -47,7 +51,7 @@ const ada = (): User => ({ name: "Ada", address: { city: "Paris", zip: "75001" }
 const address = prop<User>()("address");
 const city = compose(address, prop<Address>()("city"));
 const zip = compose(address, prop<Address>()("zip"));
-const line2 = compose(prop<Order>()("lines"), byKey((line: Line) => line.id, 2));
+const line2 = compose(prop<Order>()("lines"), at<Line>(1));
 
 /** A computed that reads `read`, and counts how many times it ran. */
 const counted = <T>(read: () => T): { readonly value: ReadonlySignal<T>; runs(): number } => {
@@ -271,11 +275,11 @@ describe("focus on an Optional", () => {
     reader.value();
     expect(reader.runs())
       .toBe(2);
-    source.set({ lines: [{ id: 2, qty: 5 }] });
+    source.set({ lines: [{ id: 1, qty: 1 }, { id: 2, qty: 5 }] });
     reader.value();
     expect(reader.runs())
       .toBe(3);
-    source.set({ lines: [{ id: 2, qty: 5 }] });
+    source.set({ lines: [{ id: 1, qty: 1 }, { id: 2, qty: 5 }] });
     reader.value();
     expect(reader.runs())
       .toBe(3);
@@ -306,16 +310,6 @@ describe("focus on an Optional", () => {
       .toEqual({ id: 2, qty: 9 });
     expect(source().lines[0])
       .toBe(first);
-  });
-
-  test("follows its item by key when items move", () => {
-    const source = signal(order());
-    const line = focus(source, line2);
-    source.update((o) => ({ lines: o.lines.slice()
-      .reverse() }));
-    line.update((l) => ({ ...l, qty: 0 }));
-    expect(source().lines)
-      .toEqual([{ id: 2, qty: 0 }, { id: 1, qty: 1 }]);
   });
 
   test("reads None once the part is removed, and writing it does nothing", () => {
@@ -379,7 +373,7 @@ describe("focus on a path", () => {
 
   test("a path through an Optional gives a FocusedSignal, like its Optional", () => {
     const source = signal<Order>({ lines: [{ id: 2, qty: 5 }] });
-    const qty = focus(source, follow(path<Order>().lines, byKey((line: Line) => line.id, 2)).qty);
+    const qty = focus(source, follow(path<Order>().lines, at<Line>(0)).qty);
     expectTypeOf(qty)
       .toEqualTypeOf<FocusedSignal<number>>();
     qty.update((n) => n + 1);
@@ -443,15 +437,6 @@ describe("focus of a focus", () => {
       .toBe(before);
   });
 
-  test("follows the outer part by key when items move", () => {
-    const source = signal(order());
-    const count = focus(focus(source, line2), qty);
-    source.set({ lines: [{ id: 2, qty: 5 }, { id: 1, qty: 1 }] });
-    count.set(8);
-    expect(source().lines[0])
-      .toEqual({ id: 2, qty: 8 });
-  });
-
   test("takes a path as its optic", () => {
     const source = signal(order());
     const count = focus(focus(source, line2), path<Line>().qty);
@@ -471,5 +456,220 @@ describe("focus of a focus", () => {
     reader.value();
     expect(reader.runs())
       .toBe(1);
+  });
+});
+
+describe("focus on an entry of a Map", () => {
+  interface Basket {
+    readonly lines: ReadonlyMap<number, Line>;
+  }
+  const entryOf2 = compose(prop<Basket>()("lines"), entry<number, Line>(2));
+  const basket = (): Basket => ({
+    lines: new Map([[1, { id: 1, qty: 1 }], [2, { id: 2, qty: 5 }]]),
+  });
+
+  test("follows its key when the entries move", () => {
+    const source = signal(basket());
+    const line = focus(source, entryOf2);
+    source.set({ lines: new Map([[2, { id: 2, qty: 5 }], [1, { id: 1, qty: 1 }]]) });
+    line.update((l) => ({ ...l, qty: 0 }));
+    expect(source().lines.get(2))
+      .toEqual({ id: 2, qty: 0 });
+    expect(source().lines.get(1))
+      .toEqual({ id: 1, qty: 1 });
+  });
+
+  test("an outer focus follows the key too", () => {
+    const source = signal(basket());
+    const count = focus(focus(source, entryOf2), prop<Line>()("qty"));
+    source.set({ lines: new Map([[2, { id: 2, qty: 5 }], [1, { id: 1, qty: 1 }]]) });
+    count.set(8);
+    expect(source().lines.get(2))
+      .toEqual({ id: 2, qty: 8 });
+  });
+});
+
+describe("focus on a Prism", () => {
+  test("reads the case as a FocusedSignal, and writes the part when the case is there", () => {
+    const value = signal<Maybe<number>>(Some.of(1));
+    const part = focus(value, some<number>());
+    expectTypeOf(part)
+      .toEqualTypeOf<FocusedSignal<number>>();
+    expect(isEqual(part(), Some.of(1)))
+      .toBe(true);
+    part.set(2);
+    expect(isEqual(value(), Some.of(2)))
+      .toBe(true);
+    part.update((n) => n + 1);
+    expect(isEqual(value(), Some.of(3)))
+      .toBe(true);
+  });
+
+  test("does nothing when the source is another case, and never switches it", () => {
+    const value = signal<Maybe<number>>(None.of());
+    const before = value();
+    const part = focus(value, some<number>());
+    expect(isEqual(part(), None.of()))
+      .toBe(true);
+    part.set(5);
+    part.update((n) => n * 2);
+    expect(value())
+      .toBe(before);
+  });
+
+  test("a focus of a Prism's part follows the outer focus, and is missing with it", () => {
+    const source = signal<Maybe<Maybe<number>>>(Some.of(Some.of(4)));
+    const outer = focus(source, some<Maybe<number>>());
+    const inner = focus(outer, some<number>());
+    expect(isEqual(inner(), Some.of(4)))
+      .toBe(true);
+    source.set(None.of());
+    expect(isEqual(inner(), None.of()))
+      .toBe(true);
+    inner.set(9);
+    expect(source())
+      .toEqual(None.of());
+  });
+});
+
+describe("focus on a Traversal", () => {
+  const order = (): Order => ({ lines: [{ id: 1, qty: 1 }, { id: 2, qty: 5 }] });
+  const items = compose(prop<Order>()("lines"), each<Line>());
+
+  test("reads the parts in order, and writes each one through the source", () => {
+    const source = signal(order());
+    const lines = focus(source, items);
+    expectTypeOf(lines)
+      .toEqualTypeOf<FocusedParts<Line>>();
+    expect(lines())
+      .toEqual(order().lines);
+    lines.update((l) => ({ ...l, qty: l.qty + 1 }));
+    expect(source().lines)
+      .toEqual([{ id: 1, qty: 2 }, { id: 2, qty: 6 }]);
+    lines.set({ id: 9, qty: 0 });
+    expect(source().lines)
+      .toEqual([{ id: 9, qty: 0 }, { id: 9, qty: 0 }]);
+  });
+
+  test("a key after each lists that key of every part, and sets it in all of them", () => {
+    const source = signal(order());
+    const qty = focus(source, compose(items, prop<Line>()("qty")));
+    expect(qty())
+      .toEqual([1, 5]);
+    qty.set(0);
+    expect(source().lines.map((l) => l.qty))
+      .toEqual([0, 0]);
+  });
+
+  test("a path through each is the same focus", () => {
+    const source = signal(order());
+    const qty = focus(source, follow(path<Order>().lines, each<Line>()).qty);
+    expectTypeOf(qty)
+      .toEqualTypeOf<FocusedParts<number>>();
+    qty.set(3);
+    expect(source().lines.map((l) => l.qty))
+      .toEqual([3, 3]);
+  });
+
+  test("reads nothing for a whole with no parts, and writes nothing", () => {
+    const source = signal<Order>({ lines: [] });
+    const lines = focus(source, items);
+    expect(lines())
+      .toEqual([]);
+    const before = source();
+    lines.set({ id: 1, qty: 1 });
+    lines.update((l) => l);
+    expect(source())
+      .toBe(before);
+  });
+
+  test("writing the parts it already holds changes nothing, and notifies no reader", () => {
+    const source = signal(order());
+    const before = source();
+    const lines = focus(source, items);
+    const reader = counted(() => lines());
+    reader.value();
+    lines.update((l) => l);
+    source.set(order());
+    reader.value();
+    expect(source())
+      .not.toBe(before);
+    expect(reader.runs())
+      .toBe(1);
+  });
+
+  test("under a focus that may be missing, reads nothing and writes nothing while it is missing", () => {
+    const source = signal<Maybe<Order>>(Some.of(order()));
+    const outer = focus(source, some<Order>());
+    const lines = focus(outer, items);
+    expectTypeOf(lines)
+      .toEqualTypeOf<FocusedParts<Line>>();
+    expect(lines())
+      .toEqual(order().lines);
+    source.set(None.of());
+    expect(lines())
+      .toEqual([]);
+    lines.set({ id: 9, qty: 9 });
+    expect(isEqual(source(), None.of()))
+      .toBe(true);
+    source.set(Some.of(order()));
+    lines.update((l) => ({ ...l, qty: 0 }));
+    expect(lines()
+      .map((l) => l.qty))
+      .toEqual([0, 0]);
+  });
+
+  test("takes a Traversal held in a variable, typed as one", () => {
+    const traversal: Traversal<Order, Line> = items;
+    const lines = focus(signal(order()), traversal);
+    expect(lines())
+      .toEqual(order().lines);
+  });
+});
+
+describe("focus agrees with its optic, property-based", () => {
+  const SEED = { seed: 2026, numRuns: 200 };
+  const arbLines = fc.array(
+    fc.record({ id: fc.integer(), qty: fc.integer() }),
+    { maxLength: 6 },
+  );
+  const arbMaybe = fc.oneof(
+    fc.integer()
+      .map((n) => Some.of(n)),
+    fc.constant(None.of<number>()),
+  );
+
+  test("a Traversal focus writes the same whole as the Traversal's own modify", () => {
+    const traversal = compose(prop<Order>()("lines"), each<Line>());
+    fc.assert(
+      fc.property(arbLines, fc.integer(), (lines, qty) => {
+        const before: Order = { lines };
+        const source = signal(before);
+        const parts = focus(source, traversal);
+        parts.update((l) => ({ ...l, qty }));
+        expect(source())
+          .toEqual(traversal.modify((l) => ({ ...l, qty }), before));
+        expect(parts())
+          .toEqual(traversal.toArray(source()));
+      }),
+      SEED,
+    );
+  });
+
+  test("a Prism focus writes the same whole as its Optional's set, in either case", () => {
+    const optional = some<number>()
+      .toOptional();
+    fc.assert(
+      fc.property(arbMaybe, fc.integer(), (value, next) => {
+        const source = signal<Maybe<number>>(value);
+        const part = focus(source, some<number>());
+        part.set(next);
+        expect(isEqual(source(), optional.set(next, value)))
+          .toBe(true);
+        expect(isEqual(part(), optional.preview(source())))
+          .toBe(true);
+      }),
+      SEED,
+    );
   });
 });

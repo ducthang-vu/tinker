@@ -1,7 +1,3 @@
-// The public API of the i18n package: the locale, the formatter and its pipes, and the providers.
+// The entry point of @tinker/i18n. Its public API is listed in public_api.ts.
 
-export { LOCALE_ID } from "./locale.ts";
-export { Formatter, IntlFormatter } from "./formatter.ts";
-export { CurrencyPipe, DatePipe, NumberPipe } from "./pipes.ts";
-export { type I18nOptions, i18nProviders } from "./providers.ts";
-export { type PluralCategory, pluralCategory } from "./plural.ts";
+export * from "./public_api.ts";

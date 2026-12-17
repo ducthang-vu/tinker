@@ -5,7 +5,7 @@
 import fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { None, Some, type Maybe } from "../types/maybe.ts";
-import { type LawCheck, monoidLaws, semigroupLaws } from "../../testing.ts";
+import { type LawCheck, monoidLaws, semigroupLaws } from "../testing/laws.ts";
 import {
   allMonoid,
   anyMonoid,

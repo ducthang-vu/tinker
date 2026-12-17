@@ -1,6 +1,9 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { affectedPackages } from "./affected.mjs";
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { tmpdir } from "node:os";
+import { affectedPackages, readPackages } from "./affected.mjs";
 
 const packages = [
   { name: "@tinker/functional", dir: "packages/functional", deps: [] },
@@ -27,5 +30,21 @@ describe("affectedPackages", () => {
 
   it("returns nothing for files outside the packages", () => {
     assert.deepEqual(affectedPackages(["README.md", "docs/architecture.md"], packages), []);
+  });
+});
+
+describe("readPackages", () => {
+  it("leaves out a package with no src folder, such as the VS Code extension", () => {
+    const root = mkdtempSync(path.join(tmpdir(), "affected-"));
+    try {
+      mkdirSync(path.join(root, "packages", "lib", "src"), { recursive: true });
+      writeFileSync(path.join(root, "packages", "lib", "package.json"), JSON.stringify({ name: "@tinker/lib" }));
+      mkdirSync(path.join(root, "packages", "ide-tools"), { recursive: true });
+      writeFileSync(path.join(root, "packages", "ide-tools", "package.json"), JSON.stringify({ name: "tinker-vscode" }));
+      assert.deepEqual(readPackages(root)
+        .map((pkg) => pkg.dir), ["packages/lib"]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });

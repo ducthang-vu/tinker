@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, test } from "vitest";
 import { Component } from "../authoring/decorators.ts";
 import { Engine } from "../engine.ts";
-import { scopeStyles, styleScopeOf } from "./component-styles.ts";
+import { applyComponentStyles, scopeStyles, styleScopeOf } from "./component-styles.ts";
+import { DomRenderer } from "../renderer.ts";
 import { valueOrThrow } from "@tinker/functional";
 import { renderComponent } from "../test-support.ts";
 
@@ -213,5 +214,18 @@ describe("component styles in a view", () => {
       .toHaveLength(0);
     expect(document.head.querySelectorAll("style[data-tk-style]"))
       .toHaveLength(0);
+  });
+});
+
+describe("applying styles to a class that is not a component", () => {
+  test("adds no stylesheet and no attribute, and its release does nothing", () => {
+    class NotAComponent {}
+    const host = document.createElement("div");
+    const release = applyComponentStyles(new DomRenderer(document), NotAComponent, host);
+    release();
+    expect(host.getAttributeNames())
+      .toEqual([]);
+    expect(document.head.querySelectorAll("style[data-tk-style]").length)
+      .toBe(0);
   });
 });

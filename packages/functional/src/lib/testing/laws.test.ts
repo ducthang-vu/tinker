@@ -1,7 +1,7 @@
 import { inspect, isDeepStrictEqual } from "node:util";
 import { describe, expect, test } from "vitest";
-import { at, prop } from "./lib/optics/accessors.ts";
-import { Iso, Lens, Optional } from "./lib/optics/optics.ts";
+import { at, prop } from "../optics/accessors.ts";
+import { Iso, Lens, Optional } from "../optics/optics.ts";
 import {
   type ChainUnderTest,
   chainLaws,
@@ -14,7 +14,7 @@ import {
   monadLaws,
   type MonadUnderTest,
   EDGE_VALUES,
-} from "./testing.ts";
+} from "./laws.ts";
 
 /** A box holding any value, or nothing. Tags, not `in`, so undefined and null count as values. */
 type Box = { readonly tag: "Some"; readonly value: unknown } | { readonly tag: "None" };

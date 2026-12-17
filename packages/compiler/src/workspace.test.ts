@@ -97,7 +97,7 @@ describe("workspaceAliases", () => {
 
   test("maps an exported subpath to its own source", () => {
     expect(resolve("@tinker/core/compiler"))
-      .toMatch(/packages\/core\/src\/view\/compiler\/index\.ts$/);
+      .toMatch(/packages\/core\/src\/compiler\/index\.ts$/);
   });
 
   test("does not map a package that is not in the workspace", () => {

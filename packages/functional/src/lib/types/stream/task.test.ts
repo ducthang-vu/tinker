@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { ap, flatMap, map } from "../../algebra/functor.ts";
 import { Left, Right } from "../either.ts";
 import { match, use } from "../../core/match.ts";
-import { EDGE_VALUES, type MonadUnderTest, monadLaws } from "../../../testing.ts";
+import { EDGE_VALUES, type MonadUnderTest, monadLaws } from "../../testing/laws.ts";
 import { type Cancel, run, Stream, subscribe } from "./stream.ts";
 import { withUnhandledReporter } from "./unhandled.ts";
 import {
@@ -456,6 +456,20 @@ describe("Task with time", () => {
       .toEqual([["ok", "fast"]]);
     expect(record(timeout(fail("e"), 100)).log)
       .toEqual([["error", "e"]]);
+  });
+
+  test("timeout: at the same moment the limit wins, even when the task starts its timer later", () => {
+    // The limit's timer starts first, so the tie goes to the limit. The task's second timer starts
+    // at 50 ms but is due at 100 ms too.
+    const later = record(timeout(flatMap(delay(50), () => delay(50)), 100));
+    const same = record(timeout(delay(100), 100));
+    vi.advanceTimersByTime(100);
+    expect(later.log)
+      .toEqual([["error", expect.any(TimeoutError)]]);
+    expect(same.log)
+      .toEqual([["error", expect.any(TimeoutError)]]);
+    expect(vi.getTimerCount())
+      .toBe(0);
   });
 
   test("timeout: cancelling clears both timers", () => {

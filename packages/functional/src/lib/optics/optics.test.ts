@@ -1,10 +1,19 @@
 import { isDeepStrictEqual } from "node:util";
 import { describe, expect, test } from "vitest";
-import { isoLaws, lensLaws, type LawCheck, optionalLaws, EDGE_VALUES } from "../../testing.ts";
-import { None, Some } from "../types/maybe.ts";
+import {
+  EDGE_VALUES,
+  isoLaws,
+  lensLaws,
+  type LawCheck,
+  optionalLaws,
+  prismLaws,
+  traversalLaws,
+} from "../testing/laws.ts";
+import { Left, type Either, Right } from "../types/either.ts";
+import { type Maybe, None, Some } from "../types/maybe.ts";
 import { isEqual } from "../core/equality.ts";
-import { at, prop } from "./accessors.ts";
-import { compose, Iso, Lens, Optional } from "./optics.ts";
+import { at, each, left, prop, right, some, values } from "./accessors.ts";
+import { compose, Iso, Lens, Optional, Prism, Traversal } from "./optics.ts";
 
 interface Address {
   readonly city: string;
@@ -265,5 +274,216 @@ describe("compose", () => {
       values: EDGE_VALUES,
       equal: isDeepStrictEqual,
     }));
+  });
+});
+
+describe("Prism", () => {
+  const okay = right<number, string>();
+  const failed = left<number, string>();
+
+  test("preview reads the case, review builds it", () => {
+    expect(okay.preview(Right.of<number, string>(7)))
+      .toEqual(Some.of(7));
+    expect(okay.preview(Left.of<string, number>("no")))
+      .toEqual(None.of());
+    expect(failed.preview(Left.of<string, number>("no")))
+      .toEqual(Some.of("no"));
+    expect(okay.review(7))
+      .toEqual(Right.of<number, string>(7));
+  });
+
+  test("set on another case returns the whole unchanged, and set on the same part returns it too", () => {
+    const bad = Left.of<string, number>("no");
+    const good = Right.of<number, string>(7);
+    expect(okay.toOptional()
+      .set(8, bad))
+      .toBe(bad);
+    expect(okay.toOptional()
+      .set(7, good))
+      .toBe(good);
+    expect(okay.toOptional()
+      .set(8, good))
+      .toEqual(Right.of<number, string>(8));
+  });
+
+  test("an Iso is a Prism whose case is always there", () => {
+    const boxed = Iso.of((n: number) => n + 1, (n: number) => n - 1)
+      .toPrism();
+    expect(boxed.preview(1))
+      .toEqual(Some.of(2));
+    expect(boxed.review(2))
+      .toBe(1);
+  });
+
+  test("a Prism with a Prism is a Prism; with a Lens it is an Optional", () => {
+    const someOfRight = compose(right<Maybe<number>, string>(), some<number>());
+    expect(someOfRight.kind)
+      .toBe("Prism");
+    const lensThenPrism = compose(prop<{ readonly e: Either<number, string> }>()("e"), okay);
+    expect(lensThenPrism.kind)
+      .toBe("Optional");
+    expect(lensThenPrism.preview({ e: Right.of<number, string>(3) }))
+      .toEqual(Some.of(3));
+  });
+
+  test("modify changes the case it holds, and leaves another case as it is", () => {
+    const good = Right.of<number, string>(7);
+    const bad = Left.of<string, number>("no");
+    expect(okay.modify((n) => n * 2, good))
+      .toEqual(Right.of<number, string>(14));
+    expect(okay.modify((n) => n * 2, bad))
+      .toBe(bad);
+    expect(okay.modify((n) => n, good))
+      .toBe(good);
+  });
+
+  test("two Prisms compose into a Prism, previewing and reviewing through both", () => {
+    const someRight = compose(right<Maybe<number>, string>(), some<number>());
+    expect(someRight.kind)
+      .toBe("Prism");
+    const inner = Right.of<Maybe<number>, string>(Some.of(4));
+    expect(someRight.preview(inner))
+      .toEqual(Some.of(4));
+    expect(someRight.preview(Right.of<Maybe<number>, string>(None.of())))
+      .toEqual(None.of());
+    expect(someRight.review(5))
+      .toEqual(Right.of<Maybe<number>, string>(Some.of(5)));
+    expectLawful(prismLaws({
+      name: "right.some",
+      optic: someRight,
+      samples: [inner, Right.of<Maybe<number>, string>(None.of()), Left.of<string, Maybe<number>>("x")],
+      values: [1, 2],
+      equal: isDeepStrictEqual,
+    }));
+  });
+
+  test("an Iso then a Prism is a Prism", () => {
+    const boxed = Iso.of(
+      (box: { readonly value: Either<number, string> }) => box.value,
+      (value: Either<number, string>) => ({ value }),
+    );
+    const numberInBox = compose(boxed, right<number, string>());
+    expect(numberInBox.kind)
+      .toBe("Prism");
+    expect(numberInBox.preview({ value: Right.of<number, string>(6) }))
+      .toEqual(Some.of(6));
+    expect(numberInBox.review(6))
+      .toEqual({ value: Right.of<number, string>(6) });
+  });
+
+  test("obeys the prism laws", () => {
+    expectLawful(prismLaws({
+      name: "right",
+      optic: okay,
+      samples: [Right.of<number, string>(1), Right.of<number, string>(0), Left.of<string, number>("x")],
+      values: [0, 1, 2],
+      equal: isDeepStrictEqual,
+    }));
+  });
+
+  test("the prism laws catch a review that is not the inverse of preview", () => {
+    const broken = Prism.of<number, number>(() => None.of(), (n) => n);
+    expect(() => expectLawful(prismLaws({
+      name: "broken",
+      optic: broken,
+      samples: [1, 2],
+      values: [1, 2],
+    })))
+      .toThrow();
+  });
+});
+
+describe("Traversal", () => {
+  const items = each<number>();
+  const doubled = (list: readonly number[]): readonly number[] => items.modify((n) => n * 2, list);
+
+  test("toArray lists the parts in order, and modify changes them all", () => {
+    expect(items.toArray([1, 2, 3]))
+      .toEqual([1, 2, 3]);
+    expect(doubled([1, 2, 3]))
+      .toEqual([2, 4, 6]);
+    expect(items.toArray([]))
+      .toEqual([]);
+  });
+
+  test("returns the same list when every item comes back unchanged", () => {
+    const list = [1, 2];
+    expect(items.modify((n) => n, list))
+      .toBe(list);
+  });
+
+  test("values traverses the values of a Map and keeps its keys", () => {
+    const table = new Map([["a", 1], ["b", 2]]);
+    const traversal = values<string, number>();
+    expect(traversal.toArray(table))
+      .toEqual([1, 2]);
+    const changed = traversal.modify((n) => n + 1, table);
+    expect([...changed.entries()])
+      .toEqual([["a", 2], ["b", 3]]);
+    expect(traversal.modify((n) => n, table))
+      .toBe(table);
+  });
+
+  test("compose gives a Traversal, through a Lens or an Optional", () => {
+    const tagsOfUser = compose(prop<{ readonly tags: readonly number[] }>()("tags"), items);
+    expect(tagsOfUser.kind)
+      .toBe("Traversal");
+    expect(tagsOfUser.toArray({ tags: [4, 5] }))
+      .toEqual([4, 5]);
+    const firstOf = compose(each<readonly number[]>(), at<number>(0));
+    expect(firstOf.toArray([[1, 2], [], [3]]))
+      .toEqual([1, 3]);
+    expect(firstOf.set(9, [[1, 2], [], [3]]))
+      .toEqual([[9, 2], [], [9]]);
+  });
+
+  test("an Optional, a Prism and a Lens each read as a Traversal", () => {
+    expect(at<number>(1)
+      .toTraversal()
+      .toArray([1, 2]))
+      .toEqual([2]);
+    expect(at<number>(5)
+      .toTraversal()
+      .toArray([1, 2]))
+      .toEqual([]);
+    expect(some<number>()
+      .toTraversal()
+      .toArray(None.of()))
+      .toEqual([]);
+    expect(Iso.of((n: number) => n, (n: number) => n)
+      .toTraversal()
+      .toArray(3))
+      .toEqual([3]);
+    expect(prop<{ readonly n: number }>()("n")
+      .toTraversal()
+      .toArray({ n: 4 }))
+      .toEqual([4]);
+  });
+
+  test("obeys the traversal laws, with zero and several foci", () => {
+    expectLawful(traversalLaws({
+      name: "each",
+      optic: items,
+      samples: [[], [1], [1, 2, 3]],
+      values: [0, 1, 2],
+    }));
+    expectLawful(traversalLaws({
+      name: "values",
+      optic: values<string, number>(),
+      samples: [new Map(), new Map([["a", 1], ["b", 2]])],
+      values: [0, 1],
+      equal: isDeepStrictEqual,
+    }));
+  });
+
+  test("a traversal that drops a focus breaks the laws", () => {
+    const dropping = Traversal.of<number[], number>((app, f, list) => app.of(list.slice(1)));
+    expect(() => expectLawful(traversalLaws({
+      name: "dropping",
+      optic: dropping,
+      samples: [[1, 2]],
+      values: [0],
+    })))
+      .toThrow();
   });
 });

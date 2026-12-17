@@ -4,7 +4,7 @@ import { describe, expect, test } from "vitest";
 import { Left, Right, type Either } from "../either.ts";
 import { ap, flatMap, map } from "../../algebra/functor.ts";
 import { match, use } from "../../core/match.ts";
-import { EDGE_VALUES, type MonadUnderTest, monadLaws } from "../../../testing.ts";
+import { EDGE_VALUES, type MonadUnderTest, monadLaws } from "../../testing/laws.ts";
 import { later, run, Stream, type StreamObserver, type StreamSink, subscribe } from "./stream.ts";
 import { withUnhandledReporter } from "./unhandled.ts";
 import { Emitter } from "./emitter.ts";
@@ -48,12 +48,12 @@ describe("the grammar: items, then one end", () => {
       .toEqual([["end", Right.of("done")]]);
   });
 
-  test("fail ends the stream with a Left, and fromEither ends with the Either it is given", () => {
+  test("end ends the stream with a Right, and fail ends it with a Left", () => {
     const seen: unknown[] = [];
+    subscribe(Stream.end(3), { end: (result) => seen.push(result) });
     subscribe(Stream.fail("boom"), { end: (result) => seen.push(result) });
-    subscribe(Stream.fromEither(Right.of(3)), { end: (result) => seen.push(result) });
     expect(seen)
-      .toEqual([Left.of("boom"), Right.of(3)]);
+      .toEqual([Right.of(3), Left.of("boom")]);
   });
 
   test("a second end is ignored, and so is a late item", () => {

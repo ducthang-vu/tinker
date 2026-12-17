@@ -79,3 +79,55 @@ describe("compile errors and their place", () => {
     });
   });
 });
+
+// Each test takes about a second alone, and over 4 s on a busy CI runner: past the default 5 s.
+describe("compileSource: deep nesting", { timeout: 30_000 }, () => {
+  // A nesting this deep overflowed the call stack before the passes were trampolined.
+  const depth = 30000;
+
+  /** The depth of the first element chain of `nodes`, walked in a loop. */
+  function levelsOf(nodes: readonly CompiledNode[]): number {
+    let levels = 0;
+    let node: CompiledNode | undefined = nodes[0];
+    while (node?.kind === "element") {
+      levels += 1;
+      node = node.children[0];
+    }
+    expect(node?.kind)
+      .toBe("text");
+    return levels;
+  }
+
+  test("elements nested 30,000 deep compile, with no error", () => {
+    const nodes = valueOrThrow(compileSource("<b>".repeat(depth) + "x" + "</b>".repeat(depth)));
+    expect(levelsOf(nodes))
+      .toBe(depth);
+  });
+
+  test("@if blocks nested 30,000 deep compile, with no error", () => {
+    const source = "@if (ok()) { ".repeat(depth) + "x" + " }".repeat(depth);
+    const nodes = valueOrThrow(compileSource(source));
+    let levels = 0;
+    let node: CompiledNode | undefined = nodes[0];
+    while (node?.kind === "match") {
+      levels += 1;
+      // Each body starts with the space before the next @if, so the block is found by its kind.
+      node = node.cases[0]!.body.find((child) => child.kind === "match");
+    }
+    expect(levels)
+      .toBe(depth);
+  });
+
+  test("a name declared twice, deep down, is still an error", () => {
+    const source = "<b>".repeat(depth) + "<i #x></i><i #x></i>" + "</b>".repeat(depth);
+    const error = errorOf(compileSource(source));
+    expect(error.message)
+      .toBe("#x is already declared in this template");
+  });
+
+  test("a template declaration deep down compiles, with no error", () => {
+    const source = "<b>".repeat(depth) + "<template #t>x</template>" + "</b>".repeat(depth);
+    expect(valueOrThrow(compileSource(source)))
+      .toHaveLength(1);
+  });
+});

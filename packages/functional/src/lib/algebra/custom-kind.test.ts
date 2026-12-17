@@ -64,6 +64,12 @@ const applied: Box<number> = ap(new Box((n: number) => n + 1), new Box(2));
 // @ts-expect-error an ap on a Box is a Box of the function's result, not a Box of strings.
 const appliedWrong: Box<string> = ap(new Box((n: number) => n + 1), new Box(2));
 
+// ap, data-last: the box holding the function is the argument, so pipe keeps the Box.
+const appliedLast = ap(new Box(2));
+const appliedPiped: Box<number> = pipe(new Box((n: number) => n + 1), appliedLast);
+// @ts-expect-error a data-last ap on a Box is a Box of the function's result, not of strings.
+const appliedPipedWrong: Box<string> = pipe(new Box((n: number) => n + 1), appliedLast);
+
 // A type without a witness gets the generic Chain, not a Box or a Maybe.
 const untyped: Chain<number> = flatMap(new Untyped(1), (n: number) => new Untyped(n + 1));
 // @ts-expect-error an untyped chain is a Chain, and is not a Box.

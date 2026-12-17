@@ -5,7 +5,7 @@ import { PLATFORM_LOCATION } from "../location/platform-location.ts";
 import { NEXT_RENDER_HOOKS } from "../state/scroll-restoration.ts";
 import { fakeNextRenderHooks, type FakeNextRenderHooks } from "../state/next-render-hooks.fake.ts";
 import { VIEWPORT, type Viewport } from "../state/viewport.ts";
-import { memoryLocation, type MemoryLocation } from "../../testing.ts";
+import { memoryLocation, type MemoryLocation } from "../testing/harness.ts";
 import type { Route } from "./route.ts";
 import { provideRouter } from "./provide-router.ts";
 import { Router } from "./router.ts";

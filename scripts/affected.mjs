@@ -20,14 +20,16 @@ const SHARED = [
 ];
 
 /**
- * The packages in `root/packages`: each with its name, its folder (relative to root),
- * and the workspace packages it depends on.
+ * The packages in `root/packages` that have a `src` folder: each with its name, its folder
+ * (relative to root), and the workspace packages it depends on. A package without one (such as
+ * the VS Code extension in packages/ide-tools) has no TypeScript to cover, so it is left out.
  */
 export function readPackages(root) {
   const folder = path.join(root, "packages");
   if (!existsSync(folder)) return [];
   return readdirSync(folder, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
+    .filter((entry) => existsSync(path.join(root, "packages", entry.name, "src")))
     .map((entry) => {
       const dir = path.join("packages", entry.name);
       const manifest = JSON.parse(readFileSync(path.join(root, dir, "package.json"), "utf8"));

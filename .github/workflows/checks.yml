@@ -57,6 +57,9 @@ jobs:
       - name: Repo map is up to date
         run: npm run repo-map:check
 
+      - name: Entry points are an index.ts over a public_api.ts
+        run: npm run entry-points:check
+
       - name: Build
         run: npm run build
 

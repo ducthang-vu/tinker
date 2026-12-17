@@ -19,7 +19,7 @@
 import { type AbstractClass } from "../../../utils/types.ts";
 import { getComponentMetadata } from "../authoring/decorators.ts";
 import type { Renderer } from "../renderer.ts";
-import { getOrElse, match, use } from "@tinker/functional";
+import { match, use } from "@tinker/functional";
 
 /** The attributes that scope a component's styles: its elements', and its host's. */
 export interface StyleScope {
@@ -43,9 +43,10 @@ export function styleScopeOf(type: AbstractClass): StyleScope {
 
 /** The scope of `type`, if it is a component with styles; none otherwise. */
 export function scopeOfComponent(type: AbstractClass): StyleScope | undefined {
-  return getOrElse(getComponentMetadata(type), undefined)?.styles === undefined
-    ? undefined
-    : styleScopeOf(type);
+  return match(getComponentMetadata(type), {
+    None: () => undefined,
+    Some: (metadata) => (metadata.styles === undefined ? undefined : styleScopeOf(type)),
+  });
 }
 
 /** The live instances of each class with styles: its stylesheet stays while one is left. */
@@ -62,7 +63,10 @@ export function applyComponentStyles(
   type: AbstractClass,
   host: Element,
 ): () => void {
-  const styles = getOrElse(getComponentMetadata(type), undefined)?.styles;
+  const styles = match(getComponentMetadata(type), {
+    None: () => undefined,
+    Some: (metadata) => metadata.styles,
+  });
   if (styles === undefined) {
     return () => undefined;
   }

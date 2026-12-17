@@ -62,23 +62,24 @@ project, write a component, inject services, set up routes, write expressive tem
 
 ## Modules
 
-`tinker` ([`packages/core/src/index.ts`](packages/core/src/index.ts)) exports the public API of every
-module; each module also lists its own in its `index.ts`.
+`tinker` ([`packages/core/src/public_api.ts`](packages/core/src/public_api.ts)) exports the public API of every
+module; each module also lists its own in its `index.ts`. Each package's entry point is an
+`index.ts` over the `public_api.ts` that lists its exports (see [CONVENTIONS.md](CONVENTIONS.md#entry-points)).
 
 | Module | What it does |
 |---|---|
 | [`packages/core/src/signals`](packages/core/src/signals/index.ts) | `signal`, `computed`, `watch`, `untracked`: push-pull reactivity with versions, lazy and glitch-free computeds, cycle detection |
 | [`packages/core/src/di`](packages/core/src/di/index.ts) | `inject()`, `InjectionToken` (and `InjectionToken.multi`), `provide()`, `@Injectable`, hierarchical injectors with `self` / `skipSelf` / `host` / `optional` lookups, `onDestroy` cleanup |
 | [`packages/core/src/view`](packages/core/src/view/index.ts) | `bootstrap`, `@Component`, `@Directive`, `input()`, `model()`, `query` / `queryAll`, `ElementRef`, `Effects`, `RenderHooks`, `RENDERER`: the component model and its change detection |
-| [`packages/functional/src`](packages/functional/src/index.ts) | `Maybe`, `Either`, a lazy, cancellable `Task`, `Stream` / `Emitter`, and `pipe` / `flow` for composing steps, `memoise` for a pure function (many values over time; a `Task` is a `Stream` with no items), and optics (`Lens`, `Optional`, `Iso`, `compose`, `prop`, `at`, `byKey`, and `path` to build one from keys) that read and write a part of an immutable value, used across the codebase; see [its README](packages/functional/README.md) |
+| [`packages/functional/src`](packages/functional/src/public_api.ts) | `Maybe`, `Either`, a lazy, cancellable `Task`, `Stream` / `Emitter`, and `pipe` / `flow` for composing steps, `memoise` for a pure function (many values over time; a `Task` is a `Stream` with no items), and optics (`Lens`, `Optional`, `Iso`, `compose`, `prop`, `at`, `entry`, and `path` to build one from keys) that read and write a part of an immutable value, used across the codebase; see [its README](packages/functional/README.md) |
 | [`packages/core/src/resource`](packages/core/src/resource/index.ts) | `resource`: a value a loader produces, with its state, its last error and when it last changed; reading it never throws; see [docs/resource.md](docs/resource.md) |
-| [`packages/core/src/focus`](packages/core/src/focus/index.ts) | `focus(source, optic)`: a writable signal on one part of a signal's value, through an optic or a path of `@tinker/functional` (`focus(user, path<User>().address.city)`); an Optional gives a `FocusedSignal` that reads a `Maybe`; see [the optics guide](packages/functional/src/lib/optics/README.md#on-a-signal-focus) |
+| [`packages/core/src/focus`](packages/core/src/focus/index.ts) | `focus(source, optic)`: a writable signal on one part of a signal's value, through an optic or a path of `@tinker/functional` (`focus(user, path<User>().address.city)`); an Optional or a Prism gives a `FocusedSignal` that reads a `Maybe`, and a Traversal a `FocusedParts` over its parts; see [the optics guide](packages/functional/src/lib/optics/README.md#on-a-signal-focus) |
 | [`packages/core/src/utils`](packages/core/src/utils) | small shared helpers (context variables, metadata, `runAll`) |
-| [`packages/http/src`](packages/http/src/index.ts) | HTTP: `HTTP_BACKEND` (`FetchHttpBackend`) runs the interceptors (`HTTP_INTERCEPTORS`) around `HTTP_TRANSPORT` (native `fetch`); a verb with `responseType: "stream"` gives the body's chunks as a `Stream`; see [docs/http.md](docs/http.md) |
-| [`packages/forms/src`](packages/forms/src/index.ts) | `@tinker/forms`: `form(model, rules)`, a tree of fields over a signal holding the form's model; each node's value is a `focus` of it, and `disabled(path, when?)` rules disable a node and the nodes under it; see [its README](packages/forms/README.md) |
-| [`packages/compiler`](packages/compiler/src/index.ts) | `@tinker/compiler`: a Vite plugin that checks each template at build time (and can replace it with its compiled tree), and the `tinker-check` and `tinker-compile` commands for a library's files; see [docs/compiler.md](docs/compiler.md) |
-| [`packages/i18n/src`](packages/i18n/src/index.ts) | `@tinker/i18n`: `LOCALE_ID`, the `Formatter` (`IntlFormatter`), and the `number`, `date` and `currency` pipes; translation is built by `@tinker/compiler` from `i18n` markers, see [docs/i18n.md](docs/i18n.md) |
-| [`packages/testing/src`](packages/testing/src/index.ts) | the test bed (`TestBed`), testing elements, `ComponentBuilder`, and mocks (`MockComponentBuilder`, `MockDirectiveBuilder`); see [docs/testing.md](docs/testing.md) |
+| [`packages/http/src`](packages/http/src/public_api.ts) | HTTP: `HTTP_BACKEND` (`FetchHttpBackend`) runs the interceptors (`HTTP_INTERCEPTORS`) around `HTTP_TRANSPORT` (native `fetch`); a verb with `responseType: "stream"` gives the body's chunks as a `Stream`; see [docs/http.md](docs/http.md) |
+| [`packages/forms/src`](packages/forms/src/public_api.ts) | `@tinker/forms`: `form(model, rules)`, a tree of fields over a signal holding the form's model; each node's value is a `focus` of it, and `disabled(path, when?)` rules disable a node and the nodes under it; see [its README](packages/forms/README.md) |
+| [`packages/compiler`](packages/compiler/src/public_api.ts) | `@tinker/compiler`: a Vite plugin that checks each template at build time (and can replace it with its compiled tree), and the `tinker-check` and `tinker-compile` commands for a library's files; see [docs/compiler.md](docs/compiler.md) |
+| [`packages/i18n/src`](packages/i18n/src/public_api.ts) | `@tinker/i18n`: `LOCALE_ID`, the `Formatter` (`IntlFormatter`), and the `number`, `date` and `currency` pipes; translation is built by `@tinker/compiler` from `i18n` markers, see [docs/i18n.md](docs/i18n.md) |
+| [`packages/testing/src`](packages/testing/src/public_api.ts) | the test bed (`TestBed`), testing elements, `ComponentBuilder`, and mocks (`MockComponentBuilder`, `MockDirectiveBuilder`); see [docs/testing.md](docs/testing.md) |
 
 ### The view, in short
 

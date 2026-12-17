@@ -65,7 +65,9 @@ import { fold, sumMonoid } from "@tinker/functional";
 fold(sumMonoid, [1n, 2n, 3n]); // 6n
 ```
 
-`sumMonoid` uses `bigint`, so its addition is exact. The laws are checked by `monoidLaws` in
+`sumMonoid` and `productMonoid` use `bigint`, so their results are exact. There is no `number` sum or
+product: floating-point addition is not associative (`0.1 + 0.2 + 0.3` gives two results), so a
+`Monoid<number>` could hold unlawful values. The laws are checked by `monoidLaws` in
 `@tinker/functional/testing`.
 
 ## Functor
@@ -151,6 +153,11 @@ Each pattern adds one operation to the one before it, and the laws of the new op
 - a monoid is a semigroup with an `empty`;
 - an applicative is a functor with `of` and `ap`;
 - a monad is an applicative with `flatMap`.
+
+A traversal (see [optics](optics.md)) visits every part of a whole in an applicative: its
+`traverse` takes the applicative's `of`, `map` and `ap`, and so runs an effect on each part, in
+order, and collects the results. Modifying every part is that traversal in the identity applicative,
+and listing the parts is it in a monoid of lists.
 
 Monoids and monads are about different things, but they meet at lists. Joining a list of lists
 with concatenation (the monoid of lists) gives the same result as flattening it with `flatMap`:
