@@ -1009,6 +1009,29 @@ describe("members a component inherits", () => {
         .toThrow("the template reads \"constructor\", which a template may not do");
     });
   });
+
+  describe("unknown tk- elements", () => {
+    test("a tk- element that no import matches fails the build, inside a block too", async () => {
+      const { result } = transform(
+        `@Component({ template: "@if (on) { <tk-card></tk-card> }" }) class Page { on = true; }`,
+        "/app/page.ts",
+      );
+      await expect(result)
+        .rejects
+        .toThrow("<tk-card> is no component or directive that Page imports");
+    });
+
+    test("an imported tk- component, <tk-container> and another custom element pass", async () => {
+      const { result } = transform(
+        `@Component({ selector: "tk-card", template: "<p></p>" }) class Card {}
+         @Component({ imports: [Card], template: "<tk-card></tk-card><tk-container></tk-container><my-widget></my-widget>" }) class Page {}`,
+        "/app/page.ts",
+      );
+      await expect(result)
+        .resolves
+        .toBeDefined();
+    });
+  });
 });
 
 describe("checkedTemplatesOf", () => {
