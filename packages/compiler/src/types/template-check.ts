@@ -28,8 +28,8 @@
 // the code or another expression may render with any context are `any`.
 
 import { posix } from "node:path";
-import type { CompiledNode, Expression } from "@tinker/core/compiler";
-import { namesIn } from "@tinker/core/compiler";
+import type { CompiledNode, Expression, Span } from "@tinker/core/compiler";
+import { namesIn, spanOfNode } from "@tinker/core/compiler";
 import { isSome, match } from "@tinker/functional";
 import { intervalOf, NUMBER_HELPERS } from "./number-sets.ts";
 
@@ -81,6 +81,12 @@ export interface CheckedTemplate {
    * code may render with any context; `"any"` when a query's name is not a literal.
    */
   readonly queried: readonly string[] | "any";
+  /**
+   * Where a span of the template was written, such as `page.ts:12:5`: each node's checks follow a
+   * comment naming it, so an error in the check file leads back to the template. Without it, there
+   * are no such comments.
+   */
+  readonly placeOf?: (span: Span) => string;
 }
 
 /** A `@map` node, and what its item is matched with, and its `track`. */
@@ -102,6 +108,8 @@ interface CheckContext {
   readonly directives: ReadonlyMap<string, TypedDirective>;
   /** The outlets that render a template whose `let-` names are typed from them. */
   readonly outlets: Outlets;
+  /** Where a span of the template was written, when the template's place is known. */
+  readonly placeOf?: (span: Span) => string;
 }
 
 /**
@@ -162,6 +170,7 @@ export function checkFileOf(templates: readonly CheckedTemplate[], outputFile: s
       owner: template.name,
       directives,
       outlets: outletsOf(template.nodes, template.queried),
+      ...(template.placeOf === undefined ? {} : { placeOf: template.placeOf }),
     });
     return [
       `export function check_${template.name}($c: ${template.name}): void {`,
@@ -202,10 +211,32 @@ function emitNodes(
   let visible = scope;
   for (const node of nodes) {
     const emitted = emitNode(node, visible, context);
-    lines.push(...emitted.lines);
+    lines.push(...placeLineOf(node, emitted.lines, context), ...emitted.lines);
     visible = emitted.visible;
   }
   return lines;
+}
+
+/**
+ * The comment that names where a node was written, before its checks: `// page.ts:12:5 <p>`. None
+ * when the node checks nothing, or its place is not known.
+ *
+ * @param node The node.
+ * @param lines The lines that check it.
+ * @param context What the check knows, with where a span of the template was written.
+ * @returns The comment, or nothing.
+ */
+function placeLineOf(
+  node: CompiledNode,
+  lines: readonly string[],
+  context: CheckContext,
+): string[] {
+  const span = spanOfNode(node);
+  if (lines.length === 0 || span === undefined || context.placeOf === undefined) {
+    return [];
+  }
+  const what = node.kind === "element" ? ` <${node.name}>` : "";
+  return [`// ${context.placeOf(span)}${what}`];
 }
 
 /**

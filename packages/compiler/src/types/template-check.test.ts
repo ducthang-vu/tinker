@@ -1352,3 +1352,25 @@ describe("the check of a text's interpolations, compiled by TypeScript", () => {
       ]);
   });
 });
+
+describe("the comments that say where each node was written", () => {
+  test("each node that checks something follows a comment naming its place", () => {
+    const placed: CheckedTemplate = {
+      ...page("<p>{{ a }}</p>\n<tk-x></tk-x>"),
+      placeOf: (span) => `page.ts@${span.start}`,
+    };
+    expect(checkFileOf([placed], outputFile))
+      .toContain("  // page.ts@0 <p>\n  {\n    // page.ts@3\n");
+  });
+
+  test("a node that checks nothing has no comment", () => {
+    const placed: CheckedTemplate = { ...page("text"), placeOf: () => "here" };
+    expect(checkFileOf([placed], outputFile))
+      .not.toContain("// here");
+  });
+
+  test("a template with no place has no comments", () => {
+    expect(checkFileOf([page("<p>{{ a }}</p>")], outputFile))
+      .not.toMatch(/\/\/ .*<p>/u);
+  });
+});

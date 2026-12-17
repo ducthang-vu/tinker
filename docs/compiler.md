@@ -133,6 +133,12 @@ TypeScript, so `tsc` reports a wrong argument type, or a call of a field that is
 function. The root `npm run typecheck` runs it over `packages` and `examples`; the files
 are git-ignored and rewritten each run.
 
+`tsc` reports an error at its line in the check file. The checks of each element, text or block
+follow a comment that says where it is in the template, so the error leads back to it:
+`// page.ts:12:5 <tk-child>` for a template written as a literal in `page.ts` (a string with no
+escapes, or a template literal), and `// line 3, column 5 of the template` for one written with
+escapes such as `\n`.
+
 - A component whose class is not exported gets a warning and no file.
 - A template that does not compile, a computed template, or a `templateUrl` is not checked.
 - Interpolations: each `{{ }}` of a text must not be a function. `{{ count }}`, a signal that is
