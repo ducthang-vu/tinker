@@ -270,7 +270,7 @@ It opens the example app, [`examples/basics`](examples/basics/), which is a work
 |---|---|
 | `npm test` | run the tests (Vitest, jsdom) |
 | `npm run coverage` | tests with coverage: 100% lines and branches is required |
-| `npm run typecheck` | check types with TypeScript 7 |
+| `npm run typecheck` | check types with TypeScript 7, templates included |
 | `npm run lint` | check style with ESLint (`npm run format` fixes it) |
 | `npm run build` | compile `packages/core/src/` to `packages/core/dist/` |
 | `npm run build:example` | build the example app |

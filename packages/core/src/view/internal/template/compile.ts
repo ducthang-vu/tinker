@@ -399,6 +399,23 @@ function concatAll(results: readonly Parsed<readonly CompiledNode[]>[]): Parsed<
   return map(sequence(results), (lists) => lists.flat());
 }
 
+/**
+ * Where each compiled element, text and block was written in its template. It is kept beside the
+ * nodes, not on them, so the code a build emits from the nodes does not carry it.
+ */
+const SPANS = new WeakMap<CompiledNode, Span>();
+
+/**
+ * Where a compiled node was written in its template: from the start of its element, text or block
+ * to its end. Undefined for a node the parser gave no span, or one a compiler step built.
+ *
+ * @param node A node of a compiled template.
+ * @returns Its span, as offsets in the template.
+ */
+export function spanOfNode(node: CompiledNode): Span | undefined {
+  return SPANS.get(node);
+}
+
 /** One item, compiled. An error gets the item's span, unless an inner item gave it one. */
 function compileItem(
   item: Item,
@@ -409,10 +426,17 @@ function compileItem(
     : item.kind === "text"
       ? ready(compileText(item.value))
       : mapWork(compileNode(item, candidates), (node): readonly CompiledNode[] => [node]);
-  return mapLeftWork(compiled, (error) => located(error, spanOf(item)));
+  const span = spanOf(item);
+  const placed = span === undefined
+    ? compiled
+    : mapWork(compiled, (nodes) => {
+        nodes.forEach((node) => SPANS.set(node, span));
+        return nodes;
+      });
+  return mapLeftWork(placed, (error) => located(error, span));
 }
 
-/** The span of a text or element; a block has none. */
+/** The span of a text, element or block, when the parser gave it one. */
 function spanOf(item: Item): Span | undefined {
   return "span" in item ? item.span : undefined;
 }

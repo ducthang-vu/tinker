@@ -8,7 +8,7 @@ export { BUILT_IN_NAMES } from "../view/internal/template/built-in-functions.ts"
 export { forbiddenMembersIn, namesIn, unknownReads } from "../view/internal/template/template-names.ts";
 export { shadowsIn } from "../view/internal/template/template-shadows.ts";
 export { Selector } from "../view/internal/template/selector.ts";
-export type { CompiledNode } from "../view/internal/template/compile.ts";
+export { spanOfNode, type CompiledNode } from "../view/internal/template/compile.ts";
 export type { Expression } from "../view/internal/template/expression.ts";
 export { TemplateCompileError } from "../view/internal/template/compile-error.ts";
 export { TemplateSyntaxError, TinkerTemplateParser } from "../view/internal/template/tinker-parser.ts";

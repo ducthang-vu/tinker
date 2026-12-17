@@ -22,11 +22,11 @@
 // a literal (its template, its `imports` or a directive's selector), or when an
 // imported directive cannot be found. Such a component keeps its template string.
 
-import { type Either, Left, Right, match, map, type Maybe, run, use } from "@tinker/functional";
+import { type Either, isNone, Left, Right, match, map, type Maybe, run, use } from "@tinker/functional";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import type { Class } from "@tinker/core";
-import { BUILT_IN_NAMES, type CompiledNode, compileSource, emitCompiled, forbiddenMembersIn, type ImportedSelector, namesIn, shadowsIn, TemplateCompileError, unknownReads } from "@tinker/core/compiler";
+import { BUILT_IN_NAMES, type CompiledNode, compileSource, type Span, emitCompiled, forbiddenMembersIn, type ImportedSelector, namesIn, shadowsIn, TemplateCompileError, unknownReads } from "@tinker/core/compiler";
 import MagicString from "magic-string";
 import type { CheckedDirective, CheckedTemplate } from "./types/template-check.ts";
 import { hotCodeFor } from "./hot-code.ts";
@@ -547,6 +547,9 @@ async function replacementFor(
           for (const name of forbiddenMembersIn(nodes)) {
             host.error(`${where}: the template reads "${name}", which a template may not do`);
           }
+          for (const tag of unknownElementsIn(nodes)) {
+            host.error(`${where}: <${tag}> is no component or directive that ${declaration.name} imports: add its class to \`imports\`, or rename the element (\`tk-\` names are Tinker's)`);
+          }
           use(allMembers, {
             Left: () => undefined,
             Right: (members) =>
@@ -621,6 +624,36 @@ function checkNames(
   for (const { name, hides } of shadowsIn(nodes as readonly CompiledNode[], hidden)) {
     host.error(`${where}: "${name}" shadows ${hides}; a template may not declare a name that hides another, so rename it`);
   }
+}
+
+/**
+ * The names of a template's elements that look like Tinker's (`tk-`, but not `<tk-container>`) and
+ * that no imported component or directive matches, each once. Such an element would render empty:
+ * its component was most likely not imported.
+ *
+ * @param nodes The compiled nodes, or any tree of values that contains them.
+ * @returns The element names.
+ */
+function unknownElementsIn(nodes: unknown): string[] {
+  const found = new Set<string>();
+  const walk = (value: unknown): void => {
+    if (Array.isArray(value)) {
+      value.forEach(walk);
+      return;
+    }
+    if (typeof value !== "object" || value === null) {
+      return;
+    }
+    const node = value as Partial<Extract<CompiledNode, { kind: "element" }>>;
+    if (node.kind === "element" && node.name!.startsWith("tk-") && !node.container
+      && node.directives!.length === 0 && isNone(node.component!)) {
+      found.add(node.name!);
+    }
+    Object.values(node)
+      .forEach(walk);
+  };
+  walk(nodes);
+  return [...found];
 }
 
 /** A component whose names cannot be checked: a warning. Its template is still compiled. */
@@ -699,11 +732,43 @@ export async function checkedTemplatesOf(
           })),
           directives,
           queried: queriedIn(code),
+          placeOf: placeIn(code, filename, template),
         });
       },
     });
   }
   return checked;
+}
+
+/**
+ * Where a part of a template was written, for a check file's comments: `page.ts:12:5` in the
+ * component's file when the template is a literal there written without escapes (its text is the
+ * literal's), and `line 3, column 5 of the template` otherwise.
+ *
+ * @param code The component file's code.
+ * @param filename The component file's path.
+ * @param template The template, with where it is in the file.
+ * @returns A function from a span of the template to its place.
+ */
+function placeIn(
+  code: string,
+  filename: string,
+  template: TemplateSource,
+): (span: Span) => string {
+  const inFile = code.slice(template.start + 1, template.end - 1) === template.text;
+  const position = (text: string, offset: number) => {
+    const before = text.slice(0, offset)
+      .split("\n");
+    return { line: before.length, column: before.at(-1)!.length + 1 };
+  };
+  return (span) => {
+    if (inFile) {
+      const { line, column } = position(code, template.start + 1 + span.start);
+      return `${basename(filename)}:${line}:${column}`;
+    }
+    const { line, column } = position(template.text, span.start);
+    return `line ${line}, column ${column} of the template`;
+  };
 }
 
 /**

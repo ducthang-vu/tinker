@@ -77,7 +77,7 @@ describe("writeChecks", () => {
     expect(written)
       .toContain("export function check_Page($c: Page): void {");
     expect(written)
-      .toContain("void ($c[\"title\"]);");
+      .toContain("$shown($c[\"title\"]);");
     expect(out.lines)
       .toEqual(["Wrote 1 type check file(s)."]);
   });

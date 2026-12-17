@@ -123,18 +123,36 @@ Writes each file into `<dir>`, at its path relative to the working directory:
 ### `tinker-types`
 
 ```bash
-tinker-types <path>...
+tinker-types [--check] [--tsc <command>] <path>...
 ```
 
 Writes a type-check file next to each source file that has an exported component with
 a checkable template: `page.ts` gets `page.template-check.ts`. The file has one function
 per component, `check_<Name>($c: <Name>)`, whose body is the template's expressions as
 TypeScript, so `tsc` reports a wrong argument type, or a call of a field that is not a
-function. The root `npm run typecheck` runs it over `packages` and `examples`; the files
-are git-ignored and rewritten each run.
+function. The files are git-ignored and rewritten each run.
+
+The checks of each element, text or block follow a comment that says where it is in the
+template: `// page.ts:12:5 <tk-child>` for a template written as a literal in `page.ts` (a
+string with no escapes, or a template literal), and `// line 3, column 5 of the template` for
+one written with escapes such as `\n`.
+
+With `--check`, it then runs `tsc --noEmit` and prints its errors. An error in a check file is
+printed at the place of the node it checks, so it reads as an error in the template:
+
+```
+src/page.ts:12:5: error TS2339: Property 'nme' does not exist on type 'User'. (template of Page, <p>)
+```
+
+Other errors are printed as `tsc` gives them, and the exit code is `tsc`'s. `--tsc` names
+another TypeScript compiler to run: the root `npm run typecheck` runs
+`tinker-types --check --tsc "node node_modules/typescript7/bin/tsc" packages examples`, and an
+app made by `tinker new` runs `tinker-types --check src`.
 
 - A component whose class is not exported gets a warning and no file.
 - A template that does not compile, a computed template, or a `templateUrl` is not checked.
+- Interpolations: each `{{ }}` of a text must not be a function. `{{ count }}`, a signal that is
+  not called, would show the function's source: it is a type error that says to call it.
 - `@map`: the list must be an array, and each name its `let` binds is typed from the
   list's items. `let todo` is an item, `let { id }` its `id` field, `let [first, ...rest]`
   its first item and the rest. A field the items do not have, or an index past a tuple's
@@ -304,6 +322,11 @@ A library's consumers pay the bundle size, so these numbers do not decide the de
 on their own.
 
 ## Errors
+
+Elements named `tk-…` are Tinker's: a `<tk-card>` that no component or directive the component
+imports matches (other than `<tk-container>`) stops the build, since it would render empty. It
+names the element and says to add its class to `imports`. Other custom elements, such as a
+third-party `<my-widget>`, are left alone.
 
 Every syntax error in a template is reported, not only the first. A problem inside a
 text, an element, or a block is located at the innermost one. Block errors, such as an

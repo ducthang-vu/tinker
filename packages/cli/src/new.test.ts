@@ -44,6 +44,10 @@ describe("createApp", () => {
       .toContain("node_modules/");
     expect(readFileSync(join(folder, ".gitignore"), "utf8"))
       .toContain("dist/");
+    expect(readFileSync(join(folder, ".gitignore"), "utf8"))
+      .toContain("*.template-check.ts");
+    expect(JSON.parse(readFileSync(join(folder, "package.json"), "utf8")).scripts.typecheck)
+      .toBe("tinker-types --check src");
     expect(readFileSync(join(folder, "README.md"), "utf8"))
       .toContain("# my-app");
     expect(readFileSync(join(folder, "README.md"), "utf8"))

@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { Plugin } from "vite";
 import { checkedTemplatesOf, compileComponents, type CheckHost, type CompilerOptions, queriedIn, tinkerCompiler } from "./plugin.ts";
 import { map, type Maybe, fail } from "@tinker/functional";
+import { spanOfNode } from "@tinker/core/compiler";
 
 const fixture = (name: string) => resolve("packages/compiler/test/fixtures", name);
 
@@ -1009,6 +1010,29 @@ describe("members a component inherits", () => {
         .toThrow("the template reads \"constructor\", which a template may not do");
     });
   });
+
+  describe("unknown tk- elements", () => {
+    test("a tk- element that no import matches fails the build, inside a block too", async () => {
+      const { result } = transform(
+        `@Component({ template: "@if (on) { <tk-card></tk-card> }" }) class Page { on = true; }`,
+        "/app/page.ts",
+      );
+      await expect(result)
+        .rejects
+        .toThrow("<tk-card> is no component or directive that Page imports");
+    });
+
+    test("an imported tk- component, <tk-container> and another custom element pass", async () => {
+      const { result } = transform(
+        `@Component({ selector: "tk-card", template: "<p></p>" }) class Card {}
+         @Component({ imports: [Card], template: "<tk-card></tk-card><tk-container></tk-container><my-widget></my-widget>" }) class Page {}`,
+        "/app/page.ts",
+      );
+      await expect(result)
+        .resolves
+        .toBeDefined();
+    });
+  });
 });
 
 describe("checkedTemplatesOf", () => {
@@ -1058,6 +1082,31 @@ export class A {}
     const [checked] = await checkedTemplatesOf(code, "/app/a.ts", host);
     expect(checked?.name)
       .toBe("A");
+  });
+
+  test("a literal template's places are its line and column in the component's file", async () => {
+    const code = `
+@Component({
+  selector: "tk-a",
+  template: \`
+    <p>{{ a }}</p>\`,
+})
+export class A {}
+`;
+    const [checked] = await checkedTemplatesOf(code, "/app/a.ts", host);
+    const [, p] = checked!.nodes;
+    expect(checked!.placeOf!(spanOfNode(p!)!))
+      .toBe("a.ts:5:5");
+  });
+
+  test("a template written with escapes has places in the template itself", async () => {
+    const code = `@Component({ selector: "tk-a", template: "<b>x</b>\\n  <p>{{ a }}</p>" })
+export class A {}
+`;
+    const [checked] = await checkedTemplatesOf(code, "/app/a.ts", host);
+    const p = checked!.nodes.at(-1)!;
+    expect(checked!.placeOf!(spanOfNode(p)!))
+      .toBe("line 2, column 3 of the template");
   });
 });
 
