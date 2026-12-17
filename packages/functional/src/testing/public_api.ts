@@ -1,5 +1,6 @@
 // The law checkers of @tinker/functional, for tests: functors, chains, monads, applicatives,
-// semigroups, monoids and optics, and the edge values they are run on.
+// semigroups, monoids and optics, and the edge values they are run on; and virtual time, a
+// TimerScheduler that a test moves by hand.
 
 export {
   applicativeLaws,
@@ -29,3 +30,5 @@ export type {
   SemigroupUnderTest,
   TraversalUnderTest,
 } from "../lib/testing/laws.ts";
+export { virtualTimers } from "../lib/testing/virtual-timers.ts";
+export type { VirtualTimerScheduler } from "../lib/testing/virtual-timers.ts";

@@ -37,7 +37,7 @@ computation that throws becomes a failure, wrapped as an `Error`.
 | `fail(error)` | a task that fails with `error`. Synchronous. |
 | `fromComputation(computation)` | a task that runs `computation(ok, error)`, and returns how to cancel |
 | `fromPromise(start)` | a task that runs the promise `start` returns, with an `AbortSignal` that is aborted on cancel |
-| `delay(ms)` | a task that succeeds after `ms` milliseconds |
+| `delay(ms, scheduler?)` | a task that succeeds after `ms` milliseconds |
 
 `fromComputation` is the general one. The computation calls `ok` or `error` once, now or later, and
 returns a function that cancels the work, if there is any:
@@ -88,6 +88,18 @@ started before the task's, and timers due at the same time run in the order they
 task's value is lost and the task is cancelled. A task that finishes even one millisecond before the
 limit wins. This rule is pinned by a fake-timer test, but it depends on the platform running
 equal-time timers in the order they were started, so do not build on a tie in real time.
+
+### What a timer waits with: `TimerScheduler`
+
+`delay(ms, scheduler)` and `timeout(task, ms, scheduler)` wait with a `TimerScheduler`, whose
+`schedule(ms, action)` runs `action` once after `ms` and returns a cancel function. Without one,
+they use `defaultTimerScheduler`, which waits with `setTimeout` and splits a wait longer than
+`setTimeout` supports. A scheduler runs actions due at the same time in the order they were
+scheduled, which the rule above relies on.
+
+Code that waits takes a scheduler, and passes it on, so a test can give it a virtual one:
+`virtualTimers()` from `@tinker/functional/testing`, described in
+[testing](testing.md#virtual-time-for-timed-code).
 
 ## Promises: `fromPromise` and `toPromise`
 

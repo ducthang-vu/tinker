@@ -46,6 +46,7 @@ Detailed docs:
 | Plain functions | `pipe`, `flow`, `partial`, `memoise` | [`src/lib/function.ts`](src/lib/function.ts) |
 | A part of a value | `Lens`, `Optional`, `Iso`, `compose`, `prop`, `at`, `entry`, `path`, `follow`, `present`, `parentOf`, `optic` | [`src/lib/optics/`](src/lib/optics/README.md) |
 | Law checkers | `functorLaws`, `chainLaws`, `monadLaws`, `isoLaws`, `lensLaws`, `optionalLaws` | [`src/lib/testing/laws.ts`](src/lib/testing/laws.ts) |
+| Time | `TimerScheduler`, `defaultTimerScheduler`; `virtualTimers` for tests | [`src/lib/types/stream/timers.ts`](src/lib/types/stream/timers.ts), [`src/lib/testing/virtual-timers.ts`](src/lib/testing/virtual-timers.ts) |
 
 The public API is listed in [`src/public_api.ts`](src/public_api.ts), imported as
 `@tinker/functional`. The law checkers are listed in
@@ -131,6 +132,10 @@ for (const [description, check] of monadLaws(myMonad)) {
 
 `EDGE_VALUES` lists the values every law is checked on: zeros, `NaN`, empty strings, `null`,
 `undefined`, empty and sparse arrays, maps, sets, symbols and functions.
+
+`virtualTimers()` is a `TimerScheduler` on a virtual clock that a test moves with `advanceBy`:
+`delay` and `timeout` take it, so timed code runs at once, without fake timers. See
+[virtual time](docs/testing.md#virtual-time-for-timed-code).
 
 ## Known gaps
 
