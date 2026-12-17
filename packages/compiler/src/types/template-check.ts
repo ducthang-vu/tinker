@@ -236,9 +236,10 @@ function emitNode(
 ): { readonly lines: string[]; readonly visible: Scope } {
   switch (node.kind) {
     case "text":
+      // A text shows each value as text: a function (a signal not called) would show its source.
       return {
         lines: node.interpolation.expressions
-          .map((expression) => statement(expression, scope, context.fns)),
+          .map((expression) => `$shown(${expressionOf(expression, scope, context.fns)});`),
         visible: scope,
       };
     case "let": {
@@ -1244,6 +1245,15 @@ function callOf(
 /** What a check file declares for an input binding: the type an input takes, from the core. */
 const INPUT_VALUE_HELPER = "import type { InputValue as $InputValue } from \"@tinker/core\";";
 
+/**
+ * What a check file declares for a text's interpolations: each value is shown, so it must not be a
+ * function, as a signal is: one that is not called would show its source, not its value.
+ */
+const SHOWN_HELPERS: readonly string[] = [
+  "type $Shown<T> = [T] extends [(...args: never[]) => unknown] ? \"a function is shown as its text: call it, as in name()\" : T;",
+  "declare function $shown<T>(value: T & $Shown<T>): void;",
+];
+
 /** What a check file declares for a two-way binding: a signal it can write. */
 const WRITABLE_HELPER = "type $Writable = { (): unknown; set(value: never): void };";
 
@@ -1293,6 +1303,7 @@ const EXHAUSTIVE_HELPERS: readonly string[] = [
 /** Each helper a check file declares, with what in the checks shows that they use it. */
 const HELPERS: readonly (readonly [string, readonly string[]])[] = [
   ["satisfies $Writable", [WRITABLE_HELPER]],
+  ["$shown(", SHOWN_HELPERS],
   ["$Narrow<", [NARROW_HELPER]],
   ["$Keys<", KEYS_HELPERS],
   // A `@let`'s pattern reads them without `$exhaustive`; the lines are declared once.

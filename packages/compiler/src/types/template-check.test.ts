@@ -85,7 +85,7 @@ describe("checkFileOf", () => {
     expect(text)
       .toContain("export function check_Page($c: Page): void {");
     expect(text)
-      .toContain("void ($c[\"title\"]);");
+      .toContain("$shown($c[\"title\"]);");
   });
 
   test("the component receiver, as a value, is the component the check takes", () => {
@@ -99,7 +99,7 @@ describe("checkFileOf", () => {
     };
     const text = checkFileOf([template], outputFile);
     expect(text)
-      .toContain("void ($c);");
+      .toContain("$shown($c);");
   });
 
   test("a file with no components has no import and no function", () => {
@@ -121,7 +121,7 @@ describe("checkFileOf", () => {
   test("a component's member is read, and called, through the component", () => {
     const text = checkFileOf([page("<p>{{ count() }}</p>")], outputFile);
     expect(text)
-      .toContain("void (($c[\"count\"])());");
+      .toContain("$shown(($c[\"count\"])());");
   });
 
   test("a @let is a constant of its block, and a read of it is the constant", () => {
@@ -129,7 +129,7 @@ describe("checkFileOf", () => {
     expect(text)
       .toContain("const total = ($c[\"count\"] + 1);");
     expect(text)
-      .toContain("void (total);");
+      .toContain("$shown(total);");
   });
 
   test("a @map's list must be an array, and its item is typed from the list", () => {
@@ -241,7 +241,7 @@ describe("checkFileOf", () => {
     expect(text)
       .toContain("const $fn_format: InstanceType<typeof $cls_0> = null as never;");
     expect(text)
-      .toContain("void ($fn_format.call(($c[\"price\"])()));");
+      .toContain("$shown($fn_format.call(($c[\"price\"])()));");
   });
 
   test("two template functions from one class share its import", () => {
@@ -296,17 +296,17 @@ describe("checkFileOf", () => {
     expect(text)
       .toContain("(($c[\"a\"]) ? (1) : (2))");
     expect(text)
-      .toContain("void (!($c[\"a\"]));");
+      .toContain("$shown(!($c[\"a\"]));");
     expect(text)
-      .toContain("void (-($c[\"count\"]));");
+      .toContain("$shown(-($c[\"count\"]));");
     expect(text)
-      .toContain("void ((\"x\" + \"y\"));");
+      .toContain("$shown((\"x\" + \"y\"));");
     expect(text)
-      .toContain("void ([1, 2]);");
+      .toContain("$shown([1, 2]);");
     expect(text)
-      .toContain("void (({ \"k\": \"v\" }));");
+      .toContain("$shown(({ \"k\": \"v\" }));");
     expect(text)
-      .toContain("void (undefined);");
+      .toContain("$shown(undefined);");
   });
 
   test("a reference of an element is visible after it, and its children are in their own block", () => {
@@ -314,7 +314,7 @@ describe("checkFileOf", () => {
     expect(typeOf(text, "box"))
       .toBe("$Element<\"input\">");
     expect(text)
-      .toContain("void (box);");
+      .toContain("$shown(box);");
   });
 
   test("a template declaration's name is visible, and its let- names are any without a declared context", () => {
@@ -598,7 +598,7 @@ describe("checkFileOf", () => {
   test("an @if branch reads the subject narrowed by its test", () => {
     const text = checkFileOf([page("@let doc = name; @if (doc === undefined) { <p>none</p> } @else { <p>{{ doc }}</p> }")], outputFile);
     expect(text.indexOf("else"))
-      .toBeLessThan(text.indexOf("void (doc);"));
+      .toBeLessThan(text.indexOf("$shown(doc);"));
   });
 
   test("a @match present case reads the subject in the branch its test holds", () => {
@@ -607,8 +607,8 @@ describe("checkFileOf", () => {
     expect(test)
       .toBeGreaterThan(-1);
     expect(test)
-      .toBeLessThan(text.indexOf("void ($c[\"name\"]);"));
-    expect(text.indexOf("void ($c[\"name\"]);"))
+      .toBeLessThan(text.indexOf("$shown($c[\"name\"]);"));
+    expect(text.indexOf("$shown($c[\"name\"]);"))
       .toBeLessThan(text.indexOf("else"));
   });
 
@@ -1325,5 +1325,30 @@ describe("the check of a component's element, compiled by TypeScript", () => {
   test("an element with no directive or component takes any event name", () => {
     expect(typeErrorsOf(component, "<div (custom-thing)=\"done()\"></div>"))
       .toEqual([]);
+  });
+});
+
+describe("the check of a text's interpolations, compiled by TypeScript", () => {
+  const component = `import { computed, signal } from "@tinker/core";
+  export class Page {
+    readonly count = signal(1);
+    readonly label = computed(() => "a");
+    readonly name: string | undefined = undefined;
+    upper(text: string): string { return text; }
+  }`;
+
+  test("a value, a called signal or a call compiles", () => {
+    expect(typeErrorsOf(component, "<p>{{ count() }} {{ label() }} {{ name }} {{ upper('a') }} {{ 1 }}</p>"))
+      .toEqual([]);
+  });
+
+  test("a signal, a computed or a method shown without a call is an error", () => {
+    expect(typeErrorsOf(component, "<p>{{ count }}</p>"))
+      .toEqual([expect.stringContaining("a function is shown as its text: call it, as in name()")]);
+    expect(typeErrorsOf(component, "<p>{{ label }} {{ upper }}</p>"))
+      .toEqual([
+        expect.stringContaining("a function is shown as its text"),
+        expect.stringContaining("a function is shown as its text"),
+      ]);
   });
 });
