@@ -101,3 +101,40 @@ object, pass its own `equal`, so two equal totals compare as equal.
   time for the same input, breaks equality, not the law.
 - **Asynchronous code is checked with what it returns.** `Task` and `Stream` have their own tests in
   the package; see [task](task.md) and [stream](stream.md) for the runtime contract they follow.
+
+## Virtual time for timed code
+
+`virtualTimers()` gives a `TimerScheduler` on a virtual clock: it starts at 0 and moves only when the
+test moves it. Pass it to `delay` and `timeout` (see [task](task.md#what-a-timer-waits-with-timerscheduler)),
+or to the code under test that passes it on, then move the clock:
+
+```ts
+import { test, expect } from "vitest";
+import { delay, map, run, timeout } from "@tinker/functional";
+import { virtualTimers } from "@tinker/functional/testing";
+
+test("a slow search times out", () => {
+  const timers = virtualTimers();
+  const search = map(delay(5000, timers), () => "results");
+  const errors: unknown[] = [];
+  run(timeout(search, 1000, timers), { error: (error) => errors.push(error) });
+
+  timers.advanceBy(1000); // runs at once, with no real wait
+  expect(errors)
+    .toHaveLength(1);
+  expect(timers.pending)
+    .toBe(0); // the search was cancelled
+});
+```
+
+- `advanceBy(ms)` moves the clock by `ms` and runs each action due by then, synchronously. Actions
+  run in time order, and those due together in the order they were scheduled, as with `setTimeout`.
+  An action that schedules another within that time sees it run in the same call. The clock only
+  moves forward: a negative `ms`, or `NaN`, throws a `RangeError`.
+- `flush()` runs every action, those they schedule included, and leaves the clock at the last one.
+  It does not return while actions keep scheduling more.
+- `now` is the virtual time, and `pending` the number of actions still waiting.
+
+It needs no fake timers from the test runner and patches no global, so the rest of the test (the
+DOM, other libraries) keeps real time. Only timers are virtual: a step that waits on a Promise
+(`fromPromise`) still settles in a microtask, so the test awaits it as usual.

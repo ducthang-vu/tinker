@@ -69,6 +69,8 @@ export {
   timeout,
   toPromise,
 } from "./lib/types/stream/task.ts";
+export { defaultTimerScheduler } from "./lib/types/stream/timers.ts";
+export type { TimerScheduler } from "./lib/types/stream/timers.ts";
 export { switchMap, Superseded } from "./lib/types/stream/switch-map.ts";
 export { scan } from "./lib/types/stream/scan.ts";
 export { filter } from "./lib/types/stream/filter.ts";

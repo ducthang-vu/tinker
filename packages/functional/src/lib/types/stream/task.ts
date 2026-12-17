@@ -24,11 +24,12 @@
 // Running a task: its value (or its failure) is the stream's one item, so the value goes to `next`
 // and a failure to `error`. `ok` is called with the end, which is always `undefined` for a task.
 //
-// Timers are tasks too: `delay(ms)`, and `timeout(task, ms)`.
+// Timers are tasks too: `delay(ms)`, and `timeout(task, ms)`. Each waits with a TimerScheduler
+// (timers.ts), `setTimeout` unless another is given, so a test can pass a virtual one.
 
-import { flatMap } from "../../algebra/functor.ts";
 import { type Either, Left, Right, toError } from "../either.ts";
 import { type Cancel, run as runStream, Stream } from "./stream.ts";
+import { defaultTimerScheduler, type TimerScheduler } from "./timers.ts";
 
 /**
  * A stream with exactly one item, its outcome, and then an end. The brand is for the types only:
@@ -149,33 +150,20 @@ export function fromPromise<T>(start: (signal: AbortSignal) => PromiseLike<T>): 
   });
 }
 
-/** The longest wait `setTimeout` supports. Browsers and Node run a longer one at once. */
-const MAX_WAIT = 2 ** 31 - 1;
-
 /**
- * A task that succeeds after `milliseconds`. Cancelling clears the timer. A wait longer than
- * `setTimeout` supports is split into chunks, each one a timer, so it still takes the full time.
+ * A task that succeeds after `milliseconds`. Cancelling stops the wait.
  *
  * @param milliseconds How long to wait, in milliseconds.
+ * @param scheduler What to wait with: `defaultTimerScheduler` (`setTimeout`) unless given, or a
+ * virtual one in a test.
  * @returns A task that succeeds once the time has passed.
  */
-export function delay(milliseconds: number): Task<void, Error> {
-  return milliseconds > MAX_WAIT
-    ? flatMap(wait(MAX_WAIT), () => delay(milliseconds - MAX_WAIT))
-    : wait(milliseconds);
-}
-
-/**
- * A task that succeeds after one timer of `milliseconds`, within the range `setTimeout` supports.
- *
- * @param milliseconds How long to wait, in milliseconds.
- * @returns A task that succeeds once the time has passed.
- */
-function wait(milliseconds: number): Task<void, Error> {
-  return fromComputation<void, Error>((ok) => {
-    const timer = setTimeout(() => ok(undefined), milliseconds);
-    return () => clearTimeout(timer);
-  });
+export function delay(
+  milliseconds: number,
+  scheduler: TimerScheduler = defaultTimerScheduler,
+): Task<void, Error> {
+  return fromComputation<void, Error>((ok) =>
+    scheduler.schedule(milliseconds, () => ok(undefined)));
 }
 
 /**
@@ -188,11 +176,17 @@ function wait(milliseconds: number): Task<void, Error> {
  *
  * @param task The task to limit.
  * @param milliseconds The limit, in milliseconds.
+ * @param scheduler What the limit waits with: `defaultTimerScheduler` (`setTimeout`) unless
+ * given, or a virtual one in a test.
  * @returns A task with the outcome of `task`, or a TimeoutError when it runs past the limit.
  */
-export function timeout<T, E>(task: Task<T, E>, milliseconds: number): Task<T, E | Error> {
+export function timeout<T, E>(
+  task: Task<T, E>,
+  milliseconds: number,
+  scheduler: TimerScheduler = defaultTimerScheduler,
+): Task<T, E | Error> {
   return fromComputation<T, E | Error>((ok, error) => {
-    const cancelTimer = runStream(delay(milliseconds), {
+    const cancelTimer = runStream(delay(milliseconds, scheduler), {
       next: () => {
         cancelTask();
         error(new TimeoutError(milliseconds));
