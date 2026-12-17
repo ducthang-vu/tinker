@@ -54,7 +54,8 @@ export type Pattern
     | { readonly kind: "loading" }
     | { readonly kind: "empty" }
     | { readonly kind: "failed"; readonly pattern: Pattern }
-    | { readonly kind: "ready"; readonly pattern: Pattern }
+    // `state` keeps a ready resource to one way it got its value (`@fetched`, `@written`).
+    | { readonly kind: "ready"; readonly pattern: Pattern; readonly state?: "fetched" | "written" }
     | { readonly kind: "ok"; readonly pattern: Pattern }
     | { readonly kind: "error"; readonly pattern: Pattern }
     | { readonly kind: "as"; readonly pattern: Pattern; readonly name: string }

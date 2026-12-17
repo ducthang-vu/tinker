@@ -1,6 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 import { inject, Injectable, provide } from "../../di/index.ts";
 import { signal } from "../../signals/index.ts";
+import { resource } from "../../resource/index.ts";
 import { Component } from "./authoring/decorators.ts";
 import { input } from "./authoring/input.ts";
 import { Effects } from "./authoring/effects.ts";
@@ -79,6 +80,28 @@ describe("dev-mode warnings for names that shadow another", () => {
       .toHaveBeenCalledWith("row shadows a name declared around it: rename one of them");
     expect(warn)
       .toHaveBeenCalledWith("title hides the Shadowing member of the same name");
+    warn.mockRestore();
+  });
+
+  test("a @with inside another reads its own $value and $error, and is not warned about", () => {
+    @Component({
+      selector: "tk-nested-with",
+      template: `@with (outer) { @loading { @with (inner) { @loading { <p>{{ $value }}</p> } } } }`,
+    })
+    class NestedWith {
+      readonly outer = resource(() => new Promise<number>(() => undefined), { default: 1 });
+      readonly inner = resource(() => new Promise<number>(() => undefined), { default: 2 });
+    }
+    const warn = vi.spyOn(console, "warn")
+      .mockImplementation(() => undefined);
+    const host = document.createElement("section");
+    const engine = Engine.create({ providers: [provide(DEV_MODE, { useValue: true })] });
+    valueOrThrow(engine.bootstrap(NestedWith, host));
+    engine.flush();
+    expect(host.textContent!.trim())
+      .toBe("2");
+    expect(warn)
+      .not.toHaveBeenCalled();
     warn.mockRestore();
   });
 

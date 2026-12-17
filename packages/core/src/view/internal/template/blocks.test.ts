@@ -476,13 +476,27 @@ describe("@with and the blocks of a resource's states", () => {
         { kind: "empty" },
         { kind: "ready", pattern: { kind: "object", fields: [{ key: "name", pattern: { kind: "bind", name: "name" } }] } },
       ]);
-    expect([match.default, match.exhaustive])
-      .toEqual([undefined, undefined]);
+    expect([match.default, match.exhaustive, match.resource])
+      .toEqual([undefined, undefined, true]);
   });
 
   test("@error and @ready without a pattern match any error or value; states may be left out", () => {
     expect(onlyMatch("@with (user) { @ready { r } @error { e } }").cases.map((arm) => arm.pattern))
       .toEqual([{ kind: "ready", pattern: { kind: "any" } }, { kind: "failed", pattern: { kind: "any" } }]);
+  });
+
+  test("@fetched and @written are @ready kept to a value that a load or a write supplied", () => {
+    expect(onlyMatch("@with (user) { @fetched (v) { f } @written { w } }").cases.map((arm) => arm.pattern))
+      .toEqual([
+        { kind: "ready", pattern: { kind: "bind", name: "v" }, state: "fetched" },
+        { kind: "ready", pattern: { kind: "any" }, state: "written" },
+      ]);
+    expect(() => compile("@with (user) { @ready { r } @fetched { f } }"))
+      .toThrow("A @with has @ready, or @fetched and @written, not both");
+    expect(() => compile("@with (user) { @written { w } @ready { r } }"))
+      .toThrow("A @with has @ready, or @fetched and @written, not both");
+    expect(() => compile("@fetched { f }"))
+      .toThrow("@fetched must be inside @with");
   });
 
   test("a state word with no body after it is text, as in an address", () => {
@@ -502,9 +516,9 @@ describe("@with and the blocks of a resource's states", () => {
     expect(() => compile("@loading { x }"))
       .toThrow("@loading must be inside @with");
     expect(() => compile("@with (user) { <p>x</p> }"))
-      .toThrow("Only @loading, @error, @empty and @ready blocks can be inside @with");
+      .toThrow("Only @loading, @error, @empty, @ready, @fetched and @written blocks can be inside @with");
     expect(() => compile("@with (user) { @case 1 { x } }"))
-      .toThrow("Only @loading, @error, @empty and @ready blocks can be inside @with");
+      .toThrow("Only @loading, @error, @empty, @ready, @fetched and @written blocks can be inside @with");
     expect(() => compile("@with (user) { @ready { a } @ready { b } }"))
       .toThrow("A @with has one @ready");
     expect(() => compile("@with (user) { @empty (x) { a } }"))

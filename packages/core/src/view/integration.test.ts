@@ -214,6 +214,56 @@ describe("a @with block over a resource", () => {
   });
 });
 
+describe("a @with block with $value, $error, @fetched and @written", () => {
+  const settle: { resolve: (name: string) => void; reject: (error: Error) => void } = {
+    resolve: () => undefined,
+    reject: () => undefined,
+  };
+
+  @Component({
+    selector: "tk-account",
+    template: `<div>@with (user) {`
+      + ` @loading { <p>loading, was {{ $value }}</p> }`
+      + ` @error { <p>{{ $error?.message }}, kept {{ $value }}</p> }`
+      + ` @fetched (name) { <p>loaded {{ name }}</p> }`
+      + ` @written { <p>saved {{ $value }}</p> }`
+      + ` }</div>`,
+  })
+  class Account {
+    readonly user = resource<string>(() => new Promise<string>((resolve, reject) => {
+      settle.resolve = resolve;
+      settle.reject = reject;
+    }), { default: "nobody" });
+  }
+
+  test("each block reads the resource's value and error, as they change", async () => {
+    const { app, el } = await mount(Account);
+    const text = () => el.querySelector("div")!.textContent!.trim();
+    expect(text())
+      .toBe("loading, was nobody");
+    settle.resolve("Ada");
+    await tick();
+    await tick();
+    expect(text())
+      .toBe("loaded Ada");
+    const { user } = app.root.instance;
+    user.reload();
+    await tick();
+    expect(text())
+      .toBe("loading, was Ada");
+    settle.reject(new Error("down"));
+    await tick();
+    await tick();
+    expect(text())
+      .toBe("down, kept Ada");
+    user.set("Grace");
+    await tick();
+    expect(text())
+      .toBe("saved Grace");
+    app.destroy();
+  });
+});
+
 describe("a template that reacts to several signals at once", () => {
   @Component({
     selector: "tk-status",

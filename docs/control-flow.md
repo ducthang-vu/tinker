@@ -281,14 +281,33 @@ exists.
 | `@error (p) { A }`, `@error { A }` | `@case failed(p) { A }`, `@case failed(_) { A }` |
 | `@empty { A }` | `@case empty { A }` |
 | `@ready (p) { A }`, `@ready { A }` | `@case ready(p) { A }`, `@case ready(_) { A }` |
+| `@fetched (p) { A }`, `@written (p) { A }` | `@ready (p) { A }`, kept to the state `"fetched"` or `"written"` |
 
 Each block is optional, and a state with no block shows nothing, as an `@if` with no
 `@else`: `@with (user) { @loading { … } @error (e) { … } }` shows nothing once the
 resource is ready. The blocks can come in any order, since the states exclude each other,
-and each comes at most once. The pattern of `@error` and `@ready` is any `@case` pattern,
-in parentheses, and binds its names with their types, as `@case` does.
+and each comes at most once. The pattern of `@error`, `@ready`, `@fetched` and `@written`
+is any `@case` pattern, in parentheses, and binds its names with their types, as `@case` does.
 
-`@loading`, `@error`, `@empty` and `@ready` are blocks only inside a `@with`, and only
+`@fetched` and `@written` split `@ready` by how the value came: from a load, or from a
+`set`. A `@with` has either `@ready`, or `@fetched` and `@written`, never both. A resource
+that is `"idle"` while it keeps a value, after a load its loader skipped, is ready but
+neither fetched nor written, so only `@ready` shows it.
+
+Every block also reads two names, as a `@map` row reads `$index`:
+
+| Name | Value | Type |
+|---|---|---|
+| `$value` | the resource's `value()`: the last success or write, or the default | the value's type |
+| `$error` | the resource's `error()`: the last failure, or `undefined` | the error's type, or `undefined` |
+
+So `@loading { <p class="dim">{{ $value.name }}</p> }` keeps the old value in view while
+a reload runs. A `@with` inside another reads its own resource's names.
+
+The subject must be a resource: the type check reports `@with (user())` when `user()`
+returns the value instead of the resource, since none of the blocks would ever show.
+
+The state words are blocks only inside a `@with`, and only
 when a body follows them: in `help@error.io` the word is text.
 
 ## `@browser` and `@placeholder`

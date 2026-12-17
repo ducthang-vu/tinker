@@ -77,7 +77,7 @@ export class MatchBinding implements Binding {
   update(): void {
     const subject = this.node.subject;
     const value = subject === undefined ? undefined : evaluate(subject, this.scope);
-    const choice = this.choose(value);
+    const choice = this.withResourceNames(this.choose(value), value);
     if (choice.key === this.shownKey) {
       // The same case: only the values of its bound names can have changed.
       for (const [name, bound] of choice.bindings) {
@@ -93,10 +93,24 @@ export class MatchBinding implements Binding {
       for (const [name, bound] of this.names) {
         lets.set(name, bound);
       }
-      warnShadows(this.scope.component, this.scope.checks, this.above, this.names.keys());
+      // `$value` and `$error` are the framework's, as `$index` is: a nested `@with` has its own.
+      const declared = [...this.names.keys()].filter((name) => !RESOURCE_NAMES.includes(name));
+      warnShadows(this.scope.component, this.scope.checks, this.above, declared);
       const scope = new Scope(this.scope.component, lets, this.scope.checks);
       this.shown = this.render(choice.body, scope, this.injector);
     }
+  }
+
+  /**
+   * In a `@with`, the choice with `$value` and `$error` bound too: the resource's value and error,
+   * read here so that the branch follows them.
+   */
+  private withResourceNames(choice: Choice, value: unknown): Choice {
+    if (this.node.resource !== true || !isResource(value)) {
+      return choice;
+    }
+    const names: readonly [string, unknown][] = [["$value", value.value()], ["$error", value.error()]];
+    return { ...choice, bindings: new Map([...choice.bindings, ...names]) };
   }
 
   /** The first case whose pattern and guard match the value, or the default. */
@@ -201,6 +215,7 @@ export function match(pattern: Pattern, value: unknown): ReadonlyMap<string, unk
         : undefined;
     case "ready":
       return resourceCaseOf(value) === "ready"
+        && (pattern.state === undefined || (value as Resource<unknown>).state() === pattern.state)
         ? match(pattern.pattern, (value as Resource<unknown>).value())
         : undefined;
     case "as": {
@@ -320,6 +335,9 @@ function resourceCaseOf(value: unknown): "loading" | "failed" | "empty" | "ready
   }
   return value.sourced() ? "ready" : "empty";
 }
+
+/** The names every branch of a `@with` reads: the resource's value and error. */
+const RESOURCE_NAMES: readonly string[] = ["$value", "$error"];
 
 /** Whether a value is a resource: an object with a resource's signals and methods. */
 function isResource(value: unknown): value is Resource<unknown> {

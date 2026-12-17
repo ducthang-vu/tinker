@@ -1254,7 +1254,7 @@ describe("the check of resource patterns, compiled by TypeScript", () => {
     upper(text: string): string { return text; }
     half(n: number): number { return n / 2; }
   }`;
-  const errorsOf = (template: string) => typeErrorsOf(component, template);
+  const errorsOf = (template: string | CheckedTemplate) => typeErrorsOf(component, template);
   const unmatched = (type: string) => expect.stringContaining(`Type '${type}' does not satisfy the constraint 'never'`);
   const all = "@case loading { <p>…</p> } @case failed(e) { <p>{{ e.message }}</p> } @case empty { <p>-</p> }";
 
@@ -1306,6 +1306,39 @@ describe("the check of resource patterns, compiled by TypeScript", () => {
       .toEqual([expect.stringContaining("'string' is not assignable to parameter of type 'number'")]);
     expect(errorsOf("@with (user) { @ready ({ nope }) { <p>{{ nope }}</p> } }"))
       .toEqual([expect.stringContaining("Property 'nope' does not exist")]);
+  });
+
+  test("each @with block reads $value and $error, with the resource's types", () => {
+    expect(errorsOf("@with (user) { @loading { <p>{{ upper($value.name) }}{{ $error?.message }}</p> } }"))
+      .toEqual([]);
+    expect(errorsOf("@with (user) { @loading { <p>{{ half($value.name) }}</p> } }"))
+      .toEqual([expect.stringContaining("'string' is not assignable to parameter of type 'number'")]);
+    expect(errorsOf("@with (user) { @error { <p>{{ $error.message }}</p> } }"))
+      .toEqual([expect.stringContaining("possibly 'undefined'")]);
+    expect(errorsOf("<p>{{ $value }}</p>"))
+      .toEqual([expect.stringContaining("Property '$value' does not exist")]);
+  });
+
+  test("@fetched and @written bind the value as @ready does", () => {
+    expect(errorsOf("@with (user) { @fetched ({ name }) { <p>{{ upper(name) }}</p> } @written (u) { <p>{{ upper(u.name) }}</p> } }"))
+      .toEqual([]);
+    expect(errorsOf("@with (user) { @fetched ({ name }) { <p>{{ half(name) }}</p> } }"))
+      .toEqual([expect.stringContaining("'string' is not assignable to parameter of type 'number'")]);
+  });
+
+  test("@fetched and @written cover nothing a type can name, so they leave every ready case", () => {
+    // A @with is not checked for exhaustiveness: this match is made exhaustive by hand.
+    const checked = page("@with (user) { @loading { l } @error { e } @empty { - } @fetched { f } @written { w } }");
+    const nodes = checked.nodes.map((node) => (node.kind === "match" ? { ...node, exhaustive: true as const } : node));
+    expect(errorsOf({ ...checked, nodes }))
+      .toEqual([unmatched("$Ready<Resource<{ name: string; }, TypeError>, { name: string; }>")]);
+  });
+
+  test("the subject of @with must be a resource", () => {
+    expect(errorsOf("@with (half(1)) { @ready { <p>r</p> } }"))
+      .toEqual([expect.stringContaining("'number' is not assignable to parameter of type 'Resource<unknown, unknown>'")]);
+    expect(errorsOf("@with (maybe) { @ready { <p>r</p> } }"))
+      .toEqual([expect.stringContaining("is not assignable to parameter of type 'Resource<unknown, unknown>'")]);
   });
 
   test("a @let of a ready resource may not match, so its name may be undefined", () => {

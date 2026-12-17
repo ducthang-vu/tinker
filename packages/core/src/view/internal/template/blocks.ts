@@ -1,6 +1,6 @@
 // Blocks in templates: `@if`, `@else`, `@else if`, `@match`, `@case`, `@default`, `@map`,
-// `@browser` and `@placeholder`, and `@with` with its `@loading`, `@error`, `@empty` and
-// `@ready`, written in text that the browser's parser keeps as text.
+// `@browser` and `@placeholder`, and `@with` with its `@loading`, `@error`, `@empty`, `@ready`,
+// `@fetched` and `@written`, written in text that the browser's parser keeps as text.
 //
 //   @if (user()) { <p>Hi</p> } @else if (guest()) { <p>Guest</p> } @else { ... }
 //   @match state { @case "loading" { ... } @default { ... } }
@@ -28,9 +28,9 @@ export type BlockKeyword
     | "with" | ResourceKeyword;
 
 /** The blocks inside a `@with`, one for each state of a resource. */
-export type ResourceKeyword = "loading" | "error" | "empty" | "ready";
+export type ResourceKeyword = "loading" | "error" | "empty" | "ready" | "fetched" | "written";
 
-const RESOURCE_KEYWORDS: readonly string[] = ["loading", "error", "empty", "ready"];
+const RESOURCE_KEYWORDS: readonly string[] = ["loading", "error", "empty", "ready", "fetched", "written"];
 
 /** Whether a block keyword is one of a resource's states. */
 export function isResourceKeyword(keyword: BlockKeyword): keyword is ResourceKeyword {
@@ -61,7 +61,7 @@ type Token
     | { readonly kind: "close"; readonly span: Span | undefined };
 
 const BLOCK_START
-  = /@(else\s+if|if|else|match|case|default|map|browser|placeholder|with|loading|error|empty|ready)(?![\w$])/y;
+  = /@(else\s+if|if|else|match|case|default|map|browser|placeholder|with|loading|error|empty|ready|fetched|written)(?![\w$])/y;
 
 /**
  * Where the body of the block whose header starts at `at` in `source` opens: the `{` after

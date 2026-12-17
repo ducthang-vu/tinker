@@ -90,6 +90,11 @@ export interface CompiledMatch {
    * not exhaustive: with no `@else`, they show nothing.
    */
   readonly exhaustive?: true | undefined;
+  /**
+   * A `@with`: the subject is a resource, and each branch also reads `$value` and `$error`, the
+   * resource's value and error.
+   */
+  readonly resource?: true | undefined;
   readonly cases: readonly CompiledCase[];
   readonly default?: readonly CompiledNode[] | undefined;
 }
@@ -389,13 +394,16 @@ function compileBlock(
     case "error":
     case "empty":
     case "ready":
+    case "fetched":
+    case "written":
       return Left.of(new Error(`@${block.keyword} must be inside @with`));
   }
 }
 
 /**
  * A `@with`: a match of a resource by its state, one case for each of its `@loading`, `@error`,
- * `@empty` and `@ready` blocks. A state with no block shows nothing, as an `@if` with no `@else`.
+ * `@empty` and `@ready` blocks, or `@fetched` and `@written` in place of `@ready`. A state with no
+ * block shows nothing, as an `@if` with no `@else`.
  */
 function withMatch(
   subject: Expression,
@@ -409,6 +417,7 @@ function withMatch(
   return map(cases, (arms): CompiledMatch => ({
     kind: "match",
     subject,
+    resource: true,
     cases: arms.map(([, arm]) => arm),
   }));
 }
@@ -423,11 +432,21 @@ function stateArm(
     return Right.of(current);
   }
   if (!("keyword" in item) || !isResourceKeyword(item.keyword)) {
-    return Left.of(new Error("Only @loading, @error, @empty and @ready blocks can be inside @with"));
+    return Left.of(new Error(
+      "Only @loading, @error, @empty, @ready, @fetched and @written blocks can be inside @with",
+    ));
   }
   const keyword = item.keyword;
   if (current.some(([state]) => state === keyword)) {
     return Left.of(new Error(`A @with has one @${keyword}`));
+  }
+  // @ready shows a resource with a value however it got it, so it excludes the two that split it.
+  const ready = (state: ResourceKeyword) => state === "ready";
+  const split = (state: ResourceKeyword) => state === "fetched" || state === "written";
+  const clashes = (state: ResourceKeyword) =>
+    (ready(keyword) && split(state)) || (split(keyword) && ready(state));
+  if (current.some(([state]) => clashes(state))) {
+    return Left.of(new Error("A @with has @ready, or @fetched and @written, not both"));
   }
   return flatMap(statePattern(item, keyword), (pattern) =>
     map(compileItems(item.body, candidates), (body) =>
@@ -435,8 +454,9 @@ function stateArm(
 }
 
 /**
- * The pattern of a state's block: `@loading` and `@empty` bind nothing; `@error (p)` and
- * `@ready (p)` match the error or the value with `p`, and anything without it.
+ * The pattern of a state's block: `@loading` and `@empty` bind nothing; `@error (p)`, `@ready (p)`,
+ * `@fetched (p)` and `@written (p)` match the error or the value with `p`, and anything without
+ * it. `@fetched` and `@written` are `@ready` kept to a value that a load or a write supplied.
  */
 function statePattern(item: BlockItem, keyword: ResourceKeyword): Parsed<Pattern> {
   if (keyword === "loading" || keyword === "empty") {
@@ -450,7 +470,17 @@ function statePattern(item: BlockItem, keyword: ResourceKeyword): Parsed<Pattern
         parsePattern(item.header.slice(1, -1)),
         (error) => new Error(`${error.message}, in @${keyword}`),
       );
-  return map(inner, (pattern): Pattern => ({ kind: keyword === "error" ? "failed" : "ready", pattern }));
+  return map(inner, (pattern): Pattern => {
+    switch (keyword) {
+      case "error":
+        return { kind: "failed", pattern };
+      case "fetched":
+      case "written":
+        return { kind: "ready", pattern, state: keyword };
+      default:
+        return { kind: "ready", pattern };
+    }
+  });
 }
 
 /** The compiled items of an optional body: none when there is no body. */

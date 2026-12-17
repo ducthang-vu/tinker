@@ -309,6 +309,19 @@ describe("match: resources", () => {
       .toEqual(["loading"]);
   });
 
+  test("a ready pattern kept to a state matches only a resource that got its value so", async () => {
+    const { loaded, settle } = pending();
+    const fetched = { kind: "ready", pattern: { kind: "any" }, state: "fetched" } as const;
+    const written = { kind: "ready", pattern: { kind: "any" }, state: "written" } as const;
+    settle.resolve(1);
+    await Promise.resolve();
+    expect([match(fetched, loaded) !== undefined, match(written, loaded) !== undefined])
+      .toEqual([true, false]);
+    loaded.set(2);
+    expect([match(fetched, loaded) !== undefined, match(written, loaded) !== undefined])
+      .toEqual([false, true]);
+  });
+
   test("resource patterns match only resources", () => {
     const fake = { state: () => "idle", value: () => 1, error: () => undefined };
     for (const value of [1, null, Some.of(1), Right.of(1), fake]) {

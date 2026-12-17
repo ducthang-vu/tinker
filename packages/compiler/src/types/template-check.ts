@@ -255,21 +255,28 @@ function emitNode(
       const type = node.subject === undefined ? "unknown" : "typeof $subject";
       const inner = [
         ...subject,
+        // A `@with` reads a resource: anything else would match none of its blocks.
+        ...(node.resource === true ? ["$withResource($subject);"] : []),
         ...(node.exhaustive === true && node.default === undefined ? exhaustiveOf(node.cases) : []),
       ];
+      const resourceNames = node.resource === true ? RESOURCE_NAMES : [];
       // A case whose pattern tests the subject is checked where the test holds, so TypeScript
       // narrows the subject's references in its body, as it does in an `if`. With a single case
       // and a default, the default is the `else`, where the test does not hold.
       // A guard is the test of the body too, so it narrows the body as an `if` does. A guarded
       // case is never the `else` of the default: when its guard fails, the default runs.
       const cases = node.cases.map((current) => {
-        const inCase = withNames(scope, namesIn(current.pattern).declared);
+        const inCase = withNames(scope, [
+          ...namesIn(current.pattern).declared,
+          ...resourceNames.map(([name]) => name),
+        ]);
         const content = blockOf(emitNodes(current.body, inCase, context));
         const guarded = current.guard === undefined
           ? content
           : [`if (${expressionOf(current.guard, inCase, context.fns)})`, ...content];
         const body = blockOf([
           ...declarationsOf(typesOf(current.pattern, type)),
+          ...resourceNames.map(([, declaration]) => declaration),
           ...guarded,
         ]);
         const test = subjectText === undefined
@@ -500,7 +507,8 @@ class RestTypes {
       case "empty":
         return `Exclude<$ResourceCases<${type}>, { readonly [$resource]: "empty" }>`;
       case "ready":
-        return this.boxed(`$ResourceCases<${type}>`, "$Ready<infer R, infer V>", pattern.pattern, (rest) => `$Ready<R, ${rest}>`);
+        // A ready resource kept to how it got its value covers nothing a type can name.
+        return pattern.state !== undefined ? type : this.boxed(`$ResourceCases<${type}>`, "$Ready<infer R, infer V>", pattern.pattern, (rest) => `$Ready<R, ${rest}>`);
       case "failed":
         return this.boxed(`$ResourceCases<${type}>`, "$Failed<infer R, infer V>", pattern.pattern, (rest) => `$Failed<R, ${rest}>`);
       case "some":
@@ -1114,6 +1122,12 @@ const SPECIALS: readonly (readonly [string, string])[] = [
   ["$count", "const $count: number = 0;"],
 ];
 
+/** The names every block of a `@with` reads, and their types: the resource's value and error. */
+const RESOURCE_NAMES: readonly (readonly [string, string])[] = [
+  ["$value", "const $value = undefined as unknown as $ReadyValue<typeof $subject>;"],
+  ["$error", "const $error = undefined as unknown as $FailedError<typeof $subject> | undefined;"],
+];
+
 /** `scope` with `names` added. */
 function withNames(scope: Scope, names: readonly string[]): Scope {
   return new Set([...scope, ...names]);
@@ -1249,6 +1263,7 @@ const EXHAUSTIVE_HELPERS: readonly string[] = [
 const RESOURCE_HELPERS: readonly string[] = [
   "import type { Resource as $ResourceType } from \"@tinker/core\";",
   "type $ReadyValue<T> = T extends $ResourceType<infer V, unknown> ? V : never;",
+  "declare function $withResource(subject: $ResourceType<unknown, unknown>): void;",
   "type $FailedError<T> = T extends $ResourceType<unknown, infer E> ? E : never;",
   "declare const $resource: unique symbol;",
   "declare const $payload: unique symbol;",
@@ -1266,7 +1281,7 @@ const HELPERS: readonly (readonly [string, readonly string[]])[] = [
   ["satisfies $Writable", [WRITABLE_HELPER]],
   ["$Narrow<", [NARROW_HELPER]],
   ["$Keys<", KEYS_HELPERS],
-  ...["$ReadyValue<", "$FailedError<", "$ResourceCases<"].map((used) => [used, RESOURCE_HELPERS] as const),
+  ...["$ReadyValue<", "$FailedError<", "$ResourceCases<", "$withResource("].map((used) => [used, RESOURCE_HELPERS] as const),
   // A `@let`'s pattern reads them without `$exhaustive`; the lines are declared once.
   ...["$exhaustive<", "$Field<", "$SplitKey<", "$FalsyPart<", "$TruthyPart<", "$Unroll<", "$NumberRest<"]
     .map((used) => [used, EXHAUSTIVE_HELPERS] as const),
