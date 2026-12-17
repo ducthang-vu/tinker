@@ -33,8 +33,9 @@ The app has:
   (see `docs/compiler.md`).
 - `src/main.ts`, which bootstraps the root component, and `src/app.ts`, the root component.
 - `tsconfig.json`, strict TypeScript for the app's `src/` and its `vite.config.ts`, with the `.ts`
-  import paths the app uses. It has the `typecheck` script (`tsc --noEmit`).
-- `.gitignore`, which keeps `node_modules/`, `dist/` and logs out of git.
+  import paths the app uses. Its `typecheck` script, `tinker-types --check src`, type-checks the
+  code and the templates (see `docs/compiler.md`).
+- `.gitignore`, which keeps `node_modules/`, `dist/`, logs and the template check files out of git.
 - `README.md`, with the commands: install, dev, build, preview, typecheck and test.
 
 Then, in the app's folder:

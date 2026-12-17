@@ -47,7 +47,7 @@ function packageJson(name: string, prefix: string, testRunner: TestRunner): stri
       dev: "tinker dev",
       build: "tinker build",
       preview: "tinker preview",
-      typecheck: "tsc --noEmit",
+      typecheck: "tinker-types --check src",
       test: node ? NODE_TEST : "vitest run",
     },
     ...(node ? { engines: { node: ">=22.6" } } : {}),
@@ -155,11 +155,12 @@ function tsconfig(): string {
   }, null, 2)}\n`;
 }
 
-/** What git should not keep: the installed packages, the build, and logs. */
+/** What git should not keep: the installed packages, the build, logs, and the template checks. */
 function gitignore(): string {
   return `node_modules/
 dist/
 *.log
+*.template-check.ts
 `;
 }
 

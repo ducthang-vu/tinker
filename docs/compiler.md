@@ -123,21 +123,31 @@ Writes each file into `<dir>`, at its path relative to the working directory:
 ### `tinker-types`
 
 ```bash
-tinker-types <path>...
+tinker-types [--check] [--tsc <command>] <path>...
 ```
 
 Writes a type-check file next to each source file that has an exported component with
 a checkable template: `page.ts` gets `page.template-check.ts`. The file has one function
 per component, `check_<Name>($c: <Name>)`, whose body is the template's expressions as
 TypeScript, so `tsc` reports a wrong argument type, or a call of a field that is not a
-function. The root `npm run typecheck` runs it over `packages` and `examples`; the files
-are git-ignored and rewritten each run.
+function. The files are git-ignored and rewritten each run.
 
-`tsc` reports an error at its line in the check file. The checks of each element, text or block
-follow a comment that says where it is in the template, so the error leads back to it:
-`// page.ts:12:5 <tk-child>` for a template written as a literal in `page.ts` (a string with no
-escapes, or a template literal), and `// line 3, column 5 of the template` for one written with
-escapes such as `\n`.
+The checks of each element, text or block follow a comment that says where it is in the
+template: `// page.ts:12:5 <tk-child>` for a template written as a literal in `page.ts` (a
+string with no escapes, or a template literal), and `// line 3, column 5 of the template` for
+one written with escapes such as `\n`.
+
+With `--check`, it then runs `tsc --noEmit` and prints its errors. An error in a check file is
+printed at the place of the node it checks, so it reads as an error in the template:
+
+```
+src/page.ts:12:5: error TS2339: Property 'nme' does not exist on type 'User'. (template of Page, <p>)
+```
+
+Other errors are printed as `tsc` gives them, and the exit code is `tsc`'s. `--tsc` names
+another TypeScript compiler to run: the root `npm run typecheck` runs
+`tinker-types --check --tsc "node node_modules/typescript7/bin/tsc" packages examples`, and an
+app made by `tinker new` runs `tinker-types --check src`.
 
 - A component whose class is not exported gets a warning and no file.
 - A template that does not compile, a computed template, or a `templateUrl` is not checked.
