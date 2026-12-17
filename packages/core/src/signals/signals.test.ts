@@ -12,6 +12,7 @@ import {
   SignalWriteError,
   signal,
   untracked,
+  UntrackedInComputedError,
   type Watch,
   WatchLoopError,
   type WatchScheduler,
@@ -195,12 +196,11 @@ describe("callable signals", () => {
 describe("exports", () => {
   test("untracked and the error classes", () => {
     const a = signal(1);
-    const c = computed(() => untracked(() => a()));
-    expect(c())
-      .toBe(1);
-    a.set(2);
-    expect(c())
-      .toBe(1);
+    const b = signal(10);
+    expect(untracked(() => b()))
+      .toBe(10);
+    expect(() => computed(() => untracked(() => a()))())
+      .toThrow(UntrackedInComputedError);
     expect(() => computed(() => a.set(3))())
       .toThrow(SignalWriteError);
     const box: { c?: ReadonlySignal<number> } = {};

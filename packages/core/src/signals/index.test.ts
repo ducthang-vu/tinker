@@ -18,6 +18,7 @@ test("exports exactly the public runtime symbols", () => {
       "SIGNAL",
       "SignalCycleError",
       "SignalWriteError",
+      "UntrackedInComputedError",
       "WatchLoopError",
       "computed",
       "isSignal",

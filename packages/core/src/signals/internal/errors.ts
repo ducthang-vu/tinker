@@ -8,6 +8,17 @@ export class SignalWriteError extends Error {
   }
 }
 
+/**
+ * Thrown when `untracked` runs inside a computed. A computed must be a function of the signals it
+ * reads: a read it does not track would leave its cached value stale.
+ */
+export class UntrackedInComputedError extends Error {
+  constructor() {
+    super("untracked() is not allowed inside a computed: its reads would not be tracked, so the computed could go stale");
+    this.name = "UntrackedInComputedError";
+  }
+}
+
 /** Thrown when a computed is read while it is computing: a cycle in the graph. */
 export class SignalCycleError extends Error {
   constructor() {

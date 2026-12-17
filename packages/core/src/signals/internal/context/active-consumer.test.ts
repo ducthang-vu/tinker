@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { Computed } from "../computed.ts";
+import { UntrackedInComputedError } from "../errors.ts";
 import { Signal } from "../signal.ts";
 import type { Consumer } from "../types.ts";
 import { activeConsumer, tracked, untracked } from "./active-consumer.ts";
@@ -63,24 +64,34 @@ describe("untracked", () => {
       .toBe(42);
   });
 
-  test("reads inside are not dependencies of the surrounding computed", () => {
+  test("inside a computed, throws instead of hiding a read the computed would miss", () => {
     const a = new Signal(1);
-    const b = new Signal(10);
-    let runs = 0;
-    const c = new Computed(() => {
-      runs++;
-      return a.get() + untracked(() => b.get());
-    });
-    expect(c.get())
-      .toBe(11);
-    b.set(20);
-    expect(c.get())
-      .toBe(11);
-    a.set(2);
-    expect(c.get())
-      .toBe(22);
-    expect(runs)
-      .toBe(2);
+    const c = new Computed(() => untracked(() => a.get()) + 1);
+    expect(() => c.get())
+      .toThrow(UntrackedInComputedError);
+    expect(activeConsumer.get())
+      .toBe(null);
+  });
+
+  test("outside a computed, reads inside are not dependencies of the surrounding watch", () => {
+    const a = new Signal(1);
+    const deps: unknown[] = [];
+    const watcher: Consumer = {
+      allowWrites: true,
+      addDependency(producer) {
+        deps.push(producer);
+      },
+      markDirty() {},
+    };
+    activeConsumer.set(watcher);
+    try {
+      expect(untracked(() => a.get()))
+        .toBe(1);
+    } finally {
+      activeConsumer.set(null);
+    }
+    expect(deps)
+      .toEqual([]);
   });
 
   test("restores the active consumer, even when fn throws", () => {
