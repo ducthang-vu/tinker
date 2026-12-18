@@ -208,6 +208,16 @@ new HttpRequest("GET", "/todos", { timeout: 10_000 });
   change it (`request.clone({ timeout })`). The backend applies it after the interceptors, around
   the send and the reading of the body, so a body that stops arriving times out too.
 - The time the interceptors take before the send is not counted.
+- The backend waits with the app's `TIMER_SCHEDULER` (from `@tinker/core`; `setTimeout` by
+  default). A test provides `virtualTimers()` from `@tinker/functional/testing` under it, and moves
+  the clock with `advanceBy`, so a timeout is tested without waiting for it:
+
+  ```ts
+  const timers = virtualTimers();
+  TestBed.providers(...provideHttpTesting(), provide(TIMER_SCHEDULER, { useValue: timers }));
+  // send a request with { timeout: 10_000 }, then:
+  timers.advanceBy(10_000); // the request fails with a TimeoutError now
+  ```
 
 ## XSRF protection
 

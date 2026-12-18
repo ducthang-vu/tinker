@@ -22,8 +22,8 @@
       "@tinker/core/compiler": [
         "./packages/core/src/compiler/index.ts"
       ],
-      "@tinker/core/testing": [
-        "./packages/core/src/testing/index.ts"
+      "@tinker/*/testing": [
+        "./packages/*/src/testing/index.ts"
       ],
       "@tinker/testing": [
         "./packages/testing/src/index.ts"

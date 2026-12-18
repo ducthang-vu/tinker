@@ -25,6 +25,7 @@ test("the public API exports exactly these values", () => {
         "numberAdapter",
         "RENDERER",
         "TEMPLATE_PARSER",
+        "TIMER_SCHEDULER",
         "Sanitizer",
         "TrustedUrl",
         "TrustedHtml",

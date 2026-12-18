@@ -9,9 +9,11 @@ import {
   output,
   provide,
   signal,
+  TIMER_SCHEDULER,
 } from "@tinker/core";
 import { cleanup, ComponentBuilder, MockComponentBuilder, MockDirectiveBuilder, registerRunner, TestBed } from "./testbed.ts";
-import { run } from "@tinker/functional";
+import { defaultTimerScheduler, delay, run } from "@tinker/functional";
+import { virtualTimers } from "@tinker/functional/testing";
 
 @Component({ selector: "tk-greeting", template: "<h1>Hello {{ name() }}</h1>" })
 class Greeting {
@@ -123,6 +125,25 @@ describe("TestBed.build", () => {
       .build();
     expect(fixture.get(Clock))
       .toBe(clock);
+    fixture.destroy();
+  });
+
+  test("its timers wait with setTimeout unless a test provides a virtual clock", () => {
+    const real = TestBed.component(Greeting)
+      .build();
+    expect(real.get(TIMER_SCHEDULER))
+      .toBe(defaultTimerScheduler);
+    real.destroy();
+
+    const timers = virtualTimers();
+    const fixture = TestBed.providers(provide(TIMER_SCHEDULER, { useValue: timers }))
+      .component(Greeting)
+      .build();
+    let waited = false;
+    run(delay(1000, fixture.get(TIMER_SCHEDULER)), { next: () => (waited = true) });
+    timers.advanceBy(1000);
+    expect(waited)
+      .toBe(true);
     fixture.destroy();
   });
 

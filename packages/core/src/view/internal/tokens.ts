@@ -3,6 +3,7 @@
 // The engine provides browser defaults; any of them can be replaced with a
 // provider, e.g. `provide(RENDERER, { useClass: ServerRenderer })`.
 
+import type { TimerScheduler } from "@tinker/functional";
 import { InjectionToken } from "../../di/index.ts";
 import { isDevBuild } from "../../utils/dev-build.ts";
 import type { Class } from "../../utils/types.ts";
@@ -31,6 +32,13 @@ export const RENDERER = new InjectionToken<Renderer>("RENDERER");
 
 /** When a tick runs (default: on the next animation frame or timer, FrameTickScheduler). */
 export const TICK_SCHEDULER = new InjectionToken<TickScheduler>("TICK_SCHEDULER");
+
+/**
+ * What timed work waits with (default: `defaultTimerScheduler`, which waits with `setTimeout`).
+ * Code that waits injects it and passes it to `delay` and `timeout`, so a test can provide
+ * `virtualTimers()` from `@tinker/functional/testing` and move the clock by hand.
+ */
+export const TIMER_SCHEDULER = new InjectionToken<TimerScheduler>("TIMER_SCHEDULER");
 
 /** Turns templates into syntax trees (default: the browser's parser on DOCUMENT). */
 export const TEMPLATE_PARSER = new InjectionToken<TemplateParser>("TEMPLATE_PARSER");

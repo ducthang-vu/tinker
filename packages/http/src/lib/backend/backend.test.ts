@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
-import { Injector, runInInjectionContext } from "@tinker/core";
+import { Injector, runInInjectionContext, TIMER_SCHEDULER } from "@tinker/core";
 import { run as runTask, TimeoutError, type Task } from "@tinker/functional";
+import { virtualTimers } from "@tinker/functional/testing";
 import { HTTP_TRANSPORT, FetchHttpBackend, HttpError, type HttpTransport } from "./backend.ts";
 import { HttpRequest } from "./request.ts";
 
@@ -322,6 +323,31 @@ describe("the timeout of a request", () => {
       .toBe(200);
     expect(head.body)
       .toBeInstanceOf(ReadableStream);
+  });
+
+  test("it waits with the injector's TIMER_SCHEDULER, so a test can move the clock", () => {
+    const timers = virtualTimers();
+    const { signals, transport } = slowTransport();
+    const { injector } = Injector.create({
+      providers: [
+        FetchHttpBackend,
+        { provide: HTTP_TRANSPORT, useValue: transport },
+        { provide: TIMER_SCHEDULER, useValue: timers },
+      ] as never,
+    });
+    const backend = runInInjectionContext(injector, () => new FetchHttpBackend());
+    const failures: unknown[] = [];
+    runTask(backend.handle(new HttpRequest("GET", "/slow", { timeout: 60_000 })), {
+      error: (error) => failures.push(error),
+    });
+    timers.advanceBy(59_999);
+    expect(failures)
+      .toEqual([]);
+    timers.advanceBy(1);
+    expect(failures)
+      .toEqual([new TimeoutError(60_000)]);
+    expect(signals[0]?.aborted)
+      .toBe(true);
   });
 
   test("a response within it is the outcome; without one, there is no limit", async () => {

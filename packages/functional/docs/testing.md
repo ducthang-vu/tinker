@@ -135,6 +135,10 @@ test("a slow search times out", () => {
   It does not return while actions keep scheduling more.
 - `now` is the virtual time, and `pending` the number of actions still waiting.
 
+In a Tinker app, code that waits injects `TIMER_SCHEDULER` from `@tinker/core`, and a test
+provides `virtualTimers()` under that token: see
+[testing a Tinker app](../../../docs/testing.md#virtual-time).
+
 It needs no fake timers from the test runner and patches no global, so the rest of the test (the
 DOM, other libraries) keeps real time. Only timers are virtual: a step that waits on a Promise
 (`fromPromise`) still settles in a microtask, so the test awaits it as usual.

@@ -27,7 +27,7 @@ The fixture:
 - `detectChanges()` runs a change detection tick now.
 - `whenStable()` resolves once the writes made so far have rendered. It waits for the
   microtasks they request, then flushes. A timer's write is not waited for: advance timers
-  in the test.
+  in the test (see [virtual time](#virtual-time)).
 - `get(token)` reads a service of the bed.
 - `destroy()` destroys the component and the bed's engine. Calling it again does nothing.
 
@@ -117,10 +117,41 @@ const fixture = TestBed.override(Gauge, mock).component(Panel).build();
 `override` accepts only a mock of the class it replaces, so a mismatch is a type error. A
 query for `Gauge`, from the test or from a parent template, finds the mock.
 
+## Virtual time
+
+Code that waits injects `TIMER_SCHEDULER` from `@tinker/core` and passes it to `delay` and
+`timeout`, as HTTP's request timeout does. The bed provides `setTimeout`'s scheduler by default.
+A test provides `virtualTimers()` from `@tinker/functional/testing` instead, and moves the clock
+by hand, so nothing waits in real time and no global timer is patched:
+
+```ts
+@Injectable()
+class Autosave {
+  private readonly timers = inject(TIMER_SCHEDULER);
+  // Saves the draft once it has not changed for a second.
+  later(save: Task<void>): Task<void> {
+    return flatMap(delay(1000, this.timers), () => save);
+  }
+}
+
+const timers = virtualTimers();
+const fixture = TestBed.providers(provide(TIMER_SCHEDULER, { useValue: timers }))
+  .component(Editor)
+  .build();
+// type in the editor, then:
+timers.advanceBy(1000); // the save runs now
+await fixture.whenStable();
+```
+
+See [virtual time](../packages/functional/docs/testing.md#virtual-time-for-timed-code) for what
+`advanceBy` and `flush` run. Code that calls `setTimeout` itself, or `delay` without a scheduler,
+keeps real time.
+
 ## Limits
 
 - A mock's inputs and outputs must be listed. A missing name is not caught when the mock is
   built, and a parent template binding it reads nothing.
-- Writes from timers are not waited for by `whenStable`.
+- Writes from timers are not waited for by `whenStable`: move a virtual clock, or advance the
+  runner's fake timers, first.
 - A concurrent test's fixture is destroyed when that test ends, with the runner's
   `onTestFinished`. Without a runner, a concurrent test needs `manualCleanup()`.
