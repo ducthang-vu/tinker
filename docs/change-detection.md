@@ -86,6 +86,45 @@ class Search {
 Code in the constructor can't read the DOM in either case: nothing is rendered
 yet there.
 
+## When a tick runs
+
+A tick is one pass of change detection (see "Order in a tick"). A write to a
+signal asks for one, and when it runs depends on who asked.
+
+- **An ordinary request** comes from an event, a timer, a fetch, or code after
+  an `await`. The tick runs on the next animation frame or timer, whichever
+  comes first. Writes made before then share one tick, even across several
+  `await`s. The cost: the browser can paint once before the tick runs, so the
+  page may show the old value for one frame (about 16 ms at 60 Hz).
+- **A render's request** comes from a render, during it or in the microtask
+  right after it: the `AfterNextRender` and `AfterEachRender` hooks, and code
+  they start. The tick runs in a microtask, before the browser paints, so the
+  page never shows a value that the render corrected.
+
+  Writes made during a tick are already part of it: the tick runs rounds until
+  nothing is queued, hooks included. The microtask case is for a write made
+  just after the tick, such as a position set after `await Promise.resolve()`
+  in a hook. The tooltip test in `render-hooks.test.ts` shows it.
+- **An endless loop is capped.** Render requests that keep coming back in
+  microtasks stop after 100 in a row, and the next one waits for the frame or
+  timer like an ordinary request. The count starts again at each macrotask. So
+  a render that keeps requesting itself cannot starve rendering.
+
+Known limits:
+
+- A write from a raw `requestAnimationFrame` or `ResizeObserver` callback in app
+  code is an ordinary request, so the page may paint once with the old value.
+- A write made several `await`s after a render is not in its microtask window,
+  so it is an ordinary request too.
+- Code that reads the DOM right after an `await` can see the value from before
+  the last tick. Read it in an `AfterNextRender` hook, which runs after the
+  render, or after the tick has run.
+
+This replaces the rule that every tick runs in a microtask. That rule painted
+no stale state, but it gave up batching: each `await` could cost a tick of its
+own. The rule above keeps the batching for ordinary writes and keeps the
+corrections of a render before the paint.
+
 ## Where a view lives
 
 Every view sits in one of two places, and Tinker never adds an element of its
@@ -298,6 +337,8 @@ keeps growing deeper (a component that keeps rendering itself) reaches.
 - **A scheduled view may run more than once in a tick.** Nothing merges the runs
   of one view when data flows up. Development mode reports it (see "What runs out
   of order").
+- **An ordinary write can paint one frame late.** A paint can come between the
+  write and its tick (see "When a tick runs"). The render's own corrections do not.
 - **Costs are measured on one machine.** See "What it costs": headless
   Chromium, with a simulated CPU slowdown, not real low-end devices. The design is
   judged by consistency and simplicity first, and a change for speed is measured

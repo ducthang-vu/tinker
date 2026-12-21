@@ -227,3 +227,31 @@ describe("RenderHooks is final", () => {
       .toThrow("RenderHooks is final: it cannot be subclassed");
   });
 });
+
+describe("a render's follow-up write", () => {
+  test("a corrected position written in the microtask after a render is on the page before the next task", async () => {
+    @Component({ selector: "tk-tip", template: "<p>{{ top() }}</p>" })
+    class Tip {
+      readonly render = inject(RenderHooks);
+      readonly top = signal(0);
+    }
+    const engine = Engine.create();
+    const view = valueOrThrow(renderComponent(engine, Tip));
+    engine.flush();
+    const component = view.instance;
+    // The measurement runs after the render and corrects the position in a microtask, as code
+    // that awaits a resolved promise would.
+    component.render.afterEachRender(() => {
+      if (component.top() === 1) {
+        queueMicrotask(() => component.top.set(2));
+      }
+    });
+    const seen: string[] = [];
+    component.top.set(1);
+    // A timer queued after the write: the page is read when the next task runs, as a paint would.
+    setTimeout(() => seen.push(view.host.nativeElement.textContent!));
+    await tick();
+    expect(seen)
+      .toEqual(["2"]);
+  });
+});
