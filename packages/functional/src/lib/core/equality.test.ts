@@ -237,6 +237,19 @@ describe("isEqual on Date, Map and Set (#461)", () => {
       .toBe(true);
   });
 
+  test("sparse arrays: a hole is equal only to a hole, not to a present value", () => {
+    expect(isEqual([, 1], [2, 1]))
+      .toBe(false);
+    expect(isEqual([2, 1], [, 1]))
+      .toBe(false);
+    expect(isEqual([, 1], [undefined, 1]))
+      .toBe(false);
+    expect(isEqual([, 1], [, 1]))
+      .toBe(true);
+    expect(isEqual([1, , 3], [1, , 3]))
+      .toBe(true);
+  });
+
   test("an array is not equal to a record with the same entries", () => {
     expect(isEqual([1], { 0: 1 }))
       .toBe(false);
