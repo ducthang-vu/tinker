@@ -120,6 +120,13 @@ export class None implements Matchable<"None", readonly []>, Equatable {
   /** The one None that `None.of` returns: it holds nothing, so every None can share it. */
   private static readonly shared = new None();
 
+  // Frozen, so no caller can change the one shared None: its case and its empty args.
+  static {
+    Object.freeze(None.shared[MATCHABLE].args);
+    Object.freeze(None.shared[MATCHABLE]);
+    Object.freeze(None.shared);
+  }
+
   /** The witness of this box, for the types only: a declaration with no runtime value. */
   declare readonly [KIND]: MaybeK;
 
@@ -214,7 +221,7 @@ export type MaybeCases<T, R> = {
  * @param self The Maybe to check.
  * @returns `true` for a Some, `false` for a None.
  */
-export function isSome<T>(self: Maybe<T>): boolean {
+export function isSome<T>(self: Maybe<T>): self is Some<T> {
   return match(self, { Some: () => true, None: () => false });
 }
 
@@ -224,7 +231,7 @@ export function isSome<T>(self: Maybe<T>): boolean {
  * @param self The Maybe to check.
  * @returns `true` for a None, `false` for a Some.
  */
-export function isNone<T>(self: Maybe<T>): boolean {
+export function isNone<T>(self: Maybe<T>): self is None {
   return match(self, { Some: () => false, None: () => true });
 }
 

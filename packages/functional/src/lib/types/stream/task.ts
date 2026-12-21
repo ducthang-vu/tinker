@@ -186,22 +186,29 @@ export function timeout<T, E>(
   scheduler: TimerScheduler = defaultTimerScheduler,
 ): Task<T, E | Error> {
   return fromComputation<T, E | Error>((ok, error) => {
+    // The limit may fire before `runStream` returns (a scheduler that runs at once). Then the
+    // task is never started, so `cancelTask` is still the no-op it starts as.
+    let timedOut = false;
+    let cancelTask: Cancel = () => undefined;
     const cancelTimer = runStream(delay(milliseconds, scheduler), {
       next: () => {
+        timedOut = true;
         cancelTask();
         error(new TimeoutError(milliseconds));
       },
     });
-    const cancelTask = runStream(task, {
-      next: (value) => {
-        cancelTimer();
-        ok(value);
-      },
-      error: (reason) => {
-        cancelTimer();
-        error(reason);
-      },
-    });
+    if (!timedOut) {
+      cancelTask = runStream(task, {
+        next: (value) => {
+          cancelTimer();
+          ok(value);
+        },
+        error: (reason) => {
+          cancelTimer();
+          error(reason);
+        },
+      });
+    }
     return () => {
       cancelTimer();
       cancelTask();
