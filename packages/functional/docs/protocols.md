@@ -90,8 +90,14 @@ acts is an effect written as a read, so it belongs in `use`.
 
 Two values are equal when they hold the same thing. For numbers and strings, that is the value. For
 an object, it is the contents: two records with the same keys and equal values, two arrays with equal
-elements, two Maps with the same keys and equal values, two Sets with the same members, two Dates
-at the same time. A function is equal only to itself, because it holds code.
+elements, two Maps with equal keys and equal values, two Sets with equal members, two Dates at the
+same time. A function is equal only to itself, because it holds code.
+
+Keys and members compare by value too. Primitives match by value as before (a Set or Map finds them
+with `has`). An object key or member matches an equal object on the other side, and each object
+matches only one partner, so `new Set([[1], [1]])` is not equal to `new Set([[1], [2]])`. A Map's
+object keys match as pairs with their values. That matching compares each object with the other
+side's objects, so it costs O(n²) in the number of object keys or members.
 
 Equality is the library's default for objects. A type that needs identity says so with
 `defineEquality`, below.
@@ -108,6 +114,7 @@ isEqual({ a: 1 }, { a: 1 });                       // true: same contents
 isEqual([1, 2], [1, 2]);                           // true
 isEqual(new Date(0), new Date(0));                 // true: same time
 isEqual(new Set([1, 2]), new Set([2, 1]));         // true: same members
+isEqual(new Set([{ a: 1 }]), new Set([{ a: 1 }])); // true: members equal by value
 isEqual(NaN, NaN);                                 // true: NaN is equal to itself here
 isEqual(0, -0);                                    // true
 isEqual(() => 1, () => 1);                         // false: two functions
