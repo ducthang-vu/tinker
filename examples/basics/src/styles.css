@@ -152,14 +152,15 @@ code {
 }
 
 /* The practical examples: one card each. */
+/* Columns, not a grid: each tile takes its own height, so short tiles don't leave holes beside tall ones. */
 .demos {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
-  gap: 1.25rem;
-  align-items: start;
+  columns: 18rem auto;
+  column-gap: 1.25rem;
 }
 .demos > * {
   display: block;
+  break-inside: avoid;
+  margin-bottom: 1.25rem;
   min-width: 0;
   padding: 1.4rem 1.5rem;
   background: var(--surface);
