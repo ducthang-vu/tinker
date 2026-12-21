@@ -3,12 +3,12 @@ import { messageOf, tick } from "./internal/test-support.ts";
 import { inject, InjectionToken, provide } from "../di/index.ts";
 import { Component } from "./internal/authoring/decorators.ts";
 import { bootstrap } from "./bootstrap.ts";
-import { DEV_MODE, DOCUMENT, RENDERER } from "./internal/tokens.ts";
+import { DEV_MODE, DOCUMENT, RENDERER, TIMER_SCHEDULER } from "./internal/tokens.ts";
 import { DomRenderer } from "./internal/renderer.ts";
 import { TRANSFER_STATE_ID, TransferState } from "./transfer-state.ts";
 import { SERVER_RENDERED, SWAP_TIMEOUT } from "./server-swap.ts";
 import { PendingTasks } from "./pending-tasks.ts";
-import { getOrElse } from "@tinker/functional";
+import { getOrElse, type TimerScheduler } from "@tinker/functional";
 import { signal } from "../signals/index.ts";
 
 const TITLE = new InjectionToken<string>("TITLE");
@@ -256,6 +256,35 @@ describe("bootstrap, over a page rendered on a server", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  test("swaps when the app's TIMER_SCHEDULER passes the timeout", () => {
+    const waiting: { milliseconds: number; action: () => void }[] = [];
+    const timers: TimerScheduler = {
+      schedule: (milliseconds, action) => {
+        waiting.push({ milliseconds, action });
+        return () => undefined;
+      },
+    };
+    const page = serverPage();
+    // A task that never ends, as a stream that stays open.
+    const pending = new PendingTasks();
+    pending.add();
+    const app = bootstrap(Swapped, {
+      providers: [
+        ...swapping(page),
+        provide(PendingTasks, { useValue: pending }),
+        provide(TIMER_SCHEDULER, { useValue: timers }),
+      ],
+    });
+    expect(waiting.map((wait) => wait.milliseconds))
+      .toEqual([SWAP_TIMEOUT]);
+    expect(page.body.innerHTML)
+      .toContain("hidden");
+    waiting[0]?.action();
+    expect(page.body.innerHTML)
+      .toBe("<tk-app><p>app</p></tk-app>");
+    app.destroy();
   });
 
   test("leaves the server's page when the root cannot start", () => {
