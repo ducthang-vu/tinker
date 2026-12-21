@@ -34,6 +34,13 @@ describe("Some and None", () => {
     expect(show(None.of()))
       .toBe("none");
   });
+
+  test("every None.of returns the same instance, and they are equal", () => {
+    expect(None.of<number>())
+      .toBe(None.of<string>());
+    expect(isEqual(None.of(), None.of<number>()))
+      .toBe(true);
+  });
 });
 
 describe("map and flatMap, data-first and data-last", () => {
