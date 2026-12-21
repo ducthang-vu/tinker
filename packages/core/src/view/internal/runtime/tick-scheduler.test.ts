@@ -88,3 +88,32 @@ test("a chain of ticks without a WINDOW yields to the timer after the limit", as
   expect(runs)
     .toBe(150);
 });
+
+test("ticks scheduled from a promise loop count toward the limit, so the timer gets a turn", async () => {
+  const loopScheduler: FrameTickScheduler = scheduler();
+  let ticks = 0;
+  const loop = async () => {
+    for (let i = 0; i < 300; i++) {
+      await Promise.resolve();
+      loopScheduler.schedule(() => ticks++);
+    }
+  };
+  await loop();
+  expect(ticks)
+    .toBe(100);
+  await tick();
+  expect(ticks)
+    .toBe(300);
+});
+
+test("ticks in separate tasks do not add up toward the limit", async () => {
+  const separate: FrameTickScheduler = scheduler();
+  let ticks = 0;
+  for (let i = 0; i < 150; i++) {
+    await tick();
+    separate.schedule(() => ticks++);
+    await Promise.resolve();
+    expect(ticks)
+      .toBe(i + 1);
+  }
+});
