@@ -117,6 +117,9 @@ export class Some<T> implements Matchable<"Some", readonly [T]>, Equatable {
  * ```
  */
 export class None implements Matchable<"None", readonly []>, Equatable {
+  /** The one None that `None.of` returns: it holds nothing, so every None can share it. */
+  private static readonly shared = new None();
+
   /** The witness of this box, for the types only: a declaration with no runtime value. */
   declare readonly [KIND]: MaybeK;
 
@@ -169,12 +172,13 @@ export class None implements Matchable<"None", readonly []>, Equatable {
   }
 
   /**
-   * No value.
+   * No value. Every call returns the same None: it has no state of its own, and equality compares
+   * cases, not identity.
    *
    * @returns A None.
    */
   static of<T = never>(): Maybe<T> {
-    return new None();
+    return None.shared;
   }
 }
 
