@@ -19,7 +19,7 @@ function nextFrame(): Promise<void> {
   return new Promise((resolve) => requestAnimationFrame(() => resolve()));
 }
 
-test("runs the callback once, on the frame or the timer, whichever comes first", async () => {
+test("an ordinary tick runs once, on the frame or the timer, whichever comes first", async () => {
   let runs = 0;
   scheduler(provide(WINDOW, { useValue: window }))
     .schedule(() => runs++);
@@ -29,7 +29,20 @@ test("runs the callback once, on the frame or the timer, whichever comes first",
     .toBe(1);
 });
 
-test("with no WINDOW, as on a server, the timer runs the callback", async () => {
+test("an ordinary tick does not run in a microtask: writes across awaits share one tick", async () => {
+  let runs = 0;
+  scheduler(provide(WINDOW, { useValue: window }))
+    .schedule(() => runs++);
+  await Promise.resolve();
+  await Promise.resolve();
+  expect(runs)
+    .toBe(0);
+  await tick();
+  expect(runs)
+    .toBe(1);
+});
+
+test("with no WINDOW, as on a server, the timer runs an ordinary tick", async () => {
   let runs = 0;
   scheduler()
     .schedule(() => runs++);
@@ -38,11 +51,11 @@ test("with no WINDOW, as on a server, the timer runs the callback", async () => 
     .toBe(1);
 });
 
-test("runs the tick before the next task, so before a paint can show stale state", async () => {
+test("a render's tick runs in a microtask, so before the next task and before a paint", async () => {
   const order: string[] = [];
   setTimeout(() => {
     scheduler(provide(WINDOW, { useValue: window }))
-      .schedule(() => order.push("tick"));
+      .schedule(() => order.push("tick"), { fromRender: true });
     setTimeout(() => order.push("next task"));
   });
   await tick();
@@ -51,16 +64,16 @@ test("runs the tick before the next task, so before a paint can show stale state
     .toEqual(["tick", "next task"]);
 });
 
-test("a chain of ticks yields to the frame or timer after the limit, so rendering can happen", async () => {
+test("a render chain yields to the frame or timer after the limit, so rendering can happen", async () => {
   let runs = 0;
   const chain: FrameTickScheduler = scheduler(provide(WINDOW, { useValue: window }));
   const again = () => {
     runs++;
     if (runs < 250) {
-      chain.schedule(again);
+      chain.schedule(again, { fromRender: true });
     }
   };
-  chain.schedule(again);
+  chain.schedule(again, { fromRender: true });
   await tick();
   expect(runs)
     .toBe(100);
@@ -70,16 +83,16 @@ test("a chain of ticks yields to the frame or timer after the limit, so renderin
     .toBe(250);
 });
 
-test("a chain of ticks without a WINDOW yields to the timer after the limit", async () => {
+test("a render chain without a WINDOW yields to the timer after the limit", async () => {
   let runs = 0;
   const chain: FrameTickScheduler = scheduler();
   const again = () => {
     runs++;
     if (runs < 150) {
-      chain.schedule(again);
+      chain.schedule(again, { fromRender: true });
     }
   };
-  chain.schedule(again);
+  chain.schedule(again, { fromRender: true });
   await tick();
   expect(runs)
     .toBe(100);
@@ -89,13 +102,13 @@ test("a chain of ticks without a WINDOW yields to the timer after the limit", as
     .toBe(150);
 });
 
-test("ticks scheduled from a promise loop count toward the limit, so the timer gets a turn", async () => {
+test("a promise loop writing on every turn still yields: its render ticks count toward the limit", async () => {
   const loopScheduler: FrameTickScheduler = scheduler();
   let ticks = 0;
   const loop = async () => {
     for (let i = 0; i < 300; i++) {
       await Promise.resolve();
-      loopScheduler.schedule(() => ticks++);
+      loopScheduler.schedule(() => ticks++, { fromRender: true });
     }
   };
   await loop();
@@ -106,12 +119,29 @@ test("ticks scheduled from a promise loop count toward the limit, so the timer g
     .toBe(300);
 });
 
-test("ticks in separate tasks do not add up toward the limit", async () => {
+test("ordinary ticks from a promise loop wait for the timer, so they never starve it", async () => {
+  const loopScheduler: FrameTickScheduler = scheduler();
+  let ticks = 0;
+  const loop = async () => {
+    for (let i = 0; i < 300; i++) {
+      await Promise.resolve();
+      loopScheduler.schedule(() => ticks++);
+    }
+  };
+  await loop();
+  expect(ticks)
+    .toBe(0);
+  await tick();
+  expect(ticks)
+    .toBe(300);
+});
+
+test("render ticks in separate tasks do not add up toward the limit", async () => {
   const separate: FrameTickScheduler = scheduler();
   let ticks = 0;
   for (let i = 0; i < 150; i++) {
     await tick();
-    separate.schedule(() => ticks++);
+    separate.schedule(() => ticks++, { fromRender: true });
     await Promise.resolve();
     expect(ticks)
       .toBe(i + 1);

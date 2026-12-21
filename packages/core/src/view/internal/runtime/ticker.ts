@@ -7,6 +7,10 @@
 // the tick runs is the TickScheduler's business: the ticker knows no frames or
 // timers, so a host with another timing provides its own TICK_SCHEDULER.
 //
+// A request made by a render (during a tick, or in the microtask after it) is
+// marked `fromRender`, so the scheduler can run the follow-up tick before the
+// paint. See docs/change-detection.md, "When a tick runs".
+//
 // Requests made during a tick are covered by it: the next request after
 // the tick schedules a new one. This is the one place to change if ticks
 // should run at another moment (see https://github.com/ducthang-vu/tinker/issues).
@@ -20,6 +24,8 @@ export class Ticker {
   /** What a tick does: nothing until ChangeDetection registers its tick. */
   private tick: () => void = () => {};
   private tickRequested = false;
+  /** True during a tick and until the microtask after it: requests then come from a render. */
+  private rendering = false;
 
   /** Register what a tick does (ChangeDetection's `tick`). Replaces an earlier one. */
   onTick(tick: () => void): void {
@@ -36,13 +42,20 @@ export class Ticker {
       return;
     }
     this.tickRequested = true;
-    this.scheduler.schedule(() => {
-      try {
-        this.tick();
-      } finally {
-        // Only now: requests made during the tick were handled by it.
-        this.tickRequested = false;
-      }
-    });
+    this.scheduler.schedule(() => this.runTick(), { fromRender: this.rendering });
+  }
+
+  /** Runs the tick, marking the render window: this tick and the microtask after it. */
+  private runTick(): void {
+    this.rendering = true;
+    try {
+      this.tick();
+    } finally {
+      // Only now: requests made during the tick were handled by it.
+      this.tickRequested = false;
+      queueMicrotask(() => {
+        this.rendering = false;
+      });
+    }
   }
 }
