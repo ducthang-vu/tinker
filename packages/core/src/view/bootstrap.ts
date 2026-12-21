@@ -14,7 +14,7 @@
 // (render-and-swap); development mode warns, naming the node. The page ends up right either way.
 
 import { inject, provide, type Provider } from "../di/index.ts";
-import { DEV_MODE, DEV_WARNING, DOCUMENT, RENDERER, TICK_SCHEDULER } from "./internal/tokens.ts";
+import { DEV_MODE, DEV_WARNING, DOCUMENT, RENDERER, TICK_SCHEDULER, TIMER_SCHEDULER } from "./internal/tokens.ts";
 import { DomRenderer } from "./internal/renderer.ts";
 import { HYDRATION, Hydration } from "./internal/hydration.ts";
 import { HydratingRenderer } from "./internal/hydrating-renderer.ts";
@@ -119,10 +119,13 @@ function providersOf(options: BootstrapOptions): readonly Provider[] | undefined
  */
 function settleFirstRender(engine: Engine, reveal: (() => void) | undefined): void {
   const transfer = engine.get(TransferState);
-  const timer = reveal === undefined ? undefined : setTimeout(reveal, SWAP_TIMEOUT);
+  const timer = reveal === undefined
+    ? undefined
+    : engine.get(TIMER_SCHEDULER)
+        .schedule(SWAP_TIMEOUT, reveal);
   whenSettled(engine.get(PendingTasks), engine.get(TICK_SCHEDULER), () => {
     transfer.clear();
-    clearTimeout(timer);
+    timer?.();
     reveal?.();
   });
 }
@@ -212,12 +215,13 @@ function hydrate<T extends object>(
         return;
       }
       ended = true;
-      clearTimeout(timer);
+      timer();
       if (hydration.finish() === undefined) {
         transfer.clear();
       }
     };
-    const timer = setTimeout(end, SWAP_TIMEOUT);
+    const timer = engine.get(TIMER_SCHEDULER)
+      .schedule(SWAP_TIMEOUT, end);
     whenSettled(engine.get(PendingTasks), engine.get(TICK_SCHEDULER), end);
     return ref;
   });

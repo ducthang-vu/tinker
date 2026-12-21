@@ -4,7 +4,7 @@ import { inject, InjectionToken, provide } from "../di/index.ts";
 import { computed, signal } from "../signals/index.ts";
 import { Component } from "./internal/authoring/decorators.ts";
 import { Effects } from "./internal/authoring/effects.ts";
-import { DEV_MODE, DEV_WARNING, RENDERER } from "./internal/tokens.ts";
+import { DEV_MODE, DEV_WARNING, RENDERER, TIMER_SCHEDULER } from "./internal/tokens.ts";
 import { DomRenderer } from "./internal/renderer.ts";
 import { Engine } from "./internal/engine.ts";
 import { PendingTasks } from "./pending-tasks.ts";
@@ -14,7 +14,7 @@ import { TRANSFER_STATE_ID, TransferState } from "./transfer-state.ts";
 import { SERVER_RENDERED } from "./server-swap.ts";
 import { EMPTY_TEXT, REGION_START, SLOT_END, SLOT_START, TEXT_SEPARATOR } from "./hydration-markers.ts";
 import { bootstrap } from "./bootstrap.ts";
-import { Some } from "@tinker/functional";
+import { Some, type TimerScheduler } from "@tinker/functional";
 
 /** A server's document for a request, parsed with linkedom from the app's page. */
 function page(html: string): Document {
@@ -200,6 +200,26 @@ describe("renderToString, waiting for pending work", () => {
     expect(html)
       .toContain("<p>loading</p>");
     expect(warn).not.toHaveBeenCalled();
+  });
+
+  test("waits for its timeout with the app's TIMER_SCHEDULER", async () => {
+    const scheduled: number[] = [];
+    const timers: TimerScheduler = {
+      schedule: (milliseconds, action) => {
+        scheduled.push(milliseconds);
+        queueMicrotask(action);
+        return () => undefined;
+      },
+    };
+    const { html } = await renderToString(slowApp(200), {
+      document: page(appPage),
+      timeout: 5_000,
+      providers: [provide(TIMER_SCHEDULER, { useValue: timers })],
+    });
+    expect(scheduled)
+      .toEqual([5_000]);
+    expect(html)
+      .toContain("<p>loading</p>");
   });
 });
 
