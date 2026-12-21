@@ -37,3 +37,54 @@ test("with no WINDOW, as on a server, the timer runs the callback", async () => 
   expect(runs)
     .toBe(1);
 });
+
+test("runs the tick before the next task, so before a paint can show stale state", async () => {
+  const order: string[] = [];
+  setTimeout(() => {
+    scheduler(provide(WINDOW, { useValue: window }))
+      .schedule(() => order.push("tick"));
+    setTimeout(() => order.push("next task"));
+  });
+  await tick();
+  await tick();
+  expect(order)
+    .toEqual(["tick", "next task"]);
+});
+
+test("a chain of ticks yields to the frame or timer after the limit, so rendering can happen", async () => {
+  let runs = 0;
+  const chain: FrameTickScheduler = scheduler(provide(WINDOW, { useValue: window }));
+  const again = () => {
+    runs++;
+    if (runs < 250) {
+      chain.schedule(again);
+    }
+  };
+  chain.schedule(again);
+  await tick();
+  expect(runs)
+    .toBe(100);
+  await nextFrame();
+  await tick();
+  expect(runs)
+    .toBe(250);
+});
+
+test("a chain of ticks without a WINDOW yields to the timer after the limit", async () => {
+  let runs = 0;
+  const chain: FrameTickScheduler = scheduler();
+  const again = () => {
+    runs++;
+    if (runs < 150) {
+      chain.schedule(again);
+    }
+  };
+  chain.schedule(again);
+  await tick();
+  expect(runs)
+    .toBe(100);
+  await tick();
+  await tick();
+  expect(runs)
+    .toBe(150);
+});

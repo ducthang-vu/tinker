@@ -30,7 +30,7 @@ export const WINDOW = new InjectionToken<Window>("WINDOW");
 /** Builds the DOM (default: a DomRenderer on DOCUMENT). */
 export const RENDERER = new InjectionToken<Renderer>("RENDERER");
 
-/** When a tick runs (default: on the next animation frame or timer, FrameTickScheduler). */
+/** When a tick runs (default: in a microtask, before the next paint, FrameTickScheduler). */
 export const TICK_SCHEDULER = new InjectionToken<TickScheduler>("TICK_SCHEDULER");
 
 /**
