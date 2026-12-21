@@ -70,14 +70,17 @@ const setEqual = (a: Set<unknown>, b: Set<unknown>): boolean =>
   a.size === b.size && [...a].every((member) => b.has(member));
 
 /**
- * Whether two arrays have the same length, with equal elements at each index.
+ * Whether two arrays have the same length, and at each index either both hold an element that is
+ * equal, or both are holes. `every` skips holes, so the indexes are visited explicitly.
  *
  * @param a The first array.
  * @param b The second array.
  * @returns `true` when the two arrays are equal.
  */
 const arrayEqual = (a: readonly unknown[], b: readonly unknown[]): boolean =>
-  a.length === b.length && a.every((item, index) => isEqual(item, b[index]));
+  a.length === b.length
+  && Array.from({ length: a.length }, (_, index) => index)
+    .every((index) => (index in a) === (index in b) && isEqual(a[index], b[index]));
 
 /**
  * Built-in objects whose state is not in their enumerable keys (a RegExp's source, an Error's
