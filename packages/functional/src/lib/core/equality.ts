@@ -50,24 +50,101 @@ const comparerFor = <K extends object>(
 const dateEqual = (a: Date, b: Date): boolean => isEqual(a.getTime(), b.getTime());
 
 /**
- * Whether two Maps have the same keys (by SameValueZero), each with an equal value.
+ * Whether a value is an object that is compared by its contents. Primitives and functions are
+ * compared by SameValueZero, so a Set or Map finds them with `has` and `get`.
+ *
+ * @param value The value to check.
+ * @returns `true` when `value` is a non-null object.
+ */
+const isContentful = (value: unknown): boolean => typeof value === "object" && value !== null;
+
+/**
+ * Whether two lists match one-to-one: each element of `a` is paired with a distinct element of `b`
+ * that is equal to it. The lengths must match. Each element takes the first free partner, which is
+ * correct because `equal` is an equivalence.
+ *
+ * @param a The first list.
+ * @param b The second list.
+ * @param equal Whether two elements, one from each list, are equal.
+ * @returns `true` when every element of `a` has its own equal partner in `b`.
+ */
+const matchesOneToOne = <T>(
+  a: readonly T[],
+  b: readonly T[],
+  equal: (x: T, y: T) => boolean,
+): boolean => {
+  const taken = new Set<number>();
+  return a.length === b.length && a.every((x) => {
+    const partner = b.findIndex((y, index) => !taken.has(index) && equal(x, y));
+    if (partner !== -1) {
+      taken.add(partner);
+    }
+    return partner !== -1;
+  });
+};
+
+/**
+ * Whether two Maps have equal keys, each paired with an equal value. A primitive key is found by
+ * SameValueZero, and an object key is matched against the other Map's object keys, with its value,
+ * as one entry (see `matchesOneToOne`).
  *
  * @param a The first Map.
  * @param b The second Map.
  * @returns `true` when the two Maps are equal.
  */
-const mapEqual = (a: Map<unknown, unknown>, b: Map<unknown, unknown>): boolean =>
-  a.size === b.size && [...a].every(([key, value]) => b.has(key) && isEqual(value, b.get(key)));
+const mapEqual = (a: Map<unknown, unknown>, b: Map<unknown, unknown>): boolean => {
+  const [objectEntries, scalarEntries] = partitionBy([...a], ([key]) => isContentful(key));
+  const [otherObjectEntries, otherScalarEntries] = partitionBy(
+    [...b],
+    ([key]) => isContentful(key),
+  );
+  return scalarEntries.length === otherScalarEntries.length
+    && scalarEntries.every(([key, value]) => b.has(key) && isEqual(value, b.get(key)))
+    && matchesOneToOne(objectEntries, otherObjectEntries, entryEqual);
+};
 
 /**
- * Whether two Sets have the same members, by SameValueZero.
+ * Whether two Map entries are equal: their keys are equal, and so are their values.
+ *
+ * @param a The first entry.
+ * @param b The second entry.
+ * @param a."0"
+ * @param a."1"
+ * @param b."0"
+ * @param b."1"
+ * @returns `true` when both the keys and the values are equal.
+ */
+const entryEqual = (a: [unknown, unknown], b: [unknown, unknown]): boolean =>
+  isEqual(a[0], b[0]) && isEqual(a[1], b[1]);
+
+/**
+ * Whether two Sets have equal members. A primitive member is found by SameValueZero; an object
+ * member is matched one-to-one against the other Set's object members by `isEqual`, so two equal
+ * objects in one Set need two equal objects in the other.
  *
  * @param a The first Set.
  * @param b The second Set.
  * @returns `true` when the two Sets are equal.
  */
-const setEqual = (a: Set<unknown>, b: Set<unknown>): boolean =>
-  a.size === b.size && [...a].every((member) => b.has(member));
+const setEqual = (a: Set<unknown>, b: Set<unknown>): boolean => {
+  const [objectMembers, scalarMembers] = partitionBy([...a], isContentful);
+  const [otherObjectMembers, otherScalarMembers] = partitionBy([...b], isContentful);
+  return scalarMembers.length === otherScalarMembers.length
+    && scalarMembers.every((member) => b.has(member))
+    && matchesOneToOne(objectMembers, otherObjectMembers, isEqual);
+};
+
+/**
+ * Split a list into the items that satisfy `predicate` and the rest.
+ *
+ * @param list The list to split.
+ * @param predicate The test for the first part.
+ * @returns A pair: the items that pass, then the items that do not.
+ */
+const partitionBy = <T>(list: readonly T[], predicate: (item: T) => boolean): [T[], T[]] => [
+  list.filter(predicate),
+  list.filter((item) => !predicate(item)),
+];
 
 /**
  * Whether two arrays have the same length, and at each index either both hold an element that is
@@ -157,18 +234,21 @@ const valueComparers: readonly Comparer[] = [
 ];
 
 /**
- * Whether `a` and `b` are equal. A value is equal to itself (NaN to NaN, as SameValueZero says), so
- * reflexivity holds for every value. When either value has the EQUALS protocol, the two sides must
- * agree: each side with EQUALS must answer `true` for the other, so the answer does not depend on
- * the order of the arguments. Otherwise a Date is equal to another with the same time; a Map to one
- * with the same keys (SameValueZero) and equal values; a Set to one with the same members
- * (SameValueZero). An array is equal to one of the same length with equal elements. Any other
- * object is equal to one with the same prototype and the same own enumerable keys, strings and
- * symbols alike, each with an equal value: the default is content, so a type that needs identity
- * implements EQUALS and answers with Object.is. Functions, RegExps, Errors, Promises, WeakMaps,
- * WeakSets, WeakRefs, buffers and boxed primitives have state outside their keys, so they are equal
- * only to themselves.
- * #private fields are not compared. Any other value is equal only to itself, and 0 is equal to -0.
+ * Whether `a` and `b` are equal. A value is equal to itself (NaN to NaN, as SameValueZero says),
+ * so reflexivity holds for every value. When either value has the EQUALS protocol, the two sides
+ * must agree: each side with EQUALS must answer `true` for the other, so the answer does not
+ * depend on the order of the arguments. Otherwise a Date is equal to another with the same time. A
+ * Map is equal to one with equal keys, each paired with an equal value: a primitive key is found
+ * by SameValueZero, and an object key is matched by `isEqual`, one-to-one with the other Map's
+ * object keys (as the pair of key and value). A Set is equal to one with equal members, matched
+ * the same way: a primitive by SameValueZero, an object one-to-one by `isEqual`. The matching is
+ * O(n²) in the number of object keys or members. An array is equal to one of the same length with
+ * equal elements. Any other object is equal to one with the same prototype and the same own
+ * enumerable keys, strings and symbols alike, each with an equal value: the default is content, so
+ * a type that needs identity implements EQUALS and answers with Object.is. Functions, RegExps,
+ * Errors, Promises, WeakMaps, WeakSets, WeakRefs, buffers and boxed primitives have state outside
+ * their keys, so they are equal only to themselves. #private fields are not compared. Any other
+ * value is equal only to itself, and 0 is equal to -0.
  *
  * Cyclic values terminate: a pair of values already being compared is assumed equal (bisimulation),
  * so two Maps that contain themselves are equal when their structure unfolds the same way.

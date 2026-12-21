@@ -162,8 +162,74 @@ describe("isEqual on Date, Map and Set (#461)", () => {
       .toBe(false);
   });
 
-  test("Set members match by identity: two equal objects are not the same member", () => {
+  test("Set members that are objects match by value, not by identity", () => {
     expect(isEqual(new Set([{ a: 1 }]), new Set([{ a: 1 }])))
+      .toBe(true);
+    expect(isEqual(new Set([{ a: 1 }, { a: 2 }]), new Set([{ a: 2 }, { a: 1 }])))
+      .toBe(true);
+    expect(isEqual(new Set([{ a: 1 }]), new Set([{ a: 2 }])))
+      .toBe(false);
+  });
+
+  test("Set members match one-to-one, so duplicates by value need duplicates on the other side", () => {
+    expect(isEqual(new Set([[1], [1]]), new Set([[1], [1]])))
+      .toBe(true);
+    expect(isEqual(new Set([[1], [1]]), new Set([[1], [2]])))
+      .toBe(false);
+    expect(isEqual(new Set([[1], [2]]), new Set([[1], [1]])))
+      .toBe(false);
+    expect(isEqual(new Set([[1], [1], [2]]), new Set([[1], [2], [2]])))
+      .toBe(false);
+  });
+
+  test("a Set mixes primitive and object members: each side is matched on its own kind", () => {
+    expect(isEqual(new Set([1, { a: 1 }]), new Set([{ a: 1 }, 1])))
+      .toBe(true);
+    expect(isEqual(new Set([1, { a: 1 }]), new Set([1, { a: 2 }])))
+      .toBe(false);
+    expect(isEqual(new Set([1, { a: 1 }]), new Set([{ a: 1 }, 2])))
+      .toBe(false);
+    expect(isEqual(new Set<unknown>(["1"]), new Set<unknown>([{ a: 1 }])))
+      .toBe(false);
+    expect(isEqual(new Set([1, 2]), new Set([1, 2, { a: 1 }])))
+      .toBe(false);
+  });
+
+  test("a Set of functions still matches by identity", () => {
+    const f = (): number => 1;
+    expect(isEqual(new Set([f]), new Set([f])))
+      .toBe(true);
+    expect(isEqual(new Set([f]), new Set([() => 1])))
+      .toBe(false);
+  });
+
+  test("Map keys that are objects match by value, with their values", () => {
+    expect(isEqual(new Map([[{ id: 1 }, "x"]]), new Map([[{ id: 1 }, "x"]])))
+      .toBe(true);
+    expect(isEqual(new Map([[{ id: 1 }, "x"]]), new Map([[{ id: 1 }, "y"]])))
+      .toBe(false);
+    expect(isEqual(new Map([[{ id: 1 }, "x"]]), new Map([[{ id: 2 }, "x"]])))
+      .toBe(false);
+  });
+
+  test("Map object keys match one-to-one, and each key keeps its own value", () => {
+    expect(isEqual(new Map([[[1], "a"], [[1], "b"]]), new Map([[[1], "b"], [[1], "a"]])))
+      .toBe(true);
+    expect(isEqual(new Map([[[1], "a"], [[1], "b"]]), new Map([[[1], "a"], [[1], "a"]])))
+      .toBe(false);
+    expect(isEqual(new Map([[[1], "a"], [[1], "b"]]), new Map([[[1], "a"], [[2], "b"]])))
+      .toBe(false);
+  });
+
+  test("a Map mixes primitive and object keys", () => {
+    expect(isEqual(new Map<unknown, unknown>([["k", 1], [{ id: 1 }, 2]]),
+      new Map<unknown, unknown>([[{ id: 1 }, 2], ["k", 1]])))
+      .toBe(true);
+    expect(isEqual(new Map<unknown, unknown>([["k", 1], [{ id: 1 }, 2]]),
+      new Map<unknown, unknown>([["k", 2], [{ id: 1 }, 2]])))
+      .toBe(false);
+    expect(isEqual(new Map<unknown, unknown>([["k", 1]]),
+      new Map<unknown, unknown>([[{ k: 1 }, 1]])))
       .toBe(false);
   });
 
