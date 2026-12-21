@@ -22,7 +22,7 @@ import {
 } from "./maybe.ts";
 import { ap, flatMap, map } from "../algebra/functor.ts";
 import { isEqual } from "../core/equality.ts";
-import { match } from "../core/match.ts";
+import { MATCHABLE, match } from "../core/match.ts";
 
 const show = (m: Maybe<unknown>): string =>
   match(m, { Some: (value) => `some ${inspect(value)}`, None: () => "none" });
@@ -76,6 +76,40 @@ describe("isSome and isNone", () => {
       .toBe(true);
     expect(isNone(Some.of(1)))
       .toBe(false);
+  });
+
+  test("isSome and isNone narrow the type, so the case's own members are typed", () => {
+    const maybe: Maybe<number> = Math.random() < 2 ? Some.of(1) : None.of();
+    if (isSome(maybe)) {
+      const some: Some<number> = maybe;
+      expect(some[MATCHABLE].args)
+        .toEqual([1]);
+    } else {
+      const none: None = maybe;
+      expect(none[MATCHABLE].args)
+        .toEqual([]);
+    }
+    const other: Maybe<number> = Some.of(2);
+    if (isNone(other)) {
+      throw new Error("a Some is not a None");
+    }
+    const some: Some<number> = other;
+    expect(some[MATCHABLE].args)
+      .toEqual([2]);
+  });
+
+  test("the shared None and its args are frozen, so no caller can change them", () => {
+    const shared = None.of<number>();
+    expect(Object.isFrozen(shared))
+      .toBe(true);
+    expect(Object.isFrozen(shared[MATCHABLE]))
+      .toBe(true);
+    expect(Object.isFrozen(shared[MATCHABLE].args))
+      .toBe(true);
+    expect(() => Reflect.apply(Array.prototype.push, shared[MATCHABLE].args, [1]))
+      .toThrow(TypeError);
+    expect(None.of())
+      .toBe(shared);
   });
 });
 

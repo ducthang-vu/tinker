@@ -6,6 +6,7 @@ import { Left, Right } from "../either.ts";
 import { match, use } from "../../core/match.ts";
 import { EDGE_VALUES, type MonadUnderTest, monadLaws } from "../../testing/laws.ts";
 import { type Cancel, run, Stream, subscribe } from "./stream.ts";
+import type { TimerScheduler } from "./timers.ts";
 import { withUnhandledReporter } from "./unhandled.ts";
 import {
   delay,
@@ -470,6 +471,31 @@ describe("Task with time", () => {
       .toEqual([["error", expect.any(TimeoutError)]]);
     expect(vi.getTimerCount())
       .toBe(0);
+  });
+
+  test("timeout: a scheduler that fires at once fails the task, which is never started", () => {
+    // The limit fires before `timeout` returns, so the task must not start: no ReferenceError.
+    const immediate: TimerScheduler = {
+      schedule: (_milliseconds, action) => {
+        action();
+        return () => undefined;
+      },
+    };
+    let started = false;
+    const never = fromComputation<string, never>((ok) => {
+      started = true;
+      ok("late");
+      return undefined;
+    });
+    const { log, cancel } = record(timeout(never, 100, immediate));
+    expect(log)
+      .toHaveLength(1);
+    expect(log[0])
+      .toEqual(["error", expect.any(TimeoutError)]);
+    expect(started)
+      .toBe(false);
+    expect(() => cancel())
+      .not.toThrow();
   });
 
   test("timeout: cancelling clears both timers", () => {
