@@ -93,4 +93,15 @@ describe("the app's shell", () => {
       .toBe("Examples");
     fixture.destroy();
   });
+
+  test("the footer links to the GitHub account", () => {
+    const fixture = appAt("/");
+    const github = fixture.root.query(".social")
+      .query("a");
+    expect(github.getAttribute("href"))
+      .toBe("https://github.com/ducthang-vu");
+    expect(github.getAttribute("aria-label"))
+      .toBe("GitHub");
+    fixture.destroy();
+  });
 });
