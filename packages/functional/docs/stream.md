@@ -147,7 +147,7 @@ A stream delivers synchronously exactly when its source does. The library adds n
 | `Stream.hot`, `Emitter` | during the call that emits |
 
 Operators keep the timing of their source: `map`, `filter`, `scan`, `flatMap` and `switchMap` over a
-synchronous source deliver before `run` returns.
+synchronous source deliver before `run` returns, unless a handler cancels the run first.
 
 ## Errors
 
@@ -167,17 +167,14 @@ Four rules hold for every stream and task of the library, and the tests pin them
   does, as the table above shows.
 - **C. Cancellation.** The source's cleanup runs once, when the run ends by its end or by a cancel,
   whichever comes first. A cancel after the end does nothing. A cancel stops a synchronous source at
-  its next item too: `fromIterable` stops iterating, and `filter`, `scan`, `switchMap` and `map` pass
-  the cancel to their source. If the source has not returned its cleanup yet, the cleanup runs once
-  it does.
+  its next item too: `fromIterable` stops iterating, and `map`, `flatMap`, `ap`, `filter`, `scan` and
+  `switchMap` pass the cancel to their source. If the source has not returned its cleanup yet, the
+  cleanup runs once it does.
 - **D. Error propagation.** An exception in a computation is a failure of the stream. An exception in
   an observer is a bug of the observer, reported as unhandled, and never rethrown by `run`.
 
 ## Limits
 
-- **`flatMap` over an endless synchronous source never ends.** Its items are delivered after the
-  source returns, so a cancel made in a handler cannot reach the source in time. `map`, `filter`,
-  `scan` and `switchMap` do not have this limit. Use an asynchronous or hot source under `flatMap`.
 - **Only items are mapped.** No function maps the end.
 - **The cancel function returned by `run` is not available during a synchronous run.** It is
   returned once the source has started, so inside a synchronous handler use the `cancel` the handler

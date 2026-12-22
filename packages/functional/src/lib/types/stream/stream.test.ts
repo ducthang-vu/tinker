@@ -724,7 +724,26 @@ describe("fromIterable and re-running", () => {
 });
 
 describe("cancelling a flatMap before its outer subscribes", () => {
-  test("a flatMap cancelled before its outer subscribes delivers nothing", () => {
+  test("a flatMap cancelled while its start is queued subscribes to nothing", () => {
+    const seen: unknown[] = [];
+    const chained = flatMap(Stream.fromIterable([1]), (value) => Stream.fromIterable([value]));
+    // Nested this deep, `later` queues the work of a flatMap's start, so the cancel comes first.
+    const nest = (depth: number): void => {
+      if (depth === 0) {
+        later(() => {
+          const cancel = subscribe(chained, { next: (item) => seen.push(item) });
+          cancel();
+        });
+        return;
+      }
+      later(() => nest(depth - 1));
+    };
+    nest(40);
+    expect(seen)
+      .toEqual([]);
+  });
+
+  test("a flatMap over a synchronous source delivers its items before subscribe returns", () => {
     const seen: unknown[] = [];
     const chained = flatMap(Stream.fromIterable([1]), (value) => Stream.fromIterable([value]));
     later(() => {
@@ -732,6 +751,6 @@ describe("cancelling a flatMap before its outer subscribes", () => {
       cancel();
     });
     expect(seen)
-      .toEqual([]);
+      .toEqual([Right.of(1)]);
   });
 });

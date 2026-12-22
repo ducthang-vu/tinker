@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { Left, Right } from "../either.ts";
 import { match } from "../../core/match.ts";
-import { flatMap, map } from "../../algebra/functor.ts";
+import { ap, flatMap, map } from "../../algebra/functor.ts";
 import { filter } from "./filter.ts";
 import { scan } from "./scan.ts";
 import { type Cancel, run, Stream, subscribe } from "./stream.ts";
@@ -262,5 +262,58 @@ describe("cancel reaches a synchronous source through operators", () => {
     });
     expect(seen)
       .toEqual([1, 1, 2, 2]);
+  });
+});
+
+describe("cancel reaches a synchronous source under flatMap and ap", () => {
+  test("an endless outer source stops once the handler cancels", () => {
+    const { items, taken } = endless();
+    const seen: number[] = [];
+    run(flatMap(Stream.fromIterable(items), (n) => Stream.fromIterable([n, n])), {
+      next: (value, cancel) => {
+        seen.push(value);
+        if (seen.length === 3) {
+          cancel();
+        }
+      },
+    });
+    expect(seen)
+      .toEqual([1, 1, 2]);
+    expect(taken())
+      .toBe(2);
+  });
+
+  test("an endless inner source stops once the handler cancels", () => {
+    const { items, taken } = endless();
+    const seen: number[] = [];
+    run(flatMap(Stream.fromIterable([0]), () => Stream.fromIterable(items)), {
+      next: (value, cancel) => {
+        seen.push(value);
+        if (value === 3) {
+          cancel();
+        }
+      },
+    });
+    expect(seen)
+      .toEqual([1, 2, 3]);
+    expect(taken())
+      .toBe(3);
+  });
+
+  test("ap stops an endless value source once the handler cancels", () => {
+    const { items, taken } = endless();
+    const seen: number[] = [];
+    run(ap(Stream.fromIterable([(n: number) => n * 10]), Stream.fromIterable(items)), {
+      next: (value, cancel) => {
+        seen.push(value);
+        if (value === 20) {
+          cancel();
+        }
+      },
+    });
+    expect(seen)
+      .toEqual([10, 20]);
+    expect(taken())
+      .toBe(2);
   });
 });

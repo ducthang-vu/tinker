@@ -9,8 +9,7 @@
 // - Cancelling is silent: after it, no item and no end arrives. The `next` handler gets `cancel` as
 //   its second argument, so a handler can stop the run while the source is still delivering. A
 //   synchronous source (such as `fromIterable`) stops at its next item, and so does a stream built
-//   on it by `filter`, `scan`, `switchMap` or `map`; `flatMap` over a synchronous source runs that
-//   source to its end, because its items are delivered after the source returns. The cancel
+//   on it by `map`, `flatMap`, `ap`, `filter`, `scan` or `switchMap` does too. The cancel
 //   function returned by `subscribe` is not returned until the source has started, so a handler
 //   that runs during that start uses the `cancel` it was given.
 //
@@ -484,7 +483,13 @@ export class Stream<T, R = void, E = Error> implements Functor<T>, Chain<T> {
             Right: (inner) => {
               busy = true;
               cancelInner = subscribe(inner, {
-                next: (innerItem) => later(() => sink.next(innerItem)),
+                next: (innerItem, cancelInnerRun) => {
+                  later(() => sink.next(innerItem));
+                  // A cancel made downstream stops a synchronous inner stream too.
+                  if (sink[CLOSED]()) {
+                    cancelInnerRun();
+                  }
+                },
                 end: (result) => later(() => {
                   busy = false;
                   use(result, {
@@ -503,10 +508,16 @@ export class Stream<T, R = void, E = Error> implements Functor<T>, Chain<T> {
           return;
         }
         cancelOuter = subscribe(this, {
-          next: (item) => later(() => {
-            pending.push(item);
-            pump();
-          }),
+          next: (item, cancelOuterRun) => {
+            later(() => {
+              pending.push(item);
+              pump();
+            });
+            // A cancel made downstream stops a synchronous source too, even an endless one.
+            if (sink[CLOSED]()) {
+              cancelOuterRun();
+            }
+          },
           end: (result) => later(() => {
             ended = result as Either<R, E | F | Error>;
             pump();
@@ -527,13 +538,34 @@ const waiting = new Queue<() => void>();
 let running = false;
 
 /**
- * Run `work` once the synchronous run in progress has returned, so that chained streams do not
- * nest their calls on the stack: a chain of a thousand `flatMap`s runs at a constant depth. Outside
- * a run, `work` runs at once, and so does everything it schedules, before this returns.
+ * How many steps `later` runs inside the step that calls it, before it queues the next one. Small
+ * enough that the stack stays shallow however long a chain is, and large enough that a synchronous
+ * source's items reach its handlers while the source is still running, so a cancel stops it.
+ */
+const MAX_NESTED = 32;
+
+/** How many steps `later` is running inside another one, now. */
+let nested = 0;
+
+/**
+ * Run `work` in order with the other steps of the streams. It runs at once when nothing waits and
+ * the steps are not nested too deep. Otherwise it waits until the step in progress has returned, so
+ * a chain of a thousand `flatMap`s does not nest its calls on the stack: the depth is bounded, and
+ * the steps beyond the bound run in the queue, in order. Outside a run, `work` runs at once, and so
+ * does everything it schedules, before this returns.
  *
  * @param work The step to run after the current one.
  */
 export function later(work: () => void): void {
+  if (waiting.isEmpty() && nested < MAX_NESTED) {
+    nested += 1;
+    try {
+      work();
+    } finally {
+      nested -= 1;
+    }
+    return;
+  }
   waiting.push(work);
   if (!running) {
     running = true;
