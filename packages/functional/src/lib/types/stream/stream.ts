@@ -9,7 +9,9 @@
 // - Cancelling is silent: after it, no item and no end arrives. The `next` handler gets `cancel` as
 //   its second argument, so a handler can stop the run while the source is still delivering. A
 //   synchronous source (such as `fromIterable`) stops at its next item, and so does a stream built
-//   on it by `map`, `flatMap`, `ap`, `filter`, `scan` or `switchMap` does too. The cancel
+//   on it by `map`, `flatMap`, `ap`, `filter`, `scan` or `switchMap` does too.
+//   Except: under more than 32 nested `flatMap`s, a cancel does not stop an endless source.
+//   See docs/stream.md, Limits. The cancel
 //   function returned by `subscribe` is not returned until the source has started, so a handler
 //   that runs during that start uses the `cancel` it was given.
 //

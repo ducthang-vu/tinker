@@ -175,6 +175,10 @@ Four rules hold for every stream and task of the library, and the tests pin them
 
 ## Limits
 
+- **A cancel may not reach an endless synchronous source under more than 32 nested `flatMap`s.**
+  Past that depth, `flatMap` queues its items, to keep the stack shallow, so the source runs to its
+  end before the queue is read. A finite source still delivers all its items; an endless one hangs.
+  Chains up to 32 deep stop as described above.
 - **Only items are mapped.** No function maps the end.
 - **The cancel function returned by `run` is not available during a synchronous run.** It is
   returned once the source has started, so inside a synchronous handler use the `cancel` the handler
