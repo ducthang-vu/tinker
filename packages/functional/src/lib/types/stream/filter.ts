@@ -4,7 +4,7 @@
 
 import { attempt, Left, Right } from "../either.ts";
 import { match } from "../../core/match.ts";
-import { type Cancel, Stream, subscribe } from "./stream.ts";
+import { type Cancel, isClosed, Stream, subscribe } from "./stream.ts";
 
 /**
  * The values of `source` that `keep` accepts. A type guard narrows the values of the result.
@@ -40,10 +40,7 @@ export function filter<T, R, E>(
       cancelSource?.();
     };
     cancelSource = subscribe(source, {
-      next: (item) => {
-        if (failed) {
-          return;
-        }
+      next: (item, cancelUpstream) => {
         match<T, E, void>(item, {
           Right: (value) => {
             match<boolean, Error, void>(attempt(keep)(value), {
@@ -59,6 +56,10 @@ export function filter<T, R, E>(
             sink.next(Left.of<E | Error, T>(error));
           },
         });
+        // A cancel made downstream, while the value was passed on, stops a synchronous source too.
+        if (isClosed(sink)) {
+          cancelUpstream();
+        }
       },
       end: (result) => {
         sink.end(result);

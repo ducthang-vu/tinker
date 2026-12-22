@@ -6,11 +6,13 @@
 //   things end a subscription: the source ending the stream, or the subscriber cancelling.
 // - The end is an `Either<R, E>`: `R` is what the stream ends with, or a `Left` when it ended
 //   because it failed. After it, nothing more is delivered.
-// - Cancelling is silent: after it, no item and no end arrives. A synchronous source (such as
-//   `fromIterable`) delivers everything before `subscribe` returns, and the cancel function is not
-//   returned until then. So a cancel made inside `next` fails in the caller's own code (a
-//   ReferenceError or TypeError), and a synchronous source cannot be stopped early at all. Only an
-//   asynchronous or hot source can be stopped while it is delivering.
+// - Cancelling is silent: after it, no item and no end arrives. The `next` handler gets `cancel` as
+//   its second argument, so a handler can stop the run while the source is still delivering. A
+//   synchronous source (such as `fromIterable`) stops at its next item, and so does a stream built
+//   on it by `filter`, `scan`, `switchMap` or `map`; `flatMap` over a synchronous source runs that
+//   source to its end, because its items are delivered after the source returns. The cancel
+//   function returned by `subscribe` is not returned until the source has started, so a handler
+//   that runs during that start uses the `cancel` it was given.
 //
 // The monad is on the ITEMS, as for an array: `map` maps each item, `flatMap` replaces each item
 // by the items of a stream and concatenates them in order, and `ap` pairs every function item with
@@ -77,24 +79,57 @@ export type StreamComputation<T, R, E> = (sink: StreamSink<T, R, E>) => Cancel |
 
 /** What a subscriber is told. Both parts are optional. */
 export interface StreamObserver<T, R, E> {
-  /** Called for each item, as an Either. */
-  readonly next?: (item: Either<T, E>) => void;
+  /** Called for each item, as an Either, with `cancel` to stop the run. */
+  readonly next?: (item: Either<T, E>, cancel: Cancel) => void;
   /** Called once, when the stream ends, with its result as an Either. */
   readonly end?: (result: Either<R, E>) => void;
 }
 
 /** What to do with a stream's values, unwrapped: see `run`. */
 export interface StreamHandlers<T, R, E> {
-  /** Each successful item. */
-  readonly next?: (value: T) => void;
+  /** Each successful item. `cancel` stops the run; nothing is delivered after it. */
+  readonly next?: (value: T, cancel: Cancel) => void;
   /** The end, if it succeeded. */
   readonly ok?: (result: R) => void;
   /**
    * Any failure, of an item or of the end. Without it, the failure is reported as unhandled, so it
-   * is never silently lost, and its run is cancelled.
+   * is never silently lost, and its run is cancelled. `cancel` stops the run; after the end of the
+   * stream, it does nothing.
    */
-  readonly error?: (error: E) => void;
+  readonly error?: (error: E, cancel: Cancel) => void;
 }
+
+/**
+ * The sink of a run, with the check that the run is over (ended, or cancelled). Internal: the
+ * operators of this package read it through `isClosed`, and it is not part of `StreamSink`.
+ */
+interface ClosableSink<T, R, E> extends StreamSink<T, R, E> {
+  readonly [CLOSED]: () => boolean;
+}
+
+/** The key of the internal check that a run is over. Not exported: see `isClosed`. */
+const CLOSED: unique symbol = Symbol("closed");
+
+/**
+ * Whether the run that `sink` belongs to is over: it has ended, or it was cancelled. A computation
+ * that delivers many items checks it, and stops its source once it is true, so that a cancel
+ * reaches a synchronous source.
+ *
+ * @param sink The sink a computation was given.
+ * @returns True once nothing more can be delivered through `sink`.
+ */
+export function isClosed(sink: StreamSink<unknown, unknown, unknown>): boolean {
+  return (sink as ClosableSink<unknown, unknown, unknown>)[CLOSED]();
+}
+
+/**
+ * What a hot source is given: the same handlers as an observer, without `cancel`. The source does
+ * not stop its own delivery; the stream does, for each observer that cancels.
+ */
+export type SourceObserver<T, R, E> = Omit<StreamObserver<T, R, E>, "next"> & {
+  /** Called for each item, as an Either. */
+  readonly next?: (item: Either<T, E>) => void;
+};
 
 /** How a stream starts a run for an observer. Kept outside the class, for `subscribe` to read. */
 type Start<T, R, E> = (observer: StreamObserver<T, R, E>) => Cancel;
@@ -190,7 +225,7 @@ export class Stream<T, R = void, E = Error> implements Functor<T>, Chain<T> {
    * @returns A hot stream over the source.
    */
   static hot<T, R, E>(
-    subscribe: (observer: StreamObserver<T, R, E>) => Cancel,
+    subscribe: (observer: SourceObserver<T, R, E>) => Cancel,
   ): Stream<T, R, E | Error> {
     return new Stream<T, R, E | Error>((observer) => {
       let stopped = false;
@@ -204,13 +239,17 @@ export class Stream<T, R = void, E = Error> implements Functor<T>, Chain<T> {
           removeFromSource();
         }
       };
+      const cancel: Cancel = () => {
+        stopped = true;
+        removeOnce();
+      };
       // Whatever the source does, the observer gets the grammar: nothing after the end or a cancel,
       // and one end.
       try {
         removeFromSource = subscribe({
           next: (item) => {
             if (!stopped) {
-              observer.next?.(item);
+              observer.next?.(item, cancel);
             }
           },
           end: (result) => {
@@ -234,10 +273,7 @@ export class Stream<T, R = void, E = Error> implements Functor<T>, Chain<T> {
       if (stopped) {
         removeOnce();
       }
-      return () => {
-        stopped = true;
-        removeOnce();
-      };
+      return cancel;
     });
   }
 
@@ -267,19 +303,25 @@ export class Stream<T, R = void, E = Error> implements Functor<T>, Chain<T> {
    * Each run iterates `items` again: pass a re-iterable, such as an array. A one-shot iterable,
    * such as a generator, delivers its items to the first run only.
    *
-   * The items are all delivered before `subscribe` returns, and the cancel function is not returned
-   * until then, so `next` cannot cancel the run. An infinite iterable therefore never ends. A
-   * stream that must stop early needs an asynchronous or hot source.
+   * The items are delivered before `subscribe` returns, unless a handler cancels the run first: the
+   * iteration then stops at once, so an infinite iterable can be stopped by its `next` handler.
    *
    * @param items The items to deliver, in iteration order.
    * @returns A stream of the items that ends successfully once they are all delivered.
    */
   static fromIterable<T>(items: Iterable<T>): Stream<T, void, Error> {
-    return Stream.from<T, void, never>((sink) => {
-      for (const item of items) {
-        sink.next(Right.of(item));
+    return Stream.make<T, void, Error>((sink) => {
+      const iterator = items[Symbol.iterator]();
+      // The check comes before each step, so nothing is taken from the iterable after a cancel.
+      while (!sink[CLOSED]()) {
+        const step = iterator.next();
+        if (step.done) {
+          sink.end(Right.of(undefined));
+          return;
+        }
+        sink.next(Right.of(step.value));
       }
-      sink.end(Right.of(undefined));
+      iterator.return?.();
     });
   }
 
@@ -291,7 +333,9 @@ export class Stream<T, R = void, E = Error> implements Functor<T>, Chain<T> {
    * @param computation How the stream delivers its items and ends, through the sink it is given.
    * @returns A cold stream that runs `computation` for each subscriber, enforcing the grammar.
    */
-  private static make<T, R, E>(computation: StreamComputation<T, R, E>): Stream<T, R, E> {
+  private static make<T, R, E>(
+    computation: (sink: ClosableSink<T, R, E>) => Cancel | void,
+  ): Stream<T, R, E> {
     return new Stream((observer) => {
       let finished = false;
       // An observer that throws is the observer's bug, not the stream's failure: its run ends (the
@@ -306,10 +350,16 @@ export class Stream<T, R = void, E = Error> implements Functor<T>, Chain<T> {
           reportUnhandled(error);
         }
       };
-      const sink: StreamSink<T, R, E> = {
+      // The cancel the observer's `next` is given: it ends the run at once, so the source stops at
+      // its next item, even when it is synchronous.
+      const cancelRun: Cancel = () => {
+        finished = true;
+        release();
+      };
+      const sink: ClosableSink<T, R, E> = {
         next: (item) => {
           if (!finished) {
-            observe(() => observer.next?.(item));
+            observe(() => observer.next?.(item, cancelRun));
           }
         },
         end: (result) => {
@@ -319,6 +369,7 @@ export class Stream<T, R = void, E = Error> implements Functor<T>, Chain<T> {
             observe(() => observer.end?.(result));
           }
         },
+        [CLOSED]: () => finished,
       };
       // The source's cleanup runs once, when the run is over: by its own end, or by a cancel. A
       // source that ends before its computation returns is cleaned up as soon as it returns.
@@ -409,7 +460,8 @@ export class Stream<T, R = void, E = Error> implements Functor<T>, Chain<T> {
       // Handles the next pending item, once nothing is running. Each item is handled by its own
       // step, scheduled with `later`, so a long run of items does not nest its calls.
       const pump = (): void => {
-        if (stopped || busy) {
+        // Once the run is over, no item is taken: `f` is not called for it.
+        if (stopped || busy || sink[CLOSED]()) {
           return;
         }
         const item = pending.take();
@@ -514,10 +566,10 @@ export function subscribe<T, R, E>(
   // The recorded steps run on each item first, so a map's function runs once per subscriber, even
   // when the observer has no handler for the items.
   return start({
-    next: (item) => {
+    next: (item, cancel) => {
       // Computed before the call: the steps run even when the observer has no handler for items.
       const mapped = applySteps(items, item);
-      erased.next?.(mapped);
+      erased.next?.(mapped, cancel);
     },
     end: (result) => {
       erased.end?.(result);
@@ -562,7 +614,14 @@ export function run<T, R, E>(
     throw error;
   });
   return subscribe(stream, {
-    next: (item) => use(item, { Left: fail, Right: (value) => handlers.next?.(value) }),
-    end: (result) => use(result, { Left: fail, Right: (value) => handlers.ok?.(value) }),
+    next: (item, cancel) => use(item, {
+      Left: (error) => fail(error, cancel),
+      Right: (value) => handlers.next?.(value, cancel),
+    }),
+    // The stream is over, so there is nothing to cancel: the cancel given here does nothing.
+    end: (result) => use(result, {
+      Left: (error) => fail(error, () => {}),
+      Right: (value) => handlers.ok?.(value),
+    }),
   });
 }

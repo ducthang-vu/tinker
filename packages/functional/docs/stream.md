@@ -75,6 +75,29 @@ run(Stream.fromIterable([1, 2]), { next: (n) => console.log(n) });
 // logs 1, then 2: fromIterable delivers before run returns
 ```
 
+Each item handler also gets `cancel` as its second argument, so a handler can stop the run while the
+source is still delivering. `run`'s `error` gets it too, and `subscribe`'s `next` gets it for each
+item, failed ones included. `ok` and `end` do not get it, because the stream is over by then. After a
+cancel, nothing more is delivered, and no end comes either. Calling `cancel` after the end does nothing.
+
+```ts
+run(Stream.fromIterable(numbers), {
+  next: (n, cancel) => {
+    if (n === 3) {
+      cancel(); // fromIterable stops here, even for an endless iterable
+    }
+  },
+  error: (e, cancel) => {
+    showError(e);
+    cancel(); // without this, the run goes on to the next item
+  },
+});
+```
+
+A function passed directly, such as `next: console.log`, is called with `cancel` as well, so
+`console.log` also prints the cancel function. Pass a function that takes only the value when that
+matters.
+
 ## Operators
 
 The operators take a stream and give a stream. `map`, `flatMap` and `ap` are the library's free
@@ -117,7 +140,7 @@ A stream delivers synchronously exactly when its source does. The library adds n
 
 | Source | Delivery |
 |---|---|
-| `fromIterable`, `end`, `fail`, `succeed` | synchronous: everything before `run` returns |
+| `fromIterable`, `end`, `fail`, `succeed` | synchronous: everything before `run` returns, unless a handler cancels |
 | `Stream.from`, a computation that sends at once | synchronous |
 | `Stream.from`, a computation that uses a timer | asynchronous: after `run` returns |
 | `delay`, `fromPromise` | asynchronous |
@@ -143,17 +166,21 @@ Four rules hold for every stream and task of the library, and the tests pin them
 - **B. Synchronous exactly when the source is.** A stream delivers synchronously when its source
   does, as the table above shows.
 - **C. Cancellation.** The source's cleanup runs once, when the run ends by its end or by a cancel,
-  whichever comes first. A cancel after the end does nothing. A synchronous source cannot be stopped
-  early: its items are all delivered before `run` returns.
+  whichever comes first. A cancel after the end does nothing. A cancel stops a synchronous source at
+  its next item too: `fromIterable` stops iterating, and `filter`, `scan`, `switchMap` and `map` pass
+  the cancel to their source. If the source has not returned its cleanup yet, the cleanup runs once
+  it does.
 - **D. Error propagation.** An exception in a computation is a failure of the stream. An exception in
   an observer is a bug of the observer, reported as unhandled, and never rethrown by `run`.
 
 ## Limits
 
-- **An infinite synchronous source never ends.** `fromIterable` delivers every item before `run`
-  returns, so an endless iterable hangs. Use an asynchronous or hot source to stop a stream early.
+- **`flatMap` over an endless synchronous source never ends.** Its items are delivered after the
+  source returns, so a cancel made in a handler cannot reach the source in time. `map`, `filter`,
+  `scan` and `switchMap` do not have this limit. Use an asynchronous or hot source under `flatMap`.
 - **Only items are mapped.** No function maps the end.
-- **A cancel called inside a synchronous `next` fails.** The cancel function is not returned until
-  the run is over, so the call has nothing to call; use an asynchronous or hot source to stop early.
+- **The cancel function returned by `run` is not available during a synchronous run.** It is
+  returned once the source has started, so inside a synchronous handler use the `cancel` the handler
+  is given.
 - **Each subscriber runs the source again.** For one shared source, use a hot stream and an
   [Emitter](emitter.md).

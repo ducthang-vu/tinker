@@ -5,7 +5,7 @@
 
 import { attempt, Left, Right } from "../either.ts";
 import { match } from "../../core/match.ts";
-import { type Cancel, Stream, subscribe } from "./stream.ts";
+import { type Cancel, isClosed, Stream, subscribe } from "./stream.ts";
 
 /**
  * The accumulated stream of `source`: each value gives the next accumulated value, emitted here.
@@ -36,10 +36,7 @@ export function scan<T, A, R, E>(
       cancelSource?.();
     };
     cancelSource = subscribe(source, {
-      next: (item) => {
-        if (failed) {
-          return;
-        }
+      next: (item, cancelUpstream) => {
         match<T, E, void>(item, {
           Right: (value) => {
             match<A, Error, void>(attempt(step)(accumulated, value), {
@@ -54,6 +51,10 @@ export function scan<T, A, R, E>(
             sink.next(Left.of<E | Error, A>(error));
           },
         });
+        // A cancel made downstream, while the value was passed on, stops a synchronous source too.
+        if (isClosed(sink)) {
+          cancelUpstream();
+        }
       },
       end: (result) => {
         sink.end(result);
