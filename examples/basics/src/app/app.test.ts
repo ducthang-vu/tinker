@@ -39,6 +39,16 @@ function linkNamed(root: ReturnType<typeof appAt>["root"], label: string): HTMLE
   return found.element as HTMLElement;
 }
 
+/** The footer's social link labelled `label`. Throws if there is none. */
+function socialLink(root: ReturnType<typeof appAt>["root"], label: string): HTMLElement {
+  const found = root.queryAll(".social a")
+    .find((link) => link.getAttribute("aria-label") === label);
+  if (!found) {
+    throw new Error(`No social link "${label}"`);
+  }
+  return found.element as HTMLElement;
+}
+
 describe("the app's shell", () => {
   test("shows the page of the URL in the outlet, between the header and the footer", () => {
     const fixture = appAt("/");
@@ -96,12 +106,17 @@ describe("the app's shell", () => {
 
   test("the footer links to the GitHub account", () => {
     const fixture = appAt("/");
-    const github = fixture.root.query(".social")
-      .query("a");
-    expect(github.getAttribute("href"))
+    expect(socialLink(fixture.root, "GitHub")
+      .getAttribute("href"))
       .toBe("https://github.com/ducthang-vu");
-    expect(github.getAttribute("aria-label"))
-      .toBe("GitHub");
+    fixture.destroy();
+  });
+
+  test("the footer links to the LinkedIn profile", () => {
+    const fixture = appAt("/");
+    expect(socialLink(fixture.root, "LinkedIn")
+      .getAttribute("href"))
+      .toBe("https://www.linkedin.com/in/ducthangvu/");
     fixture.destroy();
   });
 });
