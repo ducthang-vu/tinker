@@ -58,6 +58,15 @@ export class Queue<T> {
     return item;
   }
 
+  /**
+   * Whether no item waits: every pushed item has been taken.
+   *
+   * @returns True when `take` would return `undefined`.
+   */
+  isEmpty(): boolean {
+    return this.head >= this.items.length;
+  }
+
   /** Removes every item, taken or not. */
   clear(): void {
     this.items = [];

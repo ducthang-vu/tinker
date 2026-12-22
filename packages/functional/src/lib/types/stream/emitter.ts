@@ -29,6 +29,8 @@ import { Queue } from "./queue.ts";
 interface Subscription<T, R, E> {
   readonly observer: StreamObserver<T, R, E>;
   active: boolean;
+  /** Stops this subscriber: it receives nothing more. Also given to its `next` handler. */
+  readonly stop: Cancel;
 }
 
 /** What waits in the queue: an item, or the end. */
@@ -127,12 +129,16 @@ export class Emitter<T, R = void, E = never> {
       this.call(() => observer.end?.(over.result));
       return () => {};
     }
-    const subscription: Subscription<T, R, E> = { observer, active: true };
-    this.subscriptions.add(subscription);
-    return () => {
-      subscription.active = false;
-      this.subscriptions.delete(subscription);
+    const subscription: Subscription<T, R, E> = {
+      observer,
+      active: true,
+      stop: () => {
+        subscription.active = false;
+        this.subscriptions.delete(subscription);
+      },
     };
+    this.subscriptions.add(subscription);
+    return subscription.stop;
   }
 
   /**
@@ -198,7 +204,7 @@ export class Emitter<T, R = void, E = never> {
       subscription.active = false;
       this.call(() => subscription.observer.end?.(event.result));
     } else {
-      this.call(() => subscription.observer.next?.(event.item));
+      this.call(() => subscription.observer.next?.(event.item, subscription.stop));
     }
   }
 

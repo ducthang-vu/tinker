@@ -12,7 +12,7 @@
 
 import { attempt, type Either, Left, Right } from "../either.ts";
 import { match, use } from "../../core/match.ts";
-import { type Cancel, run, Stream, subscribe } from "./stream.ts";
+import { type Cancel, isClosed, run, Stream, subscribe } from "./stream.ts";
 import type { Task } from "./task.ts";
 
 /** Why a value has no outcome of its own: a newer value replaced it before it settled. */
@@ -147,14 +147,14 @@ function fail<T, U, F, E>(state: State<T>, error: E | Error): Step<T, U, F, E> {
 function reduce<T, U, F, E>(state: State<T>, event: Event<T, U, F, E>): Step<T, U, F, E> {
   switch (event.kind) {
     case "value":
-      return state.failed ? [state, []] : startValue(state, event.value);
+      return startValue(state, event.value);
     case "sourceItemFailed":
       return [state, [{ kind: "failedItem", error: event.error }]];
     case "sourceFailed":
-      return state.failed ? [state, []] : fail(state, event.error);
+      return fail(state, event.error);
     case "sourceEnded": {
       const next = { ...state, sourceEnded: true };
-      return state.failed ? [state, []] : [next, endIfDone(next)];
+      return [next, endIfDone(next)];
     }
     case "settled": {
       // A task that was cancelled never settles (see `run`), so this is the running one.
@@ -259,11 +259,16 @@ export function switchMap<T, R, E, U, F>(
     };
 
     cancelSource = subscribe(source, {
-      next: (item) => {
+      next: (item, cancelUpstream) => {
         dispatch(match<T, E, Event<T, U, F, E>>(item, {
           Right: (value) => ({ kind: "value", value }),
           Left: (error) => ({ kind: "sourceItemFailed", error }),
         }));
+        // A cancel made downstream stops a synchronous source too. The tasks are cancelled when
+        // the run's cleanup runs, once the source has returned.
+        if (isClosed(sink)) {
+          cancelUpstream();
+        }
       },
       end: (result) => {
         dispatch(match<R, E, Event<T, U, F, E>>(result, {
