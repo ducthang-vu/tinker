@@ -151,6 +151,22 @@ code {
   border-top: 1px solid var(--border);
 }
 
+.site-footer .social {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.site-footer .social a {
+  color: var(--muted);
+  display: inline-flex;
+}
+
+.site-footer .social a:hover,
+.site-footer .social a:focus-visible {
+  color: var(--text, inherit);
+}
+
 /* The practical examples: one card each. */
 /* Columns, not a grid: each tile takes its own height, so short tiles don't leave holes beside tall ones. */
 .demos {
